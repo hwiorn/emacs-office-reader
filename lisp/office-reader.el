@@ -108,6 +108,19 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-hwp"
                                :name "HWP/HWPX")
 
+;;;###autoload
+(add-to-list 'auto-mode-alist
+             '("\\.\\(?:[xX][lL][sS][xXmMbB]?\\|[cCtT][sS][vV]\\|[oO][dD][sS]\\)\\'"
+               . office-reader-grid-mode))
+;;;###autoload
+(autoload 'office-reader-grid-mode "office-reader-grid" "Major mode for spreadsheets." t)
+
+(office-reader-register-format 'grid
+                               :regexp "\\.\\(?:[xX][lL][sS][xXmMbB]?\\|[cCtT][sS][vV]\\|[oO][dD][sS]\\)\\'"
+                               :mode 'office-reader-grid-mode
+                               :library "office-reader-grid"
+                               :name "XLSX/CSV")
+
 ;;;; Module files
 
 (defun office-reader-module-feature (format)

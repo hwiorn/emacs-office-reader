@@ -1215,10 +1215,15 @@ string drawn underlined at the caret, or nil."
 
 ;;;; Engine commands, undo and clipboard
 
+(defvar-local office-reader-apply-result-function #'office-reader--apply-result
+  "Function that applies an engine command's result plist to the buffer.
+Formats that are not paged, such as the grid, set their own.")
+
 (defun office-reader-execute (id &optional params)
   "Run engine command ID with PARAMS (plist) and apply the result."
   (office-reader--require-doc)
-  (office-reader--apply-result
+  (funcall
+   office-reader-apply-result-function
    (condition-case err
        (office-reader-backend-execute office-reader-format office-reader--doc id params)
      (rust-error

@@ -273,9 +273,16 @@ Takes effect for buffers opened afterwards."
 
 ;;;; Context menu
 
+(defvar-local office-reader-context-target-function nil
+  "Function returning the buffer's context target, or nil for the paged default.")
+
 (defun office-reader-commands-context-target ()
-  "Context target under the caret: `page', `selection', `table-cell' or `text'."
-  (cond ((or buffer-read-only (null office-reader--edit-state)) 'page)
+  "Context target under the caret: `page', `selection', `table-cell' or `text'.
+A format that sets `office-reader-context-target-function' answers with
+its own targets from command-map/targets.eld."
+  (cond (office-reader-context-target-function
+         (funcall office-reader-context-target-function))
+        ((or buffer-read-only (null office-reader--edit-state)) 'page)
         ((not (plist-get office-reader--edit-state :collapsed)) 'selection)
         ((plist-get (plist-get office-reader--edit-state :caret) :cellBounds) 'table-cell)
         (t 'text)))
@@ -411,7 +418,8 @@ Takes effect for buffers opened afterwards."
                    ('page 'office-page)
                    ('selection 'office-text-range)
                    ('table-cell 'office-table-cell)
-                   (_ 'office-text-range)))
+                   ('text 'office-text-range)
+                   (target (intern (format "office-%s" target)))))
            (sym (intern (format "office-reader-embark-%s-map" type))))
       (set sym (office-reader-commands-embark-keymap office-reader-format type))
       (setf (alist-get type embark-keymap-alist) (list sym))

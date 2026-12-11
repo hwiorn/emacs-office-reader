@@ -1,0 +1,345 @@
+;;; office-reader-grid-test.el --- Spreadsheet mode tests  -*- lexical-binding: t; -*-
+
+;; Drives `office-reader-grid-mode' through `find-file' on the grid fixtures
+;; with the built module (`make module-grid'): drawing, the formula bar, the
+;; Excel cell-edit flow typed as keys, recalculation, text and engine undo,
+;; row insertion, mouse selection, context menus, charts, saving and
+;; reopening, and the redraw time of a 50 x 20 window.  Module tests skip
+;; when the module is not built unless OFFICE_READER_REQUIRE_MODULES lists
+;; "grid" (CI).
+
+;;; Code:
+
+(require 'ert)
+(require 'cl-lib)
+(require 'benchmark)
+(require 'office-reader-grid)
+
+(defconst orgrid-test--fixtures
+  (expand-file-name "fixtures/grid/" (file-name-directory (or load-file-name buffer-file-name))))
+
+(defun orgrid-test--require-module ()
+  "Load the grid module, or skip unless OFFICE_READER_REQUIRE_MODULES lists grid."
+  (let ((ready (or (featurep 'office-reader-grid-dyn) (office-reader-module-path 'grid))))
+    (if (member "grid" (split-string (or (getenv "OFFICE_READER_REQUIRE_MODULES") "")
+                                     "[ ,]+" t))
+        (should ready)
+      (unless ready
+        (ert-skip "office-reader-grid-dyn is not built")))
+    (office-reader-require-module 'grid)))
+
+(defun orgrid-test--copy (name)
+  "Copy fixture NAME into a fresh temporary directory; return the copy."
+  (let ((dir (make-temp-file "org-test" t)))
+    (copy-file (expand-file-name name orgrid-test--fixtures) (expand-file-name name dir))
+    (expand-file-name name dir)))
+
+(defmacro orgrid-test--visiting (file &rest body)
+  "Visit FILE with `find-file' in the only window, run BODY, kill the buffer."
+  (declare (indent 1))
+  `(progn
+     (delete-other-windows)
+     (let ((buf (find-file ,file)))
+       (unwind-protect
+           (with-current-buffer buf
+             (office-reader-grid-redraw)
+             ,@body)
+         (when (buffer-live-p buf)
+           (with-current-buffer buf (set-buffer-modified-p nil))
+           (kill-buffer buf))
+         (delete-other-windows)))))
+
+(defun orgrid-test--keys (keys)
+  "Type KEYS in the selected window as a user would."
+  (let ((buf (current-buffer)))
+    (execute-kbd-macro (kbd keys))
+    (set-buffer buf)))
+
+(defun orgrid-test--cell-text (ref)
+  "Trimmed text drawn for cell REF, checked to sit in REF's row and field."
+  (pcase-let* ((`(,row . ,col) (office-reader-grid-parse-a1 ref))
+               (bounds (office-reader-grid-layout-cell-bounds office-reader-grid--layout row col)))
+    (should bounds)
+    (should (= (get-text-property (car bounds) 'office-reader-grid-cell)
+               (office-reader-grid--key row col)))
+    (should (= (line-number-at-pos (car bounds))
+               (1+ (seq-position (office-reader-grid-layout-rows office-reader-grid--layout) row))))
+    (string-trim (buffer-substring-no-properties (car bounds) (cdr bounds)))))
+
+(defun orgrid-test--face-attr (ref attr)
+  "Face attribute ATTR of cell REF's first character, from its face plists."
+  (pcase-let* ((`(,row . ,col) (office-reader-grid-parse-a1 ref))
+               (face (get-text-property (car (office-reader-grid-layout-cell-bounds
+                                              office-reader-grid--layout row col))
+                                        'face)))
+    (cl-some (lambda (f) (and (consp f) (plist-get f attr)))
+             (if (keywordp (car-safe face)) (list face) face))))
+
+;;;; Without the module
+
+(ert-deftest orgrid-every-grid-ui-id-resolves-to-a-defined-command ()
+  (let ((missing (cl-remove-if (lambda (id) (office-reader-commands-ui-command 'grid id))
+                               (mapcar (lambda (r) (plist-get r :id))
+                                       (cl-remove-if-not
+                                        (lambda (r) (and (string-prefix-p "ui." (plist-get r :id))
+                                                         (not (plist-get r :hidden))))
+                                        (office-reader-command-map-rows 'grid))))))
+    (should-not missing)))
+
+(ert-deftest orgrid-spreadsheet-files-open-in-grid-mode ()
+  (dolist (name '("a.xlsx" "b.XLSX" "c.xlsm" "d.csv" "e.tsv" "f.xls" "g.xlsb" "h.ods"))
+    (should (eq (assoc-default name auto-mode-alist #'string-match) 'office-reader-grid-mode)))
+  (should (eq (alist-get 'grid office-reader-formats) (alist-get 'grid office-reader-formats)))
+  (should (plist-get (alist-get 'grid office-reader-formats) :mode)))
+
+(ert-deftest orgrid-a1-references ()
+  (should (equal (office-reader-grid-column-name 0) "A"))
+  (should (equal (office-reader-grid-column-name 25) "Z"))
+  (should (equal (office-reader-grid-column-name 26) "AA"))
+  (should (equal (office-reader-grid-column-name 16383) "XFD"))
+  (should (= (office-reader-grid-column-index "XFD") 16383))
+  (should (equal (office-reader-grid-parse-a1 "$B$12") '(11 . 1)))
+  (should (equal (office-reader-grid-parse-range "D5:B2") '(1 1 4 3)))
+  (should (equal (office-reader-grid-parse-range "Data!C:B") (list 0 1 (1- office-reader-grid-max-rows) 2)))
+  (should (equal (office-reader-grid-parse-range "3:4") (list 2 0 3 (1- office-reader-grid-max-cols))))
+  (should (equal (office-reader-grid-range-string 1 1 1 1) "B2")))
+
+(ert-deftest orgrid-cell-text-fits-its-column ()
+  (should (equal (office-reader-grid--fit "ab" 5 'right nil) "   ab"))
+  (should (equal (office-reader-grid--fit "ab" 5 'center nil) " ab  "))
+  (should (equal (office-reader-grid--fit "123456" 4 'right t) "####"))
+  (should (equal (office-reader-grid--fit "한글자" 5 'left nil) "한글 "))
+  (should (= (string-width (office-reader-grid--fit "한글자" 5 'left nil)) 5)))
+
+(ert-deftest orgrid-reference-cycling ()
+  (with-temp-buffer
+    (insert "=SUM(B2")
+    (dolist (want '("=SUM($B$2" "=SUM(B$2" "=SUM($B2" "=SUM(B2"))
+      (office-reader-grid--cycle-reference)
+      (should (equal (buffer-string) want)))))
+
+;;;; With the module
+
+(ert-deftest orgrid-find-file-draws-the-grid-read-only ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (should (eq major-mode 'office-reader-grid-mode))
+    (should buffer-read-only)
+    (should (equal header-line-format '(:eval (office-reader-grid--header-line))))
+    (let ((header (substring-no-properties (office-reader-grid--header-line))))
+      (should (string-match-p " A .*┃ +B +│ +C +│ +D +│" header)))
+    (should (equal (orgrid-test--cell-text "A1") "Item"))
+    (should (equal (orgrid-test--cell-text "B2") "3"))
+    (should (equal (orgrid-test--cell-text "C2") "1.50"))
+    (should (equal (orgrid-test--cell-text "D5") "21.35"))
+    (should (equal (orgrid-test--cell-text "A7") "merged"))
+    ;; Numbers are right-aligned in their field, text left-aligned.
+    (pcase-let ((`(,beg . ,end) (office-reader-grid-layout-cell-bounds office-reader-grid--layout 4 3)))
+      (should (string-suffix-p "21.35" (buffer-substring-no-properties beg end)))
+      (should (string-prefix-p " " (buffer-substring-no-properties beg end))))
+    (should (equal (orgrid-test--face-attr "A1" :foreground) "#FF0000"))
+    (should (eq (orgrid-test--face-attr "A1" :weight) 'bold))
+    (should (equal (orgrid-test--face-attr "B1" :background) "#FFFF00"))
+    ;; Frozen panes at B2: row 1 and column A stay when scrolled.
+    (should (equal (office-reader-grid-layout-frozen office-reader-grid--layout) '(1 . 1)))
+    (office-reader-grid-scroll 3 2)
+    (should (= (aref (office-reader-grid-layout-rows office-reader-grid--layout) 0) 0))
+    (should (= (aref (office-reader-grid-layout-rows office-reader-grid--layout) 1) 4))
+    (should (= (aref (office-reader-grid-layout-cols office-reader-grid--layout) 0) 0))
+    (should (= (aref (office-reader-grid-layout-cols office-reader-grid--layout) 1) 3))
+    (should (equal (orgrid-test--cell-text "D5") "21.35"))
+    (should (string-match-p "\\[RO\\]" (office-reader-grid--mode-line)))
+    (should (string-match-p "Data" (substring-no-properties (office-reader-grid--tab-line))))))
+
+(ert-deftest orgrid-chart-is-placed-at-its-anchor ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (let* ((beg (car (office-reader-grid-layout-cell-bounds office-reader-grid--layout 1 5)))
+           (display (get-text-property beg 'display)))
+      (should (eql (get-text-property beg 'office-reader-grid-chart) 0))
+      (should (stringp display))
+      (should (string-match-p "\\[Chart: ColumnClustered" display)))))
+
+(ert-deftest orgrid-formula-bar-shows-the-active-cell ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (orgrid-test--keys "C-n C-n C-n C-n C-f C-f C-f")
+    (should (equal (office-reader-grid-active-ref) "D5"))
+    (should (equal (office-reader-grid-formula-text) "=SUM(D2:D4)"))
+    (should (string-match-p "D5" (buffer-local-value 'line-prefix
+                                                     (office-reader-grid-formula-buffer))))
+    (should (string-match-p "Data!D5" (office-reader-grid--mode-line)))
+    (orgrid-test--keys "S-<up> S-<left>")
+    (should (equal (aref office-reader-grid--selection 2) '("C4:D5")))
+    (should (string-match-p "Count: 3" (office-reader-grid--mode-line)))
+    (should (string-match-p "Sum: 27.75" (office-reader-grid--mode-line)))))
+
+(ert-deftest orgrid-typing-commits-recalculates-and-undoes ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (orgrid-test--keys "C-x C-q")
+    (should-not buffer-read-only)
+    (should (string-match-p "\\[EDIT\\]" (office-reader-grid--mode-line)))
+    (orgrid-test--keys "C-n C-f")
+    (should (equal (office-reader-grid-active-ref) "B2"))
+    ;; Typing replaces the cell; text undo works until the commit.
+    (orgrid-test--keys "1 2")
+    (should (office-reader-grid-editing-p))
+    (should (eq (window-buffer (selected-window)) (office-reader-grid-formula-buffer)))
+    (should (equal (office-reader-grid-formula-text) "12"))
+    (orgrid-test--keys "C-/")
+    (should (equal (office-reader-grid-formula-text) "1"))
+    (orgrid-test--keys "<escape>")
+    (should-not (office-reader-grid-editing-p))
+    (should (eq (window-buffer (selected-window)) (current-buffer)))
+    (should (equal (orgrid-test--cell-text "B2") "3"))
+    ;; Type a new value and commit with RET: dependent formulas redraw.
+    (orgrid-test--keys "1 0 RET")
+    (should-not (office-reader-grid-editing-p))
+    (should (equal (orgrid-test--cell-text "B2") "10"))
+    (should (equal (orgrid-test--cell-text "D2") "15"))
+    (should (equal (orgrid-test--cell-text "D5") "31.85"))
+    (should (equal (office-reader-grid-active-ref) "B3"))
+    (should (buffer-modified-p))
+    ;; After the commit undo and redo go to the engine.
+    (orgrid-test--keys "C-/")
+    (should (equal (orgrid-test--cell-text "D5") "21.35"))
+    (should-not (buffer-modified-p))
+    (orgrid-test--keys "C-?")
+    (should (equal (orgrid-test--cell-text "D5") "31.85"))
+    ;; TAB commits and moves right; M-RET breaks the line inside the cell.
+    (should (equal (office-reader-grid-active-ref) "B2"))
+    (orgrid-test--keys "C-n <f2>")
+    (should (equal (office-reader-grid-formula-text) "5"))
+    (orgrid-test--keys "M-RET 6 TAB")
+    (should (equal (office-reader-grid-cell-input "B3") "5\n6"))
+    (should (equal (office-reader-grid-active-ref) "C3"))))
+
+(ert-deftest orgrid-insert-row-and-save-round-trip ()
+  (orgrid-test--require-module)
+  (let ((file (orgrid-test--copy "ext.xlsx")))
+    (orgrid-test--visiting file
+      (office-reader-toggle-read-only 1)
+      (office-reader-grid--select-cell 1 1)
+      (office-reader-grid--begin-edit "10" 'enter)
+      (office-reader-grid-cell-commit-down)
+      (office-reader-run-command "home.insertRows")
+      (should (equal (orgrid-test--cell-text "A3") ""))
+      (should (equal (orgrid-test--cell-text "A4") "pear"))
+      (should (equal (office-reader-grid-cell-input "D6") "=SUM(D2:D5)"))
+      (should (equal (orgrid-test--cell-text "D6") "31.85"))
+      (office-reader-grid-undo)
+      (should (equal (orgrid-test--cell-text "A3") "pear"))
+      (office-reader-grid-redo)
+      (should (equal (orgrid-test--cell-text "A4") "pear"))
+      (save-buffer)
+      (should-not (buffer-modified-p)))
+    (orgrid-test--visiting file
+      (should (equal (orgrid-test--cell-text "B2") "10"))
+      (should (equal (orgrid-test--cell-text "A4") "pear"))
+      (should (equal (orgrid-test--cell-text "D6") "31.85")))))
+
+(ert-deftest orgrid-csv-edit-save-reopen ()
+  (orgrid-test--require-module)
+  (let ((file (orgrid-test--copy "simple.csv")))
+    (orgrid-test--visiting file
+      (should (eq major-mode 'office-reader-grid-mode))
+      (should (equal (orgrid-test--cell-text "A2") "apple"))
+      (orgrid-test--keys "C-x C-q C-n C-f 4 2 RET C-x C-s")
+      (should-not (buffer-modified-p)))
+    (should (string-match-p "apple,42" (with-temp-buffer (insert-file-contents file) (buffer-string))))
+    (orgrid-test--visiting file
+      (should (equal (orgrid-test--cell-text "B2") "42")))))
+
+(ert-deftest orgrid-mouse-click-drag-and-fill ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (cl-flet ((posn (ref)
+                (pcase-let ((`(,r . ,c) (office-reader-grid-parse-a1 ref)))
+                  (let ((pos (car (office-reader-grid-layout-cell-bounds
+                                   office-reader-grid--layout r c))))
+                    (list (selected-window) pos '(0 . 0) 0 nil pos)))))
+      (let ((unread-command-events (list (list 'mouse-1 (posn "C3")))))
+        (office-reader-grid-mouse-down (list 'down-mouse-1 (posn "C3"))))
+      (should (equal (office-reader-grid-active-ref) "C3"))
+      (let ((unread-command-events (list (list 'mouse-movement (posn "C4"))
+                                         (list 'drag-mouse-1 (posn "B2") (posn "D4")))))
+        (office-reader-grid-mouse-down (list 'down-mouse-1 (posn "B2"))))
+      (should (equal (aref office-reader-grid--selection 2) '("B2:C4")))
+      (office-reader-grid-mouse-extend (list 'S-down-mouse-1 (posn "D5")))
+      (should (equal (aref office-reader-grid--selection 2) '("B2:D5")))
+      (should (equal (office-reader-grid-active-ref) "B2"))
+      ;; Right-click menus hold the command map's commands for the target.
+      (office-reader-toggle-read-only 1)
+      (let ((menu (office-reader-grid-context-keymap '(cell))))
+        (should (where-is-internal 'office-reader-grid/edit.copy menu)))
+      (let ((menu (office-reader-grid-context-keymap '(sheet-tab))))
+        (should (where-is-internal 'office-reader-grid/sheet.rename menu)))
+      ;; The fill handle extends a series.
+      (office-reader-grid--select "B2:B3")
+      (office-reader-grid-fill-to 5 1)
+      (should (equal (orgrid-test--cell-text "B6") "11")))))
+
+(ert-deftest orgrid-headers-select-and-resize-columns-go-to-scrolls ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (let* ((header (office-reader-grid--header-line))
+           (idx (cl-position-if (lambda (i) (eql (get-text-property i 'office-reader-grid-col header) 2))
+                                (number-sequence 0 (1- (length header)))))
+           (posn (list (selected-window) 'header-line '(0 . 0) 0 (cons header idx))))
+      (let ((unread-command-events (list (list 'mouse-1 posn))))
+        (office-reader-grid-header-mouse-down (list 'down-mouse-1 posn)))
+      (should (equal (aref office-reader-grid--selection 2) '("C:C")))
+      (should (string-match-p "Count: 4" (office-reader-grid--mode-line))))
+    (office-reader-toggle-read-only 1)
+    (office-reader-grid-resize-column 2 (* 4 (frame-char-width)))
+    (should (= (gethash 2 office-reader-grid--widths) 96))
+    (should (= (gethash 2 (office-reader-grid-layout-col-w office-reader-grid--layout)) 12))
+    (cl-letf (((symbol-function 'read-string) (lambda (&rest _) "C120")))
+      (office-reader-run-command "edit.goTo"))
+    (should (equal (office-reader-grid-active-ref) "C120"))
+    (should (office-reader-grid-layout-cell-bounds office-reader-grid--layout 119 2))
+    (should (= (aref (office-reader-grid-layout-rows office-reader-grid--layout) 0) 0))))
+
+(ert-deftest orgrid-hidden-rows-and-columns-are-skipped ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (office-reader-toggle-read-only 1)
+    (office-reader-run-command "ui.cell-down")
+    (office-reader-run-command "ui.cell-down")
+    (office-reader-grid--mutate "home.hideRows" (list :rows "3:3"))
+    (office-reader-grid--mutate "home.hideColumns" (list :cols "C:C"))
+    (should-not (seq-contains-p (office-reader-grid-layout-rows office-reader-grid--layout) 2))
+    (should-not (seq-contains-p (office-reader-grid-layout-cols office-reader-grid--layout) 2))
+    (should (equal (orgrid-test--cell-text "A4") "fig"))
+    (should (equal (orgrid-test--cell-text "D4") "5.6"))))
+
+(ert-deftest orgrid-viewport-redraw-50x20-is-one-call ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "big.xlsx")
+    (let* ((calls 0)
+           (count (lambda (&rest _) (setq calls (1+ calls))))
+           (runs 20)
+           (width (+ 4 (* 20 9))))
+      ;; Time compiled code, as installed packages run it.
+      (mapatoms (lambda (sym)
+                  (let ((f (and (fboundp sym) (symbol-function sym))))
+                    (when (and (string-prefix-p "office-reader-grid" (symbol-name sym))
+                               (functionp f) (not (symbolp f)) (not (subrp f))
+                               (not (byte-code-function-p f)) (not (autoloadp f)))
+                      (byte-compile sym)))))
+      (advice-add 'office-reader-grid-dyn-viewport :before count)
+      (unwind-protect
+          (let* ((bench (benchmark-run runs (office-reader-grid--draw 50 width)))
+                 (ms (/ (* 1000.0 (nth 0 bench)) runs)))
+            (message "office-reader-grid redraw 50x20: %.2f ms per redraw (%d viewport calls in %d redraws)"
+                     ms calls runs)
+            (should (= calls runs))
+            (should (= (length (office-reader-grid-layout-rows office-reader-grid--layout)) 50))
+            (should (= (length (office-reader-grid-layout-cols office-reader-grid--layout)) 20))
+            (should (equal (orgrid-test--cell-text "A1") "row 1"))
+            (should (< ms 200)))
+        (advice-remove 'office-reader-grid-dyn-viewport count)))))
+
+(provide 'office-reader-grid-test)
+;;; office-reader-grid-test.el ends here
