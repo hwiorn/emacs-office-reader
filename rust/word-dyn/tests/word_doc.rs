@@ -1,0 +1,293 @@
+//! The adapter on a real DOCX fixture (`test/fixtures/word/sample.docx`, written by
+//! `examples/make_fixture.rs`): open, render, positions, editing, undo steps, changed pages,
+//! save and reopen.
+
+use std::path::PathBuf;
+use std::time::Instant;
+
+use office_reader_word_dyn::word::{CharPos, Direction, Unit, WordDoc, registry};
+use serde_json::json;
+
+fn fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/word/sample.docx")
+}
+
+fn open() -> WordDoc {
+    WordDoc::open(&fixture()).expect("open fixture")
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(&dir).expect("tmp dir");
+    dir.join(name)
+}
+
+/// The start of the first body paragraph whose text begins with `prefix`.
+fn para_starting(doc: &mut WordDoc, prefix: &str) -> CharPos {
+    let text = doc.text();
+    let index = text.lines().position(|l| l.starts_with(prefix)).unwrap_or_else(|| panic!("no paragraph starting {prefix:?}"));
+    // Body paragraphs before the table are top-level blocks in text order.
+    CharPos { story: Default::default(), path: vec![index as u32], ch: 0 }
+}
+
+fn png_size(png: &[u8]) -> (u32, u32) {
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n", "PNG magic");
+    let be = |i: usize| u32::from_be_bytes(png[i..i + 4].try_into().expect("4 bytes"));
+    (be(16), be(20))
+}
+
+#[test]
+fn opens_and_renders_pages() {
+    let mut doc = open();
+    let pages = doc.page_count();
+    assert!(pages >= 3, "fixture has several pages, got {pages}");
+    let (w, h) = doc.page_size(0).expect("size");
+    assert!(w > 500.0 && h > 700.0, "a Letter or A4 page in points: {w}x{h}");
+    let png = doc.render_page(1, 800).expect("render");
+    let (pw, ph) = png_size(&png);
+    assert_eq!(pw, 800);
+    assert!((ph as f32 - h * 800.0 / w).abs() <= 1.0, "height follows the page's aspect: {ph}");
+    assert!(png.len() > 10_000, "a page with text is not blank: {} bytes", png.len());
+    assert!(doc.render_page(pages, 800).is_err(), "page past the end");
+    assert!(doc.text().contains("한국어 문단입니다"));
+}
+
+#[test]
+fn outline_lists_headings_with_levels_and_pages() {
+    let mut doc = open();
+    let outline = doc.outline();
+    let titles: Vec<(u8, &str)> = outline.iter().map(|h| (h.level, h.title.as_str())).collect();
+    assert_eq!(titles, [(1, "Summary"), (1, "Background"), (1, "Findings"), (2, "First finding"), (1, "Recommendations")]);
+    assert!(outline.iter().all(|h| h.page == 0 && h.pos.ch == 0));
+}
+
+#[test]
+fn hit_and_caret_round_trip() {
+    let mut doc = open();
+    let width = 1000;
+    let (w, _) = doc.page_size(0).expect("size");
+    let scale = width as f32 / w;
+    let korean = para_starting(&mut doc, "한국어");
+    for ch in [0, 1, 2, 5, 9] {
+        let pos = CharPos { ch, ..korean.clone() };
+        let r = doc.caret_rect(&pos).expect("caret").expect("caret is on a page");
+        assert_eq!(r.page, 0);
+        let hit = doc.hit(0, (r.x + 0.5) * scale, (r.y + r.h / 2.0) * scale, width).expect("hit").expect("hit lands");
+        assert_eq!(hit, pos, "hit at the caret of {ch}");
+    }
+}
+
+#[test]
+fn positions_count_characters_not_bytes() {
+    let mut doc = open();
+    let korean = para_starting(&mut doc, "한국어");
+    let a = CharPos { ch: 4, ..korean.clone() };
+    let b = CharPos { ch: 6, ..korean.clone() };
+    doc.set_selection(&a, &b).expect("select");
+    let (anchor, focus) = doc.selection().expect("selection");
+    assert_eq!((anchor, focus), (a.clone(), b.clone()));
+    let selected = doc.execute("document.selection", &json!({})).expect("selection json");
+    assert!(selected.to_string().contains("문단"), "the engine selected characters 4..6: {selected}");
+    // Positions in command JSON are characters both ways.
+    let r = doc
+        .execute("select.range", &json!({"anchor": {"story": "body", "path": korean.path, "off": 1}, "focus": {"story": "body", "path": korean.path, "off": 3}}))
+        .expect("select.range");
+    assert_eq!(r["focus"]["off"], json!(3), "result focus in characters: {r}");
+    assert_eq!(doc.selection().expect("selection").1.ch, 3);
+    let rects = doc.selection_rects(&a, &b).expect("rects");
+    assert_eq!(rects.len(), 1);
+    assert!(rects[0].w > 10.0);
+}
+
+#[test]
+fn korean_insert_bold_backspace_save_reopen() {
+    let mut doc = open();
+    assert!(!doc.modified());
+    let korean = para_starting(&mut doc, "한국어");
+    doc.set_selection(&korean, &korean).expect("caret");
+    let after = doc.insert_text("한글 테스트").expect("insert");
+    assert_eq!(after.ch, 6, "caret after six characters");
+    assert!(doc.text().contains("한글 테스트한국어 문단입니다"));
+    assert!(doc.modified());
+    doc.set_selection(&korean, &CharPos { ch: 2, ..korean.clone() }).expect("select 한글");
+    doc.execute("format.bold", &json!({})).expect("bold");
+    assert_eq!(doc.execute("format.state", &json!({})).expect("state")["bold"], json!(true));
+    let end = CharPos { ch: 6, ..korean.clone() };
+    doc.set_selection(&end, &end).expect("caret");
+    doc.execute("text.backspace", &json!({})).expect("backspace");
+    assert!(doc.text().contains("한글 테스한국어"), "backspace took one character");
+    assert_eq!(doc.undo_history()[..3], ["Backspace", "Bold", "Typing"]);
+
+    let saved = scratch("korean.docx");
+    doc.save(&saved).expect("save");
+    assert!(!doc.modified(), "saved");
+    let mut reopened = WordDoc::open(&saved).expect("reopen");
+    assert!(reopened.text().contains("한글 테스한국어 문단입니다"));
+    let start = para_starting(&mut reopened, "한글");
+    reopened.set_selection(&CharPos { ch: 1, ..start.clone() }, &CharPos { ch: 1, ..start }).expect("caret");
+    assert_eq!(reopened.execute("format.state", &json!({})).expect("state")["bold"], json!(true), "bold survives the save");
+
+    assert!(doc.undo().expect("undo"));
+    assert!(doc.modified(), "undo away from the saved state");
+    assert!(doc.redo().expect("redo"));
+    assert!(!doc.modified(), "redo back to the saved state");
+}
+
+#[test]
+fn undo_to_the_opened_state_clears_modified() {
+    let mut doc = open();
+    let p = para_starting(&mut doc, "Explain");
+    doc.set_selection(&p, &p).expect("caret");
+    doc.insert_text("x").expect("insert");
+    assert!(doc.modified());
+    assert!(doc.undo().expect("undo"));
+    assert!(!doc.modified());
+    assert!(!doc.undo().expect("nothing left to undo"));
+}
+
+fn typing_steps(doc: &WordDoc) -> usize {
+    doc.undo_history().iter().filter(|l| *l == "Typing").count()
+}
+
+#[test]
+fn undo_boundaries_split_typing() {
+    let mut doc = open();
+    let p = para_starting(&mut doc, "Explain");
+    doc.set_selection(&p, &p).expect("caret");
+    // Without a boundary the engine merges consecutive typing into one step.
+    doc.insert_text("ab").expect("type");
+    doc.insert_text("cd").expect("type");
+    assert_eq!(typing_steps(&doc), 1);
+    doc.undo_boundary();
+    doc.insert_text("ef").expect("type");
+    assert_eq!(typing_steps(&doc), 2, "explicit boundary");
+    assert!(doc.undo().expect("undo"));
+    assert!(doc.text().contains("abcdExplain"), "undo took back only the second word");
+
+    let mut doc = open();
+    doc.set_selection(&p, &p).expect("caret");
+    doc.insert_text("one ").expect("type");
+    doc.insert_text("two").expect("type");
+    assert_eq!(typing_steps(&doc), 2, "a space ends the word's step");
+
+    let mut doc = open();
+    doc.set_selection(&p, &p).expect("caret");
+    doc.insert_text("a").expect("type");
+    doc.move_caret(Direction::Left, Unit::Char, false).expect("move");
+    doc.insert_text("b").expect("type");
+    assert_eq!(typing_steps(&doc), 2, "a caret move ends the step");
+
+    let mut doc = open();
+    doc.set_selection(&p, &p).expect("caret");
+    doc.insert_text("a").expect("type");
+    std::thread::sleep(office_reader_word_dyn::word::TYPING_PAUSE + std::time::Duration::from_millis(50));
+    doc.insert_text("b").expect("type");
+    assert_eq!(typing_steps(&doc), 2, "a pause ends the step");
+}
+
+#[test]
+fn changed_pages_follow_the_edit() {
+    let mut doc = open();
+    assert_eq!(doc.changed_pages(), Vec::<usize>::new());
+    let p = para_starting(&mut doc, "Explain");
+    doc.set_selection(&p, &p).expect("caret");
+    doc.insert_text("x").expect("insert");
+    assert_eq!(doc.changed_pages(), [0]);
+    assert_eq!(doc.changed_pages(), Vec::<usize>::new(), "nothing since");
+    let last = doc.page_count() - 1;
+    doc.execute("caret.docEnd", &json!({})).expect("end");
+    doc.insert_text("y").expect("insert");
+    assert_eq!(doc.changed_pages(), [last]);
+}
+
+#[test]
+fn caret_moves_cross_table_cells() {
+    let mut doc = open();
+    doc.execute("edit.find", &json!({"text": "A1 cell"})).expect("find");
+    let (_, a1_end) = doc.selection().expect("selection");
+    assert_eq!(a1_end.path.len(), 4, "inside a table cell: {a1_end:?}");
+    doc.set_selection(&a1_end, &a1_end).expect("caret");
+    let b1 = doc.move_caret(Direction::Right, Unit::Char, false).expect("right");
+    assert_eq!(b1.path[0], a1_end.path[0], "same table");
+    assert_eq!((b1.path[1], b1.path[2], b1.ch), (0, 1, 0), "row 0, cell 1, start");
+    let a2 = doc.move_caret(Direction::Down, Unit::Line, false).expect("down");
+    assert_eq!((a2.path[1], a2.path[2]), (1, 1), "down into row 1, same column");
+    let extended = doc.move_caret(Direction::Right, Unit::Word, true).expect("extend");
+    let (anchor, focus) = doc.selection().expect("selection");
+    assert_eq!((anchor, focus.clone()), (a2, extended.clone()));
+    assert!(focus.ch > 0);
+}
+
+#[test]
+fn caret_down_flows_from_one_column_into_the_next() {
+    let mut doc = open();
+    doc.execute("edit.find", &json!({"text": "Column text 0 "})).expect("find");
+    let (start, _) = doc.selection().expect("selection");
+    doc.set_selection(&start, &start).expect("caret");
+    let first = doc.caret_rect(&start).expect("caret").expect("on a page");
+    let (w, _) = doc.page_size(first.page).expect("size");
+    assert!(first.x < w / 2.0, "starts in the left column");
+    let mut prev = first;
+    let mut prev_pos = start;
+    for _ in 0..400 {
+        let pos = doc.move_caret(Direction::Down, Unit::Line, false).expect("down");
+        let r = doc.caret_rect(&pos).expect("caret").expect("on a page");
+        if r.page == prev.page && prev.x < w / 2.0 && r.x > w / 2.0 {
+            assert!(r.y < prev.y, "the next column starts at the top: {prev:?} -> {r:?}");
+            let back = doc.move_caret(Direction::Up, Unit::Line, false).expect("up");
+            assert_eq!(back, prev_pos, "up from the top of a column is the foot of the one before");
+            return;
+        }
+        prev = r;
+        prev_pos = pos;
+    }
+    panic!("never reached the right column");
+}
+
+#[test]
+fn vertical_moves_keep_the_goal_x() {
+    let mut doc = open();
+    doc.execute("edit.find", &json!({"text": "Filler paragraph 0 with enough"})).expect("find");
+    let (start, _) = doc.selection().expect("selection");
+    let mid = CharPos { ch: 60, ..start };
+    doc.set_selection(&mid, &mid).expect("caret");
+    let x0 = doc.caret_rect(&mid).expect("caret").expect("on page").x;
+    doc.move_caret(Direction::Down, Unit::Line, false).expect("down");
+    doc.move_caret(Direction::Down, Unit::Line, false).expect("down");
+    doc.move_caret(Direction::Up, Unit::Line, false).expect("up");
+    let back = doc.move_caret(Direction::Up, Unit::Line, false).expect("up");
+    assert_eq!(back, mid, "two down and two up come back");
+    assert!((doc.caret_rect(&back).expect("caret").expect("on page").x - x0).abs() < 0.5);
+    let home = doc.move_caret(Direction::Up, Unit::Document, false).expect("doc start");
+    assert_eq!((home.path, home.ch), (vec![0], 0));
+}
+
+#[test]
+fn command_catalog_and_shortcuts() {
+    let all = registry().describe();
+    assert_eq!(all.as_array().map(Vec::len), Some(685));
+    assert_eq!(registry().by_shortcut("Mod+B").map(|c| c.id), Some("format.bold"));
+    let mut doc = open();
+    let err = doc.execute("no.such", &json!({})).expect_err("unknown command");
+    assert!(err.contains("no.such"), "{err}");
+}
+
+#[test]
+fn edit_relayout_render_latency() {
+    let mut doc = open();
+    let p = para_starting(&mut doc, "Explain");
+    doc.set_selection(&p, &p).expect("caret");
+    doc.render_page(0, 1000).expect("warm");
+    let mut worst = 0.0f64;
+    for t in ["가", "a", "나다", "b"] {
+        let t0 = Instant::now();
+        doc.insert_text(t).expect("insert");
+        let changed = doc.changed_pages();
+        let png = doc.render_page(changed[0], 1000).expect("render");
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        assert!(!png.is_empty());
+        worst = worst.max(ms);
+        println!("latency insert {t:?} + relayout + changed-pages + render page {} @1000px: {ms:.1} ms", changed[0] + 1);
+    }
+    assert!(worst < 500.0, "an edit shows within half a second: {worst:.1} ms");
+}

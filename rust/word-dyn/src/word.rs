@@ -1,0 +1,496 @@
+//! The wordcraft session behind one Emacs buffer. Everything the defuns in `lib.rs` do lives
+//! here without Emacs types, so cargo tests drive it directly.
+//!
+//! Positions cross to Lisp as [`CharPos`]: the engine counts UTF-8 bytes into a paragraph's
+//! text, Lisp counts characters. Every conversion goes through the paragraph's text, so a
+//! position handed to Lisp is never inside a character.
+
+use std::collections::HashMap;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::path::Path as FsPath;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use office_common::text::{byte_to_char, char_to_byte};
+use serde_json::{Value, json};
+use wordcraft_doc::{Document, Path, Pos, StoryRef};
+use wordcraft_engine::{Registry, Selection, Session};
+use wordcraft_layout::{DocLayout, Page, ParaLayout, Placed};
+use wordcraft_render::RenderOptions;
+
+pub type Result<T> = std::result::Result<T, String>;
+
+/// Typing after a pause this long starts a new undo step.
+pub const TYPING_PAUSE: Duration = Duration::from_secs(1);
+
+/// A position as Lisp sees it: paragraph `path` of `story`, `ch` characters into its text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CharPos {
+    pub story: StoryRef,
+    pub path: Vec<u32>,
+    pub ch: usize,
+}
+
+/// A rectangle on page `page` (0-based), in page points from the page's top left corner.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PageRect {
+    pub page: usize,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+/// A heading of the body for the outline: `level` 1 is Heading 1.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Heading {
+    pub level: u8,
+    pub title: String,
+    pub pos: CharPos,
+    pub page: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Direction {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+impl Direction {
+    pub fn parse(s: &str) -> Result<Direction> {
+        match s {
+            "left" => Ok(Direction::Left),
+            "right" => Ok(Direction::Right),
+            "up" => Ok(Direction::Up),
+            "down" => Ok(Direction::Down),
+            other => Err(format!("unknown direction `{other}` (left, right, up, down)")),
+        }
+    }
+
+    fn backward(self) -> bool {
+        matches!(self, Direction::Left | Direction::Up)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unit {
+    Char,
+    Word,
+    Line,
+    Paragraph,
+    Page,
+    Document,
+}
+
+impl Unit {
+    pub fn parse(s: &str) -> Result<Unit> {
+        match s {
+            "char" => Ok(Unit::Char),
+            "word" => Ok(Unit::Word),
+            "line" => Ok(Unit::Line),
+            "paragraph" => Ok(Unit::Paragraph),
+            "page" => Ok(Unit::Page),
+            "document" => Ok(Unit::Document),
+            other => Err(format!("unknown unit `{other}` (char, word, line, paragraph, page, document)")),
+        }
+    }
+}
+
+/// The engine command that moves the caret by `unit` towards `dir`. The engine moves on its
+/// layout: up and down keep the goal x and cross table cells and columns as the page shows them.
+pub fn caret_command(dir: Direction, unit: Unit) -> Result<&'static str> {
+    use Direction::{Down, Left, Right, Up};
+    Ok(match (unit, dir) {
+        (Unit::Char, Left) => "caret.left",
+        (Unit::Char, Right) => "caret.right",
+        (Unit::Char | Unit::Line, Up) => "caret.up",
+        (Unit::Char | Unit::Line, Down) => "caret.down",
+        (Unit::Line, Left) => "caret.home",
+        (Unit::Line, Right) => "caret.end",
+        (Unit::Word, Left) => "caret.wordLeft",
+        (Unit::Word, Right) => "caret.wordRight",
+        (Unit::Word, Up | Down) => return Err("a word move goes left or right".into()),
+        (Unit::Paragraph, d) => if d.backward() { "caret.paraUp" } else { "caret.paraDown" },
+        (Unit::Page, d) => if d.backward() { "caret.pageUp" } else { "caret.pageDown" },
+        (Unit::Document, d) => if d.backward() { "caret.docStart" } else { "caret.docEnd" },
+    })
+}
+
+/// Every engine command, shared by all documents.
+pub fn registry() -> &'static Registry {
+    static REGISTRY: OnceLock<Registry> = OnceLock::new();
+    REGISTRY.get_or_init(wordcraft_engine::cmd::registry)
+}
+
+pub struct WordDoc {
+    session: Session,
+    /// The document as last opened or saved: the buffer is modified while the document differs,
+    /// so undoing back to it clears the flag.
+    saved: Document,
+    /// One key per page of `keyed`, for [`WordDoc::changed_pages`].
+    page_keys: Vec<u64>,
+    /// What each paragraph layout of `keyed` draws, by its address.
+    para_keys: ParaKeys,
+    /// The layout `page_keys` were taken from. Holding it keeps its paragraph layouts alive, so
+    /// their addresses in `para_keys` cannot be reused by a later layout's.
+    keyed: Arc<DocLayout>,
+    /// When text was last typed, for the pause boundary.
+    last_typed: Option<Instant>,
+}
+
+impl WordDoc {
+    pub fn open(path: &FsPath) -> Result<WordDoc> {
+        let doc = wordcraft_engine::io::open_path(path)?;
+        let mut session = Session::new(doc);
+        session.path = Some(path.to_path_buf());
+        session.file_name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+        // Spelling squiggles would mark every Korean word with the English dictionary; the user
+        // turns proofing back on with `review.proofing`.
+        session.view.proofing = false;
+        let saved = session.doc.clone();
+        let keyed = session.layout();
+        let mut para_keys = ParaKeys::new();
+        let page_keys = page_keys(&keyed, &ParaKeys::new(), &mut para_keys);
+        Ok(WordDoc { session, saved, page_keys, para_keys, keyed, last_typed: None })
+    }
+
+    pub fn page_count(&mut self) -> usize {
+        self.session.layout().pages.len()
+    }
+
+    /// Width and height of `page` in points.
+    pub fn page_size(&mut self, page: usize) -> Result<(f32, f32)> {
+        let l = self.session.layout();
+        let p = page_of(&l, page)?;
+        Ok((p.w, p.h))
+    }
+
+    /// `page` as a PNG `width` pixels wide.
+    pub fn render_page(&mut self, page: usize, width: u32) -> Result<Vec<u8>> {
+        if width == 0 {
+            return Err("render width must be positive".into());
+        }
+        let l = self.session.layout();
+        let p = page_of(&l, page)?;
+        let scale = width as f32 / p.w;
+        let img = wordcraft_render::render_page(&self.session.doc, p, scale, &self.render_options());
+        Ok(img.to_png())
+    }
+
+    /// Screen options as the engine's own editor draws pages: formatting marks, markup and ink
+    /// follow the view, so the view commands (`view.marks`, `review.showMarkup` …) show.
+    fn render_options(&self) -> RenderOptions {
+        let mut opts = RenderOptions { baseline_snap: true, ..Default::default() };
+        let (view, prefs) = (&self.session.view, &self.session.prefs);
+        opts.display.marks = view.marks;
+        opts.display.always = prefs.marks;
+        opts.display.placeholders = true;
+        opts.display.markup = view.show_markup;
+        opts.display.hide_ink = view.hide_ink;
+        opts.display.revisions = prefs.markup.clone();
+        opts
+    }
+
+    pub fn text(&self) -> String {
+        self.session.doc.plain_text(StoryRef::Body)
+    }
+
+    pub fn outline(&mut self) -> Vec<Heading> {
+        let l = self.session.layout();
+        let doc = &self.session.doc;
+        doc.para_paths(StoryRef::Body)
+            .into_iter()
+            .filter_map(|path| {
+                let p = doc.para(StoryRef::Body, &path)?;
+                let level = doc.styles.resolve_para(&p.props).outline_level?;
+                let title = p.plain_text().trim().to_string();
+                if title.is_empty() {
+                    return None;
+                }
+                let pos = Pos::new(StoryRef::Body, path.clone(), 0);
+                let page = l.caret_on(&pos, 0).map_or(0, |c| c.page);
+                Some(Heading { level: level + 1, title, pos: CharPos { story: StoryRef::Body, path: path.0, ch: 0 }, page })
+            })
+            .collect()
+    }
+
+    /// The position under pixel (`x`, `y`) of `page` rendered `width` pixels wide, in the story
+    /// being edited.
+    pub fn hit(&mut self, page: usize, x: f32, y: f32, width: u32) -> Result<Option<CharPos>> {
+        let l = self.session.layout();
+        let scale = width as f32 / page_of(&l, page)?.w;
+        let story = self.session.sel.focus.story;
+        match l.hit(page, x / scale, y / scale, story) {
+            Some(pos) => self.to_char(&pos).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    pub fn caret_rect(&mut self, pos: &CharPos) -> Result<Option<PageRect>> {
+        let pos = self.to_byte(pos)?;
+        let l = self.session.layout();
+        Ok(l.caret_on(&pos, self.session.page_hint).map(|c| PageRect { page: c.page, x: c.x, y: c.top, w: c.width, h: c.height }))
+    }
+
+    /// What a selection from `a` to `b` shades, table rows and cells included.
+    pub fn selection_rects(&mut self, a: &CharPos, b: &CharPos) -> Result<Vec<PageRect>> {
+        let (a, b) = (self.to_byte(a)?, self.to_byte(b)?);
+        let l = self.session.layout();
+        let rects = wordcraft_engine::cmd::table_mouse::selection_rects(&l, &self.session.doc, &a, &b, self.session.page_hint);
+        Ok(rects.into_iter().map(|(page, r)| PageRect { page, x: r.x, y: r.y, w: r.w, h: r.h }).collect())
+    }
+
+    /// Select from `anchor` to `focus` (a caret when they are equal), as a click does: the move
+    /// ends the typing undo step and forgets the goal x.
+    pub fn set_selection(&mut self, anchor: &CharPos, focus: &CharPos) -> Result<()> {
+        let sel = Selection { anchor: self.to_byte(anchor)?, focus: self.to_byte(focus)? };
+        self.session.set_selection(sel);
+        self.session.goal_x = None;
+        self.undo_boundary();
+        Ok(())
+    }
+
+    /// The selection's anchor and focus (the caret).
+    pub fn selection(&self) -> Result<(CharPos, CharPos)> {
+        let sel = &self.session.sel;
+        Ok((self.to_char(&sel.anchor)?, self.to_char(&sel.focus)?))
+    }
+
+    /// Move the caret (or the selection's focus with `extend`) and return where it went.
+    pub fn move_caret(&mut self, dir: Direction, unit: Unit, extend: bool) -> Result<CharPos> {
+        if matches!(unit, Unit::Char | Unit::Line) && matches!(dir, Direction::Up | Direction::Down) {
+            let l = self.session.layout();
+            let focus = self.session.sel.focus.clone();
+            if let Some((to, gx, page)) = column_flow(&l, &focus, self.session.goal_x, self.session.page_hint, dir == Direction::Down) {
+                let anchor = if extend { self.session.sel.anchor.clone() } else { to.clone() };
+                self.session.set_selection(Selection { anchor, focus: to.clone() });
+                self.session.set_page_hint(page);
+                self.session.goal_x = Some(gx);
+                self.undo_boundary();
+                return self.to_char(&to);
+            }
+        }
+        let id = caret_command(dir, unit)?;
+        self.execute(id, &json!({ "extend": extend }))?;
+        self.to_char(&self.session.sel.focus)
+    }
+
+    /// Run engine command `id` with `params`. Positions in `params` and in the result are
+    /// `{"story", "path", "off"}` objects whose `off` counts characters.
+    ///
+    /// Undo steps follow Office: typed text (`text.insert`) joins the open typing step unless
+    /// the pause since the last typing exceeds [`TYPING_PAUSE`]; text ending in whitespace
+    /// closes the step after it (a word boundary); any other command that moves the selection
+    /// closes it too. The engine itself starts a new step for every other edit (Enter, paste,
+    /// formatting) and on its caret commands.
+    pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
+        let mut params = params.clone();
+        self.convert_positions(&mut params, Units::CharToByte);
+        let typing = id == "text.insert";
+        let now = Instant::now();
+        if typing && self.last_typed.is_some_and(|t| now.duration_since(t) > TYPING_PAUSE) {
+            self.session.close_typing();
+        }
+        let sel_before = self.session.sel.clone();
+        let result = self.session.run(id, &params).map_err(|e| e.to_string());
+        if typing {
+            self.last_typed = Some(now);
+            let ends_word = params.get("text").and_then(Value::as_str).and_then(|t| t.chars().last()).is_some_and(char::is_whitespace);
+            if ends_word {
+                self.undo_boundary();
+            }
+        } else if self.session.sel != sel_before {
+            self.undo_boundary();
+        }
+        let mut value = result?;
+        self.convert_positions(&mut value, Units::ByteToChar);
+        Ok(value)
+    }
+
+    /// Type `text` at the caret, replacing the selection.
+    pub fn insert_text(&mut self, text: &str) -> Result<CharPos> {
+        self.execute("text.insert", &json!({ "text": text }))?;
+        self.to_char(&self.session.sel.focus)
+    }
+
+    /// End the open typing undo step: the next typed text starts a new one.
+    pub fn undo_boundary(&mut self) {
+        self.session.close_typing();
+        self.last_typed = None;
+    }
+
+    pub fn undo(&mut self) -> Result<bool> {
+        if !self.session.can_undo() {
+            return Ok(false);
+        }
+        self.execute("edit.undo", &json!({}))?;
+        Ok(true)
+    }
+
+    pub fn redo(&mut self) -> Result<bool> {
+        if !self.session.can_redo() {
+            return Ok(false);
+        }
+        self.execute("edit.redo", &json!({}))?;
+        Ok(true)
+    }
+
+    /// Undo step labels, newest first (the Undo button's list).
+    pub fn undo_history(&self) -> Vec<String> {
+        self.session.undo_history().into_iter().map(str::to_string).collect()
+    }
+
+    /// The pages (0-based) whose drawing changed since the document was opened or this was last
+    /// asked, including pages added or removed at the end.
+    pub fn changed_pages(&mut self) -> Vec<usize> {
+        let l = self.session.layout();
+        let mut para_keys = ParaKeys::new();
+        let keys = page_keys(&l, &self.para_keys, &mut para_keys);
+        let changed = (0..keys.len().max(self.page_keys.len())).filter(|i| keys.get(*i) != self.page_keys.get(*i)).collect();
+        self.page_keys = keys;
+        self.para_keys = para_keys;
+        self.keyed = l;
+        changed
+    }
+
+    pub fn modified(&self) -> bool {
+        self.session.doc != self.saved
+    }
+
+    /// Write the document to `path` (its extension picks the format: `.docx` for Word) and make
+    /// it the document's file.
+    pub fn save(&mut self, path: &FsPath) -> Result<()> {
+        let path = path.to_str().ok_or_else(|| format!("{}: path is not UTF-8", path.display()))?;
+        let result = self.session.run("file.saveAs", &json!({ "path": path })).map_err(|e| e.to_string())?;
+        if result.get("saved").and_then(Value::as_bool) == Some(false) {
+            return Err(format!("{path}: not saved: {result}"));
+        }
+        self.saved = self.session.doc.clone();
+        Ok(())
+    }
+
+    fn para_text(&self, story: StoryRef, path: &Path) -> Option<&str> {
+        self.session.doc.para(story, path).map(|p| p.text.as_str())
+    }
+
+    fn to_char(&self, pos: &Pos) -> Result<CharPos> {
+        let text = self.para_text(pos.story, &pos.path).ok_or_else(|| format!("no paragraph at {:?} {}", pos.story, pos.path))?;
+        Ok(CharPos { story: pos.story, path: pos.path.0.clone(), ch: byte_to_char(text, pos.off) })
+    }
+
+    fn to_byte(&self, pos: &CharPos) -> Result<Pos> {
+        let path = Path(pos.path.clone());
+        let text = self.para_text(pos.story, &path).ok_or_else(|| format!("no paragraph at {:?} {}", pos.story, path))?;
+        Ok(Pos::new(pos.story, path, char_to_byte(text, pos.ch)))
+    }
+
+    /// Convert the `off` of every position object in `v`. A position whose paragraph does not
+    /// exist has no text to count in and is left as it is.
+    fn convert_positions(&self, v: &mut Value, units: Units) {
+        match v {
+            Value::Array(items) => items.iter_mut().for_each(|i| self.convert_positions(i, units)),
+            Value::Object(map) => {
+                if map.contains_key("story") && map.contains_key("path") && map.contains_key("off") {
+                    if let Ok(pos) = serde_json::from_value::<Pos>(Value::Object(map.clone()))
+                        && let Some(text) = self.para_text(pos.story, &pos.path)
+                    {
+                        let off = match units {
+                            Units::CharToByte => char_to_byte(text, pos.off),
+                            Units::ByteToChar => byte_to_char(text, pos.off),
+                        };
+                        map.insert("off".into(), json!(off));
+                    }
+                } else {
+                    map.values_mut().for_each(|i| self.convert_positions(i, units));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Units {
+    CharToByte,
+    ByteToChar,
+}
+
+/// Up and Down across columns, as Word moves: below the last line of a column is the first line
+/// of the next column on the page, above the first line the last line of the column before. The
+/// engine's vertical move only looks further down (or up) the page, which from the foot of a
+/// column finds nothing or a line low in the next column. Returns the target, the goal x
+/// carried over to the same place in the new column, and the page; `None` where the engine's
+/// move is the right one (inside a column, in tables, across pages).
+fn column_flow(l: &DocLayout, pos: &Pos, goal_x: Option<f32>, page_hint: usize, down: bool) -> Option<(Pos, f32, usize)> {
+    let c = l.caret_on(pos, page_hint)?;
+    let page = l.pages.get(c.page)?;
+    let pieces: Vec<(&Path, &Arc<ParaLayout>, usize, usize, f32)> = page
+        .items
+        .iter()
+        .filter_map(|it| match it {
+            Placed::Lines { story, path, para, l0, l1, x, .. } if *story == pos.story && path.0.len() == 1 => Some((path, para, *l0, *l1, *x)),
+            _ => None,
+        })
+        .collect();
+    let i = pieces.iter().position(|(path, para, l0, l1, _)| **path == pos.path && (*l0..*l1).contains(&para.line_of(pos.off)))?;
+    let (_, para, l0, l1, x0) = pieces[i];
+    let li = para.line_of(pos.off);
+    let next = if down {
+        (li + 1 == l1).then_some(i + 1)?
+    } else {
+        (li == l0).then(|| i.checked_sub(1)).flatten()?
+    };
+    let &(path, npara, nl0, nl1, x1) = pieces.get(next)?;
+    if (x1 - x0).abs() < 1.0 || nl1 == 0 {
+        return None;
+    }
+    let nli = if down { nl0 } else { nl1 - 1 };
+    let gx = goal_x.unwrap_or(c.x) - x0 + x1;
+    Some((Pos::new(pos.story, path.clone(), npara.off_at_x(nli, gx - x1)), gx, c.page))
+}
+
+fn page_of(l: &DocLayout, page: usize) -> Result<&Page> {
+    l.pages.get(page).ok_or_else(|| format!("page {page} out of range (0..{})", l.pages.len()))
+}
+
+/// Content keys of paragraph layouts by address.
+type ParaKeys = HashMap<usize, u64>;
+
+/// A key per page that changes when what the page draws changes. The engine's layout cache
+/// shares an unchanged paragraph's layout between layouts, so a paragraph layout seen in `old`
+/// (by its address, kept alive by the previous layout) keeps its key and only new ones are
+/// hashed by content: a paragraph laid out again with the same result keys the same.
+fn page_keys(l: &DocLayout, old: &ParaKeys, new: &mut ParaKeys) -> Vec<u64> {
+    l.pages
+        .iter()
+        .map(|p| {
+            let mut h = DefaultHasher::new();
+            (p.w.to_bits(), p.h.to_bits(), p.number).hash(&mut h);
+            for item in p.header.iter().chain(&p.items).chain(&p.footer) {
+                hash_item(item, old, new, &mut h);
+            }
+            h.finish()
+        })
+        .collect()
+}
+
+fn hash_item(item: &Placed, old: &ParaKeys, new: &mut ParaKeys, h: &mut DefaultHasher) {
+    match item {
+        Placed::Lines { story, path, para, l0, l1, x, y, turn } => {
+            let addr = Arc::as_ptr(para) as usize;
+            let key = *new.entry(addr).or_insert_with(|| old.get(&addr).copied().unwrap_or_else(|| hash_debug(&**para)));
+            (story, path, key, l0, l1, x.to_bits(), y.to_bits()).hash(h);
+            format!("{turn:?}").hash(h);
+        }
+        other => hash_debug(other).hash(h),
+    }
+}
+
+fn hash_debug(v: &impl std::fmt::Debug) -> u64 {
+    let mut h = DefaultHasher::new();
+    format!("{v:?}").hash(&mut h);
+    h.finish()
+}
