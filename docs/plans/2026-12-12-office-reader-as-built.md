@@ -29,8 +29,11 @@ context menus, palette, transient, Embark, Evil — all generated from
 - Command maps are the single source of every surface; the validator enforces
   full engine coverage, per-keymap (view/edit) and per-layer clash freedom,
   format-only layers (`:hancom` hwp, `:show` deck), reserved keys.
-- Saving goes through a temp file beside the target that replaces it only on
-  engine success; backups copy, never rename.
+- Saving: the engine writes the real file (`file-truename`) at the path it
+  opened (keeps PDF incremental updates and symlinks); the original is copied
+  beside it first and restored if the engine fails; permissions are restored
+  after engines that replace the file (chmod errors demoted); the save format
+  comes from the visited name; backups copy, never rename.
 - CUA Ctrl+X/Ctrl+C bind as `menu-item` filters active only with a selection,
   so the Emacs `C-x`/`C-c` prefixes survive.
 - PDF Korean: fork patches (CID collection UCS2 decoding, CFF charset glyph
@@ -63,6 +66,35 @@ context menus, palette, transient, Embark, Evil — all generated from
 - Release-asset check script loads each downloaded module from an isolated
   directory, opens a fixture, edits HWP/DOCX, saves and reopens to confirm the
   edit survives (see the release section of the final report).
+
+## Release v0.1.0
+
+- https://github.com/hwiorn/emacs-office-reader/releases/tag/v0.1.0 (tag on
+  2ada82c; Release run 48855989134). 12 modules (6 formats x macOS aarch64 /
+  Linux x86_64) + SHA256SUMS. Each module was stripped and passed its ERT
+  suite in the release job before upload. The first run's epub/linux job
+  failed in `apt-get update` (403 from the runner's packages.microsoft.com
+  repo); rerun passed, and 053a73e removes that repo before `apt-get update`.
+- Download check on macOS: `office-reader-download-module` fetched all six
+  macOS modules into an empty directory; `shasum -a 256 -c` against SHA256SUMS:
+  6/6 OK. With only that directory reachable, each module loaded, opened its
+  fixture (HWPX, PDF, DOCX, XLSX, PPTX, EPUB), and HWPX/DOCX edits survived save
+  and reopen. Full ERT with the downloaded modules: 120/120, 0 skipped.
+- Later commits (eac48cf..794e5e1) change only Emacs Lisp; release modules
+  are unaffected.
+
+## Review record
+
+- Command-map tooling: REQUEST CHANGES (R1-R4, O1-O10) -> fixed in 5c056c1.
+- Completion review: REQUEST CHANGES (failed save deleted the original; CUA
+  shadowed C-x/C-c; cached key tables) -> eac48cf.
+- Re-review of eac48cf: REQUEST CHANGES (temp-file rename broke PDF
+  incremental saves and symlinks; grid CUA copy unwired) -> 286e6c9.
+- Re-review of 286e6c9: REQUEST CHANGES (HWP 0600 became 0644; link to an
+  extensionless target refused) -> 0e39a8b.
+- Final review of 0e39a8b: APPROVED (CEO/EM/RM approved); its two optional
+  items fixed in 794e5e1. `omnia_task_review list` has no job for this
+  workspace, so the verdict is recorded here.
 
 ## Known limits
 
