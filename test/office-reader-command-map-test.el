@@ -120,6 +120,24 @@
                     (ocm-test--problems clash)))
     (should (member '(bad-key "ui.show-x" "C-") (ocm-test--problems bad)))))
 
+(ert-deftest ocm-view-and-edit-keymaps-are-separate ()
+  (let ((ok (append '((:id "ui.prev-page" :ko "이전 쪽" :mode view :keys (:emacs "DEL"))
+                      (:id "ui.backspace" :ko "앞 글자 지우기" :mode edit :keys (:emacs "DEL")))
+                    ocm-test--valid))
+        (clash (append '((:id "ui.prev-page" :ko "이전 쪽" :mode view :keys (:emacs "DEL"))
+                         (:id "ui.zoom-out" :ko "축소" :mode both :keys (:emacs "DEL")))
+                       ocm-test--valid)))
+    (should (null (ocm-test--problems ok)))
+    (should (member '(key-clash main "DEL" ("ui.prev-page" "ui.zoom-out"))
+                    (ocm-test--problems clash)))))
+
+(ert-deftest ocm-row-without-mode-counts-in-both-keymaps ()
+  (let ((rows (append '((:id "ui.prev-page" :ko "이전 쪽" :mode view :keys (:emacs "DEL"))
+                        (:id "ui.erase" :ko "지우기" :keys (:emacs "DEL")))
+                      ocm-test--valid)))
+    (should (member '(key-clash main "DEL" ("ui.erase" "ui.prev-page"))
+                    (ocm-test--problems rows)))))
+
 ;;; Real maps: every format must validate cleanly.
 
 (dolist (format office-reader-command-map-formats)

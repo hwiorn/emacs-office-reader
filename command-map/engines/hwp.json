@@ -1,0 +1,2088 @@
+{
+  "source": "edwardkim/rhwp rhwp-studio",
+  "rev": "c200afa55c4a8f27ba8ea7530d95bb05f072fd68",
+  "commands": [
+    {
+      "id": "edit:undo",
+      "label": "Undo",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+Z",
+      "shortcut_mac": "Cmd+Z",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:redo",
+      "label": "Redo",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+Shift+Z",
+      "shortcut_mac": "Cmd+Shift+Z",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:cut",
+      "label": "Cut",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+X",
+      "shortcut_mac": "Cmd+X",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:copy",
+      "label": "Copy",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+C",
+      "shortcut_mac": "Cmd+C",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:paste",
+      "label": "Paste",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+V",
+      "shortcut_mac": "Cmd+V",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:format-copy",
+      "label": "Format Painter",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Alt+C",
+      "shortcut_mac": "Option+C",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:format-paste",
+      "label": "Paste Format",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:delete",
+      "label": "Delete",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+E",
+      "shortcut_mac": "Cmd+E",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:select-all",
+      "label": "Select All",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+A",
+      "shortcut_mac": "Cmd+A",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:find",
+      "label": "Find",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+F",
+      "shortcut_mac": "Cmd+F",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:find-replace",
+      "label": "Replace",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+F2",
+      "shortcut_mac": "Cmd+F2",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:find-again",
+      "label": "Find Again",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+L",
+      "shortcut_mac": "Cmd+L",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:compare-documents",
+      "label": "Compare Documents",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Alt+Shift+V",
+      "shortcut_mac": "Option+Shift+V",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:document-history",
+      "label": "Document History",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+Shift+H",
+      "shortcut_mac": "Cmd+Shift+H",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit:goto",
+      "label": "Go To",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Alt+G",
+      "shortcut_mac": "Option+G",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "field:edit",
+      "label": "Edit Field",
+      "menu": [],
+      "shortcut": "Ctrl+M,K",
+      "shortcut_mac": "Cmd+M,K",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "field:remove",
+      "label": "Delete Field",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:new-doc",
+      "label": "New",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Alt+N",
+      "shortcut_mac": "Option+N",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:open",
+      "label": "Open",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:open-recent",
+      "label": "Open Recent Document",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:clear-recent",
+      "label": "Clear Recent Documents",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:save",
+      "label": "Save",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+S",
+      "shortcut_mac": "Cmd+S",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:save-as",
+      "label": "Save As",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+Shift+S",
+      "shortcut_mac": "Cmd+Shift+S",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:save-as-hwp",
+      "label": "Save as HWP",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:save-as-hwpx",
+      "label": "Save as HWPX",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:page-setup",
+      "label": "Page Setup",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "F7",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:print-to-pdf",
+      "label": "Save as PDF",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:export-html",
+      "label": "Export as HTML",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:export-doc",
+      "label": "Export as Word document (.doc)",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:print",
+      "label": "Print",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+P",
+      "shortcut_mac": "Cmd+P",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file:about",
+      "label": "About",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:bold",
+      "label": "Bold",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Ctrl+B",
+      "shortcut_mac": "Cmd+B",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:italic",
+      "label": "Italic",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Ctrl+I",
+      "shortcut_mac": "Cmd+I",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:underline",
+      "label": "Underline",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Ctrl+U",
+      "shortcut_mac": "Cmd+U",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:strikethrough",
+      "label": "Strikethrough",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:emboss",
+      "label": "Emboss",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:engrave",
+      "label": "Engrave",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:outline",
+      "label": "Outline",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:superscript",
+      "label": "Superscript",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:subscript",
+      "label": "Subscript",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:line-spacing",
+      "label": "Line spacing",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:line-spacing-decrease",
+      "label": "Decrease Line Spacing",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+Shift+A",
+      "shortcut_mac": "Option+Shift+A",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:line-spacing-increase",
+      "label": "Increase Line Spacing",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+Shift+Z",
+      "shortcut_mac": "Option+Shift+Z",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:font-size-increase",
+      "label": "Increase Font Size",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+Shift+E",
+      "shortcut_mac": "Option+Shift+E",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:font-size-decrease",
+      "label": "Decrease Font Size",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+Shift+R",
+      "shortcut_mac": "Option+Shift+R",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:char-ratio-decrease",
+      "label": "Narrow Characters",
+      "menu": [],
+      "shortcut": "Shift+Alt+J",
+      "shortcut_mac": "Shift+Option+J",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:char-ratio-increase",
+      "label": "Widen Characters",
+      "menu": [],
+      "shortcut": "Shift+Alt+K",
+      "shortcut_mac": "Shift+Option+K",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:char-spacing-decrease",
+      "label": "Condense Character Spacing",
+      "menu": [],
+      "shortcut": "Shift+Alt+N",
+      "shortcut_mac": "Shift+Option+N",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:char-spacing-increase",
+      "label": "Expand Character Spacing",
+      "menu": [],
+      "shortcut": "Shift+Alt+W",
+      "shortcut_mac": "Shift+Option+W",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:align-left",
+      "label": "Align Left",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Ctrl+Shift+L",
+      "shortcut_mac": "Cmd+Shift+L",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:align-center",
+      "label": "Center",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+Shift+C",
+      "shortcut_mac": "Option+Shift+C",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:align-right",
+      "label": "Align Right",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+Shift+H",
+      "shortcut_mac": "Option+Shift+H",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:align-justify",
+      "label": "Justify",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Ctrl+Shift+M",
+      "shortcut_mac": "Cmd+Shift+M",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:align-distribute",
+      "label": "Distribute",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+Shift+D",
+      "shortcut_mac": "Option+Shift+D",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:align-split",
+      "label": "Justify Spaces",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:char-shape",
+      "label": "Character Formatting",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+L",
+      "shortcut_mac": "Option+L",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:para-shape",
+      "label": "Paragraph Formatting",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Alt+T",
+      "shortcut_mac": "Option+T",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:apply-style",
+      "label": "Apply Style",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:toggle-numbering",
+      "label": "Toggle Numbering",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:toggle-bullet",
+      "label": "Toggle Bullets",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:apply-bullet",
+      "label": "Apply Bullets",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:para-num-shape",
+      "label": "Numbering Style",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:bullet-shape",
+      "label": "Bullet Style",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:level-increase",
+      "label": "Promote One Level",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Ctrl+Num -",
+      "shortcut_mac": "Cmd+Num -",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:level-decrease",
+      "label": "Demote One Level",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "Ctrl+Num +",
+      "shortcut_mac": "Cmd+Num +",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:style-dialog",
+      "label": "Style",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "F6",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "format:object-properties",
+      "label": "Object Properties",
+      "menu": [
+        "Format"
+      ],
+      "shortcut": "P",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:hyperlink",
+      "label": "Hyperlink",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": "Ctrl+K+H",
+      "shortcut_mac": "Cmd+K+H",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "hyperlink:edit",
+      "label": "Edit Hyperlink",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "hyperlink:remove",
+      "label": "Delete Hyperlink",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:shape",
+      "label": "Shape",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:image",
+      "label": "Picture",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:textbox",
+      "label": "Text Box",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:equation",
+      "label": "Equation",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": "Ctrl+M,M",
+      "shortcut_mac": "Cmd+M,M",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:field",
+      "label": "Insert Field",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": "Ctrl+K+E",
+      "shortcut_mac": "Cmd+K+E",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-top",
+      "label": "Caption - Above",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-lt",
+      "label": "Caption - Top Left",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-lm",
+      "label": "Caption - Middle Left",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-lb",
+      "label": "Caption - Bottom Left",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-rt",
+      "label": "Caption - Top Right",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-rm",
+      "label": "Caption - Middle Right",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-rb",
+      "label": "Caption - Bottom Right",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-bottom",
+      "label": "Caption - Below",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-none",
+      "label": "No caption",
+      "menu": [
+        "Insert",
+        "Insert Caption"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:para-band",
+      "label": "Paragraph Band",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:footnote",
+      "label": "Footnote",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:endnote",
+      "label": "Endnote",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:note-close",
+      "label": "Close",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:endnote-shape",
+      "label": "Endnote Styles",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:symbols",
+      "label": "Symbol",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": "Alt+F10",
+      "shortcut_mac": "Option+F10",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:bookmark",
+      "label": "Bookmark",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": "Ctrl+K,B",
+      "shortcut_mac": "Cmd+K,B",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:picture-props",
+      "label": "Object Properties",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:chart-data-edit",
+      "label": "Edit chart data",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:equation-edit",
+      "label": "Edit equation",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:caption-toggle",
+      "label": "Insert Caption",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:arrange-front",
+      "label": "Bring to Front",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:arrange-forward",
+      "label": "Bring Forward",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:arrange-backward",
+      "label": "Send Backward",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:arrange-back",
+      "label": "Send to Back",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:picture-delete",
+      "label": "Delete Object",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:group-shapes",
+      "label": "Group Objects",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:ungroup-shapes",
+      "label": "Ungroup Objects",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:rotate-cw",
+      "label": "Rotate Right 90°",
+      "menu": [
+        "Insert",
+        "Rotate/Flip"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:rotate-ccw",
+      "label": "Rotate Left 90°",
+      "menu": [
+        "Insert",
+        "Rotate/Flip"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:flip-horz",
+      "label": "Flip Horizontal",
+      "menu": [
+        "Insert",
+        "Rotate/Flip"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:flip-vert",
+      "label": "Flip Vertical",
+      "menu": [
+        "Insert",
+        "Rotate/Flip"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:comment",
+      "label": "Insert memo",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "insert:memo-here",
+      "label": "Insert memo",
+      "menu": [
+        "Insert"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:setup",
+      "label": "Page Setup",
+      "menu": [
+        "Page"
+      ],
+      "shortcut": "F7",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:page-border",
+      "label": "Page Borders/Background",
+      "menu": [
+        "Page"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:header-create",
+      "label": "Header",
+      "menu": [
+        "Page",
+        "Header"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:footer-create",
+      "label": "Footer",
+      "menu": [
+        "Page",
+        "Footer"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:headerfooter-close",
+      "label": "Close Header/Footer",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:headerfooter-delete",
+      "label": "Delete Header/Footer",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:headerfooter-prev",
+      "label": "Previous Header/Footer",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:headerfooter-next",
+      "label": "Next Header/Footer",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:new-page-num",
+      "label": "Restart Numbering",
+      "menu": [
+        "Page"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:hide-headerfooter",
+      "label": "Hide Header/Footer on This Page",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:hide-current",
+      "label": "Hide on Current Page Only",
+      "menu": [
+        "Page"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:insert-field-pagenum",
+      "label": "Insert Page Number",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:insert-field-totalpage",
+      "label": "Insert Total Pages",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:insert-field-filename",
+      "label": "Insert File Name",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:apply-hf-template",
+      "label": "Header/Footer Template",
+      "menu": [
+        "Page",
+        "Header",
+        "Both"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:break",
+      "label": "Page Break",
+      "menu": [
+        "Page"
+      ],
+      "shortcut": "Ctrl+Enter",
+      "shortcut_mac": "Cmd+Enter",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:hide",
+      "label": "Hide",
+      "menu": [],
+      "shortcut": "Ctrl+M,S",
+      "shortcut_mac": "Cmd+M,S",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:column-break",
+      "label": "Column Break",
+      "menu": [
+        "Page"
+      ],
+      "shortcut": "Ctrl+Shift+Enter",
+      "shortcut_mac": "Cmd+Shift+Enter",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:col-1",
+      "label": "Columns - One",
+      "menu": [
+        "Page",
+        "Columns"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:col-2",
+      "label": "Columns - Two",
+      "menu": [
+        "Page",
+        "Columns"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:col-3",
+      "label": "Columns - Three",
+      "menu": [
+        "Page",
+        "Columns"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:col-left",
+      "label": "Columns - Left",
+      "menu": [
+        "Page",
+        "Columns"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:col-right",
+      "label": "Columns - Right",
+      "menu": [
+        "Page",
+        "Columns"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:col-settings",
+      "label": "Column Settings",
+      "menu": [
+        "Page",
+        "Columns"
+      ],
+      "shortcut": "Ctrl+Alt+Enter",
+      "shortcut_mac": "Cmd+Option+Enter",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page:section-settings",
+      "label": "Section Settings",
+      "menu": [
+        "Page"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:create",
+      "label": "Insert Table",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:cell-props",
+      "label": "Table/Cell Properties",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:border-each",
+      "label": "Apply to Each Cell",
+      "menu": [
+        "Table",
+        "Cell Borders/Shading"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:border-one",
+      "label": "Apply as One Cell",
+      "menu": [
+        "Table",
+        "Cell Borders/Shading"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:insert-row-col",
+      "label": "Insert Rows/Columns",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "Alt+Enter",
+      "shortcut_mac": "Option+Enter",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:delete-row-col",
+      "label": "Delete Rows/Columns",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "Alt+Delete",
+      "shortcut_mac": "Option+Delete",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:insert-row-above",
+      "label": "Insert Row Above",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:insert-row-below",
+      "label": "Insert Row Below",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:insert-col-left",
+      "label": "Insert Column Left",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:insert-col-right",
+      "label": "Insert Column Right",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:delete-row",
+      "label": "Delete Row",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:delete-col",
+      "label": "Delete Column",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:cell-split",
+      "label": "Split Cells",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "S",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:cell-merge",
+      "label": "Merge Cells",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "M",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:transpose-copy",
+      "label": "Copy Transposed",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:transpose-paste",
+      "label": "Paste Transposed",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:split",
+      "label": "Split Table",
+      "menu": [],
+      "shortcut": "Ctrl+M,A",
+      "shortcut_mac": "Cmd+M,A",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:attach",
+      "label": "Attach Tables",
+      "menu": [],
+      "shortcut": "Ctrl+M,Z",
+      "shortcut_mac": "Cmd+M,Z",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:delete",
+      "label": "Delete Table",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:caption-toggle",
+      "label": "Insert Caption",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:cell-height-equal",
+      "label": "Distribute Rows Evenly",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "H",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:cell-width-equal",
+      "label": "Distribute Columns Evenly",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "W",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:formula",
+      "label": "Formula",
+      "menu": [],
+      "shortcut": "Ctrl+M,F",
+      "shortcut_mac": "Cmd+M,F",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:block-formula",
+      "label": "Block Formula",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:block-sum",
+      "label": "Block Sum",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "Ctrl+Shift+S",
+      "shortcut_mac": "Cmd+Shift+S",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:block-avg",
+      "label": "Block Average",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "Ctrl+Shift+A",
+      "shortcut_mac": "Cmd+Shift+A",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:block-product",
+      "label": "Block Product",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": "Ctrl+Shift+P",
+      "shortcut_mac": "Cmd+Shift+P",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:thousand-sep",
+      "label": "Thousands separator",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:decimal-add",
+      "label": "Add Thousands Separators",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "table:decimal-remove",
+      "label": "Remove Thousands Separators",
+      "menu": [
+        "Table"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "tool:options",
+      "label": "Preferences",
+      "menu": [
+        "Tools"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-in",
+      "label": "Zoom In",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl++",
+      "shortcut_mac": "Cmd++",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-out",
+      "label": "Zoom Out",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+-",
+      "shortcut_mac": "Cmd+-",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-dialog",
+      "label": "Zoom",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-fit-page",
+      "label": "Fit Page",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": "Ctrl+G,P",
+      "shortcut_mac": "Cmd+G,P",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-fit-width",
+      "label": "Fit Width",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": "Ctrl+G,W",
+      "shortcut_mac": "Cmd+G,W",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-50",
+      "label": "50%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-75",
+      "label": "75%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-100",
+      "label": "100%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": "Ctrl+G,Q",
+      "shortcut_mac": "Cmd+G,Q",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-125",
+      "label": "125%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-150",
+      "label": "150%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-200",
+      "label": "200%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-300",
+      "label": "300%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:zoom-500",
+      "label": "500%",
+      "menu": [
+        "View",
+        "Zoom"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:theme-system",
+      "label": "System",
+      "menu": [
+        "View",
+        "Theme"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:theme-light",
+      "label": "Light",
+      "menu": [
+        "View",
+        "Theme"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:theme-dark",
+      "label": "Dark",
+      "menu": [
+        "View",
+        "Theme"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:skin-oldschool",
+      "label": "Old School",
+      "menu": [
+        "View",
+        "Theme"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:skin-default",
+      "label": "Classic",
+      "menu": [
+        "View",
+        "Theme"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:skin-flat",
+      "label": "Modern",
+      "menu": [
+        "View",
+        "Theme"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:form-mode",
+      "label": "Form Mode",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:ctrl-mark",
+      "label": "Formatting Marks",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+G,C",
+      "shortcut_mac": "Cmd+G,C",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:para-mark",
+      "label": "Paragraph Marks",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+G,T",
+      "shortcut_mac": "Cmd+G,T",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:border-transparent",
+      "label": "Transparent Line",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Alt+V,T",
+      "shortcut_mac": "Option+V,T",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:toggle-clip",
+      "label": "Show Overflow",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:memo-visibility",
+      "label": "Show or hide memos",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:memo-guides",
+      "label": "Show comment leader lines",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:memo-list",
+      "label": "Memo list",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:toggle-grid",
+      "label": "Show Grid",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:grid-settings",
+      "label": "Grid Settings",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:toolbox-basic",
+      "label": "Basic",
+      "menu": [
+        "View",
+        "Toolbars"
+      ],
+      "shortcut": "Ctrl+F1",
+      "shortcut_mac": "Cmd+F1",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view:toolbox-format",
+      "label": "Format",
+      "menu": [
+        "View",
+        "Toolbars"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    }
+  ]
+}

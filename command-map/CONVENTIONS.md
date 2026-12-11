@@ -51,7 +51,9 @@ Rules:
   for one command, e.g. PowerPoint's next-slide keys).
 - Key strings must satisfy `key-valid-p` (canonical `kbd` syntax: keys separated by spaces, e.g. "g b", "C-c C-b", "S-<f3>"). Within one format and one keymap layer
   (`:emacs`+`:mac`+`:office`, `:cua`, `:hancom`, `:show`, each Evil state) a key is bound
-  at most once.
+  at most once per keymap: view and edit keymaps are separate (edit does not
+  inherit view), so a `:mode view` row and a `:mode edit` row may share a key;
+  a row without `:mode` or with `both` counts in both keymaps.
 - `:context` lists every target where Office shows the command on right-click.
   A command applicable to a target but not in Office's menu for it is still
   listed when the user would look for it there (e.g. table commands on

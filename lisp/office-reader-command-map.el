@@ -70,6 +70,16 @@ A `:keys' property with no known layer yields LAYER nil."
                         out)))
     out))
 
+(defun office-reader-command-map--keymaps (row)
+  "Return the keymaps ROW binds in: `view', `edit' or both.
+The view and edit keymaps are separate (edit does not inherit view), so a
+key may mean different things in each.  A row without `:mode' counts in
+both, since nothing restricts it."
+  (pcase (plist-get row :mode)
+    ('view '(view))
+    ('edit '(edit))
+    (_ '(view edit))))
+
 (defun office-reader-command-map--reachable-p (row engine-cmd)
   "Non-nil when ROW is offered on at least one surface.
 ENGINE-CMD is the engine catalog entry for ROW, or nil for `ui.*' rows."
@@ -121,16 +131,20 @@ the kind of problem."
             (cond
              ((null layer) (push (list 'unknown-layer kid (car prop)) problems))
              ((not (key-valid-p key)) (push (list 'bad-key kid key) problems))
-             (t (push kid (gethash (cons layer key) bindings))))))))
+             (t (dolist (keymap (office-reader-command-map--keymaps row))
+                  (push kid (gethash (list layer key keymap) bindings)))))))))
     (dolist (cmd engine-cmds)
       (unless (gethash (alist-get 'id cmd) seen)
         (push (list 'missing (alist-get 'id cmd)) problems)))
-    (maphash (lambda (layer-key ids)
-               (when (cdr ids)
-                 (push (list 'key-clash (car layer-key) (cdr layer-key)
-                             (sort (copy-sequence ids) #'string<))
-                       problems)))
-             bindings)
+    (let ((clashes nil))
+      (maphash (lambda (layer-key-keymap ids)
+                 (when (cdr ids)
+                   (cl-pushnew (list 'key-clash (nth 0 layer-key-keymap)
+                                     (nth 1 layer-key-keymap)
+                                     (sort (copy-sequence ids) #'string<))
+                               clashes :test #'equal)))
+               bindings)
+      (setq problems (append clashes problems)))
     (nreverse problems)))
 
 (defun office-reader-command-map-rows (format)
