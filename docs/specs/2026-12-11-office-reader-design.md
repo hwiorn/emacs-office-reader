@@ -5,7 +5,7 @@
 
 ## Problem statement
 
-Office documents (HWP/HWPX, PDF, XLSX, PPTX, DOCX) cannot be viewed with
+Office documents (HWP/HWPX, PDF, EPUB, XLSX, PPTX, DOCX) cannot be viewed with
 fidelity, let alone edited, inside Emacs. `emacs-hwp-reader` covered HWP
 viewing only. The user wants one Emacs package that opens every common office
 format read-only with high-fidelity rendering and, on toggle, edits it fully
@@ -41,9 +41,10 @@ the original format.
 | `grid` | Spreadsheet UI + edit (gridcraft) | `dyn-module`, `engine-commands` |
 | `deck` | Slide view, deck layout, slide show + edit (deckcraft) | `dyn-module`, `engine-commands` |
 | `word` | DOCX view + edit (wordcraft) | `page-editing` |
+| `epub` | EPUB reflowable view (shr), fixed-layout image view, source-first edit with live preview, position/bookmarks, read-aloud | `dyn-module`, `viewer-core` |
 
 Build order: `command-map` (authored + user-reviewed before UI work) ->
-`viewer-core` + `hwp` view (extracted from hwp-reader) -> `pdf`
+`viewer-core` + `hwp` view (extracted from hwp-reader) -> `pdf` -> `epub`
 -> `grid` -> `deck` -> `word` -> `hwp` edit (reuses `page-editing` from `word`).
 
 ## User stories
@@ -82,6 +83,59 @@ Build order: `command-map` (authored + user-reviewed before UI work) ->
 - hwp-reader code is copied in (no subtree/history); viewer-core is extracted from it; `hwp-reader-*` names kept as obsolete aliases.
 - License: GPL-3.0-or-later (engines are MIT/Apache-2.0).
 - Toolchain: Rust 1.95+, Emacs 29+ with module support; GUI primary, terminal supports text view and grid.
+
+## EPUB decisions (round 5; reference: s4rt4/reed-pro, GPL-3.0, Python/PyQt6 + foliate-js — features and editing model only, no code reuse)
+
+- Rendering: reflowable EPUB rendered as Emacs text with `shr`; Rust module
+  parses the container/OPF/spine/nav. Paginated mode (window-height pages) and
+  continuous-scroll mode. Browser-based rendering is impossible: the installed
+  Emacs 31.1 has no xwidgets.
+- Fixed-layout EPUB: image-centric books shown in image view; complex CSS
+  positioning approximated within shr limits. Primary target is reflowable.
+- Editing is source-first (Sigil/Reed Pro model): chapter XHTML edited in an
+  nxml-style buffer with a live shr preview; clicking the preview jumps to the
+  source location; plain body-text edits may be made directly in the preview
+  and are written back to the source text node; structural/style changes go
+  through the source or commands. Untouched files stay byte-identical; saves
+  are atomic.
+- Scope: reading, editing (source + preview, metadata, chapter split/merge,
+  fonts/CSS/images management, validation with epubcheck when present —
+  click jumps to the source), last read position (CFI) and bookmarks, read-aloud
+  (macOS `say`, Linux speech-dispatcher, sentence by sentence with the current
+  sentence highlighted). Excluded by the user: library/bookshelf management,
+  indexed and library-wide search, highlight/note export, dictionary, reading
+  statistics. In-book search needs no feature: the text is searchable with
+  `isearch`.
+- EPUB parsing crate chosen by building and comparing candidates (EPUB2/3, nav,
+  fixed-layout metadata, CFI support).
+
+## Undo/redo decisions (round 6)
+
+- One undo/redo surface for every format, routed to the buffer's engine:
+  Emacs `C-/`, `C-_`, `C-x u`, `undo-redo` (`C-?`, `C-M-_`); macOS ⌘Z / ⌘⇧Z /
+  ⌘Y; Evil `u` / `C-r`; optional CUA Ctrl+Z / Ctrl+Y. Commands of undo-fu,
+  vundo and undo-tree are remapped too. Menu bar, tool strip and context menus
+  carry undo/redo (generated from the command map).
+- Office-like granularity: consecutive typing is grouped; a step boundary is
+  forced on caret move, formatting change, Enter, paste, a pause over 1 s, and
+  word boundary (space). Where an engine merges more (wordcraft merges all
+  consecutive typing), the adapter forces boundaries.
+- Undo history list (Office undo dropdown): a command and the tool-strip undo
+  arrow list labelled steps ("Typing '한글…'", "Bold", "Insert row") and undo
+  to the chosen step in one go; wordcraft exposes `undo_history()`, other
+  adapters record command labels. Embark/vundo integration when installed.
+- Saving keeps the undo history. The buffer's modified flag follows engine
+  revision vs saved revision, so undoing back to the saved state clears it.
+- While editing a grid cell or a dialog field, undo acts on that text only
+  (Emacs text undo); after commit, engine undo applies (Excel behaviour).
+- EPUB preview edits are recorded as edits of the source XHTML buffer, so undo
+  in either the source or the preview follows one history.
+- Toggling to read-only with `C-x C-q` keeps the history; re-entering edit mode
+  continues it.
+- Engine facts (probes 2026-12-11): gridcraft `edit.undo`/`edit.redo`,
+  deckcraft `edit.undo`/`edit.redo`, wordcraft `edit.undo`/`edit.redo` +
+  `undo_history()`, rhwp `NativeEditor::undo`/`redo` (+ snapshot wrapper for
+  table structure edits); pdfcraft pending.
 
 ## Interface decisions (rounds 3–4)
 
@@ -143,6 +197,10 @@ the mouse, context menus and Office shortcuts.
 - Embark: optional; cell, range, table, shape, slide, PDF page, annotation,
   link and picture under point are Embark targets whose actions equal the
   context-menu commands (generated from the command map).
+- Hwp table structure edits (row/column insert/delete) live outside rhwp's
+  `NativeEditor` (only on `DocumentCore`), so the adapter wraps them with
+  `save_snapshot_native`/`restore_snapshot_native` to keep them undoable and
+  manages the revision itself (round 5, Q7 A; no upstream request for now).
 - Edit-mode keymaps do not inherit view-mode (special-mode) bindings: the IME
   probe showed a committed SPC being captured by special-mode's scroll binding.
 
