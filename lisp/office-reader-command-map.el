@@ -1,0 +1,152 @@
+;;; office-reader-command-map.el --- Command map loading and validation  -*- lexical-binding: t; -*-
+
+;; Copyright (C) 2026  The emacs-office-reader authors
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;;; Commentary:
+
+;; The command map is the single source for key bindings, menus, the tool
+;; strip, transient menus, context menus and Embark actions of every format.
+;; See command-map/CONVENTIONS.md for the data layout.
+
+;;; Code:
+
+(require 'seq)
+(require 'subr-x)
+(require 'cl-lib)
+
+(defconst office-reader-command-map-formats '(hwp word pdf epub grid deck)
+  "Formats that have a command map.")
+
+(defconst office-reader-command-map-root
+  (expand-file-name "../command-map/"
+                    (file-name-directory (or load-file-name buffer-file-name)))
+  "Directory holding the command map data files.")
+
+(defconst office-reader-command-map--key-layers
+  '((:emacs . main) (:mac . main) (:office . main) (:cua . cua) (:hancom . hancom))
+  "Map from a row's `:keys' property to the keymap layer it binds in.")
+
+(defconst office-reader-command-map--modes '(view edit both)
+  "Valid values of a row's `:mode'.")
+
+(defun office-reader-command-map--read-eld (file)
+  "Read the single Lisp form stored in FILE."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (goto-char (point-min))
+    (read (current-buffer))))
+
+(defun office-reader-command-map--read-engine (format)
+  "Read the engine catalog snapshot of FORMAT as an alist."
+  (let ((file (expand-file-name (format "engines/%s.json" format)
+                                office-reader-command-map-root)))
+    (with-temp-buffer
+      (insert-file-contents file)
+      (json-parse-buffer :object-type 'alist :array-type 'array
+                         :null-object nil :false-object nil))))
+
+(defun office-reader-command-map--engine-commands (engine)
+  "Return the command alists of ENGINE as a list."
+  (append (alist-get 'commands engine) nil))
+
+(defun office-reader-command-map--row-bindings (row)
+  "Return (LAYER KEY ID) triples for every key bound by ROW."
+  (let ((id (plist-get row :id))
+        (out nil))
+    (cl-loop for (prop val) on (plist-get row :keys) by #'cddr
+             when val
+             do (push (list (or (alist-get prop office-reader-command-map--key-layers)
+                                (intern (format "unknown%s" prop)))
+                            val id)
+                      out))
+    (cl-loop for (state val) on (plist-get row :evil) by #'cddr
+             when val
+             do (push (list (intern (format "evil-%s" (substring (symbol-name state) 1)))
+                            val id)
+                      out))
+    out))
+
+(defun office-reader-command-map--reachable-p (row engine-cmd)
+  "Non-nil when ROW is offered on at least one surface.
+ENGINE-CMD is the engine catalog entry for ROW, or nil for `ui.*' rows."
+  (or (plist-get row :keys)
+      (plist-get row :evil)
+      (plist-get row :context)
+      (plist-get row :embark)
+      (plist-get row :strip)
+      (plist-get row :menu)
+      (and engine-cmd (> (length (alist-get 'menu engine-cmd)) 0))))
+
+(defun office-reader-command-map-problems (rows engine context-targets embark-targets)
+  "Return the problems of command map ROWS.
+ENGINE is the engine catalog alist; CONTEXT-TARGETS and EMBARK-TARGETS are
+the lists of valid target symbols.  Each problem is a list whose car names
+the kind of problem."
+  (let* ((engine-cmds (office-reader-command-map--engine-commands engine))
+         (engine-by-id (make-hash-table :test #'equal))
+         (seen (make-hash-table :test #'equal))
+         (bindings (make-hash-table :test #'equal))
+         (problems nil))
+    (dolist (cmd engine-cmds)
+      (puthash (alist-get 'id cmd) cmd engine-by-id))
+    (dolist (row rows)
+      (let* ((id (plist-get row :id))
+             (engine-cmd (gethash id engine-by-id))
+             (hidden (plist-get row :hidden)))
+        (if (gethash id seen)
+            (push (list 'duplicate-row id) problems)
+          (puthash id t seen))
+        (unless (or engine-cmd (string-prefix-p "ui." id))
+          (push (list 'unknown-id id) problems))
+        (unless hidden
+          (unless (plist-get row :ko)
+            (push (list 'missing-ko id) problems))
+          (let ((mode (plist-get row :mode)))
+            (when (and mode (not (memq mode office-reader-command-map--modes)))
+              (push (list 'bad-mode id mode) problems)))
+          (dolist (target (plist-get row :context))
+            (unless (memq target context-targets)
+              (push (list 'unknown-context id target) problems)))
+          (dolist (target (plist-get row :embark))
+            (unless (memq target embark-targets)
+              (push (list 'unknown-embark id target) problems)))
+          (unless (office-reader-command-map--reachable-p row engine-cmd)
+            (push (list 'unreachable id) problems))
+          (pcase-dolist (`(,layer ,key ,kid) (office-reader-command-map--row-bindings row))
+            (if (not (key-valid-p key))
+                (push (list 'bad-key kid key) problems)
+              (push kid (gethash (cons layer key) bindings)))))))
+    (dolist (cmd engine-cmds)
+      (unless (gethash (alist-get 'id cmd) seen)
+        (push (list 'missing (alist-get 'id cmd)) problems)))
+    (maphash (lambda (layer-key ids)
+               (when (cdr ids)
+                 (push (list 'key-clash (car layer-key) (cdr layer-key)
+                             (sort (copy-sequence ids) #'string<))
+                       problems)))
+             bindings)
+    (nreverse problems)))
+
+(defun office-reader-command-map-rows (format)
+  "Return the command map rows of FORMAT."
+  (office-reader-command-map--read-eld
+   (expand-file-name (format "%s.eld" format) office-reader-command-map-root)))
+
+(defun office-reader-command-map-targets (format)
+  "Return (CONTEXT-TARGETS EMBARK-TARGETS) for FORMAT."
+  (let* ((all (office-reader-command-map--read-eld
+               (expand-file-name "targets.eld" office-reader-command-map-root)))
+         (entry (alist-get format all)))
+    (list (plist-get entry :context) (plist-get entry :embark))))
+
+(defun office-reader-command-map-validate (format)
+  "Return the problems of the real command map of FORMAT."
+  (pcase-let ((`(,context ,embark) (office-reader-command-map-targets format)))
+    (office-reader-command-map-problems
+     (office-reader-command-map-rows format)
+     (office-reader-command-map--read-engine format)
+     context embark)))
+
+(provide 'office-reader-command-map)
+;;; office-reader-command-map.el ends here

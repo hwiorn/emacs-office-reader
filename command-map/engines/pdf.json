@@ -1,0 +1,2320 @@
+{
+  "source": "storytold/pdfcraft",
+  "rev": "d1a2e37bac8975d52501f4c6611a8eb396df5776",
+  "commands": [
+    {
+      "id": "view.select_tool",
+      "label": "Select",
+      "menu": [],
+      "shortcut": "V",
+      "shortcut_mac": "V",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.hand_tool",
+      "label": "Hand",
+      "menu": [],
+      "shortcut": "H",
+      "shortcut_mac": "H",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.open",
+      "label": "Open\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+O",
+      "shortcut_mac": "\\342\\214\\230O",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.open_recent",
+      "label": "Open Recent",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.clear_recent",
+      "label": "Clear Recent Files",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.pin_folder",
+      "label": "Pin folder to Home\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "create.blank",
+      "label": "New blank PDF",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "measure.distance",
+      "label": "Measure distance",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "measure.perimeter",
+      "label": "Measure perimeter",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "measure.area",
+      "label": "Measure area",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "measure.scale",
+      "label": "Set measurement scale",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "measure.info",
+      "label": "Measurement information",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "measure.snap",
+      "label": "Measurement snapping",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "measure.export",
+      "label": "Export measurements as CSV",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.copy",
+      "label": "Copy pages",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.cut",
+      "label": "Cut pages",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.paste",
+      "label": "Paste pages",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "create.file",
+      "label": "Create PDF from file\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "create.multiple",
+      "label": "Create PDF from multiple files\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "create.multiple_separate",
+      "label": "Create separate PDFs\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "create.images",
+      "label": "Create PDF from images\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "create.clipboard",
+      "label": "Create PDF from clipboard",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.combine",
+      "label": "Combine files\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.save",
+      "label": "Save",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+S",
+      "shortcut_mac": "\\342\\214\\230S",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.save_as",
+      "label": "Save as\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+Shift+S",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230S",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.close",
+      "label": "Close file",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+W",
+      "shortcut_mac": "\\342\\214\\230W",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.close_all",
+      "label": "Close all",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+Shift+W",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230W",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.revert",
+      "label": "Revert",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "print.dialog",
+      "label": "Print\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+P",
+      "shortcut_mac": "\\342\\214\\230P",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.properties",
+      "label": "Document properties\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": "Ctrl+D",
+      "shortcut_mac": "\\342\\214\\230D",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "file.word_count",
+      "label": "Word count\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.undo",
+      "label": "Undo",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+Z",
+      "shortcut_mac": "\\342\\214\\230Z",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.redo",
+      "label": "Redo",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+Shift+Z",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230Z",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.find",
+      "label": "Find\\342\\200\\246",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+F",
+      "shortcut_mac": "\\342\\214\\230F",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.replace",
+      "label": "Replace\\342\\200\\246",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+Shift+H",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230H",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.advanced_search",
+      "label": "Advanced search\\342\\200\\246",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+Shift+F",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230F",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.palette",
+      "label": "Find tools and commands\\342\\200\\246",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+K",
+      "shortcut_mac": "\\342\\214\\230K",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.layout.single",
+      "label": "Single page",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.layout.two_up",
+      "label": "Two-page view",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.continuous",
+      "label": "Continuous scrolling",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.page_gaps",
+      "label": "Show gaps between pages",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.layout.cover",
+      "label": "Show cover page in two-page view",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.fit_width_scrolling",
+      "label": "Fit to width scrolling",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.fit_one_page",
+      "label": "Fit one full page",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.fit_visible",
+      "label": "Fit visible",
+      "menu": [],
+      "shortcut": "Ctrl+3",
+      "shortcut_mac": "\\342\\214\\2303",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.marquee_zoom",
+      "label": "Marquee zoom",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.zoom.in",
+      "label": "Zoom in",
+      "menu": [],
+      "shortcut": "Ctrl++",
+      "shortcut_mac": "\\342\\214\\230+",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.zoom.out",
+      "label": "Zoom out",
+      "menu": [],
+      "shortcut": "Ctrl+\\342\\210\\222",
+      "shortcut_mac": "\\342\\214\\230\\342\\210\\222",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.zoom.page_level",
+      "label": "Zoom to page level",
+      "menu": [],
+      "shortcut": "Ctrl+0",
+      "shortcut_mac": "\\342\\214\\2300",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.zoom.actual_size",
+      "label": "Actual size",
+      "menu": [],
+      "shortcut": "Ctrl+1",
+      "shortcut_mac": "\\342\\214\\2301",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.zoom.fit_width",
+      "label": "Fit to width",
+      "menu": [],
+      "shortcut": "Ctrl+2",
+      "shortcut_mac": "\\342\\214\\2302",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.rotate.cw",
+      "label": "Rotate view clockwise",
+      "menu": [],
+      "shortcut": "Ctrl+Shift++",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230+",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.rotate.ccw",
+      "label": "Rotate view counterclockwise",
+      "menu": [],
+      "shortcut": "Ctrl+Shift+\\342\\210\\222",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230\\342\\210\\222",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.first_page",
+      "label": "First page",
+      "menu": [],
+      "shortcut": "Ctrl+Shift+Up",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230Up",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.last_page",
+      "label": "Last page",
+      "menu": [],
+      "shortcut": "Ctrl+Shift+Down",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230Down",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.next_page",
+      "label": "Next page",
+      "menu": [],
+      "shortcut": "Ctrl+Right",
+      "shortcut_mac": "\\342\\214\\230Right",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.previous_page",
+      "label": "Previous page",
+      "menu": [],
+      "shortcut": "Ctrl+Left",
+      "shortcut_mac": "\\342\\214\\230Left",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.copy",
+      "label": "Copy",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.copy",
+      "label": "Copy comments",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.paste",
+      "label": "Paste comments",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.column_select",
+      "label": "Column select",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.snapshot",
+      "label": "Take a snapshot",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.full_screen",
+      "label": "Full screen mode",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+L",
+      "shortcut_mac": "\\342\\214\\230L",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.full_screen_with_menu_bar",
+      "label": "Full screen mode with menu bar",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "F11",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.read_mode",
+      "label": "Read mode",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+H",
+      "shortcut_mac": "\\342\\214\\203\\342\\214\\230H",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.split",
+      "label": "Split",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+\\",
+      "shortcut_mac": "\\342\\214\\230\\",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.toggle_interface",
+      "label": "Show or hide toolbars and panels",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "F8",
+      "shortcut_mac": "F8",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.next_tab",
+      "label": "Next tab",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+Tab",
+      "shortcut_mac": "\\342\\214\\203Tab",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.previous_tab",
+      "label": "Previous tab",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+Shift+Tab",
+      "shortcut_mac": "\\342\\214\\203\\342\\207\\247Tab",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.previous_view",
+      "label": "Previous view",
+      "menu": [],
+      "shortcut": "Ctrl+[",
+      "shortcut_mac": "\\342\\214\\230[",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.next_view",
+      "label": "Next view",
+      "menu": [],
+      "shortcut": "Ctrl+]",
+      "shortcut_mac": "\\342\\214\\230]",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.focus_page_input",
+      "label": "Go to page\\342\\200\\246",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+Shift+N",
+      "shortcut_mac": "\\342\\207\\247\\342\\214\\230N",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.side_panel",
+      "label": "Show or hide the side panel",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "F4",
+      "shortcut_mac": "F4",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.tools_pane",
+      "label": "Show or hide the Tools panel",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Shift+F4",
+      "shortcut_mac": "\\342\\207\\247F4",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.rulers",
+      "label": "Rulers",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+R",
+      "shortcut_mac": "\\342\\214\\230R",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "ui.dock.reset",
+      "label": "Reset side panels",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.theme",
+      "label": "Switch light / dark theme",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.theme.system",
+      "label": "Use system setting",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.theme.light",
+      "label": "Light gray",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "view.theme.dark",
+      "label": "Dark gray",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.list",
+      "label": "Comments panel",
+      "menu": [
+        "View"
+      ],
+      "shortcut": "Ctrl+M",
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.note",
+      "label": "Add a sticky note",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.freetext",
+      "label": "Add a text box",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.highlight",
+      "label": "Highlight text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.underline",
+      "label": "Underline text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.strikeout",
+      "label": "Strikethrough text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.squiggly",
+      "label": "Squiggly underline text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.freehand_highlight",
+      "label": "Freehand-Highlight",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.ink",
+      "label": "Draw freehand",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.line",
+      "label": "Draw a line",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.arrow",
+      "label": "Draw an arrow",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.square",
+      "label": "Draw a rectangle",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.circle",
+      "label": "Draw an oval",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.polygon",
+      "label": "Draw a polygon",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.polyline",
+      "label": "Draw connected lines",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.cloud",
+      "label": "Draw a cloud",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.callout",
+      "label": "Add a callout",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.caret",
+      "label": "Insert text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.replace",
+      "label": "Replace text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.attach",
+      "label": "Attach a file",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.eraser",
+      "label": "Erase drawings",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.fields",
+      "label": "Form fields panel",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.clear",
+      "label": "Clear form",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.flatten",
+      "label": "Flatten comments",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.import",
+      "label": "Import comments\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.stamp",
+      "label": "Add a stamp",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.export",
+      "label": "Export all comments to data file\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.hide_all",
+      "label": "Hide all comments",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "comment.summarize",
+      "label": "Summarize comments",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.import_data",
+      "label": "Import form data\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.export_data",
+      "label": "Export form data\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "standards.pdfa",
+      "label": "PDF/A\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "actions.wizard",
+      "label": "Action Wizard\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "actions.distribution",
+      "label": "Prepare for distribution\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "actions.optimize_scans",
+      "label": "Optimize scanned documents\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "doc.compare",
+      "label": "Compare files\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.detect",
+      "label": "Detect form fields",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.merge_data",
+      "label": "Merge data files into spreadsheet\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.flatten",
+      "label": "Flatten form fields",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.prepare",
+      "label": "Prepare a form",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.tab_order.row",
+      "label": "Tab order: by rows",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.tab_order.column",
+      "label": "Tab order: by columns",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.tab_order.structure",
+      "label": "Tab order: by document structure",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.calculation_order",
+      "label": "Calculation order",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.text",
+      "label": "Add text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.edit_text",
+      "label": "Edit text & images",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.link",
+      "label": "Add or edit links",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.attach",
+      "label": "Attach a file\\342\\200\\246",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.links_from_urls",
+      "label": "Create links from URLs",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.remove_links",
+      "label": "Remove all links",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.bates",
+      "label": "Add Bates numbering\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.bates_files",
+      "label": "Add Bates numbering to files\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.image",
+      "label": "Add image\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "redact.mark",
+      "label": "Redact text and images",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "redact.pages",
+      "label": "Redact pages\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "redact.search",
+      "label": "Find text and redact\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "redact.properties",
+      "label": "Redaction properties\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "redact.apply",
+      "label": "Apply redactions\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "redact.clear",
+      "label": "Clear redaction marks",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "protect.remove_hidden",
+      "label": "Remove hidden information\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "redact.sanitize",
+      "label": "Sanitize document\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.field.properties",
+      "label": "Field properties\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.text",
+      "label": "Add a text field",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.text_table",
+      "label": "Add text field table",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.checkbox",
+      "label": "Add a checkbox",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.radio",
+      "label": "Add a radio button",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.combo",
+      "label": "Add a drop-down list",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.list",
+      "label": "Add a list box",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.button",
+      "label": "Add a button",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.image",
+      "label": "Add an image field",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.date",
+      "label": "Add a date field",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "form.add.signature",
+      "label": "Add a digital signature field",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.digital",
+      "label": "Digitally sign",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.certify",
+      "label": "Certify (visible signature)",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.certify_invisible",
+      "label": "Certify (invisible signature)",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.validate",
+      "label": "Validate all signatures",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.panel",
+      "label": "Signatures panel",
+      "menu": [
+        "View"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.text",
+      "label": "Fill & Sign: add text",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.check",
+      "label": "Fill & Sign: checkmark",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.cross",
+      "label": "Fill & Sign: cross",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.dot",
+      "label": "Fill & Sign: dot",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.line",
+      "label": "Fill & Sign: line",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.date",
+      "label": "Fill & Sign: date",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.signature",
+      "label": "Fill & Sign: sign",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.initials",
+      "label": "Fill & Sign: initials",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.signature.change",
+      "label": "Fill & Sign: change signature",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.signature.remove",
+      "label": "Fill & Sign: remove saved signature",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.initials.remove",
+      "label": "Fill & Sign: remove saved initials",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "sign.fill.initials.change",
+      "label": "Fill & Sign: change initials",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "export.image",
+      "label": "Export to image\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "optimize.reduce",
+      "label": "Reduce file size\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "optimize.advanced",
+      "label": "Optimize PDF\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "optimize.audit",
+      "label": "Audit space usage\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "export.text",
+      "label": "Export to text\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "export.docx",
+      "label": "Export to Word\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "export.pptx",
+      "label": "Export to PowerPoint\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "export.html",
+      "label": "Export to HTML\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "export.rtf",
+      "label": "Export to RTF\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "app.preferences",
+      "label": "Preferences\\342\\200\\246",
+      "menu": [
+        "Edit"
+      ],
+      "shortcut": "Ctrl+,",
+      "shortcut_mac": "\\342\\214\\230,",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "tools.js_console",
+      "label": "JavaScript console\\342\\200\\246",
+      "menu": [],
+      "shortcut": "Ctrl+J",
+      "shortcut_mac": "\\342\\214\\230J",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "tools.document_js",
+      "label": "Document JavaScripts\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "ocr.recognize",
+      "label": "Recognize text\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "ocr.enhance_camera",
+      "label": "Enhance camera image",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "ocr.enhance",
+      "label": "Enhance scanned file\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "ocr.recognize_batch",
+      "label": "Recognize text in multiple files\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "ocr.correct",
+      "label": "Correct recognized text\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.check",
+      "label": "Check for accessibility\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.find_untagged",
+      "label": "Find untagged content",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.autotag",
+      "label": "Automatically tag PDF",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.report",
+      "label": "Open accessibility report",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.reading_options",
+      "label": "Change reading options\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.alt_text",
+      "label": "Add alternate text\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.autotag_fields",
+      "label": "Tag form fields",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "a11y.tags",
+      "label": "Tags panel",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "export.all_images",
+      "label": "Export all images\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.header_footer",
+      "label": "Add header & footer\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.header_footer.update",
+      "label": "Update header & footer\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.header_footer.remove",
+      "label": "Remove header & footer",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.watermark",
+      "label": "Add watermark\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.watermark.update",
+      "label": "Update watermark\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.watermark.remove",
+      "label": "Remove watermark",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.background",
+      "label": "Add background\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.background.update",
+      "label": "Update background\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "edit.background.remove",
+      "label": "Remove background",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "protect.password",
+      "label": "Protect using password\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "protect.remove",
+      "label": "Remove security",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "protect.unlock",
+      "label": "Enter permissions password\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "protect.properties",
+      "label": "Security properties\\342\\200\\246",
+      "menu": [
+        "File"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.organize",
+      "label": "Organize pages",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "bookmark.add",
+      "label": "New bookmark",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": "Ctrl+B",
+      "shortcut_mac": "\\342\\214\\230B",
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "bookmark.from_structure",
+      "label": "New bookmarks from structure",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "bookmark.from_text_styles",
+      "label": "New bookmarks from text styles\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.rotate",
+      "label": "Rotate pages clockwise",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.rotate_ccw",
+      "label": "Rotate pages counterclockwise",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.delete",
+      "label": "Delete pages",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.insert_blank",
+      "label": "Insert blank page",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.rotate_dialog",
+      "label": "Rotate pages\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.duplicate",
+      "label": "Duplicate pages",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.reverse",
+      "label": "Reverse pages",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.crop",
+      "label": "Crop pages",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.boxes",
+      "label": "Set page boxes\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.insert",
+      "label": "Insert pages from file\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.replace",
+      "label": "Replace pages\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.extract",
+      "label": "Extract pages\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.split",
+      "label": "Split document\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.number",
+      "label": "Number pages\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "prepress.marks",
+      "label": "Add printer marks\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "prepress.marks.remove",
+      "label": "Remove printer marks",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "prepress.convert_colors",
+      "label": "Convert colours\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "prepress.hairlines",
+      "label": "Fix hairlines\\342\\200\\246",
+      "menu": [],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "page.properties",
+      "label": "Page properties\\342\\200\\246",
+      "menu": [
+        "Pages"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "help.shortcuts",
+      "label": "Keyboard shortcuts",
+      "menu": [
+        "Help"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "help.discord",
+      "label": "Join the ArtCraft Discord",
+      "menu": [
+        "Help"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "help.app_page",
+      "label": "PdfCraft web page",
+      "menu": [
+        "Help"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "help.github",
+      "label": "PdfCraft on GitHub",
+      "menu": [
+        "Help"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "help.website",
+      "label": "ArtCraft website",
+      "menu": [
+        "Help"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "help.check_updates",
+      "label": "Check for updates\\342\\200\\246",
+      "menu": [
+        "Help"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    },
+    {
+      "id": "help.about",
+      "label": "About PdfCraft",
+      "menu": [
+        "Help"
+      ],
+      "shortcut": null,
+      "shortcut_mac": null,
+      "params": null,
+      "mutates": null
+    }
+  ]
+}
