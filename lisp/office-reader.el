@@ -143,6 +143,28 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-word"
                                :name "DOCX/DOC")
 
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[pP][pP][tTsS][xX]?\\'" . office-reader-deck-mode))
+;;;###autoload
+(autoload 'office-reader-deck-mode "office-reader-deck" "Major mode for presentations." t)
+
+(office-reader-register-format 'deck
+                               :regexp "\\.[pP][pP][tTsS][xX]?\\'"
+                               :mode 'office-reader-deck-mode
+                               :library "office-reader-deck"
+                               :name "PPTX/PPT")
+
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[eE][pP][uU][bB]\\'" . office-reader-epub-mode))
+;;;###autoload
+(autoload 'office-reader-epub-mode "office-reader-epub" "Major mode for EPUB books." t)
+
+(office-reader-register-format 'epub
+                               :regexp "\\.[eE][pP][uU][bB]\\'"
+                               :mode 'office-reader-epub-mode
+                               :library "office-reader-epub"
+                               :name "EPUB")
+
 ;;;; Module files
 
 (defun office-reader-module-feature (format)
