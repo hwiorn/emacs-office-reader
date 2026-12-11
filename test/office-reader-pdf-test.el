@@ -283,15 +283,66 @@ the page images themselves come from the engine."
     (should (equal (car (office-reader-backend-undo-history 'pdf office-reader--doc))
                    "Fill in Name"))))
 
-(ert-deftest orp-korean-font-command-reports-bad-font-files ()
+(ert-deftest orp-script-font-command-reports-bad-font-files ()
   (orp-test--require-module)
   (orp-test--visiting (orp-test--copy "korean-chrome.pdf")
     (office-reader-toggle-read-only)
-    (should (eq (key-binding (kbd "C-c C-f")) #'office-reader-pdf-korean-font))
-    (should-error (office-reader-pdf-korean-font (expand-file-name "korean-chrome.pdf"
+    (should (eq (key-binding (kbd "C-c C-f")) #'office-reader-pdf-script-font))
+    (should-error (office-reader-pdf-script-font "japanese"
+                                                 (expand-file-name "korean-chrome.pdf"
                                                                    orp-test--fixtures)
-                                                 "gothic")
+                                                 "sans")
                   :type 'user-error)))
+
+(defconst orp-test--script-edits
+  '(("script-ja.pdf" "japanese" "東京都" "大阪府")
+    ("script-ja-cups.pdf" "japanese" "東京都" "大阪府")
+    ("script-zhs.pdf" "chinese-simplified" "北京市" "上海市")
+    ("script-zht.pdf" "chinese-traditional" "臺北市" "高雄市")
+    ("script-ar.pdf" "arabic" "القاهرة" "الرياض")
+    ("script-he.pdf" "hebrew" "ירושלים" "חיפה")
+    ("script-th.pdf" "thai" "กรุงเทพ" "เชียงใหม่")
+    ("script-th-cups.pdf" "thai" "กรุงเทพ" "เชียงใหม่")
+    ("script-hi.pdf" "devanagari" "दिल्ली" "मुंबई")
+    ("script-ru.pdf" nil "Москва" "Казань")
+    ("script-de.pdf" nil "Zürich" "Köln"))
+  "Fixture, script whose installed font the edit needs (nil: none), old and new word.")
+
+(ert-deftest orp-edit-existing-lines-in-every-script-save-and-reopen ()
+  "Each script's line is edited at a click, undone and redone, saved and reopened.
+A script with no installed font on this machine is reported, not failed."
+  (orp-test--require-module)
+  (let ((fonts (office-reader-pdf--json (office-reader-pdf-dyn-script-fonts)))
+        (missing nil))
+    (pcase-dolist (`(,fixture ,script ,old ,new) orp-test--script-edits)
+      (if (and script
+               (not (plist-get (plist-get fonts (intern (concat ":" script))) :sans)))
+          (push script missing)
+        (let ((file (orp-test--copy fixture))
+              (large-file-warning-threshold nil))
+          (orp-test--visiting file
+            (office-reader-toggle-read-only)
+            (let ((rect (orp-test--line-rect old)))
+              (should rect)
+              (orp-test--drag (cons (+ (nth 0 rect) 2) (+ (nth 1 rect) 4))
+                              (cons (+ (nth 0 rect) 2) (+ (nth 1 rect) 4))))
+            (cl-letf (((symbol-function 'read-string)
+                       (lambda (_prompt initial &rest _) (string-replace old new initial))))
+              (execute-kbd-macro (kbd "C-c C-t e")))
+            (should (string-search new (orp-test--text)))
+            (office-reader-undo)
+            (should (string-search old (orp-test--text)))
+            (office-reader-redo)
+            (should (string-search new (orp-test--text)))
+            (office-reader-write-file file)
+            (should (< (file-attribute-size (file-attributes file)) 200000)))
+          (orp-test--visiting file
+            (should (string-search new (orp-test--text)))
+            (should-not (string-search old (orp-test--text)))))))
+    (when missing
+      (message "orp: no installed font for %s; those edits were not run" missing))
+    (when (getenv "OFFICE_READER_REQUIRE_SCRIPT_FONTS")
+      (should-not missing))))
 
 (ert-deftest orp-engine-commands-without-a-tool-name-the-id ()
   (orp-test--require-module)

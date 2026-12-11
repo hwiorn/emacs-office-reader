@@ -16,7 +16,7 @@ use pdfcraft_engine::{DocId, Document};
 use pdfcraft_render::{PageRenderer, PageText, RenderConfig};
 use serde_json::{json, Map, Value};
 
-use crate::fonts::{self, Style};
+use crate::fonts;
 
 /// Highest render resolution the engine allows (dots per inch).
 const MAX_DPI: f64 = 600.0;
@@ -336,8 +336,8 @@ impl PdfSession {
 
     /// Run engine tool `tool` with the JSON object `params` and return its JSON result. Every
     /// tool of the engine is reachable. `edit_undo`, `edit_redo` and `doc_save` go through this
-    /// session's own history. A `text_edit` of Korean text the line's font cannot show is
-    /// retried in the installed Korean face of the text's style.
+    /// session's own history. A `text_edit` of text the line's font and pdfcraft's fallback
+    /// faces cannot show (any script) is retried in an installed face that has all of it.
     pub fn execute(&mut self, tool: &str, params: &str) -> Result<String, String> {
         let mut args = office_common::json::parse_params(params)?;
         let out = match tool {
@@ -383,7 +383,7 @@ impl PdfSession {
             .unwrap_or_default()
             .to_owned();
         let retry =
-            first.is_err() && !args.contains_key("font_resource") && fonts::has_hangul(&text);
+            first.is_err() && !args.contains_key("font_resource") && fonts::needs_installed(&text);
         if !retry {
             return first;
         }
@@ -391,9 +391,13 @@ impl PdfSession {
             .get("page")
             .and_then(Value::as_u64)
             .ok_or("text_edit needs page")?;
-        let style = Style::of_font(&self.source_font(args, page)?);
-        let Some(font) = fonts::current(style) else {
-            return first;
+        let source = self.source_font(args, page)?;
+        let font = match fonts::for_text(&text, &source) {
+            Ok(font) => font,
+            Err(why) => {
+                let first = first.err().unwrap_or_default();
+                return Err(format!("{first} ({why})"));
+            }
         };
         let import = json!({ "page": page, "path": font.path.to_string_lossy(), "installed": true, "face": font.face });
         let imported = self.recorded("text_font_import", import)?;
@@ -404,7 +408,7 @@ impl PdfSession {
         args.insert("font_resource".into(), json!(resource));
         match self.recorded("text_edit", Value::Object(args.clone())) {
             Ok(mut out) => {
-                out["korean_font"] = json!({ "name": font.name, "path": font.path, "face": font.face, "resource": resource });
+                out["installed_font"] = json!({ "name": font.name, "path": font.path, "face": font.face, "resource": resource });
                 Ok(out)
             }
             Err(e) => {

@@ -198,7 +198,7 @@
   :keys (:emacs "C-c C-t t") :context (page) :strip t :mode edit)
  (:id "edit.image" :ko "이미지 추가" :en "Add image…" :menu ("Edit" "Edit PDF")
   :keys (:emacs "C-c C-t i") :context (page) :strip t :mode edit)
- (:id "ui.korean-font" :ko "한글 편집 글꼴 선택" :en "Korean font for edits…" :menu ("Edit" "Edit PDF")
+ (:id "ui.script-font" :ko "편집 글꼴 선택(문자별)" :en "Font for edits by script…" :menu ("Edit" "Edit PDF")
   :keys (:emacs "C-c C-f") :context (text selection) :embark (office-text-range) :mode edit)
  (:id "edit.link" :ko "링크 추가 또는 편집" :menu ("Edit" "Edit PDF")
   :keys (:emacs "C-c C-t l") :context (link selection) :embark (office-link) :mode edit)

@@ -62,8 +62,20 @@ build output.
 =M-x office-reader-download-module RET pdf= downloads
 =office-reader-pdf-dyn-<os>-<arch>.<ext>= from the GitHub release named by
 =office-reader-release= (default ="latest"=).  Prebuilt platforms:
-=macos-aarch64= (=.dylib=) and =linux-x86_64= (=.so=); every release lists
-=SHA256SUMS=.  Other platforms build from source.
+=macos-aarch64= (=.dylib=) and =linux-x86_64= (=.so=).  The download is
+checked against the release's =SHA256SUMS= and refused when it differs.
+Other platforms build from source.
+
+The libraries are stripped.  Their debug symbols are separate release
+assets (=office-reader-<format>-dyn-<os>-<arch>-symbols.tar.gz=, a =.dSYM=
+bundle on macOS, a =.debug= file on Linux), never downloaded with the
+module.  When a module crashes Emacs, =M-x office-reader-download-symbols=
+puts them in the =symbols/= folder of the module directory; then
+=atos -o symbols/office-reader-pdf-dyn.dylib.dSYM/Contents/Resources/DWARF/*
+-l LOAD-ADDRESS ADDRESS= (macOS, addresses from the crash report) or
+=addr2line -f -e symbols/office-reader-pdf-dyn.so.debug OFFSET= (Linux)
+names the function and source line.  Library and symbols carry the same
+UUID / build id, which the release build checks.
 
 ** Building from source
 
@@ -115,9 +127,11 @@ Key layers: plain Emacs keys always work; macOS Office keys sit on Cmd
 
 PDF has no caret: the mouse selects glyphs, a drag draws comments and
 fields, a click on a form field fills it.  Editing a line of existing text
-(Korean included) uses an installed Korean font
-(picked automatically, or =M-x office-reader-pdf-korean-font=); only the
-glyphs used are embedded.
+in any script (Korean, Japanese, Chinese, Arabic, Hebrew, Thai, Devanagari,
+Cyrillic, ...) writes characters the line's font lacks with an installed
+font that has them all, picked per script and style (Noto first, then the
+fonts macOS ships), or chosen with =M-x office-reader-pdf-script-font=;
+only the glyphs used are embedded.
 
 ** Spreadsheets
 

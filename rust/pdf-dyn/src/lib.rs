@@ -15,7 +15,7 @@ use emacs::{defun, Env, IntoLisp, Result, Value};
 use office_common::{guard, lisp, with_mut, with_ref};
 use serde_json::json;
 
-use crate::fonts::Style;
+use crate::fonts::{Script, Style};
 use crate::session::PdfSession;
 
 emacs::plugin_is_GPL_compatible!();
@@ -230,33 +230,48 @@ fn prepare_page(doc: &Doc, page: i64) -> Result<i64> {
     with_mut(doc, |s| Ok(s.prepare_page(page_index(page)?)? as i64))
 }
 
-/// Use face FACE (nil: the best Korean face) of the font file PATH for Korean text of STYLE
-/// (`gothic' or `myeongjo'; nil: gothic). Return JSON {name, path, face}.
+/// Use face FACE (nil: the best face for SCRIPT) of the font file PATH for new text of SCRIPT
+/// (`korean', `japanese', `chinese-simplified', `chinese-traditional', `arabic', `hebrew',
+/// `thai', `devanagari' or `other') in STYLE (`sans' or `serif'; nil: sans).
+/// Return JSON {name, path, face}.
 #[defun]
-fn set_korean_font(path: String, face: Option<i64>, style: Option<String>) -> Result<String> {
+fn set_script_font(
+    script: String,
+    path: String,
+    face: Option<i64>,
+    style: Option<String>,
+) -> Result<String> {
     guard(|| {
+        let script = Script::parse(&script)?;
         let style = style
             .as_deref()
             .map(Style::parse)
             .transpose()?
-            .unwrap_or(Style::Gothic);
+            .unwrap_or(Style::Sans);
         let face = face
             .map(|f| u32::try_from(f).map_err(|_| format!("face {f} is out of range")))
             .transpose()?;
-        let font = fonts::set(style, Path::new(&path), face)?;
+        let font = fonts::set(script, style, Path::new(&path), face)?;
         to_json(&json!({ "name": font.name, "path": font.path, "face": font.face }))
     })
 }
 
-/// JSON {gothic, myeongjo} of the Korean faces in use ({name, path, face} or null).
+/// JSON {SCRIPT: {sans, serif}} of the installed faces in use for every script ({name, path,
+/// face} or null), searching the installed fonts for those not chosen yet.
 #[defun]
-fn korean_font() -> Result<String> {
+fn script_fonts() -> Result<String> {
     guard(|| {
-        let describe = |style| {
-            fonts::current(style).map(|f| json!({ "name": f.name, "path": f.path, "face": f.face }))
+        let describe = |script, style| {
+            fonts::current(script, style)
+                .map(|f| json!({ "name": f.name, "path": f.path, "face": f.face }))
         };
-        to_json(
-            &json!({ "gothic": describe(Style::Gothic), "myeongjo": describe(Style::Myeongjo) }),
-        )
+        let mut all = serde_json::Map::new();
+        for script in fonts::SCRIPTS.into_iter().filter(|s| *s != Script::Other) {
+            all.insert(
+                script.name().into(),
+                json!({ "sans": describe(script, Style::Sans), "serif": describe(script, Style::Serif) }),
+            );
+        }
+        to_json(&serde_json::Value::Object(all))
     })
 }

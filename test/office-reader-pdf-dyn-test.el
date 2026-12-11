@@ -149,13 +149,16 @@
     (should (= (office-reader-pdf-dyn-prepare-page doc 0) 1))
     (should (orpd-test--line doc "안녕하세요"))))
 
-(ert-deftest orpd-korean-font-choice ()
+(ert-deftest orpd-script-font-choice ()
   (orpd-test--load)
-  (let ((fonts (orpd-test--json (office-reader-pdf-dyn-korean-font))))
-    (should (assq 'gothic fonts))
-    (should-error (office-reader-pdf-dyn-set-korean-font "/nonexistent/font.ttf" nil nil))
-    (should-error (office-reader-pdf-dyn-set-korean-font
-                   (orpd-test--fixture "korean-chrome.pdf") nil "gothic"))))
+  (let ((fonts (orpd-test--json (office-reader-pdf-dyn-script-fonts))))
+    (dolist (script '(korean japanese chinese-simplified chinese-traditional
+                      arabic hebrew thai devanagari))
+      (should (assq 'sans (alist-get script fonts))))
+    (should-error (office-reader-pdf-dyn-set-script-font "korean" "/nonexistent/font.ttf" nil nil))
+    (should-error (office-reader-pdf-dyn-set-script-font
+                   "korean" (orpd-test--fixture "korean-chrome.pdf") nil "sans"))
+    (should-error (office-reader-pdf-dyn-set-script-font "klingon" "/x.ttf" nil nil))))
 
 (ert-deftest orpd-render-view-rotates-and-inverts ()
   (orpd-test--load)

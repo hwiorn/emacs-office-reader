@@ -46,8 +46,8 @@
 (declare-function office-reader-pdf-dyn-save "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-hit-test "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-prepare-page "office-reader-pdf-dyn")
-(declare-function office-reader-pdf-dyn-set-korean-font "office-reader-pdf-dyn")
-(declare-function office-reader-pdf-dyn-korean-font "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-set-script-font "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-script-fonts "office-reader-pdf-dyn")
 
 ;;;; Per-document state
 
@@ -849,27 +849,47 @@ BACKWARD goes to the last one before it."
       (call-interactively #'office-reader-pdf-fill-field)
     (office-reader-execute "form_fields")))
 
-(defun office-reader-pdf-korean-font (file style)
-  "Use the font FILE for Korean text of STYLE (`gothic' or `myeongjo') in edits."
-  (interactive (list (read-file-name "Korean font file: " nil nil t)
-                     (completing-read "Style: " '("gothic" "myeongjo") nil t nil nil "gothic")))
+;; Must match `Script::name' in rust/pdf-dyn/src/fonts.rs.
+(defconst office-reader-pdf-scripts
+  '("korean" "japanese" "chinese-simplified" "chinese-traditional"
+    "arabic" "hebrew" "thai" "devanagari" "other")
+  "Scripts that `office-reader-pdf-script-font' sets an installed font for.")
+
+(defun office-reader-pdf-script-font (script file style)
+  "Use the font FILE for new text of SCRIPT in STYLE (`sans' or `serif') in edits.
+SCRIPT is one of `office-reader-pdf-scripts'.  Without a choice, edits use
+the first installed font of the script that has every character written."
+  (interactive (list (completing-read "Script: " office-reader-pdf-scripts nil t nil nil "korean")
+                     (read-file-name "Font file: " nil nil t)
+                     (completing-read "Style: " '("sans" "serif") nil t nil nil "sans")))
   (office-reader--require-doc)
   (let ((font (condition-case err
                   (office-reader-pdf--json
-                   (office-reader-pdf-dyn-set-korean-font (expand-file-name file) nil style))
-                (rust-error (user-error "office-reader: %s is not a usable Korean font: %s"
-                                        file (error-message-string err))))))
+                   (office-reader-pdf-dyn-set-script-font script (expand-file-name file) nil style))
+                (rust-error (user-error "office-reader: %s is not a usable %s font: %s"
+                                        file script (error-message-string err))))))
     (office-reader--cache-clear office-reader--cache)
     (office-reader--redisplay)
-    (message "Korean %s font: %s" style (plist-get font :name))
+    (message "%s %s font: %s" (capitalize script) style (plist-get font :name))
     font))
 
+(defun office-reader-pdf-korean-font (file style)
+  "Use the font FILE for Korean text of STYLE (`sans' or `serif') in edits."
+  (interactive (list (read-file-name "Korean font file: " nil nil t)
+                     (completing-read "Style: " '("sans" "serif") nil t nil nil "sans")))
+  (office-reader-pdf-script-font "korean" file style))
+(make-obsolete 'office-reader-pdf-korean-font 'office-reader-pdf-script-font "0.2.0")
+
 (defun office-reader-pdf-version ()
-  "Show the package version and the PDF engine's Korean fonts."
+  "Show the package version and the installed fonts PDF edits use per script."
   (interactive)
   (office-reader-require-module 'pdf)
-  (message "office-reader %s (pdf engine pdfcraft; Korean fonts %s)" office-reader-version
-           (office-reader-pdf-dyn-korean-font)))
+  (let ((fonts (office-reader-pdf--json (office-reader-pdf-dyn-script-fonts))))
+    (message "office-reader %s (pdf engine pdfcraft; fonts %s)" office-reader-version
+             (mapconcat (lambda (script)
+                          (let ((sans (plist-get (plist-get fonts (intern (concat ":" script))) :sans)))
+                            (format "%s: %s" script (or (plist-get sans :name) "none"))))
+                        (butlast office-reader-pdf-scripts) ", "))))
 
 (setf (alist-get 'pdf office-reader-engine-overrides)
       '(("view.rotate.cw" . office-reader-rotate-cw)

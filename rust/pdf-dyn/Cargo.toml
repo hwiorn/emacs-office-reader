@@ -14,6 +14,7 @@ crate-type = ["cdylib", "rlib"]
 # pdfcraft is pinned to the project's fork (branch office-reader): Korean CID decoding,
 # installed Korean faces for edits and rendering, line-mode font_resource.
 [dependencies]
+unicode-normalization = "0.1.25"
 office-common = { path = "../office-common" }
 emacs = { version = "0.23", features = ["emacs-28"] }
 pdfcraft-automation = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a", default-features = false }

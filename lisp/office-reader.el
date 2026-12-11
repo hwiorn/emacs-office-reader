@@ -238,17 +238,27 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                               office-reader-formats)
                            nil t)))
 
-(defun office-reader-module-url (format)
-  "Download URL of FORMAT's module for this platform."
+(defun office-reader--release-url (asset)
+  "Download URL of release ASSET (a file name) of `office-reader-release'."
   (format "https://github.com/%s/releases/%s/%s"
           office-reader-github-repo
           (if (equal office-reader-release "latest")
               "latest/download"
             (concat "download/" office-reader-release))
-          (office-reader-module-asset-name format)))
+          asset))
 
-(defun office-reader--download (url dest)
-  "Download URL to DEST through a temporary file."
+(defun office-reader-module-url (format)
+  "Download URL of FORMAT's module for this platform."
+  (office-reader--release-url (office-reader-module-asset-name format)))
+
+(defun office-reader-module-symbols-asset-name (format)
+  "Release asset name of the debug symbols of FORMAT's module for this platform.
+A .tar.gz of the .dSYM bundle (macOS) or the .debug file (elsewhere)."
+  (pcase-let ((`(,os . ,arch) (office-reader--platform)))
+    (format "office-reader-%s-dyn-%s-%s-symbols.tar.gz" format os arch)))
+
+(defun office-reader--fetch (url)
+  "Download URL into a new temporary file and return its name."
   (require 'url)
   (let* ((token (or office-reader-github-token
                     (getenv "OFFICE_READER_GITHUB_TOKEN")
@@ -257,30 +267,79 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
           (append (and token (not (string-empty-p token))
                        `(("Authorization" . ,(concat "Bearer " token))))
                   '(("Accept" . "application/octet-stream"))))
-         (tmp (make-temp-file "office-reader-module")))
+         (tmp (make-temp-file "office-reader-download")))
+    (condition-case err
+        (progn (url-copy-file url tmp t) tmp)
+      (error (delete-file tmp)
+             (signal (car err) (cdr err))))))
+
+(defun office-reader--release-checksum (asset hint)
+  "SHA-256 of release ASSET as the release's SHA256SUMS lists it.
+HINT ends the error when the release has no such asset."
+  (let ((sums (office-reader--fetch (office-reader--release-url "SHA256SUMS"))))
     (unwind-protect
-        (progn
-          (url-copy-file url tmp t)
-          (let ((size (file-attribute-size (file-attributes tmp))))
-            (when (< size 4096)
-              (error "Download of %s is only %d bytes; the release has no module for this platform (prebuilt: macos-aarch64, linux-x86_64) or the asset does not exist; use M-x office-reader-build-module"
-                     url size)))
+        (with-temp-buffer
+          (insert-file-contents sums)
+          (goto-char (point-min))
+          (if (re-search-forward (concat "^\\([0-9a-f]\\{64\\}\\) [ *]?"
+                                         (regexp-quote asset) "$")
+                                 nil t)
+              (match-string 1)
+            (error "Release %s lists no %s in SHA256SUMS; %s"
+                   office-reader-release asset hint)))
+      (delete-file sums))))
+
+(defun office-reader--download (asset dest hint)
+  "Download release ASSET to DEST, checked against the release's SHA256SUMS.
+HINT ends the error when the release has no such asset."
+  (let ((expected (office-reader--release-checksum asset hint))
+        (tmp (office-reader--fetch (office-reader--release-url asset))))
+    (unwind-protect
+        (let ((actual (with-temp-buffer
+                        (set-buffer-multibyte nil)
+                        (insert-file-contents-literally tmp)
+                        (secure-hash 'sha256 (current-buffer)))))
+          (unless (equal actual expected)
+            (error "Download of %s is corrupt: SHA-256 %s, SHA256SUMS says %s"
+                   asset actual expected))
           (make-directory (file-name-directory dest) t)
-          (rename-file tmp dest t)
-          (set-file-modes dest #o755))
+          (rename-file tmp dest t))
       (when (file-exists-p tmp)
         (delete-file tmp)))))
 
 ;;;###autoload
 (defun office-reader-download-module (format)
-  "Download the prebuilt module of FORMAT from GitHub Releases and load it."
+  "Download the prebuilt module of FORMAT from GitHub Releases and load it.
+Only the library is downloaded; its debug symbols are a separate asset,
+fetched by `office-reader-download-symbols' when a crash needs analysing."
   (interactive (list (office-reader--read-format)))
   (let ((dest (expand-file-name (office-reader-module-file-name format)
                                 (office-reader--module-directory))))
-    (office-reader--download (office-reader-module-url format) dest)
+    (office-reader--download (office-reader-module-asset-name format) dest
+                            "prebuilt modules exist for macos-aarch64 and linux-x86_64; use M-x office-reader-build-module")
+    (set-file-modes dest #o755)
     (module-load dest)
     (message "office-reader: installed %s" dest)
     dest))
+
+;;;###autoload
+(defun office-reader-download-symbols (format)
+  "Download the debug symbols of FORMAT's prebuilt module, for crash analysis.
+They go to the symbols/ folder of the module directory: a .dSYM bundle on
+macOS (for atos, lldb and crash reports), a .debug file elsewhere (for gdb
+and addr2line).  The module itself is unchanged.  Return the folder."
+  (interactive (list (office-reader--read-format)))
+  (let* ((dir (expand-file-name "symbols/" (office-reader--module-directory)))
+         (archive (expand-file-name (office-reader-module-symbols-asset-name format) dir)))
+    (office-reader--download (office-reader-module-symbols-asset-name format) archive
+                            "releases publish symbols from v0.2.0 on, for macos-aarch64 and linux-x86_64; a module built with M-x office-reader-build-module keeps its own")
+    (unwind-protect
+        (with-temp-buffer
+          (unless (zerop (call-process "tar" nil t nil "-xzf" archive "-C" dir))
+            (error "Could not unpack %s: %s" archive (string-trim (buffer-string)))))
+      (delete-file archive))
+    (message "office-reader: debug symbols of the %s module are in %s" format dir)
+    dir))
 
 ;;;###autoload
 (defun office-reader-build-module (format)

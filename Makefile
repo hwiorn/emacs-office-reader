@@ -1,7 +1,8 @@
 EMACS ?= emacs
 CARGO ?= cargo
 CARGO_FLAGS ?=
-BATCH = $(EMACS) --batch -Q -L lisp -L test
+BATCH = $(EMACS) --batch -Q -L lisp -L test \
+	  --eval '(setq office-reader-module-directory (expand-file-name "test-modules/" temporary-file-directory))'
 
 # Each rust/<fmt>-dyn is a standalone Cargo project (own lock file and
 # [patch.crates-io]); `make module-<fmt>` builds it and copies the library
@@ -31,7 +32,8 @@ test: test-command-map test-elisp test-rust
 test-command-map:
 	$(BATCH) $(addprefix -l ,$(COMMAND_MAP_TESTS)) -f ert-run-tests-batch-and-exit
 
-# Module-backed tests skip when their module is not built; list formats in
+# Tests load modules from this checkout (lisp/, rust/*/target), never the
+# user's download directory.  Module-backed tests skip when their module is not built; list formats in
 # OFFICE_READER_REQUIRE_MODULES (e.g. "hwp pdf") to make a missing one fail.
 test-elisp:
 	$(BATCH) $(addprefix -l ,$(ELISP_TESTS)) -f ert-run-tests-batch-and-exit

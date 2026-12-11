@@ -40,6 +40,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       ASSET: office-reader-${{ matrix.format }}-dyn-${{ matrix.asset-os }}-${{ matrix.arch }}.${{ matrix.ext }}
+      SYMBOLS: office-reader-${{ matrix.format }}-dyn-${{ matrix.asset-os }}-${{ matrix.arch }}-symbols.tar.gz
     steps:
       - uses: actions/checkout@v4
       - name: Linux packages (fontconfig/freetype for Skia, CJK fonts)
@@ -49,7 +50,7 @@ jobs:
           # sometimes fail to sign or answer 403; only Ubuntu's archive is needed.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* /etc/apt/sources.list.d/azure-cli.*
           sudo apt-get update
-          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk emacs-nox
+          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk fonts-noto-core emacs-nox
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -58,26 +59,24 @@ jobs:
       - name: Emacs (macOS)
         if: runner.os == 'macOS'
         run: brew install emacs
-      - name: Build module
-        run: make module-${{ matrix.format }}
-      - name: Strip symbols
-        run: |
-          if [ "$RUNNER_OS" = macOS ]; then
-            strip -x lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }}
-          else
-            strip --strip-unneeded lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }}
-          fi
+      - name: Build module, split its debug symbols out, check they match
+        # The library is stripped; the symbols (.dSYM / .debug) are a separate
+        # asset that office-reader-download-symbols fetches only for analysis.
+        run: tools/release-module.sh ${{ matrix.format }} "$SYMBOLS"
       - name: Module ERT tests (stripped module)
         timeout-minutes: 15
         run: make test-elisp
         env:
           OFFICE_READER_REQUIRE_MODULES: ${{ matrix.format }}
+          OFFICE_READER_REQUIRE_SCRIPT_FONTS: "1"
       - name: Name the release asset
         run: cp lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }} "$ASSET"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ASSET }}
-          path: ${{ env.ASSET }}
+          path: |
+            ${{ env.ASSET }}
+            ${{ env.SYMBOLS }}
           if-no-files-found: error
 
   publish:
