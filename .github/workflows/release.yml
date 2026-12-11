@@ -43,17 +43,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk
+          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk emacs-nox
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust/${{ matrix.format }}-dyn -> target
           key: ${{ matrix.format }}
-      - name: Emacs (Linux)
-        if: runner.os == 'Linux'
-        uses: purcell/setup-emacs@master
-        with:
-          version: '30.1'
       - name: Emacs (macOS)
         if: runner.os == 'macOS'
         run: brew install emacs
