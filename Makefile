@@ -1,15 +1,55 @@
 EMACS ?= emacs
+CARGO ?= cargo
+CARGO_FLAGS ?=
 BATCH = $(EMACS) --batch -Q -L lisp -L test
 
-.PHONY: test test-command-map command-map-docs
+# Each rust/<fmt>-dyn is a standalone Cargo project (own lock file and
+# [patch.crates-io]); `make module-<fmt>` builds it and copies the library
+# to lisp/office-reader-<fmt>-dyn<module-file-suffix>.
+FORMATS := $(sort $(patsubst rust/%-dyn,%,$(wildcard rust/*-dyn)))
 
-test: test-command-map
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+  CARGO_LIB_EXT := dylib
+else
+  CARGO_LIB_EXT := so
+endif
+MODULE_SUFFIX := $(shell $(EMACS) --batch -Q --eval '(princ module-file-suffix)' 2>/dev/null)
+ifeq ($(MODULE_SUFFIX),)
+  MODULE_SUFFIX := .$(CARGO_LIB_EXT)
+endif
+
+COMMAND_MAP_TESTS = test/office-reader-command-map-test.el \
+	test/office-reader-command-map-render-test.el \
+	test/office-reader-import-catalog-test.el
+ELISP_TESTS = $(filter-out $(COMMAND_MAP_TESTS),$(wildcard test/*-test.el))
+
+.PHONY: test test-command-map test-elisp test-rust modules command-map-docs clean
+
+test: test-command-map test-elisp test-rust
 
 test-command-map:
-	$(BATCH) -l test/office-reader-command-map-test.el \
-	  -l test/office-reader-command-map-render-test.el \
-	  -l test/office-reader-import-catalog-test.el \
-	  -f ert-run-tests-batch-and-exit
+	$(BATCH) $(addprefix -l ,$(COMMAND_MAP_TESTS)) -f ert-run-tests-batch-and-exit
+
+# Module-backed tests skip when their module is not built; list formats in
+# OFFICE_READER_REQUIRE_MODULES (e.g. "hwp pdf") to make a missing one fail.
+test-elisp:
+	$(BATCH) $(addprefix -l ,$(ELISP_TESTS)) -f ert-run-tests-batch-and-exit
+
+test-rust:
+	set -e; for dir in rust/office-common $(wildcard rust/*-dyn); do \
+	  $(CARGO) test --release --manifest-path $$dir/Cargo.toml $(CARGO_FLAGS); \
+	done
+
+module-%:
+	$(CARGO) build --release --manifest-path rust/$*-dyn/Cargo.toml $(CARGO_FLAGS)
+	cp rust/$*-dyn/target/release/liboffice_reader_$*_dyn.$(CARGO_LIB_EXT) \
+	  lisp/office-reader-$*-dyn$(MODULE_SUFFIX)
+
+modules: $(addprefix module-,$(FORMATS))
 
 command-map-docs:
 	$(BATCH) -l office-reader-command-map-render -f office-reader-command-map-render-all
+
+clean:
+	rm -f lisp/office-reader-*-dyn.so lisp/office-reader-*-dyn.dylib lisp/*.elc

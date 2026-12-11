@@ -1,0 +1,8 @@
+/lisp/office-reader-*-dyn.so
+/lisp/office-reader-*-dyn.dylib
+/lisp/office-reader-*-dyn.dll
+*.elc
+target/
+*~
+.#*
+.DS_Store

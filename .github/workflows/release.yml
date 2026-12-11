@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      formats: ${{ steps.formats.outputs.formats }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: formats
+        run: |
+          formats=$(for d in rust/*-dyn; do basename "$d" -dyn; done | jq -R . | jq -cs .)
+          echo "formats=$formats" >> "$GITHUB_OUTPUT"
+
+  module:
+    name: ${{ matrix.format }} ${{ matrix.asset-os }}-${{ matrix.arch }}
+    needs: discover
+    strategy:
+      fail-fast: false
+      matrix:
+        format: ${{ fromJson(needs.discover.outputs.formats) }}
+        os: [macos-14, ubuntu-latest]
+        include:
+          - os: macos-14
+            asset-os: macos
+            arch: aarch64
+            ext: dylib
+          - os: ubuntu-latest
+            asset-os: linux
+            arch: x86_64
+            ext: so
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages (fontconfig/freetype for Skia, CJK fonts)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/${{ matrix.format }}-dyn -> target
+          key: ${{ matrix.format }}
+      - name: Emacs (Linux)
+        if: runner.os == 'Linux'
+        uses: purcell/setup-emacs@master
+        with:
+          version: '30.1'
+      - name: Emacs (macOS)
+        if: runner.os == 'macOS'
+        run: brew install emacs
+      - name: Build module
+        run: make module-${{ matrix.format }}
+      - name: Module ERT tests
+        run: make test-elisp
+        env:
+          OFFICE_READER_REQUIRE_MODULES: ${{ matrix.format }}
+      - name: Name the release asset
+        run: |
+          cp lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }} \
+            office-reader-${{ matrix.format }}-dyn-${{ matrix.asset-os }}-${{ matrix.arch }}.${{ matrix.ext }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: office-reader-${{ matrix.format }}-dyn-${{ matrix.asset-os }}-${{ matrix.arch }}.${{ matrix.ext }}
+          fail_on_unmatched_files: true

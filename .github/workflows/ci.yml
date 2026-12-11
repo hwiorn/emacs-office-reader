@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lisp:
+    name: command map and Lisp tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: purcell/setup-emacs@master
+        with:
+          version: '30.1'
+      - run: make test-command-map test-elisp
+
+  common:
+    name: office-common
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/office-common -> target
+      - run: cargo test --manifest-path rust/office-common/Cargo.toml
+
+  discover:
+    name: discover modules
+    runs-on: ubuntu-latest
+    outputs:
+      formats: ${{ steps.formats.outputs.formats }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: formats
+        run: |
+          formats=$(for d in rust/*-dyn; do basename "$d" -dyn; done | jq -R . | jq -cs .)
+          echo "formats=$formats" >> "$GITHUB_OUTPUT"
+
+  module:
+    name: ${{ matrix.format }} on ${{ matrix.os }}
+    needs: discover
+    strategy:
+      fail-fast: false
+      matrix:
+        format: ${{ fromJson(needs.discover.outputs.formats) }}
+        os: [macos-14, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages (fontconfig/freetype for Skia, CJK fonts)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/${{ matrix.format }}-dyn -> target
+          key: ${{ matrix.format }}
+      - name: Emacs (Linux)
+        if: runner.os == 'Linux'
+        uses: purcell/setup-emacs@master
+        with:
+          version: '30.1'
+      - name: Emacs (macOS)
+        if: runner.os == 'macOS'
+        run: brew install emacs
+      - name: Build module
+        run: make module-${{ matrix.format }}
+      - name: Rust tests
+        run: cargo test --release --manifest-path rust/${{ matrix.format }}-dyn/Cargo.toml
+      - name: Module ERT tests
+        run: make test-elisp
+        env:
+          OFFICE_READER_REQUIRE_MODULES: ${{ matrix.format }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: office-reader-${{ matrix.format }}-dyn-${{ matrix.os }}
+          path: lisp/office-reader-${{ matrix.format }}-dyn.*
+          if-no-files-found: error
