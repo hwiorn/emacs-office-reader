@@ -16,10 +16,10 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 office-common = { path = "../office-common" }
 emacs = { version = "0.23", features = ["emacs-28"] }
-pdfcraft-automation = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9", default-features = false }
-pdfcraft-engine = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
-pdfcraft-render = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
-pdfcraft-fonts = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
+pdfcraft-automation = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a", default-features = false }
+pdfcraft-engine = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a" }
+pdfcraft-render = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a" }
+pdfcraft-fonts = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a" }
 serde_json = "1"
 # The version pdfcraft-fonts uses.
 skrifa = "0.44"
@@ -42,6 +42,6 @@ hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "9888a58
 hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
 hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
 hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
-lopdf = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
-vello_common = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
-vello_cpu = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
+lopdf = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a" }
+vello_common = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a" }
+vello_cpu = { git = "https://github.com/hwiorn/pdfcraft", rev = "fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a" }

@@ -36,7 +36,8 @@
   (declare (indent 1))
   `(progn
      (delete-other-windows)
-     (let ((buf (find-file ,file)))
+     (let* ((large-file-warning-threshold nil) ; never wait at the large-file prompt
+            (buf (find-file ,file)))
        (unwind-protect
            (with-current-buffer buf ,@body)
          (when (buffer-live-p buf)

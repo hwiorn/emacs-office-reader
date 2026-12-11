@@ -34,7 +34,8 @@
 (defmacro orep-test--visiting (file &rest body)
   "Visit FILE, run BODY in its buffer, then kill it and its helper buffers."
   (declare (indent 1))
-  `(let ((buf (find-file-noselect ,file)))
+  `(let* ((large-file-warning-threshold nil) ; never wait at the large-file prompt
+          (buf (find-file-noselect ,file)))
      (unwind-protect
          (with-current-buffer buf
            (switch-to-buffer buf)

@@ -43,6 +43,9 @@ the page images themselves come from the engine."
               (lambda (type) (memq type '(png svg))))
              ((symbol-function 'image-size) (lambda (&rest _) '(80 . 100))))
      (let* ((image-types (append '(png svg) (bound-and-true-p image-types)))
+            ;; A size regression fails an assertion instead of waiting at the
+            ;; "File is large, really open?" prompt forever.
+            (large-file-warning-threshold nil)
             (buf (find-file ,file)))
        (unwind-protect
            (with-current-buffer buf

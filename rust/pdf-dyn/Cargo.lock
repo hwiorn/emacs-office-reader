@@ -3138,7 +3138,7 @@ checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
 [[package]]
 name = "lopdf"
 version = "0.45.0"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "aes",
  "bitflags 2.13.2",
@@ -3547,7 +3547,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-a11y"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "pdfcraft-content",
  "pdfcraft-cos",
@@ -3559,7 +3559,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-annot"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "pdfcraft-cos",
  "pdfcraft-fonts",
@@ -3571,7 +3571,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-audit"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "pdfcraft-content",
  "pdfcraft-cos",
@@ -3583,7 +3583,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-automation"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft",
  "craft-prc",
@@ -3602,12 +3602,12 @@ dependencies = [
 [[package]]
 name = "pdfcraft-compare"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 
 [[package]]
 name = "pdfcraft-content"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-pdf",
 ]
@@ -3615,7 +3615,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-cos"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-pdf",
 ]
@@ -3623,7 +3623,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-create"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-image-codecs",
  "craft-jpeg",
@@ -3642,7 +3642,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-edit"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "icu_segmenter",
  "kurbo",
@@ -3659,7 +3659,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-engine"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "chrono",
  "craft-docpath",
@@ -3703,7 +3703,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-export"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-docx",
  "craft-html",
@@ -3720,7 +3720,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-filters"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-pdf",
 ]
@@ -3728,7 +3728,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-fonts"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-fonts-build",
  "craft-pdf",
@@ -3736,13 +3736,14 @@ dependencies = [
  "hayro-cmap",
  "pdfcraft-cos",
  "skrifa 0.44.0",
+ "subsetter",
  "unicode-bidi",
 ]
 
 [[package]]
 name = "pdfcraft-forms"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "pdfcraft-content",
  "pdfcraft-cos",
@@ -3754,12 +3755,12 @@ dependencies = [
 [[package]]
 name = "pdfcraft-geom"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 
 [[package]]
 name = "pdfcraft-js"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "boa_engine",
  "chrono",
@@ -3768,7 +3769,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-measure"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "pdfcraft-annot",
  "pdfcraft-content",
@@ -3781,7 +3782,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-model"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "pdfcraft-cos",
 ]
@@ -3789,7 +3790,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-ocr"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-image-codecs",
  "ocrs",
@@ -3804,7 +3805,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-optimize"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-image-codecs",
  "craft-jpeg",
@@ -3821,7 +3822,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-organize"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "pdfcraft-content",
  "pdfcraft-cos",
@@ -3832,7 +3833,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-platform"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "async-channel",
  "futures-lite",
@@ -3844,7 +3845,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-prc-render"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-prc",
  "thiserror",
@@ -3853,7 +3854,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-preflight"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-cms",
  "craft-xml",
@@ -3865,7 +3866,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-print"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "craft-cms",
  "craft-print",
@@ -3880,7 +3881,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-redact"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "aho-corasick",
  "craft-xml",
@@ -3903,7 +3904,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-render"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "bytemuck",
  "craft-pdf",
@@ -3924,7 +3925,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-sign"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "aes",
  "aws-lc-rs",
@@ -3964,7 +3965,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-xfa"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "base64 0.23.1",
  "craft-image-codecs",
@@ -3980,7 +3981,7 @@ dependencies = [
 [[package]]
 name = "pdfcraft-xfdf"
 version = "0.23.1"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "base64 0.23.1",
  "craft-csv",
@@ -5533,6 +5534,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "subsetter"
+version = "0.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "38803281d1c23166c5ebcb455439a5d2afe711cc909cf88af72448c297756ad6"
+dependencies = [
+ "rustc-hash",
+]
+
+[[package]]
 name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6073,7 +6083,7 @@ dependencies = [
 [[package]]
 name = "vello_common"
 version = "0.0.8"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "bytemuck",
  "fearless_simd",
@@ -6106,7 +6116,7 @@ dependencies = [
 [[package]]
 name = "vello_cpu"
 version = "0.0.8"
-source = "git+https://github.com/hwiorn/pdfcraft?rev=5471bedb154037c07a97a63f7bdd40e456dd75c9#5471bedb154037c07a97a63f7bdd40e456dd75c9"
+source = "git+https://github.com/hwiorn/pdfcraft?rev=fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a#fd66a6ef74b2e7b673ba2d938d7f1c5b95f3737a"
 dependencies = [
  "bytemuck",
  "glifo",

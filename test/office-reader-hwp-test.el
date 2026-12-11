@@ -33,7 +33,8 @@
 (defmacro orh-test--visiting (file &rest body)
   "Visit FILE with `find-file' in a selected window, run BODY, kill the buffer."
   (declare (indent 1))
-  `(let ((buf (find-file ,file)))
+  `(let* ((large-file-warning-threshold nil) ; never wait at the large-file prompt
+          (buf (find-file ,file)))
      (unwind-protect
          (with-current-buffer buf ,@body)
        (with-current-buffer buf (set-buffer-modified-p nil))

@@ -42,6 +42,9 @@ the page images themselves come from the engine."
               (lambda (type) (memq type '(png svg))))
              ((symbol-function 'image-size) (lambda (&rest _) '(80 . 100))))
      (let* ((image-types (append '(png svg) (bound-and-true-p image-types)))
+            ;; A size regression fails an assertion instead of waiting at the
+            ;; "File is large, really open?" prompt forever.
+            (large-file-warning-threshold nil)
             (buf (find-file ,file)))
        (unwind-protect
            (with-current-buffer buf
@@ -225,6 +228,9 @@ the page images themselves come from the engine."
       (office-reader-write-file saved)
       (should-not (buffer-modified-p))
       (should (equal buffer-file-name saved)))
+    ;; Only the glyphs the page shows are embedded, not the whole installed Korean font
+    ;; (megabytes for a CJK face).
+    (should (< (file-attribute-size (file-attributes saved)) 200000))
     (orp-test--visiting saved
       (should (eq major-mode 'office-reader-pdf-mode))
       (should (string-match-p "부산광역시" (orp-test--text))))))
