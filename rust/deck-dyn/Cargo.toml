@@ -1,0 +1,31 @@
+[package]
+name = "office-reader-deck-dyn"
+version = "0.1.0"
+edition = "2024"
+description = "Emacs dynamic module for PPTX decks (deckcraft engine)"
+publish = false
+
+[lib]
+name = "office_reader_deck_dyn"
+crate-type = ["cdylib"]
+
+[dependencies]
+emacs = { version = "0.23", features = ["emacs-28"] }
+deckcraft-engine = { git = "https://github.com/storytold/deckcraft", rev = "463487f03a420816f4add2f60741a9f4be4a2a9d" }
+serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = true
+
+# The entries of deckcraft's [patch.crates-io] this build uses: patches apply only at the
+# root of a build, so dependents repeat them.
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "82ae5969349f2f70175011e01983eea32e4ae905", version = "=0.8.2" }
+ecolor = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
+emath = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
+epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "07c20531f89717e461c0f387dd1f9649553f9321" }
