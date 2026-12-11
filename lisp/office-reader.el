@@ -263,7 +263,7 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
           (url-copy-file url tmp t)
           (let ((size (file-attribute-size (file-attributes tmp))))
             (when (< size 4096)
-              (error "Download of %s is only %d bytes; the release asset may not exist"
+              (error "Download of %s is only %d bytes; the release has no module for this platform (prebuilt: macos-aarch64, linux-x86_64) or the asset does not exist; use M-x office-reader-build-module"
                      url size)))
           (make-directory (file-name-directory dest) t)
           (rename-file tmp dest t)

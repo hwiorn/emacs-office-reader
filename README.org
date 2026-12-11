@@ -4,25 +4,35 @@ View and edit office documents inside Emacs with high-fidelity rendering.
 Each format is a major mode backed by a Rust dynamic module that embeds a
 document engine:
 
-| Format       | Mode                    | Engine     | Module                  | Status                         |
-|--------------+-------------------------+------------+-------------------------+--------------------------------|
-| HWP / HWPX   | =office-reader-hwp-mode= | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2 | =office-reader-hwp-dyn= | view + on-page edit + save     |
-| PDF          | planned                 | pdfcraft   | =office-reader-pdf-dyn= | in progress                    |
-| EPUB         | planned                 | rbook      | =office-reader-epub-dyn= | in progress                   |
-| XLSX / CSV   | planned                 | gridcraft  | =office-reader-grid-dyn= | in progress                   |
-| PPTX         | planned                 | deckcraft  | =office-reader-deck-dyn= | in progress                   |
-| DOCX         | planned                 | wordcraft  | =office-reader-word-dyn= | in progress                   |
+| Format                       | Mode                       | Engine                                         | Module                   | Editing                                                    |
+|------------------------------+----------------------------+------------------------------------------------+--------------------------+------------------------------------------------------------|
+| HWP / HWPX                   | =office-reader-hwp-mode=   | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2                                    | =office-reader-hwp-dyn=  | on the page; saves HWP or HWPX                             |
+| PDF                          | =office-reader-pdf-mode=   | [[https://github.com/hwiorn/pdfcraft/tree/office-reader][pdfcraft]] (fork with Korean text editing patches) | =office-reader-pdf-dyn=  | text (incl. existing Korean), annotations, forms, pages    |
+| EPUB 2/3                     | =office-reader-epub-mode=  | [[https://crates.io/crates/rbook][rbook]] + own CFI/archive code                  | =office-reader-epub-dyn= | XHTML source with live preview; metadata, chapters, assets |
+| XLSX, XLSM, CSV, TSV         | =office-reader-grid-mode=  | [[https://github.com/storytold/gridcraft][gridcraft]]                                      | =office-reader-grid-dyn= | spreadsheet: cells, formulas, rows/columns, formats        |
+| PPTX                         | =office-reader-deck-mode=  | [[https://github.com/storytold/deckcraft][deckcraft]]                                      | =office-reader-deck-dyn= | shapes with the mouse, slide text, notes, slide order      |
+| DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
+
+XLS, XLSB, ODS, PPT, PPS and DOC open read-only (save as the modern format
+with =C-x C-w=).
 
 Every file opens *read-only*.  =C-x C-q= switches to edit mode (=[RO]= /
-=[EDIT]= in the mode line) and =C-x C-s= saves back to the original format.
+=[EDIT]= in the mode line) and =C-x C-s= saves back to the original format;
+a save the engine refuses never touches the original file.  Undo and redo
+(=C-/=, =C-?=, =s-z=, =s-Z=, Evil =u= / =C-r=) go to the engine, with
+Office-style undo steps and an undo history list in the Edit menu
+(=C-c C-/=; =C-c /= in HWP).  EPUB editing undoes in the XHTML source buffer.
+
 This package supersedes [[https://github.com/hwiorn/emacs-hwp-reader][emacs-hwp-reader]]; its =hwp-reader-*= commands and
 variables remain as obsolete aliases.
 
 * Requirements
 
-- GNU Emacs 29.1+ with dynamic module support (=module-file-suffix= non-nil)
-- For building: Rust 1.95+ (=cargo=); on Linux, fontconfig and freetype
-  development packages (=libfontconfig1-dev libfreetype6-dev=)
+- GNU Emacs 29.1+ with dynamic module support (=module-file-suffix= non-nil);
+  a GUI frame for page images (terminal Emacs gets the text view, the
+  spreadsheet grid and EPUB)
+- For building modules: Rust 1.95+ (=cargo=); on Linux, fontconfig and
+  freetype development packages (=libfontconfig1-dev libfreetype6-dev=)
 
 * Installation
 
@@ -33,25 +43,34 @@ variables remain as obsolete aliases.
 (office-reader-saveplace-mode 1)
 #+end_src
 
-Opening a =.hwp= / =.hwpx= file loads =office-reader-hwp-mode= and its
-module.  Modules are loaded lazily, one per format, from (in order)
-=office-reader-module-directory= (default =~/.emacs.d/office-reader/=), the
-=lisp/= directory, or the Cargo build output.
+With a package manager, keep the =command-map/= directory next to =lisp/=
+(keys and menus are generated from it), e.g. straight.el:
+
+#+begin_src elisp
+(straight-use-package
+ '(office-reader :host github :repo "hwiorn/emacs-office-reader"
+                 :files ("lisp/*.el" "command-map")))
+#+end_src
+
+Opening a file loads its mode and that format's module.  Modules are loaded
+lazily, one per format, from (in order) =office-reader-module-directory=
+(default =~/.emacs.d/office-reader/=), the =lisp/= directory, or the Cargo
+build output.
 
 ** Prebuilt modules
 
-=M-x office-reader-download-module RET hwp= downloads
-=office-reader-hwp-dyn-<os>-<arch>.<ext>= (=macos-aarch64.dylib=,
-=linux-x86_64.so=) from the GitHub release named by =office-reader-release=
-(default ="latest"=).  Set =office-reader-github-token= (or
-=GITHUB_TOKEN=) for private releases.
+=M-x office-reader-download-module RET pdf= downloads
+=office-reader-pdf-dyn-<os>-<arch>.<ext>= from the GitHub release named by
+=office-reader-release= (default ="latest"=).  Prebuilt platforms:
+=macos-aarch64= (=.dylib=) and =linux-x86_64= (=.so=); every release lists
+=SHA256SUMS=.  Other platforms build from source.
 
 ** Building from source
 
 #+begin_src sh
-make module-hwp          # build rust/hwp-dyn, copy to lisp/office-reader-hwp-dyn.<ext>
+make module-pdf          # build rust/pdf-dyn, copy to lisp/office-reader-pdf-dyn.<ext>
 make modules             # every rust/*-dyn
-CARGO_FLAGS=--no-default-features make module-hwp   # SVG rendering without Skia
+CARGO_FLAGS=--no-default-features make module-hwp   # HWP: SVG rendering without Skia
 make test                # command map, Lisp (ERT) and Rust tests
 #+end_src
 
@@ -60,42 +79,89 @@ make test                # command map, Lisp (ERT) and Rust tests
 =[patch.crates-io]= sets); =rust/office-common= holds the shared helpers
 (panic containment, PNG, offsets, JSON, the session pattern).
 
-* Keys
+* Using it
 
 Keys, menus, the header-line tool strip, right-click menus, the ribbon
-(transient, =C-c m=), Embark actions and Evil keys are all generated from the
-command maps in =command-map/=; the full tables are rendered for review in
-[[file:docs/command-map/hwp.org][docs/command-map/hwp.org]] (one file per format).  A summary for HWP:
+(transient, =C-c .=, =?= in view mode), the command palette (=C-c C-SPC=,
+every engine command by name), Embark actions and Evil keys are all generated
+from the command maps in =command-map/=.  The full tables, one per format,
+are in [[file:docs/command-map/][docs/command-map/]] ([[file:docs/command-map/hwp.org][hwp]], [[file:docs/command-map/word.org][word]], [[file:docs/command-map/pdf.org][pdf]], [[file:docs/command-map/epub.org][epub]], [[file:docs/command-map/grid.org][grid]], [[file:docs/command-map/deck.org][deck]]).
 
-| Mode | Keys | Action |
-|------+------+--------|
-| both | =C-x C-q= | toggle read-only / edit |
-| both | =C-c C-SPC=, =s-P= | command palette (every engine command by name) |
-| both | =C-c m= (=?= in view) | ribbon menu (transient) |
-| both | =S-<f10>=, =<menu>=, right click | context menu |
-| view | =n= =p= =SPC= =DEL= =<= =>= =G= | pages |
-| view | =j= =k= =h= =l= | scroll |
-| view | === =-= =0= =W= =H= =r= =R= | zoom, fit, rotate |
-| view | =t= =m= =w= =d= =P= | text view, text scope, copy page text, dark, presentation |
-| view | =o= =T= =s= =M-n= =M-p= =i= =g= =q= | outline, thumbnails, search, info, reload, quit |
-| edit | typing, =RET=, =DEL=, =C-d= | insert (Korean IME preedit is drawn on the page) |
-| edit | =C-f= =C-b= =C-n= =C-p= =C-a= =C-e= arrows, =S-=arrows | caret / selection by engine layout |
-| edit | =C-/= =C-?= =s-z= =s-Z= (=undo=, =undo-redo= remapped) | engine undo / redo; =C-c /= undo list |
-| edit | =C-x C-s= =C-x C-w= | save, save as (=.hwp= or =.hwpx= by file name) |
-| edit | =s-b= =s-i= =s-u=, =<tab>= | bold, italic, underline, next table cell |
-| edit | mouse click / drag / double / triple click | caret, selection, word, paragraph |
+Key layers: plain Emacs keys always work; macOS Office keys sit on Cmd
+(=s-c=, =s-v=, =s-b=, …); Office keys that do not clash with Emacs (=F2=,
+=F4=, =F5=, =S-F3=, =Tab=, …) are bound as they are.  Options:
 
-Options: =office-reader-label-language= (='ko= / ='en=),
-=office-reader-cua-keys= (Windows Office Ctrl keys),
-=office-reader-hancom-keys= (Hancom keys for HWP), =office-reader-tool-strip=.
+- =office-reader-cua-keys=: Windows Office Ctrl keys; Ctrl+X/Ctrl+C cut and
+  copy only while there is a selection, so the =C-x= / =C-c= prefixes keep
+  working (set with =setopt= or Customize)
+- =office-reader-hancom-keys=: Hancom Office keys for HWP (=M-l= character
+  shape, =M-t= paragraph shape, …)
+- =office-reader-label-language= (='ko= / ='en=), =office-reader-tool-strip=
+
+** Paged documents (HWP, DOCX, PDF)
+
+| Mode | Keys                                              | Action                                                   |
+|------+---------------------------------------------------+----------------------------------------------------------|
+| view | =n= =p= =SPC= =DEL= =<= =>= =G=                   | pages                                                    |
+| view | =j= =k= =h= =l=                                   | scroll                                                   |
+| view | === =-= =0= =W= =H= =r= =R=                       | zoom, fit, rotate                                        |
+| view | =t= =d= =P=                                       | text view, dark pages, presentation                      |
+| view | =o= =T= =s= =M-n= =M-p= =i= =g= =q=               | outline, thumbnails, search, info, reload, quit          |
+| edit | typing, =RET=, =DEL=, =C-d=                       | insert on the page (Korean IME preedit drawn in place)   |
+| edit | =C-f= =C-b= =C-n= =C-p= =C-a= =C-e=, arrows, =S-=arrows | caret and selection on the engine layout (columns, tables) |
+| edit | =<tab>= / =S-<tab>=                               | next / previous table cell                               |
+| edit | mouse click / drag / double / triple click        | caret, selection, word, paragraph                        |
+| both | right click, =S-<f10>=, =<menu>=                  | context menu for the object under the mouse              |
+
+PDF has no caret: the mouse selects glyphs, a drag draws comments and
+fields, a click on a form field fills it.  Editing a line of existing text
+(Korean included) uses an installed Korean font
+(picked automatically, or =M-x office-reader-pdf-korean-font=); only the
+glyphs used are embedded.
+
+** Spreadsheets
+
+A grid with column letters, row numbers, sheet tabs (tab line), a formula
+bar and Sum/Average/Count in the mode line.  Typing replaces the active
+cell, =F2= edits it, =RET= / =TAB= commit and move, =ESC= cancels, =M-RET=
+breaks the line, =F4= cycles reference styles.  The mouse selects cells,
+rows and columns, resizes columns by the header border and drags the fill
+handle.  Charts are drawn as SVG.
+
+** Presentations
+
+The current slide fills the window; =C-c C-l= (Evil =z d=) switches to the
+deck layout
+(thumbnails, slide, notes; =office-reader-deck-initial-view= picks the
+first view).  In edit mode the mouse selects, moves and resizes shapes and
+places the caret; =Tab= cycles shapes, arrows nudge them; thumbnails
+reorder by dragging or =M-up= / =M-down=.  =F5= / =S-F5= start the slide
+show with PowerPoint keys (=SPC=, =N=, =P=, number + =RET=, =B=, =W=,
+=Esc=).
+
+** EPUB
+
+Reflowable books render with shr, paginated or continuous; fixed-layout
+books show page images.  TOC, footnote popups, the last position (EPUB CFI)
+and bookmarks are kept; =office-reader-epub-read-aloud= reads with =say=
+(macOS) or =spd-say=.  Editing opens the chapter XHTML in nXML with a live
+preview; text typed in the preview is written to the source.  Saving
+rewrites only changed archive entries.
+
+** Evil
+
+With Evil loaded, view mode is motion state (=j= =k= scroll, =J= =K= pages,
+=gg= =G=, =/=); edit mode drives the engine caret with =h= =j= =k= =l=,
+=w= =b=, =0= =$=, ={= =}=, operators =d= =c= =y=, =u= / =C-r=; visual
+block selects table cells and spreadsheet ranges.
 
 * Development
 
 - Spec: [[file:docs/specs/2026-12-11-office-reader-design.md][docs/specs/2026-12-11-office-reader-design.md]]
 - Plan: [[file:docs/plans/2026-12-12-office-reader-implementation.md][docs/plans/2026-12-12-office-reader-implementation.md]]
 - Command map conventions: [[file:command-map/CONVENTIONS.md][command-map/CONVENTIONS.md]]
-- A new format adds =rust/<fmt>-dyn= (picked up by =make modules= and CI
-  automatically), =lisp/office-reader-<fmt>.el= with
+- A new format adds =rust/<fmt>-dyn= (picked up by =make modules=, CI and
+  releases automatically), =lisp/office-reader-<fmt>.el= with
   =office-reader-backend-*= methods specialised on the format symbol, and a
   call to =office-reader-register-format=.
 
