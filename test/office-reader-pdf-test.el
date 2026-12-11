@@ -300,4 +300,21 @@ the page images themselves come from the engine."
     (let ((err (should-error (office-reader-run-command "view.layout.two_up") :type 'user-error)))
       (should (string-match-p "view.layout.two_up" (cadr err))))))
 
+;; An annotation saved in place is an incremental update: the original bytes
+;; stay as a prefix, so existing signatures remain valid.
+(ert-deftest orp-save-in-place-is-incremental ()
+  (orp-test--require-module)
+  (let* ((file (orp-test--copy "korean-chrome.pdf"))
+         (orig (with-temp-buffer (set-buffer-multibyte nil)
+                                 (insert-file-contents-literally file) (buffer-string)))
+         (make-backup-files nil))
+    (orp-test--visiting file
+      (execute-kbd-macro (kbd "C-x C-q"))
+      (office-reader-execute "comment_add" (quote (:page 1 :type "note" :at [300 300])))
+      (save-buffer))
+    (let ((saved (with-temp-buffer (set-buffer-multibyte nil)
+                                   (insert-file-contents-literally file) (buffer-string))))
+      (should (> (length saved) (length orig)))
+      (should (string-prefix-p orig saved)))))
+
 ;;; office-reader-pdf-test.el ends here

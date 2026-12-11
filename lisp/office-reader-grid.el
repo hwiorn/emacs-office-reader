@@ -187,6 +187,17 @@ nil follows Excel, where Enter moves to the next cell."
   "Selected ranges as (ROW0 COL0 ROW1 COL1) lists."
   (mapcar #'office-reader-grid-parse-range (aref office-reader-grid--selection 2)))
 
+(defun office-reader-grid--selection-p ()
+  "Non-nil when more than the active cell is selected or the mark is active.
+Office cut/copy under CUA (C-x, C-c) act only then; see
+`office-reader-selection-function'."
+  (or office-reader-grid--mark-active
+      (and office-reader-grid--selection
+           (let ((ranges (office-reader-grid--selected-ranges)))
+             (or (cdr ranges)
+                 (pcase (car ranges)
+                   (`(,r0 ,c0 ,r1 ,c1) (or (/= r0 r1) (/= c0 c1)))))))))
+
 (defun office-reader-grid--last-range ()
   "The selected range holding the active cell, as (ROW0 COL0 ROW1 COL1)."
   (car (last (office-reader-grid--selected-ranges))))
@@ -1965,6 +1976,7 @@ command-map/grid.eld; `office-reader-grid-mode-map' and
   (setq-local imenu-default-goto-function #'office-reader-grid--imenu-goto)
   (setq-local office-reader-apply-result-function #'office-reader-grid--apply-result)
   (setq-local office-reader-context-target-function #'office-reader-grid--context-target)
+  (setq-local office-reader-selection-function #'office-reader-grid--selection-p)
   (setq-local mode-line-position '((:eval (office-reader-grid--mode-line))))
   (setq-local change-major-mode-with-file-name nil)
   (setq-local truncate-lines t)

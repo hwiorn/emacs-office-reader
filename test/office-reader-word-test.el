@@ -328,4 +328,20 @@ Return a function that stops recording and returns them in order."
                                              (buffer-string))))
       (should-not (directory-files (file-name-directory file) nil "\\`\\.#office-reader")))))
 
+;; Saving through a symbolic link writes the link's target and keeps the link.
+(ert-deftest orw-save-through-a-symlink-keeps-the-link ()
+  (orw-test--require-module)
+  (let* ((real (orw-test--copy "sample.docx"))
+         (link (expand-file-name "link.docx" (make-temp-file "orw-link" t))))
+    (make-symbolic-link real link)
+    (let ((find-file-visit-truename nil))
+      (orw-test--visiting link
+        (office-reader-toggle-read-only)
+        (office-reader-insert-text "링크저장")
+        (save-buffer)))
+    (should (file-symlink-p link))
+    (orw-test--visiting real
+      (should (string-match-p "링크저장" (office-reader-backend-text office-reader-format
+                                                                  office-reader--doc))))))
+
 ;;; office-reader-word-test.el ends here

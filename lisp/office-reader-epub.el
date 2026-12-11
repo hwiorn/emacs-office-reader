@@ -1794,7 +1794,7 @@ Printable keys in EDIT insert text, as typing in the preview should."
   (let ((file (buffer-file-name)))
     (unless (and file (file-exists-p file))
       (user-error "Buffer is not visiting an existing file"))
-    (setq office-reader--doc (office-reader-epub-dyn-open (expand-file-name file))
+    (setq office-reader--doc (office-reader-epub-dyn-open (file-truename file))
           office-reader-epub--spine (vconcat (office-reader-epub-dyn-spine office-reader--doc))
           office-reader-epub--toc (office-reader-epub-dyn-toc office-reader--doc)
           office-reader-epub--fixed (eq (plist-get (office-reader-epub-dyn-rendition office-reader--doc)

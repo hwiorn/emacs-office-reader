@@ -475,7 +475,7 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
   (let ((file (buffer-file-name)))
     (unless (and file (file-exists-p file))
       (user-error "Buffer is not visiting an existing file"))
-    (setq office-reader--doc (office-reader-deck-dyn-open (expand-file-name file))
+    (setq office-reader--doc (office-reader-deck-dyn-open (file-truename file))
           office-reader--cache (office-reader--cache-create)
           office-reader--edit-state nil
           office-reader--selection-rects nil

@@ -1314,29 +1314,30 @@ Formats that are not paged, such as the grid, set their own.")
 
 (defun office-reader--write-contents ()
   "Write the document through its engine (`write-contents-functions').
-The engine writes a temporary file beside the target, which replaces the
-target only after the engine succeeds, so a refused or failed save never
-touches the original.  Backups copy rather than rename for the same reason."
+The engine writes the real file in place (symbolic links are followed), so
+engines keep incremental updates (PDF signatures stay valid) and links,
+hard links and ownership survive.  The original is first copied aside and
+copied back if the engine fails, so a refused or failed save never loses
+it.  Backups copy rather than rename for the same reason."
   (when office-reader--doc
-    (let* ((file buffer-file-name)
-           (ext (file-name-extension file))
-           (tmp (make-temp-file (expand-file-name ".#office-reader-"
-                                                  (file-name-directory file))
-                                nil (and ext (concat "." ext))))
+    (let* ((file (file-truename buffer-file-name))
+           (safety (and (file-exists-p file)
+                        (make-temp-file "office-reader-safety")))
            (done nil))
+      (when safety
+        (copy-file file safety t t t t))
       (unwind-protect
           (progn
             (let ((backup-by-copying t))
               (backup-buffer))
-            (office-reader-backend-save office-reader-format office-reader--doc tmp
+            (office-reader-backend-save office-reader-format office-reader--doc file
                                         (office-reader-backend-save-format
                                          office-reader-format file))
-            (when-let* ((modes (file-modes file)))
-              (set-file-modes tmp modes))
-            (rename-file tmp file t)
             (setq done t))
-        (unless done
-          (delete-file tmp))))
+        (when safety
+          (unless done
+            (copy-file safety file t t t t))
+          (delete-file safety))))
     (set-visited-file-modtime)
     (set-buffer-modified-p nil)
     t))
@@ -1516,7 +1517,7 @@ touches the original.  Backups copy rather than rename for the same reason."
     (unless (and file (file-exists-p file))
       (user-error "Buffer is not visiting an existing file"))
     (office-reader--clear-window-overlays)
-    (setq office-reader--doc (office-reader--open-file file)
+    (setq office-reader--doc (office-reader--open-file (file-truename file))
           office-reader--page-count (office-reader-backend-page-count office-reader-format
                                                                       office-reader--doc)
           office-reader--cache (office-reader--cache-create)

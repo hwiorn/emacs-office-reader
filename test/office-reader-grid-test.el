@@ -343,4 +343,18 @@
         (advice-remove 'office-reader-grid-dyn-viewport count)))))
 
 (provide 'office-reader-grid-test)
+;; Under CUA, C-c copies a multi-cell selection like Excel's Ctrl+C, while
+;; with a single active cell C-c stays the Emacs prefix (C-c C-<letter>).
+(ert-deftest orgrid-cua-copy-acts-on-a-range-and-leaves-the-prefix-otherwise ()
+  (orgrid-test--require-module)
+  (let ((office-reader-cua-keys t))
+    (clrhash office-reader-commands--tables)
+    (unwind-protect
+        (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+          (should-not (eq (key-binding (kbd "C-c")) 'office-reader-grid/edit.copy))
+          (orgrid-test--keys "S-<right> S-<down>")
+          (should (eq (key-binding (kbd "C-c")) 'office-reader-grid/edit.copy)))
+      (setq office-reader-cua-keys nil)
+      (clrhash office-reader-commands--tables))))
+
 ;;; office-reader-grid-test.el ends here
