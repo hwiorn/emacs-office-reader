@@ -267,9 +267,10 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
 (cl-defmethod office-reader-backend-modified-p ((_ (eql deck)) doc)
   (office-reader-deck-dyn-modified-p doc))
 (cl-defmethod office-reader-backend-save ((_ (eql deck)) doc file _save-format)
-  (when (office-reader-deck--legacy-file-p file)
-    (user-error "office-reader: cannot write %s; save as .pptx with C-x C-w"
-                (file-name-nondirectory file)))
+  (let ((visited (or buffer-file-name file)))
+    (when (office-reader-deck--legacy-file-p visited)
+      (user-error "office-reader: cannot write %s; save as .pptx with C-x C-w"
+                  (file-name-nondirectory visited))))
   (office-reader-deck-dyn-save doc (expand-file-name file))
   (office-reader-deck--refresh-modeline))
 (cl-defmethod office-reader-backend-save-format ((_ (eql deck)) _file)

@@ -1314,27 +1314,37 @@ Formats that are not paged, such as the grid, set their own.")
 
 (defun office-reader--write-contents ()
   "Write the document through its engine (`write-contents-functions').
-The engine writes the real file in place (symbolic links are followed), so
-engines keep incremental updates (PDF signatures stay valid) and links,
-hard links and ownership survive.  The original is first copied aside and
-copied back if the engine fails, so a refused or failed save never loses
-it.  Backups copy rather than rename for the same reason."
+The engine writes the real file (symbolic links are followed, so links stay
+links) at the path it opened, which keeps incremental updates (PDF
+signatures stay valid).  The save format comes from the visited name, so a
+link named data.csv to an extensionless blob still saves as CSV.  Engines
+may replace the file (temp file and rename), so the file's permissions are
+restored afterwards; hard links to the old file are not kept.  The original
+is first copied aside, beside it, and copied back if the engine fails, so a
+refused or failed save never loses it.  Backups copy rather than rename for
+the same reason."
   (when office-reader--doc
     (let* ((file (file-truename buffer-file-name))
-           (safety (and (file-exists-p file)
-                        (make-temp-file "office-reader-safety")))
+           (exists (file-exists-p file))
+           (modes (and exists (file-modes file)))
+           (safety nil)
            (done nil))
-      (when safety
-        (copy-file file safety t t t t))
       (unwind-protect
           (progn
+            (when exists
+              (setq safety (make-temp-file
+                            (expand-file-name ".office-reader-safety-"
+                                          (file-name-directory file))))
+              (copy-file file safety t t t t))
             (let ((backup-by-copying t))
               (backup-buffer))
             (office-reader-backend-save office-reader-format office-reader--doc file
                                         (office-reader-backend-save-format
-                                         office-reader-format file))
+                                         office-reader-format buffer-file-name))
+            (when modes
+              (set-file-modes file modes))
             (setq done t))
-        (when safety
+        (when (and safety (file-exists-p safety))
           (unless done
             (copy-file safety file t t t t))
           (delete-file safety))))

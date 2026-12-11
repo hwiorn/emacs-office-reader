@@ -342,7 +342,6 @@
             (should (< ms 200)))
         (advice-remove 'office-reader-grid-dyn-viewport count)))))
 
-(provide 'office-reader-grid-test)
 ;; Under CUA, C-c copies a multi-cell selection like Excel's Ctrl+C, while
 ;; with a single active cell C-c stays the Emacs prefix (C-c C-<letter>).
 (ert-deftest orgrid-cua-copy-acts-on-a-range-and-leaves-the-prefix-otherwise ()
@@ -356,5 +355,22 @@
           (should (eq (key-binding (kbd "C-c")) 'office-reader-grid/edit.copy)))
       (setq office-reader-cua-keys nil)
       (clrhash office-reader-commands--tables))))
+
+;; A link without the format's extension (e.g. git-annex: data.csv -> a
+;; content-addressed blob) saves in the format the visited name says.
+(ert-deftest orgrid-save-through-a-link-to-an-extensionless-target ()
+  (orgrid-test--require-module)
+  (let* ((csv (orgrid-test--copy "simple.csv"))
+         (dir (file-name-directory csv))
+         (blob (expand-file-name "SHA256E-blob" dir))
+         (link (expand-file-name "data.csv" (make-temp-file "orgrid-link" t)))
+         (find-file-visit-truename nil))
+    (rename-file csv blob)
+    (make-symbolic-link blob link)
+    (orgrid-test--visiting link
+      (office-reader-save))
+    (should (file-symlink-p link))))
+
+(provide 'office-reader-grid-test)
 
 ;;; office-reader-grid-test.el ends here

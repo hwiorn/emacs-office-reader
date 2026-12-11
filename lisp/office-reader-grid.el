@@ -1880,7 +1880,7 @@ Return the release event, or nil when another event ended the drag."
   (let ((file (buffer-file-name)))
     (unless (and file (file-exists-p file))
       (user-error "Buffer is not visiting an existing file"))
-    (setq office-reader--doc (office-reader--open-file file))
+    (setq office-reader--doc (office-reader--open-file (file-truename file)))
     (office-reader-grid--reset)
     (let ((inhibit-read-only t))
       (with-silent-modifications

@@ -326,7 +326,7 @@ Return a function that stops recording and returns them in order."
       (should (equal bytes (with-temp-buffer (set-buffer-multibyte nil)
                                              (insert-file-contents-literally file)
                                              (buffer-string))))
-      (should-not (directory-files (file-name-directory file) nil "\\`\\.#office-reader")))))
+      (should-not (directory-files (file-name-directory file) nil "\\`\\.office-reader-safety")))))
 
 ;; Saving through a symbolic link writes the link's target and keeps the link.
 (ert-deftest orw-save-through-a-symlink-keeps-the-link ()

@@ -188,4 +188,14 @@
       (should (string-match-p "변환된 문서" (orh-test--text)))
       (should buffer-read-only))))
 
+;; Saving keeps the file's permissions (a private 0600 document stays private).
+(ert-deftest orh-save-keeps-file-permissions ()
+  (orh-test--require-module)
+  (let ((file (orh-test--copy "sample.hwpx"))
+        (make-backup-files nil))
+    (set-file-modes file #o600)
+    (orh-test--visiting file
+      (office-reader-save))
+    (should (= (file-modes file) #o600))))
+
 ;;; office-reader-hwp-test.el ends here
