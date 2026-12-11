@@ -22,6 +22,7 @@ jobs:
   module:
     name: ${{ matrix.format }} ${{ matrix.asset-os }}-${{ matrix.arch }}
     needs: discover
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +38,8 @@ jobs:
             arch: x86_64
             ext: so
     runs-on: ${{ matrix.os }}
+    env:
+      ASSET: office-reader-${{ matrix.format }}-dyn-${{ matrix.asset-os }}-${{ matrix.arch }}.${{ matrix.ext }}
     steps:
       - uses: actions/checkout@v4
       - name: Linux packages (fontconfig/freetype for Skia, CJK fonts)
@@ -54,15 +57,39 @@ jobs:
         run: brew install emacs
       - name: Build module
         run: make module-${{ matrix.format }}
-      - name: Module ERT tests
+      - name: Strip symbols
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            strip -x lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }}
+          else
+            strip --strip-unneeded lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }}
+          fi
+      - name: Module ERT tests (stripped module)
+        timeout-minutes: 15
         run: make test-elisp
         env:
           OFFICE_READER_REQUIRE_MODULES: ${{ matrix.format }}
       - name: Name the release asset
-        run: |
-          cp lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }} \
-            office-reader-${{ matrix.format }}-dyn-${{ matrix.asset-os }}-${{ matrix.arch }}.${{ matrix.ext }}
+        run: cp lisp/office-reader-${{ matrix.format }}-dyn.${{ matrix.ext }} "$ASSET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ASSET }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+
+  publish:
+    needs: module
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Checksums
+        working-directory: assets
+        run: sha256sum office-reader-* > SHA256SUMS && cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
-          files: office-reader-${{ matrix.format }}-dyn-${{ matrix.asset-os }}-${{ matrix.arch }}.${{ matrix.ext }}
+          generate_release_notes: true
+          files: assets/*
           fail_on_unmatched_files: true

@@ -47,6 +47,7 @@ jobs:
         format: ${{ fromJson(needs.discover.outputs.formats) }}
         os: [macos-15, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Linux packages (fontconfig/freetype for Skia, CJK fonts)
@@ -67,6 +68,7 @@ jobs:
       - name: Rust tests
         run: cargo test --release --manifest-path rust/${{ matrix.format }}-dyn/Cargo.toml
       - name: Module ERT tests
+        timeout-minutes: 15
         run: make test-elisp
         env:
           OFFICE_READER_REQUIRE_MODULES: ${{ matrix.format }}
