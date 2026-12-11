@@ -198,4 +198,34 @@
       (office-reader-save))
     (should (= (file-modes file) #o600))))
 
+;; A mount that refuses chmod must not turn a successful save into a failure.
+(ert-deftest orh-save-survives-a-refused-chmod ()
+  (orh-test--require-module)
+  (let ((file (orh-test--copy "sample.hwpx"))
+        (make-backup-files nil))
+    (orh-test--visiting file
+      (office-reader-toggle-read-only)
+      (office-reader-insert-text "권한")
+      (cl-letf (((symbol-function 'set-file-modes)
+                 (lambda (&rest _) (signal 'file-error '("Doing chmod" "Operation not permitted")))))
+        (save-buffer))
+      (should-not (buffer-modified-p)))
+    (orh-test--visiting file
+      (should (string-match-p "권한" (orh-test--text))))))
+
+;; In a folder that does not allow new files the save says so plainly.
+(ert-deftest orh-save-in-a-read-only-folder-names-the-folder ()
+  (orh-test--require-module)
+  (let* ((file (orh-test--copy "sample.hwpx"))
+         (dir (file-name-directory file))
+         (make-backup-files nil))
+    (orh-test--visiting file
+      (office-reader-toggle-read-only)
+      (office-reader-insert-text "x")
+      (set-file-modes dir #o555)
+      (unwind-protect
+          (let ((err (should-error (save-buffer) :type 'user-error)))
+            (should (string-match-p (regexp-quote (abbreviate-file-name dir)) (cadr err))))
+        (set-file-modes dir #o755)))))
+
 ;;; office-reader-hwp-test.el ends here

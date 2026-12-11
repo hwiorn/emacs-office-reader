@@ -1332,18 +1332,25 @@ the same reason."
       (unwind-protect
           (progn
             (when exists
-              (setq safety (make-temp-file
-                            (expand-file-name ".office-reader-safety-"
-                                          (file-name-directory file))))
+              (setq safety
+                    (condition-case nil
+                        (make-temp-file (expand-file-name ".office-reader-safety-"
+                                                          (file-name-directory file)))
+                      (file-error
+                       (user-error "office-reader: cannot save in %s: the folder does not allow new files"
+                                   (abbreviate-file-name (file-name-directory file))))))
               (copy-file file safety t t t t))
             (let ((backup-by-copying t))
               (backup-buffer))
             (office-reader-backend-save office-reader-format office-reader--doc file
                                         (office-reader-backend-save-format
                                          office-reader-format buffer-file-name))
+            (setq done t)
+            ;; Some mounts (SMB, FUSE, cloud drives) refuse chmod; the save
+            ;; itself succeeded, so only report it.
             (when modes
-              (set-file-modes file modes))
-            (setq done t))
+              (with-demoted-errors "office-reader: keeping file permissions: %S"
+                (set-file-modes file modes))))
         (when (and safety (file-exists-p safety))
           (unless done
             (copy-file safety file t t t t))
