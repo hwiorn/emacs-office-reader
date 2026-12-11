@@ -45,6 +45,12 @@
            for v = (aref png k) then (+ (* v 256) (aref png k))
            finally return v))
 
+(defun orpd-test--png-height (png)
+  "Pixel height from the IHDR chunk of PNG."
+  (cl-loop for k from 20 below 24
+           for v = (aref png k) then (+ (* v 256) (aref png k))
+           finally return v))
+
 (defun orpd-test--line (doc needle)
   "The (NUMBER . TEXT) of the first text line of page 1 of DOC containing NEEDLE."
   (cl-loop for l in (alist-get 'lines (orpd-test--exec doc "text_lines" '((page . 1))))
@@ -150,6 +156,20 @@
     (should-error (office-reader-pdf-dyn-set-korean-font "/nonexistent/font.ttf" nil nil))
     (should-error (office-reader-pdf-dyn-set-korean-font
                    (orpd-test--fixture "korean-chrome.pdf") nil "gothic"))))
+
+(ert-deftest orpd-render-view-rotates-and-inverts ()
+  (orpd-test--load)
+  (let* ((doc (office-reader-pdf-dyn-open (orpd-test--fixture "korean-cupsfilter.pdf")))
+         (plain (office-reader-pdf-dyn-render-page doc 0 300))
+         (turned (office-reader-pdf-dyn-render-page-view doc 0 300 90 nil))
+         (dark (office-reader-pdf-dyn-render-page-view doc 0 300 0 t)))
+    (should (equal plain (office-reader-pdf-dyn-render-page-view doc 0 300 0 nil)))
+    (should (string-prefix-p "\211PNG" turned))
+    (should (= (orpd-test--png-width turned) (orpd-test--png-height plain)))
+    (should (= (orpd-test--png-width dark) (orpd-test--png-width plain)))
+    (should-not (equal dark plain))
+    (should (cl-some (lambda (tool) (equal (alist-get 'name tool) "page_rotate"))
+                     (orpd-test--json (office-reader-pdf-dyn-tools))))))
 
 (provide 'office-reader-pdf-dyn-test)
 ;;; office-reader-pdf-dyn-test.el ends here

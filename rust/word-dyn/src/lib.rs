@@ -108,6 +108,24 @@ fn render_page<'e>(env: &'e Env, doc: &Doc, page: Value<'e>, width: Value<'e>) -
     with_mut(doc, |d| d.render_page(page, width))?.into_lisp(env)
 }
 
+/// PAGE of DOC as PNG bytes WIDTH pixels wide before turning it clockwise by ROTATION degrees
+/// (a multiple of 90); colours are inverted when INVERT is non-nil.
+#[defun]
+fn render_page_view<'e>(
+    env: &'e Env,
+    doc: &Doc,
+    page: Value<'e>,
+    width: Value<'e>,
+    rotation: i64,
+    invert: Value<'e>,
+) -> Result<Value<'e>> {
+    let page = index(page, "PAGE")?;
+    let width = u32::try_from(index(width, "WIDTH")?).map_err(|_| emacs::Error::msg("WIDTH too large"))?;
+    let invert = invert.is_not_nil();
+    with_mut(doc, |d| office_common::image::transform_png(d.render_page(page, width)?, rotation, invert))?
+        .into_lisp(env)
+}
+
 /// The body text of DOC, a line per paragraph.
 #[defun]
 fn text(doc: &Doc) -> Result<String> {

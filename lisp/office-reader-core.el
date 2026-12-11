@@ -125,6 +125,10 @@
   "Colour of the caret drawn on edited pages."
   :type 'color :group 'office-reader)
 
+(defcustom office-reader-highlight-color "#ffd400"
+  "Fill colour of search matches drawn on the page."
+  :type 'color :group 'office-reader)
+
 (defcustom office-reader-selection-color "#1a73e8"
   "Colour of the selection drawn on edited pages (drawn translucent)."
   :type 'color :group 'office-reader)
@@ -159,7 +163,8 @@ Signal `office-reader-password-required' when a password is needed.")
 (office-reader--defbackend text (format doc) "Plain text of the document.")
 (office-reader--defbackend outline (format doc) "Outline: list of (LEVEL TITLE PAGE).")
 (office-reader--defbackend search (format doc query case-sensitive limit)
-  "Matches of QUERY: list of (PAGE TEXT CONTEXT).")
+  "Matches of QUERY: list of (PAGE TEXT CONTEXT [RECTS]).
+RECTS, when given, are selection-shaped plists drawn as page highlights.")
 (office-reader--defbackend info (format doc) "Metadata as a string.")
 (office-reader--defbackend state (format doc) "Caret and history state plist.")
 (office-reader--defbackend hit-test (format doc page x y extend)
@@ -252,6 +257,9 @@ Return a result plist.")
 (defvar-local office-reader--edit-map nil "Keymap of edit mode.")
 (defvar-local office-reader--edit-state nil "Last caret/history plist from the backend.")
 (defvar-local office-reader--selection-rects nil "Selection rectangles from the backend.")
+(defvar-local office-reader--highlight-rects nil
+  "Search match rectangles drawn on the pages in either mode.
+Plists shaped like `office-reader--selection-rects'.")
 (defvar-local office-reader--preedit nil "IME preedit string shown at the caret, or nil.")
 (defvar-local office-reader--mark-active nil "Non-nil while caret motions extend the selection.")
 (defvar-local office-reader--saved-mode-line-format nil "Mode line hidden by presentation mode.")
@@ -387,12 +395,14 @@ Return a result plist.")
    "[&<>\"]" (lambda (c) (pcase c ("&" "&amp;") ("<" "&lt;") (">" "&gt;") (_ "&quot;")))
    string t t))
 
-(defun office-reader-edit-svg (data width height render-scale page caret rects preedit)
+(defun office-reader-edit-svg (data width height render-scale page caret rects preedit
+                                     &optional highlights)
   "SVG text showing page image DATA (WIDTH x HEIGHT pixels) with edit layers.
 RENDER-SCALE converts page coordinates to image pixels.  CARET is a plist
 \(:page :x :y :height) drawn when on PAGE; RECTS are selection plists
 \(:page :bounds (:x :y :width :height)); PREEDIT is the IME composition
-string drawn underlined at the caret, or nil."
+string drawn underlined at the caret, or nil.  HIGHLIGHTS are search match
+plists shaped like RECTS."
   (let ((s render-scale)
         (parts nil))
     (push (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">"
@@ -401,6 +411,16 @@ string drawn underlined at the caret, or nil."
     (push (format "<image x=\"0\" y=\"0\" width=\"%d\" height=\"%d\" xlink:href=\"data:image/%s;base64,%s\"/>"
                   width height (car data) (base64-encode-string (cdr data) t))
           parts)
+    (push "<g class=\"highlight\">" parts)
+    (dolist (rect highlights)
+      (when (eql (plist-get rect :page) page)
+        (let ((b (plist-get rect :bounds)))
+          (push (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"0.4\"/>"
+                        (* s (plist-get b :x)) (* s (plist-get b :y))
+                        (* s (plist-get b :width)) (* s (plist-get b :height))
+                        office-reader-highlight-color)
+                parts))))
+    (push "</g>" parts)
     (push "<g class=\"selection\">" parts)
     (dolist (rect rects)
       (when (eql (plist-get rect :page) page)
@@ -430,15 +450,20 @@ string drawn underlined at the caret, or nil."
     (apply #'concat (nreverse parts))))
 
 (defun office-reader--image-spec (page scale rotation invert backing)
-  "Emacs image of PAGE; in edit mode an SVG with caret/selection/preedit layers."
-  (let ((data (office-reader--render-data page scale rotation invert backing)))
-    (if (and (office-reader-editing-p) (eq (car data) 'png) (image-type-available-p 'svg))
+  "Emacs image of PAGE; an SVG with search highlights, the selection and, in
+edit mode, caret/preedit layers."
+  (let ((data (office-reader--render-data page scale rotation invert backing))
+        (editing (office-reader-editing-p)))
+    (if (and (or editing office-reader--highlight-rects office-reader--selection-rects)
+             (eq (car data) 'png) (image-type-available-p 'svg))
         (let ((size (office-reader--png-size (cdr data))))
           (create-image (office-reader-edit-svg data (car size) (cdr size)
                                                 (* (/ (round (* scale 100.0)) 100.0) backing)
-                                                page (plist-get office-reader--edit-state :caret)
+                                                page
+                                                (and editing (plist-get office-reader--edit-state :caret))
                                                 office-reader--selection-rects
-                                                office-reader--preedit)
+                                                (and editing office-reader--preedit)
+                                                office-reader--highlight-rects)
                         'svg t :scale (/ 1.0 backing)))
       (create-image (cdr data) (car data) t
                     :scale (if (eq (car data) 'svg) scale (/ 1.0 backing))))))
@@ -476,9 +501,12 @@ string drawn underlined at the caret, or nil."
       (dolist (win (or wins (list (selected-window))))
         (office-reader--display-image win)))))
 
-(defun office-reader--window-change (frame)
-  "Redisplay office-reader buffers shown in FRAME's windows."
-  (dolist (win (window-list frame 'no-minibuf))
+(defun office-reader--window-change (frame-or-window)
+  "Redisplay office-reader buffers shown in FRAME-OR-WINDOW.
+Buffer-local window change hooks pass the window, global ones the frame."
+  (dolist (win (if (windowp frame-or-window)
+                   (list frame-or-window)
+                 (window-list frame-or-window 'no-minibuf)))
     (with-current-buffer (window-buffer win)
       (when (and (derived-mode-p 'office-reader-mode) office-reader--doc
                  (eq office-reader--view-mode 'image))
@@ -902,7 +930,10 @@ string drawn underlined at the caret, or nil."
                                              (and case-sensitive t) office-reader-search-limit))
          (buf (get-buffer-create (format "*Occur: %s*" (buffer-name)))))
     (setq office-reader-search--hits hits
-          office-reader-search--index -1)
+          office-reader-search--index -1
+          office-reader--highlight-rects (cl-loop for hit in hits append (nth 3 hit)))
+    (when (eq office-reader--view-mode 'image)
+      (office-reader--redisplay))
     (with-current-buffer buf
       (let ((inhibit-read-only t))
         (erase-buffer)
@@ -1033,8 +1064,9 @@ string drawn underlined at the caret, or nil."
       (message "This document cannot be edited"))
     (setq office-reader--preedit nil
           office-reader--mark-active nil)
-    (when (office-reader-editing-p)
-      (office-reader--refresh-edit-state))
+    (if (office-reader-editing-p)
+        (office-reader--refresh-edit-state)
+      (setq office-reader--selection-rects nil))
     (office-reader--install-keymap)
     (force-mode-line-update)
     (office-reader--redisplay)))
@@ -1471,7 +1503,8 @@ Formats that are not paged, such as the grid, set their own.")
                                                                       office-reader--doc)
           office-reader--cache (office-reader--cache-create)
           office-reader--edit-state nil
-          office-reader--selection-rects nil)
+          office-reader--selection-rects nil
+          office-reader--highlight-rects nil)
     (office-reader--set-page (office-reader-current-page))
     (setq buffer-read-only t)
     (set-buffer-modified-p nil)
@@ -1492,6 +1525,9 @@ Formats that are not paged, such as the grid, set their own.")
 (define-derived-mode office-reader-mode special-mode "Office"
   "Parent mode of the office-reader format modes.
 Format modes call `office-reader-setup' from their body."
+  ;; `define-derived-mode' parents the map to `special-mode-map' whenever it has no
+  ;; parent; format keymaps carry their own bindings and must not inherit it.
+  (set-keymap-parent office-reader-mode-map nil)
   (setq-local buffer-read-only t)
   (setq-local require-final-newline nil)
   ;; The buffer text is a placeholder or a text rendering, never the file.

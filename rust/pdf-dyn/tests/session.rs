@@ -216,3 +216,22 @@ fn commands_outline_info_and_errors() {
     assert!(s.render_png(0, 0).is_err());
     assert!(PdfSession::open(Path::new("/nonexistent.pdf"), None).is_err());
 }
+
+#[test]
+fn tool_schemas_describe_every_tool_with_its_command() {
+    let tools = office_reader_pdf_dyn::session::tool_schemas();
+    let tools = tools.as_array().unwrap();
+    let rotate = tools.iter().find(|t| t["name"] == "page_rotate").unwrap();
+    assert_eq!(rotate["command"], "page.rotate");
+    assert!(rotate["input_schema"]["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r == "degrees"));
+    assert_eq!(rotate["read_only"], false);
+    let lines = tools.iter().find(|t| t["name"] == "text_lines").unwrap();
+    assert_eq!(lines["read_only"], true);
+    assert!(tools
+        .iter()
+        .any(|t| t["name"] == "form_fill" && t["command"].is_null()));
+}

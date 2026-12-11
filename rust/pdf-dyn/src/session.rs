@@ -518,6 +518,23 @@ impl PdfSession {
     }
 }
 
+/// Every engine tool: `[{name, title, description, input_schema, command, read_only,
+/// destructive}]`, `command` being the registry command id the tool automates (or `null`).
+pub fn tool_schemas() -> Value {
+    Value::Array(
+        pdfcraft_automation::tools()
+            .into_iter()
+            .map(|t| {
+                json!({
+                    "name": t.name, "title": t.title, "description": t.description,
+                    "input_schema": t.input_schema, "command": t.command,
+                    "read_only": t.read_only, "destructive": t.destructive,
+                })
+            })
+            .collect(),
+    )
+}
+
 /// Whether engine tool `name` takes a `doc` argument.
 fn takes_doc(name: &str) -> bool {
     pdfcraft_automation::tools()

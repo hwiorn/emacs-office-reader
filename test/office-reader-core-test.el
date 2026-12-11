@@ -98,6 +98,53 @@
                                                                            '(:page 0 :x 1 :y 1 :height 1)
                                                                            nil nil)))))
 
+(ert-deftest orc-edit-svg-draws-search-highlights-of-the-page ()
+  (let ((svg (office-reader-edit-svg '(png . "x") 100 100 2.0 1 nil nil nil
+                                     '((:page 1 :bounds (:x 5.0 :y 6.0 :width 7.0 :height 8.0))
+                                       (:page 0 :bounds (:x 1.0 :y 1.0 :width 1.0 :height 1.0))))))
+    (should (string-match-p "<g class=\"highlight\"><rect x=\"10.0\" y=\"12.0\" width=\"14.0\" height=\"16.0\""
+                            svg))
+    (should-not (string-match-p "x=\"2.0\" y=\"2.0\"" svg))
+    (should-not (string-match-p "class=\"caret\"" svg))))
+
+(cl-defmethod office-reader-backend-search ((_ (eql orc-fake)) _doc query _case _limit)
+  (list (list 0 query "context" '((:page 0 :bounds (:x 1 :y 2 :width 3 :height 4))))
+        (list 2 query "more" '((:page 2 :bounds (:x 5 :y 6 :width 7 :height 8))))))
+
+(ert-deftest orc-occur-keeps-hit-rectangles-as-page-highlights ()
+  (with-temp-buffer
+    (setq office-reader-format 'orc-fake
+          office-reader--doc 'doc
+          office-reader--view-mode 'text)
+    (kill-buffer (office-reader-occur "needle"))
+    (should (equal (mapcar (lambda (r) (plist-get r :page)) office-reader--highlight-rects)
+                   '(0 2)))
+    (should (= (length office-reader-search--hits) 2))))
+
+(ert-deftest orc-window-change-hook-accepts-the-window-of-a-buffer-local-hook ()
+  (let ((buf (generate-new-buffer "orc-window-change"))
+        (drawn nil))
+    (unwind-protect
+        (with-current-buffer buf
+          (office-reader-mode)
+          (setq office-reader--doc 'doc
+                office-reader--view-mode 'image)
+          (set-window-buffer (selected-window) buf)
+          (cl-letf (((symbol-function 'office-reader--display-image)
+                     (lambda (win) (push win drawn))))
+            (office-reader--window-change (selected-window))
+            (office-reader--window-change (selected-frame)))
+          (should (equal drawn (list (selected-window) (selected-window)))))
+      (kill-buffer buf))))
+
+(ert-deftest orc-office-reader-mode-map-never-inherits-special-mode ()
+  (with-temp-buffer
+    (office-reader-mode)
+    (should-not (keymap-parent office-reader-mode-map)))
+  (with-temp-buffer
+    (office-reader-mode)
+    (should-not (keymap-parent office-reader-mode-map))))
+
 (ert-deftest orc-render-cache-evicts-and-drops-pages ()
   (let ((cache (office-reader--cache-create 2)))
     (office-reader--cache-put cache '(0 1.0) 'a)

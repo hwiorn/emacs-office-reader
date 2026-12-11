@@ -121,6 +121,28 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-grid"
                                :name "XLSX/CSV")
 
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[pP][dD][fF]\\'" . office-reader-pdf-mode))
+;;;###autoload
+(autoload 'office-reader-pdf-mode "office-reader-pdf" "Major mode for PDF documents." t)
+
+(office-reader-register-format 'pdf
+                               :regexp "\\.[pP][dD][fF]\\'"
+                               :mode 'office-reader-pdf-mode
+                               :library "office-reader-pdf"
+                               :name "PDF")
+
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[dD][oO][cC][xX]?\\'" . office-reader-word-mode))
+;;;###autoload
+(autoload 'office-reader-word-mode "office-reader-word" "Major mode for Word documents." t)
+
+(office-reader-register-format 'word
+                               :regexp "\\.[dD][oO][cC][xX]?\\'"
+                               :mode 'office-reader-word-mode
+                               :library "office-reader-word"
+                               :name "DOCX/DOC")
+
 ;;;; Module files
 
 (defun office-reader-module-feature (format)

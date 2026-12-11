@@ -113,6 +113,15 @@ pub fn decode_png(bytes: &[u8]) -> Result<Rgba, String> {
     Rgba::new(info.width, info.height, pixels)
 }
 
+/// PNG `bytes` turned clockwise by `rotation` degrees and inverted when `invert`; the input
+/// itself when neither applies.
+pub fn transform_png(bytes: Vec<u8>, rotation: i64, invert: bool) -> Result<Vec<u8>, String> {
+    if normalize_rotation(rotation) == 0 && !invert {
+        return Ok(bytes);
+    }
+    encode_png(&transform(decode_png(&bytes)?, rotation, invert))
+}
+
 /// True when `bytes` start with the PNG signature.
 pub fn is_png(bytes: &[u8]) -> bool {
     bytes.starts_with(b"\x89PNG\r\n\x1a\n")

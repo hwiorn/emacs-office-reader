@@ -70,6 +70,29 @@ fn render_page<'e>(env: &'e Env, doc: &Doc, page: i64, width: i64) -> Result<Val
     lisp::unibyte(env, &png)
 }
 
+/// PAGE of DOC as PNG data WIDTH pixels wide before turning it clockwise by ROTATION degrees (a
+/// multiple of 90); colours are inverted when INVERT is non-nil.
+#[defun]
+fn render_page_view<'e>(
+    env: &'e Env,
+    doc: &Doc,
+    page: i64,
+    width: i64,
+    rotation: i64,
+    invert: Value<'e>,
+) -> Result<Value<'e>> {
+    let invert = invert.is_not_nil();
+    let png = with_mut(doc, |s| {
+        let width = u32::try_from(width).map_err(|_| format!("width {width} is out of range"))?;
+        office_common::image::transform_png(
+            s.render_png(page_index(page)?, width)?,
+            rotation,
+            invert,
+        )
+    })?;
+    lisp::unibyte(env, &png)
+}
+
 /// Text of PAGE in reading order.
 #[defun]
 fn text(doc: &Doc, page: i64) -> Result<String> {
@@ -134,6 +157,13 @@ fn execute(doc: &Doc, tool: String, params: String) -> Result<String> {
 #[defun]
 fn commands(doc: &Doc) -> Result<String> {
     with_mut(doc, |s| s.commands())
+}
+
+/// JSON list of every engine tool: {name, title, description, input_schema, command,
+/// read_only, destructive}; `command` is the command id the tool runs, or null.
+#[defun]
+fn tools() -> Result<String> {
+    guard(|| to_json(&session::tool_schemas()))
 }
 
 /// Undo the last edit of DOC; return its label.

@@ -157,4 +157,15 @@
           (should-error (office-reader-word-dyn-execute doc "no.such" nil)))
       (delete-file saved))))
 
+(ert-deftest orwd-render-view-rotates-and-inverts ()
+  (orwd-test--load)
+  (let* ((doc (office-reader-word-dyn-open orwd-test--fixture))
+         (plain (office-reader-word-dyn-render-page doc 0 300))
+         (turned (office-reader-word-dyn-render-page-view doc 0 300 270 nil))
+         (dark (office-reader-word-dyn-render-page-view doc 0 300 0 t)))
+    (should (equal plain (office-reader-word-dyn-render-page-view doc 0 300 0 nil)))
+    (should (equal (orwd-test--png-size turned) (reverse (orwd-test--png-size plain))))
+    (should (equal (orwd-test--png-size dark) (orwd-test--png-size plain)))
+    (should-not (equal dark plain))))
+
 ;;; office-reader-word-dyn-test.el ends here
