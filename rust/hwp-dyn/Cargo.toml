@@ -1,0 +1,33 @@
+[package]
+name = "office-reader-hwp-dyn"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Emacs dynamic module for HWP/HWPX documents via rhwp (view and edit)"
+publish = false
+
+[lib]
+name = "office_reader_hwp_dyn"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["native-skia"]
+# Skia PNG rendering; without it pages render as SVG (pure Rust).
+native-skia = ["rhwp/native-skia"]
+
+[dependencies]
+office-common = { path = "../office-common" }
+emacs = { version = "0.23", features = ["emacs-28"] }
+rhwp = { version = "0.9.2", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+debug = 0
+strip = true
