@@ -1,0 +1,1520 @@
+;;; office-reader-core.el --- Paged viewer and editor shared by office formats  -*- lexical-binding: t; -*-
+
+;; Copyright (C) 2026  The emacs-office-reader authors
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;;; Commentary:
+
+;; The paged viewer of office-reader, generalised from emacs-hwp-reader:
+;; image view with a per-buffer render cache, zoom/fit/rotate, page
+;; navigation, shr text view, outline (imenu), search, bookmarks, saveplace,
+;; dark and presentation modes.
+;;
+;; Every file opens read-only.  `C-x C-q' (`office-reader-toggle-read-only')
+;; switches to edit mode: the buffer's local keymap becomes the format's edit
+;; keymap, which does not inherit the view keymap.  In edit mode the page is
+;; an SVG that wraps the engine's PNG and draws the caret, the selection and
+;; the IME preedit on top; typing, caret movement and undo go to the engine.
+;; `C-x C-s' saves through the engine (`write-contents-functions').
+;;
+;; Formats plug in through the `office-reader-backend-*' generic functions,
+;; specialised on the format symbol, e.g.
+;;
+;;   (cl-defmethod office-reader-backend-page-count ((_ (eql pdf)) doc) ...)
+;;
+;; Paged formats implement the view methods; editing formats add the edit
+;; methods and return non-nil from `office-reader-backend-editable-p'.
+
+;;; Code:
+
+(require 'cl-lib)
+(require 'subr-x)
+(require 'shr)
+(require 'imenu)
+(require 'outline)
+(require 'bookmark)
+(require 'autorevert)
+(require 'office-reader)
+
+(declare-function image-size "image.c")
+(defvar save-place-alist)
+
+;;;; Obsolete hwp-reader variables (defined before the new ones)
+
+(dolist (pair '((hwp-reader-enlarge-factor . office-reader-enlarge-factor)
+                (hwp-reader-shrink-factor . office-reader-shrink-factor)
+                (hwp-reader-min-scale . office-reader-min-scale)
+                (hwp-reader-max-scale . office-reader-max-scale)
+                (hwp-reader-default-fit . office-reader-default-fit)
+                (hwp-reader-default-view . office-reader-default-view)
+                (hwp-reader-use-scaling . office-reader-use-scaling)
+                (hwp-reader-cache-size . office-reader-cache-size)
+                (hwp-reader-center-page . office-reader-center-page)
+                (hwp-reader-vscroll-step . office-reader-vscroll-step)
+                (hwp-reader-hscroll-step . office-reader-hscroll-step)
+                (hwp-reader-github-repo . office-reader-github-repo)
+                (hwp-reader-github-token . office-reader-github-token)
+                (hwp-reader-install-dir . office-reader-module-directory)
+                (hwp-reader-text-default-scope . office-reader-text-default-scope)
+                (hwp-reader-shr-width . office-reader-shr-width)
+                (hwp-reader-search-limit . office-reader-search-limit)))
+  (define-obsolete-variable-alias (car pair) (cdr pair) "office-reader 0.1.0"))
+
+;;;; Customization
+
+(defcustom office-reader-enlarge-factor 1.25
+  "Multiplier applied when zooming in."
+  :type 'number :group 'office-reader)
+
+(defcustom office-reader-shrink-factor 0.8
+  "Multiplier applied when zooming out."
+  :type 'number :group 'office-reader)
+
+(defcustom office-reader-min-scale 0.25
+  "Minimum zoom scale."
+  :type 'number :group 'office-reader)
+
+(defcustom office-reader-max-scale 5.0
+  "Maximum zoom scale."
+  :type 'number :group 'office-reader)
+
+(defcustom office-reader-default-fit 'fit-width
+  "Initial fit when a document opens in image view."
+  :type '(choice (const fit-width) (const fit-height) (const fit-page)
+                 (number :tag "Fixed scale"))
+  :group 'office-reader)
+
+(defcustom office-reader-default-view 'auto
+  "View a document opens in: `auto', `image' or `text'.
+`auto' shows page images when the frame can display them, else text."
+  :type '(choice (const auto) (const image) (const text)) :group 'office-reader)
+
+(defcustom office-reader-use-scaling t
+  "Render at the frame's backing scale for sharp HiDPI display."
+  :type 'boolean :group 'office-reader)
+
+(defcustom office-reader-cache-size 16
+  "Rendered pages kept per buffer."
+  :type 'integer :group 'office-reader)
+
+(defcustom office-reader-center-page t
+  "Center the page image horizontally in the window."
+  :type 'boolean :group 'office-reader)
+
+(defcustom office-reader-vscroll-step 80
+  "Vertical scroll step in pixels."
+  :type 'integer :group 'office-reader)
+
+(defcustom office-reader-hscroll-step 4
+  "Horizontal scroll step in columns."
+  :type 'integer :group 'office-reader)
+
+(defcustom office-reader-text-default-scope 'document
+  "Text view scope: the whole `document' or the current `page'."
+  :type '(choice (const document) (const page)) :group 'office-reader)
+
+(defcustom office-reader-shr-width nil
+  "Column width for text view, or nil for `shr-width'."
+  :type '(choice (const nil) integer) :group 'office-reader)
+
+(defcustom office-reader-search-limit 200
+  "Maximum number of matches `office-reader-occur' lists."
+  :type 'integer :group 'office-reader)
+
+(defcustom office-reader-caret-color "#1a73e8"
+  "Colour of the caret drawn on edited pages."
+  :type 'color :group 'office-reader)
+
+(defcustom office-reader-selection-color "#1a73e8"
+  "Colour of the selection drawn on edited pages (drawn translucent)."
+  :type 'color :group 'office-reader)
+
+;;;; Backend protocol
+
+(defun office-reader--unsupported (format operation)
+  "Signal that FORMAT's backend lacks OPERATION."
+  (user-error "office-reader: the %s backend does not support %s" format operation))
+
+(defmacro office-reader--defbackend (name args doc)
+  "Define generic `office-reader-backend-NAME' with ARGS and DOC.
+The default method reports the operation as unsupported."
+  (let ((fn (intern (format "office-reader-backend-%s" name))))
+    `(progn
+       (cl-defgeneric ,fn ,args ,doc)
+       (cl-defmethod ,fn ,args
+         (ignore ,@(cdr args))
+         (office-reader--unsupported ,(car args) ',name)))))
+
+(office-reader--defbackend open (format file password)
+  "Open FILE (with PASSWORD or nil) and return FORMAT's document handle.
+Signal `office-reader-password-required' when a password is needed.")
+(office-reader--defbackend page-count (format doc) "Number of pages.")
+(office-reader--defbackend page-size (format doc page)
+  "Size (WIDTH . HEIGHT) of 0-based PAGE in pixels at scale 1.")
+(office-reader--defbackend render-page (format doc page scale rotation invert)
+  "Render PAGE; return (IMAGE-TYPE . DATA) with DATA a unibyte string.")
+(office-reader--defbackend page-html (format doc page) "HTML of PAGE for shr.")
+(office-reader--defbackend document-html (format doc)
+  "HTML of the document for shr; pages headed \"Page N / M\".")
+(office-reader--defbackend text (format doc) "Plain text of the document.")
+(office-reader--defbackend outline (format doc) "Outline: list of (LEVEL TITLE PAGE).")
+(office-reader--defbackend search (format doc query case-sensitive limit)
+  "Matches of QUERY: list of (PAGE TEXT CONTEXT).")
+(office-reader--defbackend info (format doc) "Metadata as a string.")
+(office-reader--defbackend state (format doc) "Caret and history state plist.")
+(office-reader--defbackend hit-test (format doc page x y extend)
+  "Move the caret to page point X Y; EXTEND keeps the anchor.
+Return a result plist.")
+(office-reader--defbackend selection-rects (format doc)
+  "Selection rectangles: list of plists (:page N :bounds (:x :y :width :height)).")
+(office-reader--defbackend insert-text (format doc text) "Insert TEXT at the caret.")
+(office-reader--defbackend edit-command (format doc command)
+  "Run caret/edit COMMAND, a plist such as (:command \"moveLeft\").")
+(office-reader--defbackend execute (format doc id params)
+  "Run engine command ID with PARAMS (plist or nil); return a result plist.")
+(office-reader--defbackend undo (format doc) "Undo one step; return a result plist.")
+(office-reader--defbackend redo (format doc) "Redo one step; return a result plist.")
+(office-reader--defbackend undo-history (format doc) "Undo labels, most recent first.")
+(office-reader--defbackend modified-p (format doc) "Non-nil when unsaved.")
+(office-reader--defbackend save (format doc file save-format)
+  "Write the document to FILE in SAVE-FORMAT (a string or nil).")
+
+(cl-defgeneric office-reader-backend-editable-p (format doc)
+  "Non-nil when FORMAT's document DOC can be edited.")
+(cl-defmethod office-reader-backend-editable-p (_format _doc) nil)
+
+(cl-defgeneric office-reader-backend-save-format (format file)
+  "Save format name for writing FORMAT's document to FILE.")
+(cl-defmethod office-reader-backend-save-format (_format _file) nil)
+
+(defun office-reader--parse-json (json)
+  "Parse JSON returned by a module into a plist."
+  (json-parse-string json :object-type 'plist :array-type 'list
+                     :null-object nil :false-object nil))
+
+;;;; Render cache
+
+(cl-defstruct (office-reader--cache (:constructor office-reader--cache-make))
+  (max-size 16) (table (make-hash-table :test #'equal)) (order nil))
+
+(defun office-reader--cache-create (&optional max-size)
+  "Create a page cache of MAX-SIZE entries."
+  (office-reader--cache-make :max-size (max 1 (or max-size office-reader-cache-size))))
+
+(defun office-reader--cache-get (cache key)
+  "Value of KEY in CACHE, marked most recently used."
+  (let ((val (gethash key (office-reader--cache-table cache))))
+    (when val
+      (setf (office-reader--cache-order cache)
+            (cons key (delete key (office-reader--cache-order cache)))))
+    val))
+
+(defun office-reader--cache-put (cache key value)
+  "Store VALUE under KEY in CACHE, evicting the least recently used."
+  (let ((table (office-reader--cache-table cache))
+        (order (cons key (delete key (office-reader--cache-order cache)))))
+    (puthash key value table)
+    (while (> (length order) (office-reader--cache-max-size cache))
+      (remhash (car (last order)) table)
+      (setq order (butlast order)))
+    (setf (office-reader--cache-order cache) order))
+  value)
+
+(defun office-reader--cache-clear (cache)
+  "Empty CACHE."
+  (clrhash (office-reader--cache-table cache))
+  (setf (office-reader--cache-order cache) nil))
+
+(defun office-reader--cache-drop-pages (cache pages)
+  "Drop CACHE entries whose key starts with a page in PAGES."
+  (let ((table (office-reader--cache-table cache)))
+    (dolist (key (office-reader--cache-order cache))
+      (when (memq (car key) pages)
+        (remhash key table)))
+    (setf (office-reader--cache-order cache)
+          (cl-remove-if (lambda (key) (memq (car key) pages))
+                        (office-reader--cache-order cache)))))
+
+;;;; Buffer state
+
+(defvar-local office-reader-format nil "Format symbol of the buffer's document.")
+(defvar-local office-reader--doc nil "Module document handle.")
+(defvar-local office-reader--page-count 0 "Pages in the document.")
+(defvar-local office-reader--current-page 0 "Fallback 0-based page.")
+(defvar-local office-reader--current-scale 1.0 "Fallback zoom scale.")
+(defvar-local office-reader--current-rotation 0 "Fallback rotation in degrees.")
+(defvar-local office-reader--view-mode 'image "`image' or `text'.")
+(defvar-local office-reader--text-scope nil "Override of `office-reader-text-default-scope'.")
+(defvar-local office-reader--dark-p nil "Non-nil when pages render inverted.")
+(defvar-local office-reader--cache nil "Render cache of (IMAGE-TYPE . DATA).")
+(defvar-local office-reader--password nil "Password the document was opened with.")
+(defvar-local office-reader--view-map nil "Keymap of view (read-only) mode.")
+(defvar-local office-reader--edit-map nil "Keymap of edit mode.")
+(defvar-local office-reader--edit-state nil "Last caret/history plist from the backend.")
+(defvar-local office-reader--selection-rects nil "Selection rectangles from the backend.")
+(defvar-local office-reader--preedit nil "IME preedit string shown at the caret, or nil.")
+(defvar-local office-reader--mark-active nil "Non-nil while caret motions extend the selection.")
+(defvar-local office-reader--saved-mode-line-format nil "Mode line hidden by presentation mode.")
+
+(defun office-reader--require-doc ()
+  "Signal unless the buffer has a document."
+  (unless office-reader--doc
+    (user-error "No office document in this buffer")))
+
+(defun office-reader-page-count ()
+  "Pages in the current document."
+  office-reader--page-count)
+
+(defun office-reader--window-param (window name fallback)
+  "WINDOW's parameter NAME when it shows this buffer, else FALLBACK."
+  (let ((win (or window (selected-window))))
+    (or (and (window-live-p win) (eq (window-buffer win) (current-buffer))
+             (window-parameter win name))
+        fallback)))
+
+(defun office-reader--set-window-param (window name value)
+  "Set WINDOW's parameter NAME to VALUE when it shows this buffer."
+  (let ((win (or window (selected-window))))
+    (when (and (window-live-p win) (eq (window-buffer win) (current-buffer)))
+      (set-window-parameter win name value))
+    value))
+
+(defun office-reader-current-page (&optional window)
+  "0-based page shown in WINDOW."
+  (office-reader--window-param window 'office-reader-page office-reader--current-page))
+
+(defun office-reader--set-page (page &optional window)
+  "Show 0-based PAGE (clamped) in WINDOW; return the page."
+  (let ((clamped (max 0 (min page (max 0 (1- office-reader--page-count))))))
+    (setq office-reader--current-page clamped)
+    (office-reader--set-window-param window 'office-reader-page clamped)))
+
+(defun office-reader-current-scale (&optional window)
+  "Zoom scale of WINDOW."
+  (office-reader--window-param window 'office-reader-scale office-reader--current-scale))
+
+(defun office-reader--set-scale-value (scale &optional window)
+  "Store SCALE (clamped) for WINDOW."
+  (let ((clamped (max office-reader-min-scale (min office-reader-max-scale (float scale)))))
+    (setq office-reader--current-scale clamped)
+    (office-reader--set-window-param window 'office-reader-scale clamped)))
+
+(defun office-reader-current-rotation (&optional window)
+  "Rotation of WINDOW: 0, 90, 180 or 270."
+  (if (office-reader-editing-p)
+      0
+    (office-reader--window-param window 'office-reader-rotation office-reader--current-rotation)))
+
+(defun office-reader--set-rotation-value (degrees &optional window)
+  "Store DEGREES normalised to a quarter turn for WINDOW."
+  (let ((norm (mod (* (round (/ (float degrees) 90.0)) 90) 360)))
+    (setq office-reader--current-rotation norm)
+    (office-reader--set-window-param window 'office-reader-rotation norm)))
+
+(defun office-reader-editing-p ()
+  "Non-nil when the buffer is in edit mode."
+  (and office-reader--doc (not buffer-read-only)))
+
+;;;; Image rendering
+
+(defun office-reader--can-display-images-p ()
+  "Non-nil when this frame can show rendered pages."
+  (and (not noninteractive) (display-images-p) (image-type-available-p 'png)))
+
+(defun office-reader--backing-scale (&optional window)
+  "HiDPI backing scale of WINDOW's frame."
+  (let ((factor (and office-reader-use-scaling (fboundp 'frame-scale-factor)
+                     (frame-scale-factor (window-frame (or window (selected-window)))))))
+    (if (and (numberp factor) (> factor 1.0)) (float factor) 1.0)))
+
+(defun office-reader--window-overlay (window)
+  "The display overlay of WINDOW, created on demand."
+  (let ((ov (window-parameter window 'office-reader-overlay)))
+    (unless (and (overlayp ov) (eq (overlay-buffer ov) (current-buffer)))
+      (setq ov (make-overlay (point-min) (point-max) nil nil t))
+      (overlay-put ov 'window window)
+      (overlay-put ov 'office-reader t)
+      (set-window-parameter window 'office-reader-overlay ov))
+    (move-overlay ov (point-min) (point-max))
+    ov))
+
+(defun office-reader--clear-window-overlays ()
+  "Delete the page overlays of this buffer."
+  (dolist (ov (overlays-in (point-min) (point-max)))
+    (when (overlay-get ov 'office-reader)
+      (let ((win (overlay-get ov 'window)))
+        (when (window-live-p win)
+          (set-window-parameter win 'office-reader-overlay nil)))
+      (delete-overlay ov))))
+
+(defun office-reader--compute-fit-scale (fit &optional window)
+  "Zoom scale for FIT (`fit-width', `fit-height', `fit-page' or a number)."
+  (if (numberp fit)
+      (float fit)
+    (let* ((win (or window (selected-window)))
+           (size (office-reader-backend-page-size office-reader-format office-reader--doc
+                                                  (office-reader-current-page win)))
+           (turned (memq (office-reader-current-rotation win) '(90 270)))
+           (page-w (if turned (cdr size) (car size)))
+           (page-h (if turned (car size) (cdr size)))
+           (edges (window-inside-pixel-edges win))
+           (win-w (max 100 (- (nth 2 edges) (nth 0 edges) 16)))
+           (win-h (max 100 (- (nth 3 edges) (nth 1 edges) 16))))
+      (pcase fit
+        ('fit-height (/ (float win-h) (max 1.0 page-h)))
+        ('fit-page (min (/ (float win-w) (max 1.0 page-w)) (/ (float win-h) (max 1.0 page-h))))
+        (_ (/ (float win-w) (max 1.0 page-w)))))))
+
+(defun office-reader--render-data (page scale rotation invert backing)
+  "Cached (IMAGE-TYPE . DATA) of PAGE rendered at SCALE times BACKING."
+  (let* ((quant (/ (round (* scale 100.0)) 100.0))
+         (key (list page quant rotation invert backing)))
+    (or (office-reader--cache-get office-reader--cache key)
+        (office-reader--cache-put
+         office-reader--cache key
+         (office-reader-backend-render-page office-reader-format office-reader--doc
+                                            page (* quant backing) rotation invert)))))
+
+(defun office-reader--png-size (data)
+  "Pixel size (WIDTH . HEIGHT) of PNG DATA, read from its header."
+  (cl-flet ((u32 (offset) (+ (ash (aref data offset) 24) (ash (aref data (+ offset 1)) 16)
+                             (ash (aref data (+ offset 2)) 8) (aref data (+ offset 3)))))
+    (cons (u32 16) (u32 20))))
+
+(defun office-reader--xml-escape (string)
+  "STRING escaped for XML text and attributes."
+  (replace-regexp-in-string
+   "[&<>\"]" (lambda (c) (pcase c ("&" "&amp;") ("<" "&lt;") (">" "&gt;") (_ "&quot;")))
+   string t t))
+
+(defun office-reader-edit-svg (data width height render-scale page caret rects preedit)
+  "SVG text showing page image DATA (WIDTH x HEIGHT pixels) with edit layers.
+RENDER-SCALE converts page coordinates to image pixels.  CARET is a plist
+\(:page :x :y :height) drawn when on PAGE; RECTS are selection plists
+\(:page :bounds (:x :y :width :height)); PREEDIT is the IME composition
+string drawn underlined at the caret, or nil."
+  (let ((s render-scale)
+        (parts nil))
+    (push (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">"
+                  width height width height)
+          parts)
+    (push (format "<image x=\"0\" y=\"0\" width=\"%d\" height=\"%d\" xlink:href=\"data:image/%s;base64,%s\"/>"
+                  width height (car data) (base64-encode-string (cdr data) t))
+          parts)
+    (push "<g class=\"selection\">" parts)
+    (dolist (rect rects)
+      (when (eql (plist-get rect :page) page)
+        (let ((b (plist-get rect :bounds)))
+          (push (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"0.3\"/>"
+                        (* s (plist-get b :x)) (* s (plist-get b :y))
+                        (* s (plist-get b :width)) (* s (plist-get b :height))
+                        office-reader-selection-color)
+                parts))))
+    (push "</g>" parts)
+    (when (and caret (eql (plist-get caret :page) page))
+      (let* ((x (* s (plist-get caret :x)))
+             (y (* s (plist-get caret :y)))
+             (h (* s (plist-get caret :height)))
+             (preedit-w 0.0))
+        (when (and preedit (not (string-empty-p preedit)))
+          (setq preedit-w (* 0.95 h (string-width preedit)))
+          (push (format "<g class=\"preedit\"><rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"white\"/><text x=\"%.1f\" y=\"%.1f\" font-size=\"%.1f\" text-decoration=\"underline\" fill=\"black\">%s</text><line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"black\" stroke-width=\"%.1f\"/></g>"
+                        x y preedit-w h x (+ y (* 0.8 h)) (* 0.8 h)
+                        (office-reader--xml-escape preedit)
+                        x (+ y h) (+ x preedit-w) (+ y h) (max 1.0 (* 0.06 h)))
+                parts))
+        (push (format "<rect class=\"caret\" x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\"/>"
+                      (+ x preedit-w) y (max 1.5 (* 0.08 h)) h office-reader-caret-color)
+              parts)))
+    (push "</svg>" parts)
+    (apply #'concat (nreverse parts))))
+
+(defun office-reader--image-spec (page scale rotation invert backing)
+  "Emacs image of PAGE; in edit mode an SVG with caret/selection/preedit layers."
+  (let ((data (office-reader--render-data page scale rotation invert backing)))
+    (if (and (office-reader-editing-p) (eq (car data) 'png) (image-type-available-p 'svg))
+        (let ((size (office-reader--png-size (cdr data))))
+          (create-image (office-reader-edit-svg data (car size) (cdr size)
+                                                (* (/ (round (* scale 100.0)) 100.0) backing)
+                                                page (plist-get office-reader--edit-state :caret)
+                                                office-reader--selection-rects
+                                                office-reader--preedit)
+                        'svg t :scale (/ 1.0 backing)))
+      (create-image (cdr data) (car data) t
+                    :scale (if (eq (car data) 'svg) scale (/ 1.0 backing))))))
+
+(defun office-reader--center-overlay (ov img window)
+  "Center IMG in WINDOW through OV's `line-prefix'."
+  (overlay-put ov 'line-prefix
+               (when office-reader-center-page
+                 (let* ((img-w (car (image-size img t (window-frame window))))
+                        (edges (window-inside-pixel-edges window))
+                        (pad (max 0 (/ (- (nth 2 edges) (nth 0 edges) img-w) 2))))
+                   (when (> pad 0)
+                     (propertize " " 'display `(space :width (,pad))))))))
+
+(defun office-reader--display-image (&optional window)
+  "Show the current page in WINDOW."
+  (let ((win (or window (selected-window))))
+    (when (and office-reader--doc (eq office-reader--view-mode 'image)
+               (window-live-p win) (eq (window-buffer win) (current-buffer)))
+      (let* ((page (office-reader-current-page win))
+             (img (office-reader--image-spec page (office-reader-current-scale win)
+                                             (office-reader-current-rotation win)
+                                             office-reader--dark-p
+                                             (office-reader--backing-scale win)))
+             (ov (office-reader--window-overlay win)))
+        (overlay-put ov 'display img)
+        (office-reader--center-overlay ov img win)
+        (force-mode-line-update)))))
+
+(defun office-reader--redisplay ()
+  "Redraw the buffer in every window showing it."
+  (if (eq office-reader--view-mode 'text)
+      (office-reader-text-render)
+    (let ((wins (get-buffer-window-list (current-buffer) nil t)))
+      (dolist (win (or wins (list (selected-window))))
+        (office-reader--display-image win)))))
+
+(defun office-reader--window-change (frame)
+  "Redisplay office-reader buffers shown in FRAME's windows."
+  (dolist (win (window-list frame 'no-minibuf))
+    (with-current-buffer (window-buffer win)
+      (when (and (derived-mode-p 'office-reader-mode) office-reader--doc
+                 (eq office-reader--view-mode 'image))
+        (office-reader--display-image win)))))
+
+;;;; Text view
+
+(defun office-reader--insert-html (html)
+  "Insert HTML rendered by shr."
+  (if (fboundp 'libxml-parse-html-region)
+      (let ((dom (with-temp-buffer
+                   (insert html)
+                   (libxml-parse-html-region (point-min) (point-max))))
+            (shr-width (or office-reader-shr-width shr-width
+                           (unless (display-graphic-p) 80)))
+            (shr-use-fonts (display-graphic-p)))
+        (shr-insert-document dom))
+    (insert (replace-regexp-in-string "<[^>]+>" "" html))))
+
+(defun office-reader-text-render ()
+  "Render the document as text with shr."
+  (office-reader--require-doc)
+  (office-reader--clear-window-overlays)
+  (let* ((scope (or office-reader--text-scope office-reader-text-default-scope))
+         (html (if (eq scope 'page)
+                   (office-reader-backend-page-html office-reader-format office-reader--doc
+                                                    (office-reader-current-page))
+                 (office-reader-backend-document-html office-reader-format office-reader--doc)))
+         (inhibit-read-only t)
+         (modified (buffer-modified-p)))
+    (erase-buffer)
+    (office-reader--insert-html html)
+    (add-text-properties (point-min) (point-max) '(read-only t front-sticky t))
+    (goto-char (point-min))
+    (set-buffer-modified-p modified)
+    (force-mode-line-update)))
+
+(defun office-reader--text-goto-page (page)
+  "Move point to 0-based PAGE in text view."
+  (if (eq (or office-reader--text-scope office-reader-text-default-scope) 'page)
+      (office-reader-text-render)
+    (goto-char (point-min))
+    (when (> page 0)
+      (when (search-forward (format "Page %d / %d" (1+ page) (max 1 office-reader--page-count))
+                            nil t)
+        (beginning-of-line)))))
+
+(defun office-reader--show-placeholder ()
+  "Make the buffer hold the single read-only character the page overlay covers."
+  (let ((inhibit-read-only t)
+        (modified (buffer-modified-p)))
+    (erase-buffer)
+    (insert (propertize " " 'read-only t))
+    (set-buffer-modified-p modified)))
+
+(defun office-reader-set-view-mode (mode)
+  "Show the document as MODE: `image' or `text'."
+  (pcase mode
+    ('text (setq office-reader--view-mode 'text)
+           (office-reader-text-render))
+    ('image (unless (office-reader--can-display-images-p)
+              (user-error "This frame cannot display page images; staying in text view"))
+            (setq office-reader--view-mode 'image)
+            (office-reader--show-placeholder)
+            (office-reader--redisplay))
+    (_ (user-error "Unknown view mode: %S" mode))))
+
+;;;; View commands
+
+(defun office-reader-goto-page (page)
+  "Go to 1-based PAGE."
+  (interactive "nGo to page: ")
+  (office-reader--require-doc)
+  (let ((target (office-reader--set-page (1- page))))
+    (if (eq office-reader--view-mode 'image)
+        (progn (set-window-vscroll nil 0 t)
+               (office-reader--display-image))
+      (office-reader--text-goto-page target))
+    (message "Page %d / %d" (1+ target) office-reader--page-count)
+    target))
+
+(defun office-reader-page-next (&optional n)
+  "Go forward N pages."
+  (interactive "p")
+  (office-reader-goto-page (+ 1 (office-reader-current-page) (or n 1))))
+
+(defun office-reader-page-previous (&optional n)
+  "Go back N pages."
+  (interactive "p")
+  (office-reader-goto-page (- (1+ (office-reader-current-page)) (or n 1))))
+
+(defun office-reader-page-first ()
+  "Go to the first page."
+  (interactive)
+  (office-reader-goto-page 1))
+
+(defun office-reader-page-last ()
+  "Go to the last page."
+  (interactive)
+  (office-reader-goto-page (max 1 office-reader--page-count)))
+
+(defun office-reader-scroll-down (&optional pixels)
+  "Scroll down PIXELS; at the bottom go to the next page."
+  (interactive)
+  (if (eq office-reader--view-mode 'text)
+      (scroll-up-line)
+    (let ((cur (window-vscroll nil t)))
+      (when (and (= (set-window-vscroll nil (+ cur (or pixels office-reader-vscroll-step)) t) cur)
+                 (< (1+ (office-reader-current-page)) office-reader--page-count))
+        (office-reader-page-next 1)))))
+
+(defun office-reader-scroll-up (&optional pixels)
+  "Scroll up PIXELS; at the top go to the previous page."
+  (interactive)
+  (if (eq office-reader--view-mode 'text)
+      (scroll-down-line)
+    (let ((cur (window-vscroll nil t)))
+      (if (and (= cur 0) (> (office-reader-current-page) 0))
+          (office-reader-page-previous 1)
+        (set-window-vscroll nil (max 0 (- cur (or pixels office-reader-vscroll-step))) t)))))
+
+(defun office-reader-scroll-right ()
+  "Scroll right."
+  (interactive)
+  (if (eq office-reader--view-mode 'text)
+      (scroll-left office-reader-hscroll-step)
+    (set-window-hscroll nil (+ (window-hscroll) office-reader-hscroll-step))))
+
+(defun office-reader-scroll-left ()
+  "Scroll left."
+  (interactive)
+  (if (eq office-reader--view-mode 'text)
+      (scroll-right office-reader-hscroll-step)
+    (set-window-hscroll nil (max 0 (- (window-hscroll) office-reader-hscroll-step)))))
+
+(defun office-reader-set-scale (scale)
+  "Set the zoom SCALE (1.0 is 100%)."
+  (interactive "nScale (1.0 = 100%%): ")
+  (office-reader--set-scale-value scale)
+  (when (eq office-reader--view-mode 'image)
+    (office-reader--display-image)))
+
+(defun office-reader-zoom-in-quick ()
+  "Zoom in."
+  (interactive)
+  (office-reader-set-scale (* (office-reader-current-scale) office-reader-enlarge-factor)))
+
+(defun office-reader-zoom-out-quick ()
+  "Zoom out."
+  (interactive)
+  (office-reader-set-scale (* (office-reader-current-scale) office-reader-shrink-factor)))
+
+(defun office-reader-zoom-reset ()
+  "Zoom to 100%."
+  (interactive)
+  (office-reader-set-scale 1.0))
+
+(defun office-reader-fit-width ()
+  "Fit the page to the window width."
+  (interactive)
+  (office-reader-set-scale (office-reader--compute-fit-scale 'fit-width)))
+
+(defun office-reader-fit-height ()
+  "Fit the page to the window height."
+  (interactive)
+  (office-reader-set-scale (office-reader--compute-fit-scale 'fit-height)))
+
+(defun office-reader-fit-page ()
+  "Fit the whole page in the window."
+  (interactive)
+  (office-reader-set-scale (office-reader--compute-fit-scale 'fit-page)))
+
+(defun office-reader-set-rotation (degrees)
+  "Rotate the page view to DEGREES."
+  (interactive "nRotation degrees: ")
+  (office-reader--set-rotation-value degrees)
+  (when (eq office-reader--view-mode 'image)
+    (office-reader--display-image)))
+
+(defun office-reader-rotate-cw ()
+  "Rotate the view 90 degrees clockwise."
+  (interactive)
+  (office-reader-set-rotation (+ (office-reader-current-rotation) 90)))
+
+(defun office-reader-rotate-ccw ()
+  "Rotate the view 90 degrees counter-clockwise."
+  (interactive)
+  (office-reader-set-rotation (- (office-reader-current-rotation) 90)))
+
+(defun office-reader-toggle-text-view ()
+  "Toggle between page images and text."
+  (interactive)
+  (office-reader-set-view-mode (if (eq office-reader--view-mode 'image) 'text 'image))
+  (message "View: %s" office-reader--view-mode))
+
+(defun office-reader-text-view-scope ()
+  "Toggle text view between the whole document and the current page."
+  (interactive)
+  (setq office-reader--text-scope
+        (if (eq (or office-reader--text-scope office-reader-text-default-scope) 'document)
+            'page 'document))
+  (when (eq office-reader--view-mode 'text)
+    (office-reader-text-render))
+  (message "Text view scope: %s" office-reader--text-scope))
+
+(defun office-reader-copy-page-text ()
+  "Copy the current page's text to the kill ring."
+  (interactive)
+  (office-reader--require-doc)
+  (let* ((page (office-reader-current-page))
+         (text (with-temp-buffer
+                 (office-reader--insert-html
+                  (office-reader-backend-page-html office-reader-format office-reader--doc page))
+                 (string-trim (buffer-substring-no-properties (point-min) (point-max))))))
+    (kill-new text)
+    (message "Copied page %d text (%d characters)" (1+ page) (length text))
+    text))
+
+(defun office-reader-document-info ()
+  "Show document metadata."
+  (interactive)
+  (office-reader--require-doc)
+  (let ((info (office-reader-backend-info office-reader-format office-reader--doc)))
+    (with-output-to-temp-buffer "*Office Document Info*"
+      (princ info))))
+
+(defun office-reader-revert ()
+  "Reload the document from disk."
+  (interactive)
+  (revert-buffer nil (not (buffer-modified-p))))
+
+(defun office-reader-quit ()
+  "Quit the window showing the document."
+  (interactive)
+  (quit-window))
+
+(define-minor-mode office-reader-dark-mode
+  "Render pages with inverted colours."
+  :lighter " Dark"
+  (setq office-reader--dark-p office-reader-dark-mode)
+  (when (eq office-reader--view-mode 'image)
+    (office-reader--redisplay)))
+
+;;;###autoload
+(define-minor-mode office-reader-global-dark-mode
+  "Dark page rendering in every office-reader buffer."
+  :global t
+  :group 'office-reader
+  (dolist (buf (buffer-list))
+    (with-current-buffer buf
+      (when (derived-mode-p 'office-reader-mode)
+        (office-reader-dark-mode (if office-reader-global-dark-mode 1 -1))))))
+
+(define-minor-mode office-reader-presentation-mode
+  "Hide the mode line and fit the page to the window height."
+  :lighter " Present"
+  (if office-reader-presentation-mode
+      (progn (setq office-reader--saved-mode-line-format mode-line-format
+                   mode-line-format nil)
+             (when (eq office-reader--view-mode 'image)
+               (office-reader-fit-height)))
+    (setq mode-line-format office-reader--saved-mode-line-format)
+    (force-mode-line-update)))
+
+(defalias 'office-reader-presentation #'office-reader-presentation-mode)
+
+;;;; Outline and imenu
+
+(defvar-local office-reader-outline--source nil "Document buffer of an outline buffer.")
+
+(defun office-reader--jump-from-list (source other-window)
+  "Show the page stored at point in SOURCE; keep focus here when OTHER-WINDOW."
+  (let ((page (get-text-property (line-beginning-position) 'office-reader-page)))
+    (unless (and page (buffer-live-p source))
+      (user-error "No page at point"))
+    (let ((win (or (get-buffer-window source) (display-buffer source))))
+      (with-selected-window win
+        (office-reader-goto-page (1+ page)))
+      (unless other-window
+        (select-window win)))))
+
+(defun office-reader-outline-visit ()
+  "Visit the outline entry at point."
+  (interactive)
+  (office-reader--jump-from-list office-reader-outline--source nil))
+
+(defun office-reader-outline-visit-other-window ()
+  "Show the outline entry at point, staying in the outline."
+  (interactive)
+  (office-reader--jump-from-list office-reader-outline--source t))
+
+(defvar-keymap office-reader-outline-mode-map
+  "RET" #'office-reader-outline-visit
+  "o" #'office-reader-outline-visit-other-window
+  "<mouse-1>" #'office-reader-outline-visit
+  "n" #'next-line
+  "p" #'previous-line
+  "q" #'quit-window)
+
+(define-derived-mode office-reader-outline-mode outline-mode "Office-Outline"
+  "Outline of an office document."
+  (setq-local outline-regexp "\\*+ ")
+  (setq-local buffer-read-only t))
+
+(defun office-reader-outline ()
+  "Show the document outline."
+  (interactive)
+  (office-reader--require-doc)
+  (let ((src (current-buffer))
+        (entries (office-reader-backend-outline office-reader-format office-reader--doc))
+        (buf (get-buffer-create (format "*Outline of %s*" (buffer-name)))))
+    (with-current-buffer buf
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (office-reader-outline-mode)
+        (setq office-reader-outline--source src)
+        (if (null entries)
+            (insert "No headings in this document.\n")
+          (pcase-dolist (`(,level ,title ,page) entries)
+            (let ((start (point)))
+              (insert (make-string (max 1 level) ?*) " " title (format "  [p.%d]\n" (1+ page)))
+              (add-text-properties start (point)
+                                   (list 'office-reader-page page 'mouse-face 'highlight
+                                         'help-echo (format "Page %d" (1+ page)))))))
+        (goto-char (point-min))))
+    (pop-to-buffer buf)
+    buf))
+
+(defun office-reader-imenu-create-index ()
+  "Imenu index from the document outline."
+  (when office-reader--doc
+    (mapcar (pcase-lambda (`(,_level ,title ,page))
+              (cons (format "%s (p.%d)" title (1+ page)) page))
+            (office-reader-backend-outline office-reader-format office-reader--doc))))
+
+(defun office-reader-imenu-goto (_name page &rest _)
+  "Imenu jump to 0-based PAGE."
+  (when (integerp page)
+    (office-reader-goto-page (1+ page))))
+
+;;;; Page thumbnails
+
+(defvar-local office-reader-thumbnails--source nil "Document buffer of a thumbnails buffer.")
+
+(defun office-reader-thumbnails-visit ()
+  "Visit the page at point."
+  (interactive)
+  (office-reader--jump-from-list office-reader-thumbnails--source nil))
+
+(defvar-keymap office-reader-thumbnails-mode-map
+  "RET" #'office-reader-thumbnails-visit
+  "<mouse-1>" #'office-reader-thumbnails-visit
+  "n" #'next-line
+  "p" #'previous-line)
+
+(define-derived-mode office-reader-thumbnails-mode special-mode "Office-Pages"
+  "Page thumbnails of an office document.")
+
+(defun office-reader-page-thumbnails ()
+  "List the pages, as small images when the frame can show them."
+  (interactive)
+  (office-reader--require-doc)
+  (let ((src (current-buffer))
+        (images (office-reader--can-display-images-p))
+        (count office-reader--page-count)
+        (buf (get-buffer-create (format "*Pages of %s*" (buffer-name)))))
+    (with-current-buffer buf
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (office-reader-thumbnails-mode)
+        (setq office-reader-thumbnails--source src)
+        (dotimes (page count)
+          (let ((start (point)))
+            (insert (format "%4d " (1+ page)))
+            (when images
+              (let ((data (with-current-buffer src
+                            (office-reader--render-data page 0.2 0 office-reader--dark-p 1.0))))
+                (insert-image (create-image (cdr data) (car data) t))))
+            (insert "\n")
+            (add-text-properties start (point)
+                                 (list 'office-reader-page page 'mouse-face 'highlight))))
+        (goto-char (point-min))))
+    (pop-to-buffer buf)
+    buf))
+
+;;;; Search
+
+(defvar-local office-reader-search--hits nil "Hits of the last `office-reader-occur'.")
+(defvar-local office-reader-search--index -1 "Index into `office-reader-search--hits'.")
+(defvar-local office-reader-occur--source nil "Document buffer of an occur buffer.")
+
+(defun office-reader-occur-visit ()
+  "Visit the match at point."
+  (interactive)
+  (office-reader--jump-from-list office-reader-occur--source nil))
+
+(defun office-reader-occur-visit-other-window ()
+  "Show the match at point, staying in the occur buffer."
+  (interactive)
+  (office-reader--jump-from-list office-reader-occur--source t))
+
+(defvar-keymap office-reader-occur-mode-map
+  "RET" #'office-reader-occur-visit
+  "o" #'office-reader-occur-visit-other-window
+  "<mouse-1>" #'office-reader-occur-visit
+  "n" #'next-line
+  "p" #'previous-line)
+
+(define-derived-mode office-reader-occur-mode special-mode "Office-Occur"
+  "Search matches in an office document."
+  (setq-local truncate-lines t))
+
+(defun office-reader-occur (query &optional case-sensitive)
+  "List matches of QUERY; with prefix argument CASE-SENSITIVE."
+  (interactive (list (read-string "Search document: ") current-prefix-arg))
+  (office-reader--require-doc)
+  (when (string-empty-p query)
+    (user-error "Empty search query"))
+  (let* ((src (current-buffer))
+         (hits (office-reader-backend-search office-reader-format office-reader--doc query
+                                             (and case-sensitive t) office-reader-search-limit))
+         (buf (get-buffer-create (format "*Occur: %s*" (buffer-name)))))
+    (setq office-reader-search--hits hits
+          office-reader-search--index -1)
+    (with-current-buffer buf
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (office-reader-occur-mode)
+        (setq office-reader-occur--source src)
+        (insert (format "Matches for \"%s\" (%d):\n\n" query (length hits)))
+        (pcase-dolist (`(,page ,text ,context) hits)
+          (let ((start (point)))
+            (insert (format "p.%-4d %s\n" (1+ page)
+                            (replace-regexp-in-string "[\r\n]+" " " (or context text ""))))
+            (add-text-properties start (point)
+                                 (list 'office-reader-page page 'mouse-face 'highlight))))
+        (goto-char (point-min))
+        (forward-line 2)))
+    (unless noninteractive
+      (pop-to-buffer buf))
+    buf))
+
+(defun office-reader--search-step (delta)
+  "Go to the match DELTA away from the current one."
+  (unless office-reader-search--hits
+    (user-error "No search; run `office-reader-occur' first"))
+  (setq office-reader-search--index
+        (mod (+ office-reader-search--index delta) (length office-reader-search--hits)))
+  (let ((hit (nth office-reader-search--index office-reader-search--hits)))
+    (office-reader-goto-page (1+ (car hit)))
+    (message "Match %d/%d (p.%d): %s" (1+ office-reader-search--index)
+             (length office-reader-search--hits) (1+ (car hit))
+             (truncate-string-to-width (or (nth 2 hit) "") 60 nil nil "..."))))
+
+(defun office-reader-search-next ()
+  "Go to the next match."
+  (interactive)
+  (office-reader--search-step 1))
+
+(defun office-reader-search-previous ()
+  "Go to the previous match."
+  (interactive)
+  (office-reader--search-step -1))
+
+;;;; Bookmarks and saveplace
+
+(defun office-reader-bookmark-make-record ()
+  "Bookmark record of the current position."
+  `((filename . ,(buffer-file-name))
+    (page . ,(office-reader-current-page))
+    (scale . ,(office-reader-current-scale))
+    (rotation . ,(office-reader-current-rotation))
+    (view-mode . ,office-reader--view-mode)
+    (handler . office-reader-bookmark-jump)))
+
+;;;###autoload
+(defun office-reader-bookmark-jump (bookmark)
+  "Jump to an office-reader BOOKMARK."
+  (switch-to-buffer (find-file-noselect (bookmark-prop-get bookmark 'filename)))
+  (when (derived-mode-p 'office-reader-mode)
+    (let ((view (bookmark-prop-get bookmark 'view-mode))
+          (rotation (bookmark-prop-get bookmark 'rotation))
+          (scale (bookmark-prop-get bookmark 'scale)))
+      (when (and view (not (eq view office-reader--view-mode)))
+        (office-reader-set-view-mode view))
+      (when rotation (office-reader-set-rotation rotation))
+      (when scale (office-reader-set-scale scale))
+      (office-reader-goto-page (1+ (or (bookmark-prop-get bookmark 'page) 0))))))
+
+(defun office-reader-bookmark-set ()
+  "Set an Emacs bookmark at the current page."
+  (interactive)
+  (call-interactively #'bookmark-set))
+
+(defun office-reader-bookmark-jump-command ()
+  "Jump to an Emacs bookmark."
+  (interactive)
+  (call-interactively #'bookmark-jump))
+
+(defun office-reader-saveplace--advice (orig &rest args)
+  "Around `save-place-to-alist' (ORIG with ARGS): store the reading position."
+  (if (and (derived-mode-p 'office-reader-mode) (buffer-file-name)
+           (boundp 'save-place-alist))
+      (setq save-place-alist
+            (cons (cons (buffer-file-name) (office-reader-bookmark-make-record))
+                  (assoc-delete-all (buffer-file-name) save-place-alist)))
+    (apply orig args)))
+
+(defun office-reader-saveplace--restore ()
+  "Restore the saved reading position."
+  (when-let* ((file (buffer-file-name))
+              (_ (boundp 'save-place-alist))
+              (rec (cdr (assoc file save-place-alist)))
+              (_ (and (listp rec) (assq 'page rec))))
+    (let-alist rec
+      (when .rotation (office-reader-set-rotation .rotation))
+      (when .scale (office-reader-set-scale .scale))
+      (office-reader-goto-page (1+ (or .page 0))))))
+
+;;;###autoload
+(define-minor-mode office-reader-saveplace-mode
+  "Remember the reading position of office documents (with `save-place-mode')."
+  :global t
+  :group 'office-reader
+  (require 'saveplace)
+  (if office-reader-saveplace-mode
+      (progn (advice-add 'save-place-to-alist :around #'office-reader-saveplace--advice)
+             (add-hook 'office-reader-mode-hook #'office-reader-saveplace--restore 90))
+    (advice-remove 'save-place-to-alist #'office-reader-saveplace--advice)
+    (remove-hook 'office-reader-mode-hook #'office-reader-saveplace--restore)))
+
+(defun office-reader-toggle-save-place ()
+  "Toggle remembering reading positions."
+  (interactive)
+  (office-reader-saveplace-mode 'toggle)
+  (message "Remember last position: %s" (if office-reader-saveplace-mode "on" "off")))
+
+;;;; Read-only / edit mode
+
+(defun office-reader--install-keymap ()
+  "Use the edit or view keymap according to `buffer-read-only'."
+  (let ((map (if buffer-read-only office-reader--view-map office-reader--edit-map)))
+    (when map
+      (use-local-map map))))
+
+(defun office-reader--sync-read-only ()
+  "After `read-only-mode': switch keymaps, refresh caret and page display."
+  (when (and (derived-mode-p 'office-reader-mode) office-reader--doc)
+    (when (and (not buffer-read-only)
+               (not (office-reader-backend-editable-p office-reader-format office-reader--doc)))
+      (setq buffer-read-only t)
+      (message "This document cannot be edited"))
+    (setq office-reader--preedit nil
+          office-reader--mark-active nil)
+    (when (office-reader-editing-p)
+      (office-reader--refresh-edit-state))
+    (office-reader--install-keymap)
+    (force-mode-line-update)
+    (office-reader--redisplay)))
+
+(defun office-reader-toggle-read-only (&optional arg)
+  "Toggle edit mode; with ARG, edit when ARG is positive."
+  (interactive "P")
+  (office-reader--require-doc)
+  (read-only-mode (cond ((null arg) (if buffer-read-only -1 1))
+                        ((> (prefix-numeric-value arg) 0) -1)
+                        (t 1)))
+  (message "%s" (if buffer-read-only "Read-only" "Editing (C-x C-q to finish)")))
+
+(defun office-reader--require-editing ()
+  "Signal unless the buffer is in edit mode."
+  (office-reader--require-doc)
+  (when buffer-read-only
+    (user-error "Read-only document; press C-x C-q to edit")))
+
+;;;; Edit results
+
+(defun office-reader--refresh-edit-state ()
+  "Fetch caret, selection and history state from the backend."
+  (setq office-reader--edit-state
+        (office-reader-backend-state office-reader-format office-reader--doc)
+        office-reader--selection-rects
+        (unless (plist-get office-reader--edit-state :collapsed)
+          (office-reader-backend-selection-rects office-reader-format office-reader--doc))))
+
+(defun office-reader--apply-result (result)
+  "Update the buffer after a backend RESULT plist and redisplay."
+  (let ((pages (plist-get result :changedPages))
+        (count (plist-get result :pageCount)))
+    (when pages
+      (office-reader--cache-drop-pages office-reader--cache pages))
+    (when (and count (/= count office-reader--page-count))
+      (setq office-reader--page-count count)
+      (office-reader--set-page (office-reader-current-page)))
+    (setq office-reader--edit-state result
+          office-reader--selection-rects
+          (unless (plist-get result :collapsed)
+            (office-reader-backend-selection-rects office-reader-format office-reader--doc)))
+    (when-let* ((text (plist-get result :text)))
+      (kill-new text))
+    (let ((caret-page (plist-get (plist-get result :caret) :page)))
+      (when (and caret-page (office-reader-editing-p)
+                 (/= caret-page (office-reader-current-page)))
+        (office-reader--set-page caret-page)
+        (set-window-vscroll nil 0 t)))
+    (set-buffer-modified-p (office-reader-backend-modified-p office-reader-format
+                                                            office-reader--doc))
+    (when (or pages (eq office-reader--view-mode 'image))
+      (office-reader--redisplay))
+    result))
+
+(defun office-reader-insert-text (text)
+  "Insert TEXT at the engine caret."
+  (interactive "sInsert: ")
+  (office-reader--require-editing)
+  (setq office-reader--preedit nil)
+  (office-reader--apply-result
+   (office-reader-backend-insert-text office-reader-format office-reader--doc text)))
+
+(defun office-reader-self-insert (n)
+  "Insert the typed character N times at the engine caret."
+  (interactive "p")
+  (let ((char last-command-event))
+    (unless (characterp char)
+      (user-error "Not a character: %S" char))
+    (office-reader-insert-text (make-string (max 1 n) char))))
+
+(defun office-reader-edit-command (command &rest props)
+  "Run engine caret/edit COMMAND (a string) with PROPS (plist)."
+  (office-reader--require-editing)
+  (office-reader--apply-result
+   (office-reader-backend-edit-command office-reader-format office-reader--doc
+                                       (append (list :command command) props))))
+
+(defun office-reader--motion (command extend)
+  "Run caret motion COMMAND; EXTEND or an active mark extends the selection."
+  (office-reader-edit-command command :extendSelection
+                              (if (or extend office-reader--mark-active) t :false)))
+
+(defmacro office-reader--define-motions (&rest specs)
+  "Define caret and selection commands from SPECS (SUFFIX ENGINE-COMMAND DOC)."
+  `(progn
+     ,@(cl-loop for (suffix command doc) in specs
+                collect `(defun ,(intern (format "office-reader-caret-%s" suffix)) ()
+                           ,(format "Move the caret %s." doc)
+                           (interactive)
+                           (office-reader--motion ,command nil))
+                collect `(defun ,(intern (format "office-reader-select-%s" suffix)) ()
+                           ,(format "Extend the selection %s." doc)
+                           (interactive)
+                           (office-reader--motion ,command t)))))
+
+(office-reader--define-motions
+ (forward-char "moveRight" "one character right")
+ (backward-char "moveLeft" "one character left")
+ (next-line "moveDown" "one line down")
+ (previous-line "moveUp" "one line up")
+ (forward-word "wordForward" "to the next word")
+ (backward-word "wordBackward" "to the previous word")
+ (word-end "wordEnd" "to the end of the word")
+ (line-start "lineStart" "to the start of the line")
+ (line-end "lineEnd" "to the end of the line")
+ (forward-paragraph "paragraphForward" "to the end of the paragraph")
+ (backward-paragraph "paragraphBackward" "to the start of the paragraph")
+ (page-down "pageDown" "one page down")
+ (page-up "pageUp" "one page up")
+ (document-start "documentStart" "to the start of the document")
+ (document-end "documentEnd" "to the end of the document"))
+
+(defun office-reader-set-mark ()
+  "Start a selection at the caret; caret motions extend it until cancelled."
+  (interactive)
+  (office-reader--require-editing)
+  (setq office-reader--mark-active t)
+  (office-reader-edit-command "collapse")
+  (message "Mark set"))
+
+(defun office-reader-cancel-selection ()
+  "Collapse the selection to the caret."
+  (interactive)
+  (office-reader--require-editing)
+  (setq office-reader--mark-active nil)
+  (office-reader-edit-command "collapse"))
+
+(defun office-reader-select-word ()
+  "Select the word at the caret."
+  (interactive)
+  (office-reader-edit-command "selectWord"))
+
+(defun office-reader-select-paragraph ()
+  "Select the paragraph at the caret."
+  (interactive)
+  (office-reader-edit-command "selectParagraph"))
+
+(defun office-reader-newline ()
+  "Split the paragraph at the caret."
+  (interactive)
+  (office-reader-edit-command "splitParagraph"))
+
+(defun office-reader-line-break ()
+  "Insert a line break inside the paragraph."
+  (interactive)
+  (office-reader--require-editing)
+  (user-error "office-reader: the %s engine has no in-paragraph line break; use RET for a new paragraph"
+              office-reader-format))
+
+(defun office-reader-delete-backward ()
+  "Delete the selection or the character before the caret."
+  (interactive)
+  (office-reader-edit-command "deleteBackward"))
+
+(defun office-reader-delete-forward ()
+  "Delete the selection or the character after the caret."
+  (interactive)
+  (office-reader-edit-command "deleteForward"))
+
+(defun office-reader-table-next-cell ()
+  "Move to the next table cell."
+  (interactive)
+  (office-reader-edit-command "navigateTableCell" :direction "next"))
+
+(defun office-reader-table-previous-cell ()
+  "Move to the previous table cell."
+  (interactive)
+  (office-reader-edit-command "navigateTableCell" :direction "previous"))
+
+(defun office-reader-cell-block ()
+  "Select the contents of the table cell holding the caret."
+  (interactive)
+  (office-reader--require-editing)
+  (unless (plist-get (plist-get office-reader--edit-state :caret) :cellBounds)
+    (user-error "The caret is not in a table cell"))
+  (office-reader-edit-command "selectAll"))
+
+;;;; Engine commands, undo and clipboard
+
+(defun office-reader-execute (id &optional params)
+  "Run engine command ID with PARAMS (plist) and apply the result."
+  (office-reader--require-doc)
+  (office-reader--apply-result
+   (condition-case err
+       (office-reader-backend-execute office-reader-format office-reader--doc id params)
+     (rust-error
+      (user-error "office-reader: %s command %s failed: %s"
+                  office-reader-format id (error-message-string err))))))
+
+(defun office-reader-undo ()
+  "Undo the last edit in the engine."
+  (interactive)
+  (office-reader--require-editing)
+  (unless (plist-get office-reader--edit-state :canUndo)
+    (office-reader--refresh-edit-state))
+  (if (not (plist-get office-reader--edit-state :canUndo))
+      (user-error "No further undo information")
+    (office-reader--apply-result
+     (office-reader-backend-undo office-reader-format office-reader--doc))))
+
+(defun office-reader-redo ()
+  "Redo the last undone edit in the engine."
+  (interactive)
+  (office-reader--require-editing)
+  (office-reader--refresh-edit-state)
+  (if (not (plist-get office-reader--edit-state :canRedo))
+      (user-error "No further redo information")
+    (office-reader--apply-result
+     (office-reader-backend-redo office-reader-format office-reader--doc))))
+
+(defun office-reader-undo-history ()
+  "Undo back to a step chosen from the engine's undo list."
+  (interactive)
+  (office-reader--require-editing)
+  (let* ((labels (office-reader-backend-undo-history office-reader-format office-reader--doc))
+         (choices (cl-loop for label in labels for i from 1
+                           collect (cons (format "%d. %s" i label) i))))
+    (unless choices
+      (user-error "No undo history"))
+    (let ((steps (cdr (assoc (completing-read "Undo back to: " choices nil t) choices))))
+      (dotimes (_ steps)
+        (office-reader--apply-result
+         (office-reader-backend-undo office-reader-format office-reader--doc))))))
+
+(defun office-reader-copy ()
+  "Copy the selection (edit mode) or the page text (view mode)."
+  (interactive)
+  (if (office-reader-editing-p)
+      (office-reader-execute "edit:copy")
+    (office-reader-copy-page-text)))
+
+(defun office-reader-yank ()
+  "Paste the latest kill at the caret."
+  (interactive)
+  (office-reader--require-editing)
+  (office-reader-execute "edit:paste" (list :text (current-kill 0))))
+
+;;;; Saving
+
+(defun office-reader--write-contents ()
+  "Write the document through its engine (`write-contents-functions')."
+  (when office-reader--doc
+    (backup-buffer)
+    (office-reader-backend-save office-reader-format office-reader--doc buffer-file-name
+                                (office-reader-backend-save-format office-reader-format
+                                                                   buffer-file-name))
+    (set-visited-file-modtime)
+    (set-buffer-modified-p nil)
+    t))
+
+(defun office-reader-save ()
+  "Save the document to its file in the format its name says."
+  (interactive)
+  (office-reader--require-doc)
+  (set-buffer-modified-p t)
+  (save-buffer))
+
+(defun office-reader-write-file (file)
+  "Save the document to FILE and visit it."
+  (interactive (list (read-file-name "Save as: " nil nil nil
+                                     (and buffer-file-name
+                                          (file-name-nondirectory buffer-file-name)))))
+  (office-reader--require-doc)
+  (let ((change-major-mode-with-file-name nil))
+    (set-visited-file-name (expand-file-name file) t t))
+  (office-reader-save))
+
+;;;; Mouse
+
+(defun office-reader--event-page-coords (event)
+  "Page coordinates (X . Y) of mouse EVENT on the page image, or nil."
+  (let* ((posn (event-start event))
+         (xy (posn-object-x-y posn)))
+    (when (and xy (posn-image posn))
+      (let ((scale (office-reader-current-scale (posn-window posn))))
+        (cons (/ (car xy) scale) (/ (cdr xy) scale))))))
+
+(defun office-reader--hit (event extend)
+  "Move the caret to the page point of EVENT; EXTEND the selection."
+  (when-let* ((xy (office-reader--event-page-coords event)))
+    (office-reader--apply-result
+     (office-reader-backend-hit-test office-reader-format office-reader--doc
+                                     (office-reader-current-page (posn-window (event-start event)))
+                                     (car xy) (cdr xy) (and extend t)))))
+
+(defun office-reader-mouse-set-caret (event)
+  "Place the caret where EVENT clicked; dragging selects."
+  (interactive "e")
+  (office-reader--require-editing)
+  (setq office-reader--mark-active nil)
+  (office-reader--hit event nil)
+  (track-mouse
+    (let (ev)
+      (while (progn (setq ev (read-event))
+                    (mouse-movement-p ev))
+        (office-reader--hit ev t)))))
+
+(defun office-reader-mouse-extend-selection (event)
+  "Extend the selection to where EVENT clicked."
+  (interactive "e")
+  (office-reader--require-editing)
+  (office-reader--hit event t))
+
+(defun office-reader-mouse-select-word (event)
+  "Select the word where EVENT clicked."
+  (interactive "e")
+  (office-reader--require-editing)
+  (office-reader--hit event nil)
+  (office-reader-select-word))
+
+(defun office-reader-mouse-select-paragraph (event)
+  "Select the paragraph where EVENT clicked."
+  (interactive "e")
+  (office-reader--require-editing)
+  (office-reader--hit event nil)
+  (office-reader-select-paragraph))
+
+;;;; IME preedit (macOS NS)
+
+(defun office-reader--ime-target-p ()
+  "Non-nil when IME composition should draw on the page."
+  (and (derived-mode-p 'office-reader-mode)
+       (office-reader-editing-p)
+       (eq office-reader--view-mode 'image)
+       (not (and (fboundp 'ns-in-echo-area) (ns-in-echo-area)))))
+
+(defun office-reader--set-preedit (text)
+  "Show IME preedit TEXT at the caret (nil clears it)."
+  (setq office-reader--preedit (and text (not (string-empty-p text)) text))
+  (office-reader--display-image))
+
+(defvar ns-working-text)
+
+(defun office-reader--ns-put-working-text (orig &rest args)
+  "Around `ns-put-working-text' (ORIG with ARGS): draw preedit on the page."
+  (if (office-reader--ime-target-p)
+      (office-reader--set-preedit (and (boundp 'ns-working-text) ns-working-text))
+    (apply orig args)))
+
+(defun office-reader--ns-unput-working-text (orig &rest args)
+  "Around `ns-unput-working-text' (ORIG with ARGS): clear page preedit."
+  (if (office-reader--ime-target-p)
+      (office-reader--set-preedit nil)
+    (apply orig args)))
+
+(with-eval-after-load 'ns-win
+  (advice-add 'ns-put-working-text :around #'office-reader--ns-put-working-text)
+  (advice-add 'ns-unput-working-text :around #'office-reader--ns-unput-working-text))
+
+;;;; Base keymaps (format keymaps from the command map are children)
+
+(defvar-keymap office-reader-view-base-map
+  :doc "Bindings every view keymap has besides the command map's."
+  "<wheel-down>" #'office-reader-scroll-down
+  "<wheel-up>" #'office-reader-scroll-up
+  "C-<wheel-up>" #'office-reader-zoom-in-quick
+  "C-<wheel-down>" #'office-reader-zoom-out-quick)
+
+(defvar-keymap office-reader-edit-base-map
+  :doc "Bindings every edit keymap has; it does not inherit the view keymap."
+  "<remap> <self-insert-command>" #'office-reader-self-insert
+  "<remap> <undo>" #'office-reader-undo
+  "<remap> <undo-only>" #'office-reader-undo
+  "<remap> <advertised-undo>" #'office-reader-undo
+  "<remap> <undo-redo>" #'office-reader-redo
+  "<remap> <undo-fu-only-undo>" #'office-reader-undo
+  "<remap> <undo-fu-only-redo>" #'office-reader-redo
+  "<remap> <undo-tree-undo>" #'office-reader-undo
+  "<remap> <undo-tree-redo>" #'office-reader-redo
+  "<remap> <evil-undo>" #'office-reader-undo
+  "<remap> <evil-redo>" #'office-reader-redo
+  "<remap> <vundo>" #'office-reader-undo-history
+  "<remap> <yank>" #'office-reader-yank
+  "<remap> <kill-ring-save>" #'office-reader-copy
+  "<remap> <newline>" #'office-reader-newline
+  "<remap> <delete-backward-char>" #'office-reader-delete-backward
+  "<remap> <delete-char>" #'office-reader-delete-forward
+  "<remap> <forward-char>" #'office-reader-caret-forward-char
+  "<remap> <backward-char>" #'office-reader-caret-backward-char
+  "<remap> <next-line>" #'office-reader-caret-next-line
+  "<remap> <previous-line>" #'office-reader-caret-previous-line
+  "<remap> <move-beginning-of-line>" #'office-reader-caret-line-start
+  "<remap> <move-end-of-line>" #'office-reader-caret-line-end
+  "DEL" #'office-reader-delete-backward
+  "C-x C-s" #'save-buffer
+  "<down-mouse-1>" #'office-reader-mouse-set-caret
+  "<mouse-1>" #'ignore
+  "<drag-mouse-1>" #'ignore
+  "S-<down-mouse-1>" #'office-reader-mouse-extend-selection
+  "<double-mouse-1>" #'office-reader-mouse-select-word
+  "<triple-mouse-1>" #'office-reader-mouse-select-paragraph
+  "<wheel-down>" #'office-reader-scroll-down
+  "<wheel-up>" #'office-reader-scroll-up)
+
+;;;; Mode
+
+(defun office-reader--mode-line ()
+  "Mode-line position: page, view and read/edit state."
+  (format " P%d/%d[%s][%s]" (1+ (office-reader-current-page)) (max 1 office-reader--page-count)
+          (if (eq office-reader--view-mode 'image) "IMG" "TXT")
+          (if buffer-read-only "RO" "EDIT")))
+
+(defun office-reader--open-file (file)
+  "Open FILE with the buffer's backend, asking for a password up to 3 times."
+  (let ((password office-reader--password)
+        (attempts 0)
+        doc)
+    (while (not doc)
+      (condition-case err
+          (setq doc (office-reader-backend-open office-reader-format file password))
+        (office-reader-password-required
+         (setq office-reader--password nil)
+         (when (or noninteractive (>= attempts 3))
+           (signal (car err) (cdr err)))
+         (setq attempts (1+ attempts)
+               password (read-passwd (format "Password for %s: " (file-name-nondirectory file)))
+               office-reader--password password))))
+    doc))
+
+(defun office-reader--load-document ()
+  "Open the visited file and show it."
+  (let ((file (buffer-file-name)))
+    (unless (and file (file-exists-p file))
+      (user-error "Buffer is not visiting an existing file"))
+    (office-reader--clear-window-overlays)
+    (setq office-reader--doc (office-reader--open-file file)
+          office-reader--page-count (office-reader-backend-page-count office-reader-format
+                                                                      office-reader--doc)
+          office-reader--cache (office-reader--cache-create)
+          office-reader--edit-state nil
+          office-reader--selection-rects nil)
+    (office-reader--set-page (office-reader-current-page))
+    (setq buffer-read-only t)
+    (set-buffer-modified-p nil)
+    (office-reader--install-keymap)
+    (if (and (not (eq office-reader-default-view 'text)) (office-reader--can-display-images-p))
+        (progn (setq office-reader--view-mode 'image)
+               (office-reader--show-placeholder)
+               (office-reader--set-scale-value
+                (office-reader--compute-fit-scale office-reader-default-fit))
+               (office-reader--display-image))
+      (setq office-reader--view-mode 'text)
+      (office-reader-text-render))))
+
+(defun office-reader--revert-buffer (_ignore-auto _noconfirm)
+  "Reload the document from disk."
+  (office-reader--load-document))
+
+(define-derived-mode office-reader-mode special-mode "Office"
+  "Parent mode of the office-reader format modes.
+Format modes call `office-reader-setup' from their body."
+  (setq-local buffer-read-only t)
+  (setq-local require-final-newline nil)
+  ;; The buffer text is a placeholder or a text rendering, never the file.
+  (setq-local create-lockfiles nil)
+  (auto-save-mode -1)
+  (setq-local revert-buffer-function #'office-reader--revert-buffer)
+  (setq-local bookmark-make-record-function #'office-reader-bookmark-make-record)
+  (setq-local imenu-create-index-function #'office-reader-imenu-create-index)
+  (setq-local imenu-default-goto-function #'office-reader-imenu-goto)
+  (setq-local mode-line-position '((:eval (office-reader--mode-line))))
+  (setq-local office-reader--dark-p office-reader-global-dark-mode)
+  (add-hook 'write-contents-functions #'office-reader--write-contents nil t)
+  (add-hook 'read-only-mode-hook #'office-reader--sync-read-only nil t)
+  (add-hook 'window-size-change-functions #'office-reader--window-change nil t)
+  (add-hook 'window-buffer-change-functions #'office-reader--window-change nil t)
+  (add-hook 'kill-buffer-hook #'office-reader--clear-window-overlays nil t))
+
+(defun office-reader-setup (format view-map edit-map)
+  "Set the buffer up for FORMAT with VIEW-MAP and EDIT-MAP and load the file."
+  (setq office-reader-format format
+        office-reader--view-map view-map
+        office-reader--edit-map edit-map)
+  (office-reader-require-module format)
+  (when office-reader-global-dark-mode
+    (office-reader-dark-mode 1))
+  (auto-revert-mode 1)
+  (when (buffer-file-name)
+    (office-reader--load-document)))
+
+(provide 'office-reader-core)
+;;; office-reader-core.el ends here

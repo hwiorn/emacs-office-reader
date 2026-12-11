@@ -1,0 +1,154 @@
+;;; office-reader-core-test.el --- Tests that need no dynamic module  -*- lexical-binding: t; -*-
+
+;; Command resolution, keymaps, menus and drawing helpers of the HWP mode,
+;; checked without loading `office-reader-hwp-dyn'.
+
+(require 'ert)
+(require 'cl-lib)
+(require 'office-reader-hwp)
+
+(defun orc-test--hwp-ui-ids ()
+  "Every non-hidden ui.* id of command-map/hwp.eld."
+  (cl-loop for row in (office-reader-command-map-rows 'hwp)
+           for id = (plist-get row :id)
+           when (and (string-prefix-p "ui." id) (not (plist-get row :hidden)))
+           collect id))
+
+(ert-deftest orc-every-hwp-ui-id-resolves-to-a-defined-command ()
+  (let ((missing (cl-remove-if (lambda (id) (office-reader-commands-ui-command 'hwp id))
+                               (orc-test--hwp-ui-ids))))
+    (should (> (length (orc-test--hwp-ui-ids)) 50))
+    (should-not missing)))
+
+(ert-deftest orc-unimplemented-ui-id-signals-user-error-naming-it ()
+  (let ((command (office-reader-commands--define
+                  'hwp '(:id "ui.no-such-thing" :ko "없음") nil)))
+    (should (commandp command))
+    (let ((err (should-error (funcall command) :type 'user-error)))
+      (should (string-match-p "ui\\.no-such-thing" (cadr err))))))
+
+(ert-deftest orc-view-and-edit-keymaps-come-from-the-command-map ()
+  (let* ((table (office-reader-commands-table 'hwp))
+         (view (plist-get table :view))
+         (edit (plist-get table :edit)))
+    (should (eq (keymap-lookup view "n") #'office-reader-page-next))
+    (should (eq (keymap-lookup view "C-x C-q") #'office-reader-toggle-read-only))
+    (should (eq (keymap-lookup edit "C-x C-q") #'office-reader-toggle-read-only))
+    (should (eq (keymap-lookup edit "C-f") #'office-reader-caret-forward-char))
+    (should (eq (keymap-lookup edit "C-/") 'office-reader-hwp/edit:undo))
+    (should (eq (keymap-lookup edit "s-z") 'office-reader-hwp/edit:undo))
+    (should (eq (keymap-lookup edit "RET") #'office-reader-newline))
+    (should (eq (keymap-lookup edit "<remap> <self-insert-command>") #'office-reader-self-insert))
+    (should (eq (keymap-lookup edit "<remap> <undo-redo>") #'office-reader-redo))))
+
+(ert-deftest orc-edit-keymap-does-not-inherit-the-view-keymap ()
+  (let* ((table (office-reader-commands-table 'hwp))
+         (view (plist-get table :view))
+         (edit (plist-get table :edit)))
+    (should (eq (keymap-lookup view "SPC") #'office-reader-page-next))
+    (should-not (keymap-lookup edit "SPC"))
+    (should-not (keymap-lookup edit "n"))
+    (let ((map edit) parents)
+      (while (setq map (keymap-parent map))
+        (push map parents))
+      (should-not (memq view parents))
+      (should-not (memq special-mode-map parents)))))
+
+(ert-deftest orc-engine-commands-are-generated-and-guarded-in-read-only ()
+  (office-reader-commands-table 'hwp)
+  (should (commandp 'office-reader-hwp/format:bold))
+  (with-temp-buffer
+    (setq office-reader-format 'hwp
+          buffer-read-only t)
+    (let ((err (should-error (office-reader-run-engine-command 'hwp "format:bold")
+                             :type 'user-error)))
+      (should (string-match-p "format:bold" (cadr err))))))
+
+(ert-deftest orc-menu-bar-context-menu-and-tool-strip ()
+  (let* ((table (office-reader-commands-table 'hwp))
+         (view (plist-get table :view)))
+    (should (keymapp (keymap-lookup view "<menu-bar> <office-reader>")))
+    (with-temp-buffer
+      (setq office-reader-format 'hwp)
+      (setq buffer-read-only nil)
+      (let ((ids (mapcar (lambda (e) (plist-get e :id))
+                         (office-reader-commands-context-entries 'hwp 'table-cell))))
+        (should (member "table:insert-row-below" ids))
+        (should (member "edit:undo" ids)))
+      (should (string-match-p "되돌리기" (office-reader-commands-tool-strip)))
+      (setq buffer-read-only t)
+      (should-not (string-match-p "되돌리기" (office-reader-commands-tool-strip)))
+      (should (member "ui.page-next"
+                      (mapcar (lambda (e) (plist-get e :id))
+                              (office-reader-commands-context-entries 'hwp 'page)))))))
+
+(ert-deftest orc-edit-svg-draws-caret-selection-and-preedit ()
+  (let ((svg (office-reader-edit-svg '(png . "\211PNG") 200 100 2.0 0
+                                     '(:page 0 :x 10.0 :y 20.0 :height 10.0)
+                                     '((:page 0 :bounds (:x 1.0 :y 2.0 :width 3.0 :height 4.0))
+                                       (:page 1 :bounds (:x 9.0 :y 9.0 :width 9.0 :height 9.0)))
+                                     "한<")))
+    (should (string-prefix-p "<svg" svg))
+    (should (string-match-p "data:image/png;base64," svg))
+    (should (string-match-p "class=\"caret\"" svg))
+    (should (string-match-p "<rect x=\"2.0\" y=\"4.0\" width=\"6.0\" height=\"8.0\"" svg))
+    (should-not (string-match-p "x=\"18.0\" y=\"18.0\"" svg))
+    (should (string-match-p ">한&lt;</text>" svg))
+    (should-not (string-match-p "class=\"caret\"" (office-reader-edit-svg '(png . "x") 10 10 1.0 3
+                                                                           '(:page 0 :x 1 :y 1 :height 1)
+                                                                           nil nil)))))
+
+(ert-deftest orc-render-cache-evicts-and-drops-pages ()
+  (let ((cache (office-reader--cache-create 2)))
+    (office-reader--cache-put cache '(0 1.0) 'a)
+    (office-reader--cache-put cache '(1 1.0) 'b)
+    (office-reader--cache-get cache '(0 1.0))
+    (office-reader--cache-put cache '(2 1.0) 'c)
+    (should (eq (office-reader--cache-get cache '(0 1.0)) 'a))
+    (should-not (office-reader--cache-get cache '(1 1.0)))
+    (office-reader--cache-drop-pages cache '(2))
+    (should-not (office-reader--cache-get cache '(2 1.0)))
+    (should (equal (office-reader--cache-order cache) '((0 1.0))))))
+
+(ert-deftest orc-png-size-reads-the-header ()
+  (let ((header (concat "\211PNG\r\n\032\n" "\0\0\0\rIHDR"
+                        (unibyte-string 0 0 3 32 0 0 4 99))))
+    (should (equal (office-reader--png-size header) '(800 . 1123)))))
+
+(ert-deftest orc-format-registry-and-module-names ()
+  (should (eq (cdr (assoc "\\.[hH][wW][pP][xX]?\\'" auto-mode-alist)) 'office-reader-hwp-mode))
+  (should (eq (assoc-default "doc.HWPX" auto-mode-alist #'string-match) 'office-reader-hwp-mode))
+  (let ((office-reader-formats nil)
+        (auto-mode-alist auto-mode-alist))
+    (office-reader-register-format 'zzz :regexp "\\.zzz\\'" :mode 'ignore)
+    (should (eq (assoc-default "a.zzz" auto-mode-alist #'string-match) 'ignore))
+    (should (alist-get 'zzz office-reader-formats)))
+  (should (string-match-p "\\`office-reader-hwp-dyn-\\(macos\\|linux\\)-\\(aarch64\\|x86_64\\)\\.\\(dylib\\|so\\)\\'"
+                          (office-reader-module-asset-name 'hwp)))
+  (should (string-match-p "/releases/latest/download/office-reader-hwp-dyn-"
+                          (office-reader-module-url 'hwp))))
+
+(ert-deftest orc-missing-module-is-a-clear-error ()
+  (let ((office-reader-module-directory (make-temp-file "orc-empty" t)))
+    (cl-letf (((symbol-function 'office-reader--module-candidates)
+               (lambda (_format) (list "/nonexistent/module.so"))))
+      (let ((err (should-error (office-reader-require-module 'zzz) :type 'user-error)))
+        (should (string-match-p "office-reader-download-module" (cadr err)))))))
+
+(ert-deftest orc-obsolete-hwp-reader-names-remain ()
+  (dolist (sym '(hwp-reader-mode hwp-reader-goto-page hwp-reader-occur hwp-reader-outline-show
+                 hwp-reader-toggle-view-mode hwp-reader-saveplace-mode hwp-reader-bookmark-jump))
+    (should (fboundp sym))
+    (should (get sym 'byte-obsolete-info)))
+  (should (eq (indirect-variable 'hwp-reader-enlarge-factor) 'office-reader-enlarge-factor)))
+
+
+(ert-deftest orc-ribbon-transient-is-generated-per-tab ()
+  (skip-unless (require 'transient nil t))
+  (let ((prefix (office-reader-commands-transient 'hwp)))
+    (should (eq prefix 'office-reader-hwp-ribbon))
+    (should (commandp prefix))
+    (should (commandp 'office-reader-hwp-ribbon/Table))
+    (should (commandp 'office-reader-hwp-ribbon/Format))))
+
+;;; office-reader-core-test.el ends here
