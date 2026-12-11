@@ -1998,7 +1998,7 @@
 (:id "ui.ribbon" :ko "리본 메뉴"
  :en "Ribbon Menu"
  :menu ("View")
- :keys (:emacs "C-c m")
+ :keys (:emacs "C-c .")
  :evil (:motion "?")
  :mode both)
 (:id "ui.context-menu" :ko "바로 가기 메뉴"

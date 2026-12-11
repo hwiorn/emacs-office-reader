@@ -379,7 +379,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 왼쪽 맞춤 | Align Left | =s-l= | =C-l= | | | | | visual: =g [= | | ✓ | =para.alignLeft= |
-| 가운데 맞춤 | Center | =s-e= | =C-e= | | | | | visual: =g \vert{}= | | ✓ | =para.alignCenter= |
+| 가운데 맞춤 | Center | =s-e= | =C-e= | | | | | visual: =g= \vert{} | | ✓ | =para.alignCenter= |
 | 오른쪽 맞춤 | Align Right | =s-r= | =C-r= | | | | | visual: =g ]= | | ✓ | =para.alignRight= |
 | 양쪽 맞춤 | Justify | =s-j= | =C-j= | | | | | visual: =g == | | ✓ | =para.justify= |
 | 균등 분할 | Distributed | =s-J= | =C-S-j= | | | | | | | | =para.distribute= |
@@ -1154,7 +1154,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 ** View
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
-| 리본 메뉴 | Ribbon Menu | | | | =C-c m= | | | motion: =?= | | | =ui.ribbon= |
+| 리본 메뉴 | Ribbon Menu | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
 | 바로 가기 메뉴 | Context Menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
 
 ** View › Bookmarks

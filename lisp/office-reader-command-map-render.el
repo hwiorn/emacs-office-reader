@@ -28,8 +28,20 @@
     (format "| %s " (string-replace "|" "\\vert{}" text))))
 
 (defun office-reader-command-map-render--code (key)
-  "Return KEY (a string or list of strings) in Org verbatim markup, or nil."
-  (and key (mapconcat (lambda (k) (format "=%s=" k)) (ensure-list key) " ")))
+  "Return KEY (a string or list of strings) in Org verbatim markup, or nil.
+A `|' cannot sit inside a table cell's verbatim, so it is written as
+`\\vert{}' between the verbatim parts around it."
+  (and key
+       (mapconcat
+        (lambda (k)
+          (string-trim
+           (string-join
+            (mapcar (lambda (part)
+                      (let ((part (string-trim part)))
+                        (if (string-empty-p part) "" (format "=%s=" part))))
+                    (split-string k "|"))
+            " \\vert{} ")))
+        (ensure-list key) " ")))
 
 (defun office-reader-command-map-render--evil (evil)
   "Return the EVIL plist as \"state: =key=\" pairs."

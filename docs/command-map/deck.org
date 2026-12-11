@@ -44,7 +44,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 아래쪽으로 조금 이동 | | | | =<down>= | | | | normal: =j= | | | =ui.nudge-down= |
 | 아래쪽으로 미세 이동 | | | | =C-<down>= | | | | normal: =J= | | | =ui.nudge-fine-down= |
 | 명령 검색 | | | =M-q= | | =C-c SPC= | | | normal: =g :=, motion: =g := | | | =ui.command-palette= |
-| 리본 메뉴 | | | | | =C-c m= | | | normal: =g ?=, motion: =?= | | | =ui.ribbon= |
+| 리본 메뉴 | | | | | =C-c .= | | | normal: =g ?=, motion: =?= | | | =ui.ribbon= |
 | 바로 가기 메뉴 | | | | =S-<f10>= | =<menu>= | | | normal: =g m=, motion: =g m= | | | =ui.context-menu= |
 
 ** Animation Pane

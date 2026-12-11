@@ -506,7 +506,7 @@
   :keys (:emacs "C-c C-SPC" :mac "s-P" :cua "C-S-SPC"))
  (:id "ui.ribbon" :ko "리본 메뉴" :en "Ribbon Menu" :mode both
   :menu ("Tools")
-  :keys (:emacs "C-c m"))
+  :keys (:emacs "C-c ."))
  (:id "ui.ribbon-view-key" :ko "리본 메뉴" :en "Ribbon Menu" :mode view
   :keys (:emacs "?")
   :evil (:motion "?"))

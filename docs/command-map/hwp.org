@@ -295,7 +295,7 @@ Summary: visible 247, hidden 24, tool strip 21, with context menu 124
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 명령 찾기 | Command Palette | =s-P= | =C-S-SPC= | | =C-c C-SPC= | | | | | | =ui.command-palette= |
-| 리본 메뉴 | Ribbon Menu | | | | =C-c m= | | | | | | =ui.ribbon= |
+| 리본 메뉴 | Ribbon Menu | | | | =C-c .= | | | | | | =ui.ribbon= |
 | 마지막 위치 기억 | Remember Last Position | | | | | | | | | | =ui.toggle-save-place= |
 
 ** Tools › Bookmarks

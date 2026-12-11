@@ -125,7 +125,7 @@
  (:id "ui.command-palette" :ko "도구 및 명령 찾기" :en "Find tools and commands…" :menu ("View")
   :keys (:emacs "M-X" :mac "s-k" :cua "C-k") :mode both)
  (:id "view.palette" :hidden "superseded by ui.command-palette")
- (:id "ui.ribbon" :ko "리본 메뉴" :en "Ribbon menu" :keys (:emacs "C-c m") :evil (:motion "?") :mode both)
+ (:id "ui.ribbon" :ko "리본 메뉴" :en "Ribbon menu" :keys (:emacs "C-c .") :evil (:motion "?") :mode both)
  (:id "ui.context-menu" :ko "상황에 맞는 메뉴" :en "Context menu"
   :keys (:emacs "<menu>" :office "S-<f10>") :mode both)
 

@@ -36,7 +36,7 @@ Summary: visible 407, hidden 50, tool strip 23, with context menu 130
 | 한 화면 왼쪽으로 | Screen Left | | | =M-<prior>= | | | | | | | =ui.screen-left= |
 | 범위 선택 시작 | Start Range Selection | | | | =C-SPC= | | | normal: =v= | | | =ui.select-range-start= |
 | 행 전체 선택 | Select Entire Row | | | =S-SPC= | =C-c -= | | | normal: =V= | | | =selection.row= |
-| 열 전체 선택 | Select Entire Column | | =C-SPC= | | =C-c \vert{}= | | | | | | =selection.column= |
+| 열 전체 선택 | Select Entire Column | | =C-SPC= | | =C-c= \vert{} | | | | | | =selection.column= |
 | 선택 영역의 다음 모서리로 이동 | Next Corner of Selection | | | =C-.= | | | | | | | =selection.nextCorner= |
 | 다음 시트 | Next Sheet | =M-<right>= | | =C-<next>= | | | | normal: =g t=, motion: =g t= | | | =sheet.next= |
 | 이전 시트 | Previous Sheet | =M-<left>= | | =C-<prior>= | | | | normal: =g T=, motion: =g T= | | | =sheet.previous= |
@@ -94,7 +94,7 @@ Summary: visible 407, hidden 50, tool strip 23, with context menu 130
 | 확대 | Zoom In | | | =C-M-== | =C-x C-== | | | motion: =+= | | | =ui.zoom-in= |
 | 축소 | Zoom Out | | | =C-M--= | =C-x C--= | | | motion: =-= | | | =ui.zoom-out= |
 | 모든 명령 | All Commands | | | =M-q= | =C-c := | | | normal: =g :=, motion: =g := | | | =ui.command-palette= |
-| 리본 메뉴 | Ribbon | | | | =C-c m= | | | motion: =?= | | | =ui.ribbon= |
+| 리본 메뉴 | Ribbon | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
 | 바로 가기 메뉴 | Context Menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
 
 ** Automate › Scripting Tools

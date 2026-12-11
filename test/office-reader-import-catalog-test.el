@@ -32,5 +32,52 @@
           (should-error (office-reader-import-write 'x dump "src" "rev" dir)))
       (delete-directory dir t))))
 
+(defun oric-test--import (json)
+  "Import the dump JSON and return the written commands as a list of alists."
+  (let* ((dir (make-temp-file "oric" t))
+         (dump (expand-file-name "dump.json" dir)))
+    (unwind-protect
+        (progn
+          (with-temp-file dump
+            (setq buffer-file-coding-system 'utf-8-unix)
+            (insert json))
+          (office-reader-import-write 'x dump "src" "rev" dir)
+          (with-temp-buffer
+            (insert-file-contents (expand-file-name "x.json" dir))
+            (append (alist-get 'commands
+                               (json-parse-buffer :object-type 'alist :array-type 'array
+                                                  :null-object :null :false-object :false))
+                    nil)))
+      (delete-directory dir t))))
+
+(ert-deftest oric-mutates-keeps-true-false-and-null ()
+  (let ((cmds (oric-test--import
+               "[{\"id\":\"a\",\"mutates\":true},{\"id\":\"b\",\"mutates\":false},{\"id\":\"c\",\"mutates\":null},{\"id\":\"d\"}]")))
+    (should (equal (mapcar (lambda (c) (alist-get 'mutates c)) cmds)
+                   '(t :false :null :null)))))
+
+(ert-deftest oric-non-boolean-mutates-is-rejected ()
+  (should-error (oric-test--import "[{\"id\":\"a\",\"mutates\":\"yes\"}]")))
+
+(ert-deftest oric-empty-menu-falls-back-to-location ()
+  (let ((cmds (oric-test--import
+               "[{\"id\":\"a\",\"menu\":[],\"location\":\"Home › Font\"},{\"id\":\"b\",\"menu\":[\"View\"],\"location\":\"Other\"}]")))
+    (should (equal (alist-get 'menu (nth 0 cmds)) ["Home" "Font"]))
+    (should (equal (alist-get 'menu (nth 1 cmds)) ["View"]))))
+
+(ert-deftest oric-non-string-params-or-shortcut-is-rejected ()
+  (should-error (oric-test--import "[{\"id\":\"a\",\"params\":[\"x\"]}]"))
+  (should-error (oric-test--import "[{\"id\":\"a\",\"params\":{\"x\":1}}]"))
+  (should-error (oric-test--import "[{\"id\":\"a\",\"shortcut\":42}]"))
+  (should-error (oric-test--import "[{\"id\":\"a\",\"shortcut_mac\":true}]"))
+  (let ((cmd (car (oric-test--import
+                   "[{\"id\":\"a\",\"params\":null,\"shortcut\":\"\",\"shortcut_other\":\"Ctrl+B\"}]"))))
+    (should (eq (alist-get 'params cmd) :null))
+    (should (equal (alist-get 'shortcut cmd) "Ctrl+B"))))
+
+(ert-deftest oric-missing-id-is-reported-before-duplicates ()
+  (let ((err (should-error (oric-test--import "[{\"label\":\"A\"},{\"label\":\"B\"}]"))))
+    (should (string-match-p "without id" (error-message-string err)))))
+
 (provide 'office-reader-import-catalog-test)
 ;;; office-reader-import-catalog-test.el ends here

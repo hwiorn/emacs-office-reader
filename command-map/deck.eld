@@ -1424,7 +1424,7 @@
   :mode both)
  (:id "ui.ribbon"
   :ko "리본 메뉴"
-  :keys (:emacs "C-c m")
+  :keys (:emacs "C-c .")
   :evil (:normal "g ?" :motion "?")
   :mode both)
  (:id "ui.context-menu"

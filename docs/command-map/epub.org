@@ -12,7 +12,7 @@ Summary: visible 53, hidden 0, tool strip 7, with context menu 20
 | 창 닫기 | Quit window | | | | =q= | | | motion: =q= | | | =ui.quit-window= |
 | 링크 열기 | Follow link | | | | =RET= | | | motion: =RET= | link, footnote-ref, toc-entry | | =ui.follow-link= |
 | 각주 보기 | Show footnote | | | | =C-c C-n= | | | motion: =g f= | footnote-ref | | =ui.footnote-popup= |
-| 리본 메뉴 | Ribbon menu | | | | =C-c m= | | | motion: =?= | | | =ui.ribbon= |
+| 리본 메뉴 | Ribbon menu | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
 | 상황에 맞는 메뉴 | Context menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
 
 ** Edit
@@ -26,7 +26,7 @@ Summary: visible 53, hidden 0, tool strip 7, with context menu 20
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 메타데이터 편집 | Edit metadata… | | | | =C-c C-m= | | | | | | =ui.edit-metadata= |
-| 커서 위치에서 장 나누기 | Split chapter at point | | | | =C-c \vert{}= | | | | text, source-element, chapter | | =ui.split-chapter= |
+| 커서 위치에서 장 나누기 | Split chapter at point | | | | =C-c= \vert{} | | | | text, source-element, chapter | | =ui.split-chapter= |
 | 다음 장과 병합 | Merge with next chapter | | | | =C-c += | | | | chapter, toc-entry | | =ui.merge-chapter= |
 
 ** Edit › Resources

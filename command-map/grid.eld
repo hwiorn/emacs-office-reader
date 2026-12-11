@@ -552,6 +552,6 @@
  ;; ------------------------------------------------------------------
  (:id "ui.toggle-read-only" :ko "읽기 전용/편집 전환" :en "Toggle Read-Only" :keys (:emacs "C-x C-q") :menu ("View") :mode both)
  (:id "ui.command-palette" :ko "모든 명령" :en "All Commands" :keys (:emacs "C-c :" :office "M-q") :evil (:normal "g :" :motion "g :") :mode both)
- (:id "ui.ribbon" :ko "리본 메뉴" :en "Ribbon" :keys (:emacs "C-c m") :evil (:motion "?") :mode both)
+ (:id "ui.ribbon" :ko "리본 메뉴" :en "Ribbon" :keys (:emacs "C-c .") :evil (:motion "?") :mode both)
  (:id "ui.context-menu" :ko "바로 가기 메뉴" :en "Context Menu" :keys (:office "S-<f10>" :emacs "<menu>") :mode both)
 )

@@ -138,6 +138,98 @@
     (should (member '(key-clash main "DEL" ("ui.erase" "ui.prev-page"))
                     (ocm-test--problems rows)))))
 
+(ert-deftest ocm-hidden-row-with-surface-is-reported ()
+  (dolist (surface '((:keys (:emacs "C-c C-d")) (:evil (:normal "g d"))
+                     (:context (text)) (:embark (text-range)) (:strip t)
+                     (:menu ("Debug"))))
+    (let ((rows (cons (append '(:id "debug.dump" :hidden "engine diagnostics") surface)
+                      (seq-remove (lambda (r) (equal (plist-get r :id) "debug.dump"))
+                                  ocm-test--valid))))
+      (should (member '(hidden-with-surface "debug.dump") (ocm-test--problems rows))))))
+
+(ert-deftest ocm-empty-bindings-are-not-reachable ()
+  (dolist (row '((:id "ui.lonely" :ko "외톨이" :mode both :keys (:emacs nil))
+                 (:id "ui.lonely" :ko "외톨이" :mode both :evil (:normal nil))
+                 (:id "ui.lonely" :ko "외톨이" :mode both :keys (:show ()))))
+    (should (member '(unreachable "ui.lonely")
+                    (ocm-test--problems (cons row ocm-test--valid))))))
+
+(ert-deftest ocm-unknown-evil-state-is-reported ()
+  (let ((bad (cons '(:id "ui.e" :ko "이" :mode both :evil (:nomral "g e"))
+                   ocm-test--valid))
+        (ok (cons '(:id "ui.e" :ko "이" :mode both
+                    :evil (:normal "g e" :visual "g e" :motion "g e" :insert "C-c C-e"
+                           :emacs "C-c C-e" :operator "g e" :replace "C-c C-e"))
+                  ocm-test--valid)))
+    (should (member '(unknown-layer "ui.e" :nomral) (ocm-test--problems bad)))
+    (should (null (ocm-test--problems ok)))))
+
+(ert-deftest ocm-row-binding-a-key-twice-does-not-clash-with-itself ()
+  (let ((rows (cons '(:id "ui.find" :ko "찾기" :mode both
+                      :keys (:emacs "C-c C-f" :office "C-c C-f" :show ("n" "n")))
+                    ocm-test--valid)))
+    (should (null (ocm-test--problems rows)))))
+
+(defconst ocm-test--mutating-engine
+  '((source . "fixture") (rev . "0")
+    (commands . [((id . "edit.cut") (label . "Cut") (menu . ["Home"]) (mutates . t))
+                 ((id . "view.zoom") (label . "Zoom") (menu . ["View"]) (mutates . nil))])))
+
+(ert-deftest ocm-mutating-engine-row-without-mode-defaults-to-edit ()
+  (let ((edit-only '((:id "edit.cut" :ko "잘라내기" :keys (:emacs "DEL"))
+                     (:id "view.zoom" :ko "확대/축소" :mode both)
+                     (:id "ui.prev-page" :ko "이전 쪽" :mode view :keys (:emacs "DEL"))))
+        (both '((:id "edit.cut" :ko "잘라내기" :mode both)
+                (:id "view.zoom" :ko "확대/축소" :keys (:emacs "DEL"))
+                (:id "ui.prev-page" :ko "이전 쪽" :mode view :keys (:emacs "DEL")))))
+    (should (null (office-reader-command-map-problems
+                   edit-only ocm-test--mutating-engine nil nil)))
+    (should (member '(key-clash main "DEL" ("ui.prev-page" "view.zoom"))
+                    (office-reader-command-map-problems
+                     both ocm-test--mutating-engine nil nil)))))
+
+(ert-deftest ocm-format-only-layers-are-enforced ()
+  (let ((rows (append '((:id "ui.h" :ko "한" :mode both :keys (:hancom "M-l"))
+                        (:id "ui.s" :ko "쇼" :mode view :keys (:show "q")))
+                      ocm-test--valid)))
+    (let ((word (office-reader-command-map-problems
+                 rows ocm-test--engine (car ocm-test--targets) (cadr ocm-test--targets)
+                 'word))
+          (hwp (office-reader-command-map-problems
+                rows ocm-test--engine (car ocm-test--targets) (cadr ocm-test--targets)
+                'hwp))
+          (deck (office-reader-command-map-problems
+                 rows ocm-test--engine (car ocm-test--targets) (cadr ocm-test--targets)
+                 'deck)))
+      (should (member '(layer-not-allowed "ui.h" :hancom) word))
+      (should (member '(layer-not-allowed "ui.s" :show) word))
+      (should (equal hwp '((layer-not-allowed "ui.s" :show))))
+      (should (equal deck '((layer-not-allowed "ui.h" :hancom)))))))
+
+(ert-deftest ocm-user-reserved-key-is-reported ()
+  (dolist (key '("C-c m" "C-c M" "C-c m x"))
+    (let ((rows (cons `(:id "ui.r" :ko "리본" :mode both :keys (:emacs ,key))
+                      ocm-test--valid)))
+      (should (member `(reserved-key "ui.r" ,key) (ocm-test--problems rows)))))
+  (dolist (key '("C-c C-m" "C-c ." "C-c 1" "C-c <f5>"))
+    (let ((rows (cons `(:id "ui.r" :ko "리본" :mode both :keys (:emacs ,key))
+                      ocm-test--valid)))
+      (should (null (ocm-test--problems rows))))))
+
+(ert-deftest ocm-read-engine-rejects-non-vector-menu ()
+  (let* ((root (file-name-as-directory (make-temp-file "ocm" t)))
+         (office-reader-command-map-root root))
+    (unwind-protect
+        (progn
+          (make-directory (expand-file-name "engines" root))
+          (with-temp-file (expand-file-name "engines/x.json" root)
+            (insert "{\"source\":\"s\",\"rev\":\"r\",\"commands\":[{\"id\":\"a\",\"label\":\"A\",\"menu\":\"Home\"}]}"))
+          (should-error (office-reader-command-map--read-engine 'x))
+          (with-temp-file (expand-file-name "engines/x.json" root)
+            (insert "{\"source\":\"s\",\"rev\":\"r\",\"commands\":[{\"id\":\"a\",\"label\":\"A\",\"menu\":[\"Home\"]}]}"))
+          (should (office-reader-command-map--read-engine 'x)))
+      (delete-directory root t))))
+
 ;;; Real maps: every format must validate cleanly.
 
 (dolist (format office-reader-command-map-formats)

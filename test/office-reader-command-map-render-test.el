@@ -47,5 +47,14 @@
     (should (string-match-p "hidden 1" out))
     (should (string-match-p "tool strip 1" out))))
 
+(ert-deftest ocmr-key-with-pipe-renders-outside-verbatim ()
+  (let ((out (office-reader-command-map-render-org
+              'word '((:id "ui.split" :ko "나누기" :en "Split" :menu ("Edit") :mode both
+                       :keys (:emacs "C-c |") :evil (:visual "g |")))
+              ocmr-test--engine)))
+    (should (string-match-p "| =C-c= \\\\vert{} |" out))
+    (should (string-match-p "| visual: =g= \\\\vert{} |" out))
+    (should-not (string-match-p "=[^=|]*\\\\vert{}[^=|]*=" out))))
+
 (provide 'office-reader-command-map-render-test)
 ;;; office-reader-command-map-render-test.el ends here

@@ -9,7 +9,7 @@ Spec: `docs/specs/2026-12-11-office-reader-design.md` (Interface decisions).
 
 | Path | Content | Authored by |
 |---|---|---|
-| `command-map/engines/<format>.json` | Engine catalog snapshot (`source`, `rev`, `commands[]` with engine `id`, `label`, `menu`, `shortcut`, `shortcut_mac`, `params`) | generated from the engine at a pinned rev; never hand-edited |
+| `command-map/engines/<format>.json` | Engine catalog snapshot (`source`, `rev`, `commands[]` with engine `id`, `label`, `menu` (array of strings), `shortcut`, `shortcut_mac`, `params` (string or null), `mutates` (`true`/`false` from the engine, `null` when the engine does not say)) | generated from the engine at a pinned rev; never hand-edited |
 | `command-map/<format>.eld` | The map rows for one format | hand-authored (this convention) |
 | `command-map/targets.eld` | Context/Embark target vocabulary per format | hand-authored |
 
@@ -41,7 +41,9 @@ A `.eld` file holds one Lisp list of plists, one plist per command:
 Rules:
 - Every engine command id in `engines/<format>.json` appears exactly once.
   A command intentionally not offered (engine-internal, test-only, superseded
-  by an Emacs feature) is listed with `:hidden "<reason>"` instead of keys.
+  by an Emacs feature) is listed with `:hidden "<reason>"` instead of keys;
+  a hidden row carries no `:keys`, `:evil`, `:context`, `:embark`, `:strip`
+  or `:menu` (the validator reports `hidden-with-surface`).
 - An engine id wins over the `ui.` convention: pdfcraft's own `ui.dock.reset`
   is an engine row. Emacs-side ids must never reuse an engine id (the
   validator reports it as a duplicate row).
@@ -60,8 +62,15 @@ Rules:
   `table-cell`).
 - `:embark` mirrors `:context` for targets that are Embark target types; omit
   when identical.
-- `:mode` defaults to `edit` for commands whose engine metadata says they
-  mutate, `both` otherwise.
+- `:mode` defaults to `edit` for engine commands whose catalog entry has
+  `mutates: true`, `both` otherwise (including `mutates: null` and `ui.*` rows).
+- A visible row must be reachable: at least one key in a known layer, a
+  context/Embark target, the tool strip, or a menu path (its own or the
+  engine's). An empty layer such as `(:emacs nil)` does not count.
+- `:evil` states are `:normal :visual :motion :insert :emacs :operator
+  :replace`; any other state is reported as `unknown-layer`.
+- `:hancom` is allowed only in `hwp` and `:show` only in `deck` (the
+  validator reports `layer-not-allowed`).
 
 ## Key conventions
 
@@ -80,11 +89,11 @@ Rules:
   number+RET jump, Esc end) without clashing with editing keys.
 - Hancom layer (`:hancom`, hwp only): Hancom Office keys (`M-l` char shape,
   `M-t` para shape, `<f5>` cell block, …).
-- Mode-specific commands without an Office key get `C-c <letter>` or
-  `C-c C-<letter>` (major-mode reserved space); never bind bare `C-c <letter>`
-  for a user-facing default — use `C-c C-<letter>`, `C-c <punct>`, or
-  `C-c <digit>`.
-- Transient entry points: `C-c m` opens the format's ribbon transient
+- Mode-specific commands without an Office key get `C-c C-<letter>`,
+  `C-c <punct>` or `C-c <digit>`. `C-c <letter>` (a plain letter, alone or as
+  a prefix) is reserved for users: never bind it in `:emacs`, `:mac` or
+  `:office` (the validator reports `reserved-key`).
+- Transient entry points: `C-c .` opens the format's ribbon transient
   (`?` in view mode and Evil motion state).
 
 ## Evil conventions
