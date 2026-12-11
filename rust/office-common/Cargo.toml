@@ -1,0 +1,19 @@
+[package]
+name = "office-common"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Helpers shared by the emacs-office-reader dynamic modules"
+publish = false
+
+[lib]
+name = "office_common"
+path = "src/lib.rs"
+
+[dependencies]
+emacs = { version = "0.23", features = ["emacs-28"] }
+png = "0.18"
+serde = "1"
+serde_json = "1"
+
+[workspace]
