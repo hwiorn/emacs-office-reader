@@ -1,0 +1,27 @@
+[package]
+name = "office-reader-epub-dyn"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Emacs dynamic module for reading and editing EPUB via rbook"
+publish = false
+
+[lib]
+name = "office_reader_epub_dyn"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+emacs = { version = "0.23", features = ["emacs-28"] }
+office-common = { path = "../office-common" }
+rbook = { version = "=0.7.13", default-features = false }
+zip = { version = "9.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+quick-xml = { version = "0.42", features = ["escape-html"] }
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+debug = 0
+strip = true
