@@ -13,7 +13,7 @@ and saves it back to the original format.
 
 ## Solution
 
-A single Emacs package backed by one Rust dynamic module that embeds the
+A single Emacs package backed by per-format Rust dynamic modules that embed the
 document engines of rhwp (HWP), pdfcraft, gridcraft, deckcraft and wordcraft.
 Each format gets a major mode with a UI that matches the document kind:
 
@@ -32,7 +32,7 @@ the original format.
 | Module id | Responsibility | Depends on |
 |---|---|---|
 | `command-map` | Per-format command map data (engine id, labels, Office/Emacs/Evil keys, menu path, context targets, Embark target) and generators for keymaps, menus, tool strip, transient, context menus, Embark | `dyn-module` |
-| `dyn-module` | Rust cdylib; one Cargo feature per format (`hwp`, `pdf`, `xlsx`, `pptx`, `docx`), all on by default; per-engine adapter layer over pinned git deps | engines |
+| `dyn-module` | One Rust cdylib per format (hwp, pdf, epub, grid, deck, word), loaded lazily; shared adapter crate for common conversions (byte↔char offsets, PNG, JSON command calls, catch_unwind); engines as pinned git deps | engines |
 | `viewer-core` | Paged viewer shared by HWP/PDF/DOCX: navigation, zoom, render cache, image/text view toggle, outline, search, bookmarks, saveplace, read/edit toggle, save dispatch | `dyn-module` |
 | `engine-commands` | Generic access to every engine command ID via `completing-read`, plus transient menus (ribbon replacement) and key bindings for frequent commands | `dyn-module` |
 | `page-editing` | WYSIWYG caret editing on rendered pages via engine hit-test; key input -> engine commands -> re-render affected page (debounced); text-buffer editing fallback in terminal | `viewer-core`, `engine-commands` |
@@ -76,7 +76,7 @@ Build order: `command-map` (authored + user-reviewed before UI work) ->
 
 ## Implementation decisions
 
-- Engine integration: embed engine crates (no egui/wgpu UI crates) into a single Rust module via the `emacs` crate; git dependencies pinned by rev; thin adapter per engine to absorb internal API churn (only pdfcraft documents a public API).
+- Engine integration: embed engine crates (no egui/wgpu UI crates) into one Rust dynamic module per format via the `emacs` crate (see round 7); git dependencies pinned by rev; thin adapter per engine to absorb internal API churn (only pdfcraft documents a public API).
 - Renderers: rhwp (Skia PNG, SVG fallback), pdfcraft render, wordcraft render (vello_cpu), deckcraft render (vello_cpu). All CPU, no GPU required.
 - Spreadsheet: new elisp implementation; text properties/overlays for cells, header-line for column letters, tab-line for sheets, virtual scrolling; exc.el is a UX reference only (GPL-compatible snippets may be borrowed with attribution). No second formula engine: gridcraft is the sole source of values, formats and recalculation.
 - Read/edit toggle uses `read-only-mode`; save goes through the engine writer for the buffer's format.
@@ -108,6 +108,24 @@ Build order: `command-map` (authored + user-reviewed before UI work) ->
   `isearch`.
 - EPUB parsing crate chosen by building and comparing candidates (EPUB2/3, nav,
   fixed-layout metadata, CFI support).
+
+## Build and PDF Korean decisions (round 7)
+
+- Packaging (reopens round 1 "single module"): one dynamic module per format
+  (`office-reader-hwp-dyn`, `-pdf-dyn`, `-grid-dyn`, `-deck-dyn`, `-word-dyn`,
+  plus EPUB), loaded lazily the first time a file of that format opens; one
+  elisp package; prebuilt downloads per format. Reason: measured unstripped
+  sizes rhwp 26 MB, gridcraft 23.5 MB, deckcraft 33 MB, wordcraft 65.5 MB,
+  pdfcraft 74 MB; a combined module would be ~200 MB with 25+ min cold builds.
+- PDF Korean fonts: register installed system CJK fonts (macOS Apple SD Gothic
+  Neo, Linux Noto Sans CJK, user-configurable) as engine fallback faces at
+  runtime; bundling craft-fonts at build time is an opt-in fallback.
+- Existing Korean text in PDFs must be editable (user rejected the
+  "engine limits" exception for this case). The cupsfilter-produced fixture's
+  CID lines were missing from `text_lines`; pdfcraft does have Type0 edit paths,
+  so root cause is under investigation across producers (Chrome, LibreOffice,
+  HWP export, macOS print). If an engine patch is needed it is carried in this
+  project until upstreamed.
 
 ## Undo/redo decisions (round 6)
 
@@ -215,7 +233,8 @@ the mouse, context menus and Office shortcuts.
 
 - Archiving the `emacs-hwp-reader` GitHub repo (user will do it; no outward action from this project).
 - Writing legacy binary formats the engines cannot write (.doc, .ppt, .xls, .xlsb, .ods are read-only per engine).
-- Implementing editing features the engines lack (e.g. CJK existing-text PDF edits beyond pdfcraft).
+- Implementing editing features the engines lack, except where the user asked
+  for them explicitly (existing Korean PDF text editing is in scope).
 
 ## Verified
 
