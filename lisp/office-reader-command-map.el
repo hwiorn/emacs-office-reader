@@ -24,8 +24,10 @@
   "Directory holding the command map data files.")
 
 (defconst office-reader-command-map--key-layers
-  '((:emacs . main) (:mac . main) (:office . main) (:cua . cua) (:hancom . hancom))
-  "Map from a row's `:keys' property to the keymap layer it binds in.")
+  '((:emacs . main) (:mac . main) (:office . main) (:cua . cua) (:hancom . hancom)
+    (:show . show))
+  "Map from a row's `:keys' property to the keymap layer it binds in.
+`show' is the slide-show keymap, active only while a deck is presented.")
 
 (defconst office-reader-command-map--modes '(view edit both)
   "Valid values of a row's `:mode'.")
@@ -51,20 +53,21 @@
   (append (alist-get 'commands engine) nil))
 
 (defun office-reader-command-map--row-bindings (row)
-  "Return (LAYER KEY ID) triples for every key bound by ROW."
+  "Return (LAYER KEY ID) triples for every key bound by ROW.
+A layer's value is a key string or a list of key strings.
+A `:keys' property with no known layer yields LAYER nil."
   (let ((id (plist-get row :id))
         (out nil))
     (cl-loop for (prop val) on (plist-get row :keys) by #'cddr
-             when val
-             do (push (list (or (alist-get prop office-reader-command-map--key-layers)
-                                (intern (format "unknown%s" prop)))
-                            val id)
-                      out))
+             do (dolist (key (ensure-list val))
+                  (push (list (alist-get prop office-reader-command-map--key-layers)
+                              key id prop)
+                        out)))
     (cl-loop for (state val) on (plist-get row :evil) by #'cddr
-             when val
-             do (push (list (intern (format "evil-%s" (substring (symbol-name state) 1)))
-                            val id)
-                      out))
+             do (dolist (key (ensure-list val))
+                  (push (list (intern (format "evil-%s" (substring (symbol-name state) 1)))
+                              key id)
+                        out)))
     out))
 
 (defun office-reader-command-map--reachable-p (row engine-cmd)
@@ -113,10 +116,12 @@ the kind of problem."
               (push (list 'unknown-embark id target) problems)))
           (unless (office-reader-command-map--reachable-p row engine-cmd)
             (push (list 'unreachable id) problems))
-          (pcase-dolist (`(,layer ,key ,kid) (office-reader-command-map--row-bindings row))
-            (if (not (key-valid-p key))
-                (push (list 'bad-key kid key) problems)
-              (push kid (gethash (cons layer key) bindings)))))))
+          (pcase-dolist (`(,layer ,key ,kid . ,prop)
+                         (office-reader-command-map--row-bindings row))
+            (cond
+             ((null layer) (push (list 'unknown-layer kid (car prop)) problems))
+             ((not (key-valid-p key)) (push (list 'bad-key kid key) problems))
+             (t (push kid (gethash (cons layer key) bindings))))))))
     (dolist (cmd engine-cmds)
       (unless (gethash (alist-get 'id cmd) seen)
         (push (list 'missing (alist-get 'id cmd)) problems)))

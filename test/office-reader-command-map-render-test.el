@@ -26,7 +26,7 @@
 (ert-deftest ocmr-row-shows-labels-keys-context ()
   (let ((out (ocmr-test--render)))
     (should (string-match-p
-             "| 굵게 | Bold | =s-b= | =C-b= | | | | visual: =g b= | text, selection | ✓ |"
+             "| 굵게 | Bold | =s-b= | =C-b= | | | | | visual: =g b= | text, selection | ✓ |"
              out))))
 
 (ert-deftest ocmr-engine-label-and-menu-fill-missing-row-values ()

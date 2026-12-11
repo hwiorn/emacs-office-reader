@@ -18,7 +18,7 @@
 (require 'subr-x)
 
 (defconst office-reader-command-map-render--key-columns
-  '(:mac :cua :office :emacs :hancom)
+  '(:mac :cua :office :emacs :hancom :show)
   "Key layers shown as columns, in order.")
 
 (defun office-reader-command-map-render--cell (text)
@@ -28,15 +28,16 @@
     (format "| %s " (string-replace "|" "\\vert{}" text))))
 
 (defun office-reader-command-map-render--code (key)
-  "Return KEY in Org verbatim markup, or nil."
-  (and key (format "=%s=" key)))
+  "Return KEY (a string or list of strings) in Org verbatim markup, or nil."
+  (and key (mapconcat (lambda (k) (format "=%s=" k)) (ensure-list key) " ")))
 
 (defun office-reader-command-map-render--evil (evil)
   "Return the EVIL plist as \"state: =key=\" pairs."
   (string-join
    (cl-loop for (state key) on evil by #'cddr
             when key
-            collect (format "%s: =%s=" (substring (symbol-name state) 1) key))
+            collect (format "%s: %s" (substring (symbol-name state) 1)
+                            (office-reader-command-map-render--code key)))
    ", "))
 
 (defun office-reader-command-map-render--line (row engine-cmd)
@@ -91,7 +92,7 @@
               "* Commands\n")
       (dolist (group (sort (nreverse groups) (lambda (a b) (string< (car a) (car b)))))
         (insert (format "** %s\n" (car group))
-                "| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Evil | Context | Strip | id |\n"
+                "| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |\n"
                 "|-\n")
         (dolist (row (nreverse (cdr group)))
           (insert (office-reader-command-map-render--line

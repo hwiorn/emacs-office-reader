@@ -89,6 +89,37 @@
                     ocm-test--valid)))
     (should (member '(bad-mode "ui.m" sometimes) (ocm-test--problems rows)))))
 
+(ert-deftest ocm-show-layer-is-separate-from-main ()
+  (let ((rows (append '((:id "ui.show-end" :ko "쇼 마침" :mode view :keys (:show "<escape>"))
+                        (:id "ui.deselect" :ko "선택 해제" :mode edit :keys (:office "<escape>")))
+                      ocm-test--valid)))
+    (should (null (ocm-test--problems rows)))))
+
+(ert-deftest ocm-show-layer-clash-is-reported ()
+  (let ((rows (append '((:id "ui.show-end" :ko "쇼 마침" :mode view :keys (:show "q"))
+                        (:id "ui.show-quit" :ko "끝내기" :mode view :keys (:show "q")))
+                      ocm-test--valid)))
+    (should (member '(key-clash show "q" ("ui.show-end" "ui.show-quit"))
+                    (ocm-test--problems rows)))))
+
+(ert-deftest ocm-unknown-key-layer-is-reported ()
+  (let ((rows (cons '(:id "ui.z" :ko "제트" :mode both :keys (:vim "z"))
+                    ocm-test--valid)))
+    (should (member '(unknown-layer "ui.z" :vim) (ocm-test--problems rows)))))
+
+(ert-deftest ocm-layer-accepts-a-list-of-keys ()
+  (let ((ok (cons '(:id "ui.show-next" :ko "다음" :mode view :keys (:show ("SPC" "n" "<right>")))
+                  ocm-test--valid))
+        (clash (append '((:id "ui.show-next" :ko "다음" :mode view :keys (:show ("SPC" "n")))
+                         (:id "ui.show-prev" :ko "이전" :mode view :keys (:show ("p" "n"))))
+                       ocm-test--valid))
+        (bad (cons '(:id "ui.show-x" :ko "엑스" :mode view :keys (:show ("SPC" "C-")))
+                   ocm-test--valid)))
+    (should (null (ocm-test--problems ok)))
+    (should (member '(key-clash show "n" ("ui.show-next" "ui.show-prev"))
+                    (ocm-test--problems clash)))
+    (should (member '(bad-key "ui.show-x" "C-") (ocm-test--problems bad)))))
+
 ;;; Real maps: every format must validate cleanly.
 
 (dolist (format office-reader-command-map-formats)

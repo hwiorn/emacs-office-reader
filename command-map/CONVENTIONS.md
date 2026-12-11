@@ -29,7 +29,8 @@ A `.eld` file holds one Lisp list of plists, one plist per command:
         :mac "s-b"            ; macOS Office key via Cmd (optional)
         :cua "C-b"            ; Office key when CUA mode is on (optional)
         :office "<f4>"        ; non-conflicting Office key bound as-is (optional)
-        :hancom "M-l")        ; Hancom Office key, hwp only (optional)
+        :hancom "M-l"         ; Hancom Office key, hwp only (optional)
+        :show ("SPC" "n"))    ; slide-show keymap, deck only (optional)
  :evil (:normal "g b" :visual "g b") ; key-valid-p syntax: space-separated
  :context (text selection table-cell) ; right-click targets (symbols from targets.eld)
  :embark (text-range)         ; Embark target types (symbols from targets.eld)
@@ -43,8 +44,10 @@ Rules:
   by an Emacs feature) is listed with `:hidden "<reason>"` instead of keys.
 - `ui.*` rows are Emacs-side commands (page navigation, zoom, view toggles,
   read/edit toggle, undo-history list, slide-show controls, EPUB source/preview).
+- A layer's value is one key string or a list of key strings (several keys
+  for one command, e.g. PowerPoint's next-slide keys).
 - Key strings must satisfy `key-valid-p` (canonical `kbd` syntax: keys separated by spaces, e.g. "g b", "C-c C-b", "S-<f3>"). Within one format and one keymap layer
-  (`:emacs`+`:mac`+`:office`, `:cua`, `:hancom`, each Evil state) a key is bound
+  (`:emacs`+`:mac`+`:office`, `:cua`, `:hancom`, `:show`, each Evil state) a key is bound
   at most once.
 - `:context` lists every target where Office shows the command on right-click.
   A command applicable to a target but not in Office's menu for it is still
@@ -67,6 +70,9 @@ Rules:
   `<f2> <f4> <f5> <f7> S-<f3> <tab> <backtab> S-<arrows> C-<arrows> <home>
   <end> <prior> <next> <delete> <escape> C-; M-= C-<return> S-<return>`.
 - CUA layer (`:cua`, off by default, Linux/Windows): the Windows Office Ctrl key.
+- Slide-show layer (`:show`, deck only): the keymap active while presenting;
+  PowerPoint keys (SPC/n/RET/arrows next, DEL/p previous, b/w black/white,
+  number+RET jump, Esc end) without clashing with editing keys.
 - Hancom layer (`:hancom`, hwp only): Hancom Office keys (`M-l` char shape,
   `M-t` para shape, `<f5>` cell block, …).
 - Mode-specific commands without an Office key get `C-c <letter>` or
