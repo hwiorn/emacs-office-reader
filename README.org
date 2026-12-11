@@ -1,0 +1,104 @@
+#+TITLE: emacs-office-reader
+
+View and edit office documents inside Emacs with high-fidelity rendering.
+Each format is a major mode backed by a Rust dynamic module that embeds a
+document engine:
+
+| Format       | Mode                    | Engine     | Module                  | Status                         |
+|--------------+-------------------------+------------+-------------------------+--------------------------------|
+| HWP / HWPX   | =office-reader-hwp-mode= | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2 | =office-reader-hwp-dyn= | view + on-page edit + save     |
+| PDF          | planned                 | pdfcraft   | =office-reader-pdf-dyn= | in progress                    |
+| EPUB         | planned                 | rbook      | =office-reader-epub-dyn= | in progress                   |
+| XLSX / CSV   | planned                 | gridcraft  | =office-reader-grid-dyn= | in progress                   |
+| PPTX         | planned                 | deckcraft  | =office-reader-deck-dyn= | in progress                   |
+| DOCX         | planned                 | wordcraft  | =office-reader-word-dyn= | in progress                   |
+
+Every file opens *read-only*.  =C-x C-q= switches to edit mode (=[RO]= /
+=[EDIT]= in the mode line) and =C-x C-s= saves back to the original format.
+This package supersedes [[https://github.com/hwiorn/emacs-hwp-reader][emacs-hwp-reader]]; its =hwp-reader-*= commands and
+variables remain as obsolete aliases.
+
+* Requirements
+
+- GNU Emacs 29.1+ with dynamic module support (=module-file-suffix= non-nil)
+- For building: Rust 1.95+ (=cargo=); on Linux, fontconfig and freetype
+  development packages (=libfontconfig1-dev libfreetype6-dev=)
+
+* Installation
+
+#+begin_src elisp
+(add-to-list 'load-path "/path/to/emacs-office-reader/lisp")
+(require 'office-reader)
+;; Optional: remember the reading position (with save-place-mode)
+(office-reader-saveplace-mode 1)
+#+end_src
+
+Opening a =.hwp= / =.hwpx= file loads =office-reader-hwp-mode= and its
+module.  Modules are loaded lazily, one per format, from (in order)
+=office-reader-module-directory= (default =~/.emacs.d/office-reader/=), the
+=lisp/= directory, or the Cargo build output.
+
+** Prebuilt modules
+
+=M-x office-reader-download-module RET hwp= downloads
+=office-reader-hwp-dyn-<os>-<arch>.<ext>= (=macos-aarch64.dylib=,
+=linux-x86_64.so=) from the GitHub release named by =office-reader-release=
+(default ="latest"=).  Set =office-reader-github-token= (or
+=GITHUB_TOKEN=) for private releases.
+
+** Building from source
+
+#+begin_src sh
+make module-hwp          # build rust/hwp-dyn, copy to lisp/office-reader-hwp-dyn.<ext>
+make modules             # every rust/*-dyn
+CARGO_FLAGS=--no-default-features make module-hwp   # SVG rendering without Skia
+make test                # command map, Lisp (ERT) and Rust tests
+#+end_src
+
+=M-x office-reader-build-module= runs the same from Emacs.  Each
+=rust/<fmt>-dyn= is a standalone Cargo project (engines need different
+=[patch.crates-io]= sets); =rust/office-common= holds the shared helpers
+(panic containment, PNG, offsets, JSON, the session pattern).
+
+* Keys
+
+Keys, menus, the header-line tool strip, right-click menus, the ribbon
+(transient, =C-c m=), Embark actions and Evil keys are all generated from the
+command maps in =command-map/=; the full tables are rendered for review in
+[[file:docs/command-map/hwp.org][docs/command-map/hwp.org]] (one file per format).  A summary for HWP:
+
+| Mode | Keys | Action |
+|------+------+--------|
+| both | =C-x C-q= | toggle read-only / edit |
+| both | =C-c C-SPC=, =s-P= | command palette (every engine command by name) |
+| both | =C-c m= (=?= in view) | ribbon menu (transient) |
+| both | =S-<f10>=, =<menu>=, right click | context menu |
+| view | =n= =p= =SPC= =DEL= =<= =>= =G= | pages |
+| view | =j= =k= =h= =l= | scroll |
+| view | === =-= =0= =W= =H= =r= =R= | zoom, fit, rotate |
+| view | =t= =m= =w= =d= =P= | text view, text scope, copy page text, dark, presentation |
+| view | =o= =T= =s= =M-n= =M-p= =i= =g= =q= | outline, thumbnails, search, info, reload, quit |
+| edit | typing, =RET=, =DEL=, =C-d= | insert (Korean IME preedit is drawn on the page) |
+| edit | =C-f= =C-b= =C-n= =C-p= =C-a= =C-e= arrows, =S-=arrows | caret / selection by engine layout |
+| edit | =C-/= =C-?= =s-z= =s-Z= (=undo=, =undo-redo= remapped) | engine undo / redo; =C-c /= undo list |
+| edit | =C-x C-s= =C-x C-w= | save, save as (=.hwp= or =.hwpx= by file name) |
+| edit | =s-b= =s-i= =s-u=, =<tab>= | bold, italic, underline, next table cell |
+| edit | mouse click / drag / double / triple click | caret, selection, word, paragraph |
+
+Options: =office-reader-label-language= (='ko= / ='en=),
+=office-reader-cua-keys= (Windows Office Ctrl keys),
+=office-reader-hancom-keys= (Hancom keys for HWP), =office-reader-tool-strip=.
+
+* Development
+
+- Spec: [[file:docs/specs/2026-12-11-office-reader-design.md][docs/specs/2026-12-11-office-reader-design.md]]
+- Plan: [[file:docs/plans/2026-12-12-office-reader-implementation.md][docs/plans/2026-12-12-office-reader-implementation.md]]
+- Command map conventions: [[file:command-map/CONVENTIONS.md][command-map/CONVENTIONS.md]]
+- A new format adds =rust/<fmt>-dyn= (picked up by =make modules= and CI
+  automatically), =lisp/office-reader-<fmt>.el= with
+  =office-reader-backend-*= methods specialised on the format symbol, and a
+  call to =office-reader-register-format=.
+
+* License
+
+GPL-3.0-or-later; see [[file:LICENSE][LICENSE]] and [[file:ATTRIBUTION][ATTRIBUTION]] for the engines.

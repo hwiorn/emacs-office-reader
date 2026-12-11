@@ -1,0 +1,35 @@
+Third-party engines and code used by emacs-office-reader
+=========================================================
+
+emacs-office-reader is GPL-3.0-or-later.  The dynamic modules link the
+following engines and libraries; their licences are compatible with the GPL.
+
+Document engines
+----------------
+- rhwp (HWP/HWPX parsing, layout, Skia/SVG rendering, editing)
+  https://github.com/edwardkim/rhwp  -- MIT, Copyright (c) 2025-2026 Edward Kim
+  Used by rust/hwp-dyn (crate rhwp 0.9.2).
+- pdfcraft (PDF), gridcraft (XLSX/CSV), deckcraft (PPTX), wordcraft (DOCX)
+  https://github.com/storytold  -- MIT/Apache-2.0; used by the corresponding
+  rust/<format>-dyn modules at pinned revisions (see each Cargo.toml).
+- rbook (EPUB) -- Apache-2.0.
+
+Emacs module support
+--------------------
+- emacs (emacs-module-rs) crate -- BSD-3-Clause.
+- png crate -- MIT OR Apache-2.0.
+- serde, serde_json -- MIT OR Apache-2.0.
+- Skia (via skia-safe, pulled in by rhwp's native-skia feature) -- BSD-3-Clause.
+
+Code carried over
+-----------------
+- emacs-hwp-reader (https://github.com/hwiorn/emacs-hwp-reader, GPL-3.0-or-later):
+  the paged viewer, text view, outline, search, bookmark and saveplace code in
+  lisp/office-reader-core.el and the HTML/outline extraction in
+  rust/hwp-dyn/src/html.rs were copied from it and generalised.
+
+Test fixtures
+-------------
+- test/fixtures/hwp/sample.hwpx -- from emacs-hwp-reader's test suite.
+- test/fixtures/hwp/blank2010.hwp -- the blank HWP 2010 document from the
+  rhwp repository (MIT).
