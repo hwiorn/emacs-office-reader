@@ -45,7 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         format: ${{ fromJson(needs.discover.outputs.formats) }}
-        os: [macos-14, ubuntu-latest]
+        os: [macos-15, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

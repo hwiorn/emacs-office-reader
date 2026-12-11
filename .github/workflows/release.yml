@@ -26,9 +26,9 @@ jobs:
       fail-fast: false
       matrix:
         format: ${{ fromJson(needs.discover.outputs.formats) }}
-        os: [macos-14, ubuntu-latest]
+        os: [macos-15, ubuntu-latest]
         include:
-          - os: macos-14
+          - os: macos-15
             asset-os: macos
             arch: aarch64
             ext: dylib

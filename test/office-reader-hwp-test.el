@@ -19,7 +19,8 @@
     (if (member "hwp" (split-string (or (getenv "OFFICE_READER_REQUIRE_MODULES") "")
                                     "[ ,]+" t))
         (should ready)
-      (skip-unless ready))
+      (unless ready
+        (ert-skip "office-reader-hwp-dyn is not built")))
     (office-reader-require-module 'hwp)))
 
 (defun orh-test--copy (name &optional new-name)

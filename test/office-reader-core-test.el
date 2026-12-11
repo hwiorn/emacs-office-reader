@@ -144,7 +144,8 @@
 
 
 (ert-deftest orc-ribbon-transient-is-generated-per-tab ()
-  (skip-unless (require 'transient nil t))
+  (unless (require 'transient nil t)
+    (ert-skip "transient is not installed"))
   (let ((prefix (office-reader-commands-transient 'hwp)))
     (should (eq prefix 'office-reader-hwp-ribbon))
     (should (commandp prefix))
