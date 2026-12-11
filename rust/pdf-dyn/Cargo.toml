@@ -1,0 +1,47 @@
+[package]
+name = "office-reader-pdf-dyn"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Emacs dynamic module for PDF documents via the pdfcraft engine (view and edit)"
+publish = false
+
+[lib]
+name = "office_reader_pdf_dyn"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# pdfcraft is pinned to the project's fork (branch office-reader): Korean CID decoding,
+# installed Korean faces for edits and rendering, line-mode font_resource.
+[dependencies]
+office-common = { path = "../office-common" }
+emacs = { version = "0.23", features = ["emacs-28"] }
+pdfcraft-automation = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9", default-features = false }
+pdfcraft-engine = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
+pdfcraft-render = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
+pdfcraft-fonts = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
+serde_json = "1"
+# The version pdfcraft-fonts uses.
+skrifa = "0.44"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+debug = 0
+strip = true
+
+# Copied from pdfcraft's root Cargo.toml at the pinned revision (the engine's patched
+# dependencies); vendored crates come from the same fork revision.
+[patch.crates-io]
+hayro = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+lopdf = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
+vello_common = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
+vello_cpu = { git = "https://github.com/hwiorn/pdfcraft", rev = "5471bedb154037c07a97a63f7bdd40e456dd75c9" }
