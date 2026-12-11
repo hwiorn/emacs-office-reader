@@ -1,6 +1,6 @@
 # emacs-office-reader — Design Spec
 
-- Status: interview closed (grill-me, 2 rounds), 2026-12-11
+- Status: interview closed (grill-me, 8 rounds; engine probes done), 2026-12-11
 - Supersedes: `emacs-hwp-reader` (to be archived; this project takes over HWP fully)
 
 ## Problem statement
@@ -106,8 +106,16 @@ Build order: `command-map` (authored + user-reviewed before UI work) ->
   indexed and library-wide search, highlight/note export, dictionary, reading
   statistics. In-book search needs no feature: the text is searchable with
   `isearch`.
-- EPUB parsing crate chosen by building and comparing candidates (EPUB2/3, nav,
-  fixed-layout metadata, CFI support).
+- EPUB parsing: `rbook` 0.7.13 (Apache-2.0) — the only one of six candidates
+  passing all read checks (metadata, spine/manifest, EPUB3 nav, EPUB2 NCX,
+  fixed-layout properties, TOC href#fragment -> spine, raw XHTML bytes);
+  module builds in 24 s, 1.0 MB stripped. Saving is our own `zip` raw-copy
+  path (`by_index_raw` + `raw_copy_file`, mimetype first and stored, temp file
+  + fsync + rename): probe kept 8/8 untouched entries identical in bytes, CRC,
+  timestamp and order; every library save path recompressed or reordered.
+  CFI is our own implementation (parse, spine step, element/text-node walk
+  with id assertions; Rust emits CFI paths per text node, Lisp keeps them as
+  text properties); epub-stack's CFI fails on `<!DOCTYPE html>` documents.
 
 ## Build and PDF Korean decisions (round 7)
 
@@ -123,9 +131,37 @@ Build order: `command-map` (authored + user-reviewed before UI work) ->
 - Existing Korean text in PDFs must be editable (user rejected the
   "engine limits" exception for this case). The cupsfilter-produced fixture's
   CID lines were missing from `text_lines`; pdfcraft does have Type0 edit paths,
-  so root cause is under investigation across producers (Chrome, LibreOffice,
-  HWP export, macOS print). If an engine patch is needed it is carried in this
-  project until upstreamed.
+  Root causes (probe 2026-12-11, pdfcraft d1a2e37): (A) edit-side
+  `unicode_map` (`crates/fonts/src/pdf.rs:1831`) reads only ToUnicode while
+  the renderer decodes Adobe-Korea1 via UCS2 CMap, so cupsfilter/xdvipdfmx CID
+  lines vanished from `text_lines`; (B) no CJK fallback face in the build;
+  (C) CFF CID subsets were treated as having every glyph (notdef boxes);
+  (D) text inside Form XObjects is never editable (`lines.rs:31`); forms
+  `dr_font` falls back to Helvetica for Identity-H Type0.
+  A 166-line patch (`collection_ucs2`, `cff_charset_cids`; 106 lines of tests;
+  pdfcraft-edit 726 + pdfcraft-fonts 158 tests pass) plus runtime
+  `text_font_import` + paragraph-mode `font_resource` made cupsfilter,
+  xelatex (Apple SD Gothic Neo, Noto, Nanum), Chrome (Noto, Nanum, Type3
+  Apple SD Gothic Neo) fixtures pass replace + append, verified by rendered
+  PNG, `text_extract` and save/reopen. HWP-exported PDF (Form XObject) still
+  fails.
+
+## PDF engine fork decisions (round 8)
+
+- pdfcraft is forked; the project's patch branch is a commit-pinned git
+  dependency. Upstream PRs to storytold/pdfcraft need the user's go-ahead at
+  the time they are sent.
+- Fork patches: (1) the Korean CID fixes above; (2) user-installed fonts bypass
+  the asset policy (Adobe-name block, name-table licence requirement, 16 MiB
+  limit), and a single face is extracted from TTC collections; default face
+  matches the original family (gothic/myeongjo), picked from installed fonts in
+  order Noto Sans/Serif KR -> Nanum -> Apple SD Gothic Neo/AppleMyungjo,
+  user-configurable; (3) line-mode `text_edit` accepts `font_resource` so a
+  one-line edit does not reflow the paragraph; (4) Form XObject text is made
+  editable by flattening the form into the page content only on pages being
+  edited (size of this work is measured at the start of the PDF phase);
+  (5) the chosen system Korean face is registered as a renderer fallback so
+  Korean form appearances do not render blank.
 
 ## Undo/redo decisions (round 6)
 
