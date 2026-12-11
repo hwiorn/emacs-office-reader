@@ -1,0 +1,110 @@
+#+TITLE: Command map — epub
+#+SUBTITLE: engine rbook 0.7.13 (no command catalog; ui.* rows only) @ 0.7.13
+
+Summary: visible 53, hidden 0, tool strip 7, with context menu 20
+
+* Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 아래로 스크롤 | Scroll down | | | | =j= | | | | | | =ui.scroll-line-down= |
+| 위로 스크롤 | Scroll up | | | | =k= | | | | | | =ui.scroll-line-up= |
+| 창 닫기 | Quit window | | | | =q= | | | motion: =q= | | | =ui.quit-window= |
+| 링크 열기 | Follow link | | | | =RET= | | | motion: =RET= | link, footnote-ref, toc-entry | | =ui.follow-link= |
+| 각주 보기 | Show footnote | | | | =C-c C-n= | | | motion: =g f= | footnote-ref | | =ui.footnote-popup= |
+| 리본 메뉴 | Ribbon menu | | | | =C-c m= | | | motion: =?= | | | =ui.ribbon= |
+| 상황에 맞는 메뉴 | Context menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 읽기 전용/편집 전환 | Toggle read-only/edit | | | | =C-x C-q= | | | | | ✓ | =ui.toggle-read-only= |
+| 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | text, selection, source-element | ✓ | =ui.undo= |
+| 다시 실행 | Redo | =S-s-z= | =C-y= | | =C-?= | | | normal: =C-r= | text, selection, source-element | ✓ | =ui.redo= |
+
+** Edit › Book
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 메타데이터 편집 | Edit metadata… | | | | =C-c C-m= | | | | | | =ui.edit-metadata= |
+| 커서 위치에서 장 나누기 | Split chapter at point | | | | =C-c \vert{}= | | | | text, source-element, chapter | | =ui.split-chapter= |
+| 다음 장과 병합 | Merge with next chapter | | | | =C-c += | | | | chapter, toc-entry | | =ui.merge-chapter= |
+
+** Edit › Resources
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 리소스 추가(글꼴/CSS/이미지) | Add resource (font/CSS/image)… | | | | =C-c C-r a= | | | | | | =ui.resource-add= |
+| 리소스 제거 | Remove resource… | | | | =C-c C-r d= | | | | image | | =ui.resource-remove= |
+| 리소스 이름 바꾸기 | Rename resource… | | | | =C-c C-r r= | | | | image | | =ui.resource-rename= |
+
+** Edit › Source
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 장 원본 열기 | Open chapter source | | | | =C-c '= | | | | text, chapter, toc-entry | ✓ | =ui.open-chapter-source= |
+| 실시간 미리 보기 전환 | Toggle live preview | | | | =C-c C-p= | | | | | ✓ | =ui.toggle-live-preview= |
+| 미리 보기에서 원본으로 이동 | Jump from preview to source | | | | =C-c C-j= | | | | text, image, link | | =ui.preview-to-source= |
+| 원본에서 미리 보기로 이동 | Jump from source to preview | | | | =C-c C-v= | | | | source-element | | =ui.source-to-preview= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =ui.save= |
+
+** Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 유효성 검사(epubcheck) | Validate (epubcheck) | | | | =C-c != | | | | | ✓ | =ui.validate= |
+| 다음 검사 결과 | Next finding | | | | =M-g n= | | | normal: =] e= | | | =ui.next-finding= |
+| 이전 검사 결과 | Previous finding | | | | =M-g p= | | | normal: =[ e= | | | =ui.previous-finding= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 페이지/연속 스크롤 보기 전환 | Toggle paginated/continuous | | | | =c= | | | | | | =ui.toggle-paginated= |
+| 도구 및 명령 찾기 | Find tools and commands… | =s-k= | =C-k= | | =M-X= | | | | | | =ui.command-palette= |
+
+** View › Appearance
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 테마(밝게/어둡게/세피아) | Theme (light/dark/sepia) | | | | =d= | | | | | | =ui.theme= |
+| 글꼴 크기 크게 | Increase font size | =s-== | =C-== | | =+= | | | motion: =+= | | | =ui.font-size-increase= |
+| 글꼴 크기 작게 | Decrease font size | =s--= | =C--= | | =-= | | | motion: =-= | | | =ui.font-size-decrease= |
+| 글꼴 크기 원래대로 | Reset font size | =s-0= | =C-0= | | =0= | | | motion: === | | | =ui.font-size-reset= |
+| 글꼴 선택 | Font family… | | | | =C-c C-f= | | | | | | =ui.font-family= |
+| 줄 간격 | Line spacing… | | | | =C-c == | | | | | | =ui.line-spacing= |
+
+** View › Bookmarks
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 책갈피 추가 | Add bookmark | | | | =C-x r m= | | | motion: =m= | text, chapter | | =ui.bookmark-add= |
+| 책갈피로 이동 | Jump to bookmark | | | | =C-x r b= | | | motion: ='= | bookmark | | =ui.bookmark-jump= |
+| 책갈피 목록 | List bookmarks | | | | =C-x r l= | | | | | | =ui.bookmark-list= |
+| 책갈피 삭제 | Delete bookmark | | | | | | | | bookmark | | =ui.bookmark-delete= |
+
+** View › Navigation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다음 페이지 | Next page | | | =<next>= | =n= | | | motion: =J= | | | =ui.next-page= |
+| 이전 페이지 | Previous page | | | =<prior>= | =p= | | | motion: =K= | | | =ui.previous-page= |
+| 아래로 스크롤 또는 다음 페이지 | Scroll down or next page | | | | =SPC= | | | | | | =ui.scroll-forward= |
+| 위로 스크롤 또는 이전 페이지 | Scroll up or previous page | | | | =DEL= | | | | | | =ui.scroll-backward= |
+| 다음 장 | Next chapter | | | | =]= | | | motion: =] ]= | chapter | | =ui.next-chapter= |
+| 이전 장 | Previous chapter | | | | =[= | | | motion: =[ [= | chapter | | =ui.previous-chapter= |
+| 책의 처음 | Beginning of book | | | =<home>= | =<= | | | motion: =g g= | | | =ui.beginning-of-book= |
+| 책의 끝 | End of book | | | =<end>= | =>= | | | motion: =G= | | | =ui.end-of-book= |
+| 마지막 읽은 위치로 이동 | Go to last read position | | | | =C-c C-l= | | | | | | =ui.restore-position= |
+| 목차 | Table of contents | | | | =o= | | | motion: =o= | toc-entry, chapter | | =ui.toc= |
+| 목차 항목으로 이동 | Go to TOC entry… | | | | =M-g t= | | | motion: =g o= | toc-entry | | =ui.goto-toc-entry= |
+| 뒤로 | Back | =s-[= | | | =l= | | | motion: =C-o= | text, link | | =ui.history-back= |
+| 앞으로 | Forward | =s-]= | | | =r= | | | | | | =ui.history-forward= |
+
+** View › Read Aloud
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 소리 내어 읽기 시작 | Start reading aloud | | | | =C-c C-a s= | | | | text, chapter | | =ui.read-aloud-start= |
+| 소리 내어 읽기 일시 중지/계속 | Pause/resume reading aloud | | | | =C-c C-a p= | | | | | | =ui.read-aloud-pause= |
+| 소리 내어 읽기 중지 | Stop reading aloud | | | | =C-c C-a q= | | | | | | =ui.read-aloud-stop= |
+| 다음 문장 읽기 | Read next sentence | | | | =C-c C-a n= | | | | | | =ui.read-aloud-next-sentence= |
+
+* Hidden
+| id | Engine label | Reason |
+|-

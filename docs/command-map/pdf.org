@@ -1,0 +1,430 @@
+#+TITLE: Command map — pdf
+#+SUBTITLE: engine storytold/pdfcraft @ d1a2e37bac8975d52501f4c6611a8eb396df5776
+
+Summary: visible 246, hidden 27, tool strip 18, with context menu 83
+
+* Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 아래로 스크롤 | Scroll down | | | | =j= | | | motion: =j= | | | =ui.scroll-line-down= |
+| 위로 스크롤 | Scroll up | | | | =k= | | | motion: =k= | | | =ui.scroll-line-up= |
+| 왼쪽으로 스크롤 | Scroll left | | | | =h= | | | motion: =h= | | | =ui.scroll-left= |
+| 오른쪽으로 스크롤 | Scroll right | | | | =l= | | | motion: =l= | | | =ui.scroll-right= |
+| 창 닫기 | Quit window | | | | =q= | | | motion: =q= | | | =ui.quit-window= |
+| 리본 메뉴 | Ribbon menu | | | | =C-c m= | | | motion: =?= | | | =ui.ribbon= |
+| 상황에 맞는 메뉴 | Context menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
+
+** Comment
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 스티커 메모 추가 | Add a sticky note | | | | =C-c C-t n= | | | | page, selection | ✓ | =comment.note= |
+| 텍스트 상자 추가 | Add a text box | | | | =C-c C-t x= | | | | page | ✓ | =comment.freetext= |
+| 텍스트 강조 표시 | Highlight text | | | | =C-c C-t m= | | | visual: =g h= | selection | ✓ | =comment.highlight= |
+| 텍스트 밑줄 | Underline text | | | | =C-c C-t u= | | | | selection | ✓ | =comment.underline= |
+| 텍스트 취소선 | Strikethrough text | | | | =C-c C-t s= | | | | selection | | =comment.strikeout= |
+| 텍스트 물결 밑줄 | Squiggly underline text | | | | | | | | selection | | =comment.squiggly= |
+| 텍스트 삽입 | Insert text | | | | | | | | text | | =comment.caret= |
+| 텍스트 바꾸기 | Replace text | | | | | | | | selection | | =comment.replace= |
+| 설명선 추가 | Add a callout | | | | | | | | | | =comment.callout= |
+| 스탬프 추가 | Add a stamp | | | | | | | | page | | =comment.stamp= |
+| 파일 첨부(주석) | Attach a file | | | | =C-c C-t a= | | | | page, attachment | | =comment.attach= |
+| 주석 평탄화 | Flatten comments | | | | | | | | page, annotation | | =comment.flatten= |
+| 모든 주석 숨기기 | Hide all comments | | | | | | | | annotation, comment | | =comment.hide_all= |
+| 주석 가져오기 | Import comments… | | | | | | | | | | =comment.import= |
+| 모든 주석을 데이터 파일로 내보내기 | Export all comments to data file… | | | | | | | | | | =comment.export= |
+| 주석 요약 | Summarize comments | | | | | | | | | | =comment.summarize= |
+
+** Comment › Drawing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 자유형 강조 표시 | Freehand-Highlight | | | | | | | | | | =comment.freehand_highlight= |
+| 자유형 그리기 | Draw freehand | | | | =C-c C-t d= | | | | | | =comment.ink= |
+| 그리기 지우개 | Erase drawings | | | | | | | | | | =comment.eraser= |
+| 선 그리기 | Draw a line | | | | | | | | | | =comment.line= |
+| 화살표 그리기 | Draw an arrow | | | | | | | | | | =comment.arrow= |
+| 사각형 그리기 | Draw a rectangle | | | | | | | | | | =comment.square= |
+| 타원 그리기 | Draw an oval | | | | | | | | | | =comment.circle= |
+| 다각형 그리기 | Draw a polygon | | | | | | | | | | =comment.polygon= |
+| 연결된 선 그리기 | Draw connected lines | | | | | | | | | | =comment.polyline= |
+| 구름 그리기 | Draw a cloud | | | | | | | | | | =comment.cloud= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 읽기 전용/편집 전환 | Toggle read-only/edit | | | | =C-x C-q= | | | | | ✓ | =ui.toggle-read-only= |
+| 페이지 텍스트 복사 | Copy page text | | | | =w= | | | motion: =y= | page | | =ui.copy-page-text= |
+| 찾기 | Find | =s-f= | =C-f= | | =C-s= | | | motion: =/= | page, text | | =ui.isearch-forward= |
+| 뒤로 찾기 | Find backward | | | | =C-r= | | | | | | =ui.isearch-backward= |
+| 다음 찾기 | Find next | | | | =M-n= | | | motion: =n= | | | =ui.search-next= |
+| 이전 찾기 | Find previous | | | | =M-p= | | | motion: =N= | | | =ui.search-previous= |
+| 검색 결과 목록 | List matches (occur) | | | | =s= | | | | | | =ui.occur= |
+| 바꾸기 | Replace… | =S-s-h= | =C-S-h= | | =M-%= | | | | | | =edit.replace= |
+| 고급 검색 | Advanced search… | =S-s-f= | =C-S-f= | | | | | | | | =edit.advanced_search= |
+| 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | page, text, selection, annotation, highlight, comment | ✓ | =edit.undo= |
+| 다시 실행 | Redo | =S-s-z= | =C-y= | | =C-?= | | | normal: =C-r= | page, text, selection, annotation, highlight, comment | ✓ | =edit.redo= |
+| 실행 취소 기록 | Undo history… | | | | =C-c C-/= | | | | | | =ui.undo-history= |
+| 환경 설정 | Preferences… | =s-,= | =C-,= | | | | | | | | =app.preferences= |
+| 복사 | Copy | =s-c= | =C-c= | | =M-w= | | | visual: =y= | text, selection, image | | =edit.copy= |
+| 열 선택 | Column select | | | | | | | | page | | =edit.column_select= |
+| 스냅숏 찍기 | Take a snapshot | | | | | | | | page | | =edit.snapshot= |
+| 파일 첨부 | Attach a file… | | | | | | | | attachment | | =edit.attach= |
+| 주석 복사 | Copy comments | | | | | | | | annotation, comment, highlight | | =comment.copy= |
+| 주석 붙여넣기 | Paste comments | | | | | | | | page | | =comment.paste= |
+| 양식 지우기 | Clear form | | | | | | | | form-field | | =form.clear= |
+
+** Edit › Background
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 배경 추가 | Add background… | | | | | | | | | | =edit.background= |
+| 배경 업데이트 | Update background… | | | | | | | | | | =edit.background.update= |
+| 배경 제거 | Remove background | | | | | | | | | | =edit.background.remove= |
+
+** Edit › Bates Numbering
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 베이츠 번호 추가 | Add Bates numbering… | | | | | | | | | | =edit.bates= |
+| 파일에 베이츠 번호 추가 | Add Bates numbering to files… | | | | | | | | | | =edit.bates_files= |
+
+** Edit › Edit PDF
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 및 이미지 편집 | Edit text & images | | | | =C-c C-t e= | | | | page, text, image | ✓ | =edit.edit_text= |
+| 텍스트 추가 | Add text | | | | =C-c C-t t= | | | | page | ✓ | =edit.text= |
+| 이미지 추가 | Add image… | | | | =C-c C-t i= | | | | page | ✓ | =edit.image= |
+| 한글 편집 글꼴 선택 | Korean font for edits… | | | | =C-c C-f= | | | | text, selection | | =ui.korean-font= |
+| 링크 추가 또는 편집 | Add or edit links | | | | =C-c C-t l= | | | | link, selection | | =edit.link= |
+| URL에서 링크 만들기 | Create links from URLs | | | | | | | | | | =edit.links_from_urls= |
+| 모든 링크 제거 | Remove all links | | | | | | | | link | | =edit.remove_links= |
+
+** Edit › Header & Footer
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 머리글 및 바닥글 추가 | Add header & footer… | | | | | | | | | | =edit.header_footer= |
+| 머리글 및 바닥글 업데이트 | Update header & footer… | | | | | | | | | | =edit.header_footer.update= |
+| 머리글 및 바닥글 제거 | Remove header & footer | | | | | | | | | | =edit.header_footer.remove= |
+
+** Edit › Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 선택 도구 | Select tool | | | | =C-c C-t v= | | | | page | | =view.select_tool= |
+| 손 도구 | Hand tool | | | | =C-c C-t h= | | | | page | | =view.hand_tool= |
+
+** Edit › Watermark
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 워터마크 추가 | Add watermark… | | | | | | | | | | =edit.watermark= |
+| 워터마크 업데이트 | Update watermark… | | | | | | | | | | =edit.watermark.update= |
+| 워터마크 제거 | Remove watermark | | | | | | | | | | =edit.watermark.remove= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 열기 | Open… | =s-o= | =C-o= | | | | | | | | =file.open= |
+| 파일 결합 | Combine files… | | | | | | | | | | =page.combine= |
+| 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =file.save= |
+| 다른 이름으로 저장 | Save as… | =S-s-s= | =C-S-s= | | =C-x C-w= | | | | | | =file.save_as= |
+| 닫기 | Close file | =s-w= | =C-w= | | =C-x k= | | | | | | =file.close= |
+| 모두 닫기 | Close all | =S-s-w= | =C-S-w= | | | | | | | | =file.close_all= |
+| 되돌리기 | Revert | | | | =C-x x g= | | | motion: =g r= | | | =file.revert= |
+| 인쇄 | Print… | =s-p= | =C-p= | | | | | | page, page-thumbnail | | =print.dialog= |
+| 문서 속성 | Document properties… | =s-d= | =C-d= | | | | | | page | | =file.properties= |
+| 단어 수 | Word count… | | | | | | | | | | =file.word_count= |
+| 이미지로 내보내기 | Export to image… | | | | | | | | page, page-thumbnail | | =export.image= |
+| 모든 이미지 내보내기 | Export all images… | | | | | | | | | | =export.all_images= |
+| 텍스트로 내보내기 | Export to text… | | | | | | | | | | =export.text= |
+| Word로 내보내기 | Export to Word… | | | | | | | | | | =export.docx= |
+| PowerPoint로 내보내기 | Export to PowerPoint… | | | | | | | | | | =export.pptx= |
+| HTML로 내보내기 | Export to HTML… | | | | | | | | | | =export.html= |
+| RTF로 내보내기 | Export to RTF… | | | | | | | | | | =export.rtf= |
+| 파일 크기 축소 | Reduce file size… | | | | | | | | | | =optimize.reduce= |
+| PDF 최적화 | Optimize PDF… | | | | | | | | | | =optimize.advanced= |
+| 암호를 사용하여 보호 | Protect using password… | | | | | | | | | | =protect.password= |
+| 보안 제거 | Remove security | | | | | | | | | | =protect.remove= |
+| 보안 속성 | Security properties… | | | | | | | | | | =protect.properties= |
+
+** File › Create
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 빈 PDF | New blank PDF | | | | | | | | | | =create.blank= |
+| 파일에서 PDF 만들기 | Create PDF from file… | | | | | | | | | | =create.file= |
+| 여러 파일에서 PDF 만들기 | Create PDF from multiple files… | | | | | | | | | | =create.multiple= |
+| 개별 PDF 만들기 | Create separate PDFs… | | | | | | | | | | =create.multiple_separate= |
+| 이미지에서 PDF 만들기 | Create PDF from images… | | | | | | | | | | =create.images= |
+| 클립보드에서 PDF 만들기 | Create PDF from clipboard | | | | | | | | | | =create.clipboard= |
+
+** File › Optimize
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 공간 사용량 감사 | Audit space usage… | | | | | | | | | | =optimize.audit= |
+
+** File › Protect
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 권한 암호 입력 | Enter permissions password… | | | | | | | | | | =protect.unlock= |
+
+** Forms
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 양식 준비 | Prepare a form | | | | | | | | | | =form.prepare= |
+| 양식 필드 감지 | Detect form fields | | | | | | | | | | =form.detect= |
+| 필드 속성 | Field properties… | | | | | | | | form-field, signature-field | | =form.field.properties= |
+| 필드 계산 순서 | Calculation order | | | | | | | | | | =form.calculation_order= |
+| 양식 필드 평탄화 | Flatten form fields | | | | | | | | form-field | | =form.flatten= |
+| 양식 데이터 가져오기 | Import form data… | | | | | | | | | | =form.import_data= |
+| 양식 데이터 내보내기 | Export form data… | | | | | | | | | | =form.export_data= |
+| 데이터 파일을 스프레드시트로 병합 | Merge data files into spreadsheet… | | | | | | | | | | =form.merge_data= |
+
+** Forms › Add Field
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 필드 추가 | Add a text field | | | | | | | | page | | =form.add.text= |
+| 텍스트 필드 표 추가 | Add text field table | | | | | | | | | | =form.add.text_table= |
+| 확인란 추가 | Add a checkbox | | | | | | | | | | =form.add.checkbox= |
+| 라디오 단추 추가 | Add a radio button | | | | | | | | | | =form.add.radio= |
+| 드롭다운 목록 추가 | Add a drop-down list | | | | | | | | | | =form.add.combo= |
+| 목록 상자 추가 | Add a list box | | | | | | | | | | =form.add.list= |
+| 단추 추가 | Add a button | | | | | | | | | | =form.add.button= |
+| 이미지 필드 추가 | Add an image field | | | | | | | | | | =form.add.image= |
+| 날짜 필드 추가 | Add a date field | | | | | | | | | | =form.add.date= |
+| 디지털 서명 필드 추가 | Add a digital signature field | | | | | | | | page | | =form.add.signature= |
+
+** Forms › Tab Order
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 탭 순서: 행 기준 | Tab order: by rows | | | | | | | | | | =form.tab_order.row= |
+| 탭 순서: 열 기준 | Tab order: by columns | | | | | | | | | | =form.tab_order.column= |
+| 탭 순서: 문서 구조 기준 | Tab order: by document structure | | | | | | | | | | =form.tab_order.structure= |
+
+** Help
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 바로 가기 키 | Keyboard shortcuts | | | | | | | | | | =help.shortcuts= |
+| PdfCraft 정보 | About PdfCraft | | | | | | | | | | =help.about= |
+
+** Pages
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 페이지 복사 | Copy pages | | | | | | | | page-thumbnail | | =page.copy= |
+| 페이지 잘라내기 | Cut pages | | | | | | | | page-thumbnail | | =page.cut= |
+| 페이지 붙여넣기 | Paste pages | | | | | | | | page-thumbnail | | =page.paste= |
+| 페이지 구성 | Organize pages | | | | | | | | page-thumbnail | | =page.organize= |
+| 페이지 시계 방향 회전 | Rotate pages clockwise | | | | | | | | page, page-thumbnail | ✓ | =page.rotate= |
+| 페이지 시계 반대 방향 회전 | Rotate pages counterclockwise | | | | | | | | page, page-thumbnail | | =page.rotate_ccw= |
+| 페이지 회전 | Rotate pages… | =S-s-r= | =C-S-r= | | | | | | | | =page.rotate_dialog= |
+| 페이지 삭제 | Delete pages | =S-s-d= | =C-S-d= | | | | | | page, page-thumbnail | ✓ | =page.delete= |
+| 빈 페이지 삽입 | Insert blank page | | | | | | | | page, page-thumbnail | ✓ | =page.insert_blank= |
+| 파일에서 페이지 삽입 | Insert pages from file… | =S-s-i= | =C-S-i= | | | | | | page-thumbnail | | =page.insert= |
+| 페이지 복제 | Duplicate pages | | | | | | | | page-thumbnail | | =page.duplicate= |
+| 페이지 바꾸기 | Replace pages… | | | | | | | | page-thumbnail | | =page.replace= |
+| 페이지 추출 | Extract pages… | | | | | | | | page-thumbnail | | =page.extract= |
+| 문서 분할 | Split document… | | | | | | | | | | =page.split= |
+| 페이지 순서 반전 | Reverse pages | | | | | | | | | | =page.reverse= |
+| 페이지 자르기 | Crop pages | =S-s-t= | =C-S-t= | | | | | | page | | =page.crop= |
+| 페이지 상자 설정 | Set page boxes… | | | | | | | | | | =page.boxes= |
+| 페이지 번호 매기기 | Number pages… | | | | | | | | page-thumbnail | | =page.number= |
+| 페이지 속성 | Page properties… | | | | | | | | page, page-thumbnail | | =page.properties= |
+| 새 책갈피 | New bookmark | =s-b= | =C-b= | | | | | | page, selection, bookmark, outline-entry | | =bookmark.add= |
+| 구조에서 새 책갈피 | New bookmarks from structure | | | | | | | | bookmark, outline-entry | | =bookmark.from_structure= |
+| 텍스트 스타일에서 새 책갈피 | New bookmarks from text styles… | | | | | | | | | | =bookmark.from_text_styles= |
+
+** Protect
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 숨겨진 정보 제거 | Remove hidden information… | | | | | | | | | | =protect.remove_hidden= |
+| 문서 삭제 | Sanitize document… | | | | | | | | | | =redact.sanitize= |
+
+** Protect › Redact
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 및 이미지 교정 | Redact text and images | | | | =C-c C-t r= | | | | selection, image, page | ✓ | =redact.mark= |
+| 페이지 교정 | Redact pages… | | | | | | | | page, page-thumbnail | | =redact.pages= |
+| 텍스트 찾기 및 교정 | Find text and redact… | | | | | | | | | | =redact.search= |
+| 교정 속성 | Redaction properties… | | | | | | | | redaction | | =redact.properties= |
+| 교정 적용 | Apply redactions… | | | | | | | | redaction, page | ✓ | =redact.apply= |
+| 교정 표시 지우기 | Clear redaction marks | | | | | | | | redaction | | =redact.clear= |
+
+** Sign › Certificates
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 디지털 서명 | Digitally sign | | | | | | | | signature-field | | =sign.digital= |
+| 인증(표시되는 서명) | Certify (visible signature) | | | | | | | | | | =sign.certify= |
+| 인증(보이지 않는 서명) | Certify (invisible signature) | | | | | | | | | | =sign.certify_invisible= |
+| 모든 서명 유효성 검사 | Validate all signatures | | | | | | | | signature-field | | =sign.validate= |
+
+** Sign › Fill & Sign
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 입력 및 서명: 텍스트 추가 | Fill & Sign: add text | | | | =C-c C-t f= | | | | page, form-field | ✓ | =sign.fill.text= |
+| 입력 및 서명: 서명 | Fill & Sign: sign | | | | =C-c C-t g= | | | | page, signature-field | ✓ | =sign.fill.signature= |
+| 입력 및 서명: 이니셜 | Fill & Sign: initials | | | | | | | | page | | =sign.fill.initials= |
+| 입력 및 서명: 확인 표시 | Fill & Sign: checkmark | | | | | | | | page | | =sign.fill.check= |
+| 입력 및 서명: X 표시 | Fill & Sign: cross | | | | | | | | | | =sign.fill.cross= |
+| 입력 및 서명: 점 | Fill & Sign: dot | | | | | | | | | | =sign.fill.dot= |
+| 입력 및 서명: 선 | Fill & Sign: line | | | | | | | | | | =sign.fill.line= |
+| 입력 및 서명: 날짜 | Fill & Sign: date | | | | | | | | page | | =sign.fill.date= |
+| 서명 변경 | Fill & Sign: change signature | | | | | | | | | | =sign.fill.signature.change= |
+| 저장된 서명 제거 | Fill & Sign: remove saved signature | | | | | | | | | | =sign.fill.signature.remove= |
+| 이니셜 변경 | Fill & Sign: change initials | | | | | | | | | | =sign.fill.initials.change= |
+| 저장된 이니셜 제거 | Fill & Sign: remove saved initials | | | | | | | | | | =sign.fill.initials.remove= |
+
+** Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 동작 마법사 | Action Wizard… | | | | | | | | | | =actions.wizard= |
+| 배포 준비 | Prepare for distribution… | | | | | | | | | | =actions.distribution= |
+| 파일 비교 | Compare files… | | | | | | | | | | =doc.compare= |
+
+** Tools › Accessibility
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 접근성 검사 | Check for accessibility… | | | | | | | | | | =a11y.check= |
+| 접근성 보고서 열기 | Open accessibility report | | | | | | | | | | =a11y.report= |
+| 태그가 없는 콘텐츠 찾기 | Find untagged content | | | | | | | | | | =a11y.find_untagged= |
+| PDF 자동 태그 지정 | Automatically tag PDF | | | | | | | | | | =a11y.autotag= |
+| 양식 필드 태그 지정 | Tag form fields | | | | | | | | | | =a11y.autotag_fields= |
+| 읽기 옵션 변경 | Change reading options… | | | | | | | | | | =a11y.reading_options= |
+| 대체 텍스트 추가 | Add alternate text… | | | | | | | | image | | =a11y.alt_text= |
+| 태그 패널 | Tags panel | | | | | | | | | | =a11y.tags= |
+
+** Tools › JavaScript
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| JavaScript 콘솔 | JavaScript console… | =s-j= | =C-j= | | | | | | | | =tools.js_console= |
+| 문서 JavaScript | Document JavaScripts… | | | | | | | | | | =tools.document_js= |
+
+** Tools › Measure
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 거리 측정 | Measure distance | | | | | | | | | | =measure.distance= |
+| 둘레 측정 | Measure perimeter | | | | | | | | | | =measure.perimeter= |
+| 면적 측정 | Measure area | | | | | | | | | | =measure.area= |
+| 측정 비율 설정 | Set measurement scale | | | | | | | | | | =measure.scale= |
+| 측정 정보 | Measurement information | | | | | | | | annotation | | =measure.info= |
+| 측정 스냅 | Measurement snapping | | | | | | | | | | =measure.snap= |
+| 측정값을 CSV로 내보내기 | Export measurements as CSV | | | | | | | | | | =measure.export= |
+
+** Tools › PDF Standards
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| PDF/A | PDF/A… | | | | | | | | | | =standards.pdfa= |
+
+** Tools › Print Production
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 프린터 표시 추가 | Add printer marks… | | | | | | | | | | =prepress.marks= |
+| 프린터 표시 제거 | Remove printer marks | | | | | | | | | | =prepress.marks.remove= |
+| 색상 변환 | Convert colours… | | | | | | | | | | =prepress.convert_colors= |
+| 가는 선 수정 | Fix hairlines… | | | | | | | | | | =prepress.hairlines= |
+
+** Tools › Scan & OCR
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 인식 | Recognize text… | | | | | | | | page | | =ocr.recognize= |
+| 여러 파일에서 텍스트 인식 | Recognize text in multiple files… | | | | | | | | | | =ocr.recognize_batch= |
+| 인식된 텍스트 수정 | Correct recognized text… | | | | | | | | | | =ocr.correct= |
+| 스캔한 파일 향상 | Enhance scanned file… | | | | | | | | | | =ocr.enhance= |
+| 카메라 이미지 향상 | Enhance camera image | | | | | | | | | | =ocr.enhance_camera= |
+| 스캔한 문서 최적화 | Optimize scanned documents… | | | | | | | | | | =actions.optimize_scans= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 영역 확대/축소 | Marquee zoom | | | | | | | | page | | =view.marquee_zoom= |
+| 이미지/텍스트 보기 전환 | Toggle image/text view | | | | =t= | | | motion: =t= | | | =ui.toggle-text-view= |
+| 어두운 페이지(색 반전) | Dark pages (invert colours) | | | | =d= | | | | | | =ui.invert-pages= |
+| 전체 화면 모드 | Full screen mode | =s-l= | =C-l= | | =P= | | | | | | =view.full_screen= |
+| 메뉴 막대가 있는 전체 화면 모드 | Full screen mode with menu bar | | | =<f11>= | | | | | | | =view.full_screen_with_menu_bar= |
+| 읽기 모드 | Read mode | =C-s-h= | | | | | | | | | =view.read_mode= |
+| 분할 | Split | =s-\= | | | | | | | | | =view.split= |
+| 도구 모음 및 패널 표시/숨기기 | Show or hide toolbars and panels | | | =<f8>= | | | | | | | =view.toggle_interface= |
+| 탐색 창 표시/숨기기 | Show or hide the side panel | | | =<f4>= | | | | | | | =view.side_panel= |
+| 도구 창 표시/숨기기 | Show or hide the Tools panel | | | =S-<f4>= | | | | | | | =view.tools_pane= |
+| 눈금자 | Rulers | =s-r= | =C-r= | | | | | | | | =view.rulers= |
+| 도구 및 명령 찾기 | Find tools and commands… | =s-k= | =C-k= | | =M-X= | | | | | | =ui.command-palette= |
+| 주석 목록 | Comments panel | | | | | | | | annotation, comment, highlight | | =comment.list= |
+| 양식 필드 패널 | Form fields panel | | | | | | | | form-field | | =form.fields= |
+| 서명 패널 | Signatures panel | | | | | | | | signature-field | | =sign.panel= |
+
+** View › Emacs Bookmarks
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| Emacs 책갈피 설정 | Set Emacs bookmark | | | | =C-x r m= | | | motion: =m= | page | | =ui.bookmark-set= |
+| Emacs 책갈피로 이동 | Jump to Emacs bookmark | | | | =C-x r b= | | | motion: ='= | | | =ui.bookmark-jump= |
+| Emacs 책갈피 목록 | List Emacs bookmarks | | | | =C-x r l= | | | | | | =ui.bookmark-list= |
+
+** View › Navigation Panes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 문서 개요 | Outline | | | | =o= | | | motion: =o= | outline-entry | | =ui.outline= |
+
+** View › Page Display
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 단일 페이지 보기 | Single page | | | | | | | | | | =view.layout.single= |
+| 두 페이지 보기 | Two-page view | | | | | | | | | | =view.layout.two_up= |
+| 스크롤 활성화 | Continuous scrolling | | | | | | | | | | =view.continuous= |
+| 페이지 간 간격 표시 | Show gaps between pages | | | | | | | | | | =view.page_gaps= |
+| 두 페이지 보기에서 표지 표시 | Show cover page in two-page view | | | | | | | | | | =view.layout.cover= |
+| 한 페이지 전체 맞추기 | Fit one full page | | | | | | | | | | =view.fit_one_page= |
+
+** View › Page Navigation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다음 페이지 | Next page | | | =<next>= | =n= | | | motion: =J= | page | | =ui.next-page= |
+| 이전 페이지 | Previous page | | | =<prior>= | =p= | | | motion: =K= | page | | =ui.previous-page= |
+| 아래로 스크롤 또는 다음 페이지 | Scroll down or next page | | | | =SPC= | | | | | | =ui.scroll-forward= |
+| 위로 스크롤 또는 이전 페이지 | Scroll up or previous page | | | | =DEL= | | | | | | =ui.scroll-backward= |
+| 첫 페이지 | First page | | | =<home>= | =<= | | | motion: =g g= | | | =ui.first-page= |
+| 마지막 페이지 | Last page | | | =<end>= | =>= | | | | | | =ui.last-page= |
+| 페이지로 이동 | Go to page… | =S-s-n= | =C-S-n= | | =M-g g= | | | motion: =G= | page-thumbnail | | =ui.goto-page= |
+| 이전 보기 | Previous view | =s-[= | =M-<left>= | | | | | motion: =C-o= | | | =view.previous_view= |
+| 다음 보기 | Next view | =s-]= | =M-<right>= | | | | | | | | =view.next_view= |
+
+** View › Rotate View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 보기 시계 방향 회전 | Rotate view clockwise | =S-s-== | =C-S-== | | =r= | | | | page | | =view.rotate.cw= |
+| 보기 시계 반대 방향 회전 | Rotate view counterclockwise | =S-s--= | =C-S--= | | =R= | | | | page | | =view.rotate.ccw= |
+
+** View › Zoom
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확대 | Zoom in | =s-== | =C-== | | =+= | | | motion: =+= | page | | =ui.zoom-in= |
+| 축소 | Zoom out | =s--= | =C--= | | =-= | | | motion: =-= | page | | =ui.zoom-out= |
+| 실제 크기 | Actual size | =s-1= | =C-1= | | =0= | | | motion: === | | | =ui.zoom-reset= |
+| 너비에 맞추기 | Fit width | =s-2= | =C-2= | | =W= | | | | | | =ui.fit-width= |
+| 페이지 수준으로 확대/축소 | Fit page | =s-0= | =C-0= | | =H= | | | | | | =ui.fit-page= |
+| 보이는 영역에 맞추기 | Fit visible | =s-3= | =C-3= | | | | | | | | =view.fit_visible= |
+| 너비 맞춤 스크롤 | Fit to width scrolling | | | | | | | | | | =view.fit_width_scrolling= |
+
+* Hidden
+| id | Engine label | Reason |
+|-
+| =view.first_page= | First page | superseded by ui.first-page (Emacs-side navigation) |
+| =view.last_page= | Last page | superseded by ui.last-page (Emacs-side navigation) |
+| =view.next_page= | Next page | superseded by ui.next-page; Ctrl+Right clashes with edit-mode word motion |
+| =view.previous_page= | Previous page | superseded by ui.previous-page; Ctrl+Left clashes with edit-mode word motion |
+| =view.focus_page_input= | Go to page… | superseded by ui.goto-page (keeps the engine's Ctrl+Shift+N) |
+| =view.zoom.in= | Zoom in | superseded by ui.zoom-in (Emacs-side image scaling) |
+| =view.zoom.out= | Zoom out | superseded by ui.zoom-out (Emacs-side image scaling) |
+| =view.zoom.page_level= | Zoom to page level | superseded by ui.fit-page |
+| =view.zoom.actual_size= | Actual size | superseded by ui.zoom-reset |
+| =view.zoom.fit_width= | Fit to width | superseded by ui.fit-width |
+| =view.next_tab= | Next tab | document tabs are Emacs buffers/tab-line |
+| =view.previous_tab= | Previous tab | document tabs are Emacs buffers/tab-line |
+| =ui.dock.reset= | Reset side panels | egui dock layout; no Emacs side-panel dock (engine id shares the ui. prefix) |
+| =view.theme= | Switch light / dark theme | app chrome theme; the Emacs theme governs chrome (page inversion is ui.invert-pages) |
+| =view.theme.system= | Use system setting | app chrome theme; the Emacs theme governs chrome |
+| =view.theme.light= | Light gray | app chrome theme; the Emacs theme governs chrome |
+| =view.theme.dark= | Dark gray | app chrome theme; the Emacs theme governs chrome |
+| =edit.find= | Find… | superseded by ui.isearch-forward (isearch over page text) |
+| =view.palette= | Find tools and commands… | superseded by ui.command-palette |
+| =file.open_recent= | Open Recent | app-shell recent list; Emacs recentf supersedes it |
+| =file.clear_recent= | Clear Recent Files | app-shell recent list; Emacs recentf supersedes it |
+| =file.pin_folder= | Pin folder to Home… | egui Home screen feature; no Emacs equivalent |
+| =help.discord= | Join the ArtCraft Discord | external community link of the upstream app |
+| =help.app_page= | PdfCraft web page | external upstream web page link |
+| =help.github= | PdfCraft on GitHub | external upstream repository link |
+| =help.website= | ArtCraft website | external upstream web page link |
+| =help.check_updates= | Check for updates… | engine app updater; the Emacs package manager handles updates |

@@ -1,0 +1,760 @@
+#+TITLE: Command map — deck
+#+SUBTITLE: engine storytold/deckcraft @ 463487f03a420816f4add2f60741a9f4be4a2a9d
+
+Summary: visible 316, hidden 55, tool strip 23, with context menu 116
+
+* Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 선택 해제 | Deselect | | | =<escape>= | | | | | | | =edit.deselect= |
+| 슬라이드 이동 | Move Slide | | | | | | | | slide-thumbnail | | =slide.move= |
+| 다음 슬라이드 | Next Slide | | | =<next>= | | | | normal: =]=, motion: =]= | | | =slide.next= |
+| 이전 슬라이드 | Previous Slide | | | =<prior>= | | | | normal: =[=, motion: =[= | | | =slide.previous= |
+| 첫 슬라이드 | First Slide | | | =<home>= | | | | | | | =slide.first= |
+| 마지막 슬라이드 | Last Slide | | | =<end>= | | | | | | | =slide.last= |
+| 슬라이드 이름 바꾸기 | Rename Slide | | | | | | | | slide-thumbnail | | =slide.rename= |
+| 구역 이동 | Move Section | | | | | | | | section | | =section.move= |
+| 도형 연결 | Connect Shapes | | | | | | | | connector | | =shape.connect= |
+| 기본 도형으로 설정 | Set as Default Shape | | | | | | | | shape, connector | | =shape.setDefault= |
+| 점 추가 | Add Point | | | | | | | | shape | | =shape.addPoint= |
+| 점 유형 | Point Type | | | | | | | | shape | | =shape.pointType= |
+| 점 삭제 | Delete Point | | | | | | | | shape | | =shape.deletePoint= |
+| 세그먼트 삭제 | Delete Segment | | | | | | | | shape | | =shape.deleteSegment= |
+| 세그먼트 유형 | Segment Type | | | | | | | | shape | | =shape.segmentType= |
+| 경로 열기 | Open Path | | | | | | | | shape | | =shape.openPath= |
+| 경로 닫기 | Close Path | | | | | | | | shape | | =shape.closePath= |
+| 서식 붙여넣기 | Paste Formatting | =S-s-v= | =C-S-v= | | | | | | | | =format.painterApply= |
+| 텍스트 편집 | Edit Text | | | =<f2>= | | | | normal: =i= | shape, placeholder | | =text.edit= |
+| 텍스트 편집 끝내기 | Stop Editing Text | | | | =C-c C-c= | | | insert: =<escape>= | | | =text.exit= |
+| 애니메이션 붙여넣기 | Apply Animation | | | =M-V= | | | | | | | =animation.painterApply= |
+| 동의어 | Insert Synonym | | | | | | | | text-in-shape, notes | | =review.replaceWord= |
+| 재생/일시 중지 | Play/Pause | | | | | | | | media | | =media.toggle= |
+| GIF 재생/일시 중지 | Play/Pause GIF | | | | | | | | picture | | =media.gifPlay= |
+| 다음 창 영역 | | | | =<f6>= | | | | | | | =ui.next-pane= |
+| 다음 개체 선택 | | | | =<tab>= | | | | normal: =<tab>= | | | =ui.select-next-shape= |
+| 이전 개체 선택 | | | | =<backtab>= | | | | normal: =<backtab>= | | | =ui.select-prev-shape= |
+| 다음 개체 틀로 이동 | | | | =C-<return>= | | | | | | | =ui.next-placeholder= |
+| 왼쪽으로 조금 이동 | | | | =<left>= | | | | normal: =h= | | | =ui.nudge-left= |
+| 왼쪽으로 미세 이동 | | | | =C-<left>= | | | | normal: =H= | | | =ui.nudge-fine-left= |
+| 오른쪽으로 조금 이동 | | | | =<right>= | | | | normal: =l= | | | =ui.nudge-right= |
+| 오른쪽으로 미세 이동 | | | | =C-<right>= | | | | normal: =L= | | | =ui.nudge-fine-right= |
+| 위쪽으로 조금 이동 | | | | =<up>= | | | | normal: =k= | | | =ui.nudge-up= |
+| 위쪽으로 미세 이동 | | | | =C-<up>= | | | | normal: =K= | | | =ui.nudge-fine-up= |
+| 아래쪽으로 조금 이동 | | | | =<down>= | | | | normal: =j= | | | =ui.nudge-down= |
+| 아래쪽으로 미세 이동 | | | | =C-<down>= | | | | normal: =J= | | | =ui.nudge-fine-down= |
+| 명령 검색 | | | =M-q= | | =C-c SPC= | | | normal: =g :=, motion: =g := | | | =ui.command-palette= |
+| 리본 메뉴 | | | | | =C-c m= | | | normal: =g ?=, motion: =?= | | | =ui.ribbon= |
+| 바로 가기 메뉴 | | | | =S-<f10>= | =<menu>= | | | normal: =g m=, motion: =g m= | | | =ui.context-menu= |
+
+** Animation Pane
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 애니메이션 제거 | Remove Animation | | | | | | | | | | =animation.remove= |
+
+** Animations › Advanced Animation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 애니메이션 추가 | Add Animation | | | | | | | | | | =animation.add= |
+| 애니메이션 복사 | Animation Painter | | | =M-C= | | | | | | | =animation.painter= |
+
+** Animations › Animation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 애니메이션 스타일 | Animation Styles | | | | | | | | | | =animation.set= |
+| 효과 옵션 | Effect Options | | | | | | | | | | =animation.options= |
+| 모든 애니메이션 제거 | Remove All Animations | | | | | | | | | | =animation.clear= |
+
+** Animations › Timing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 순서 바꾸기 | Reorder Animation | | | | | | | | | | =animation.move= |
+| 타이밍 | Timing | | | | | | | | | | =animation.timing= |
+
+** Arrange
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 맨 앞으로 가져오기 | Bring to Front | =s-}= | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =arrange.bringToFront= |
+| 앞으로 가져오기 | Bring Forward | =s-]= | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =arrange.bringForward= |
+| 뒤로 보내기 | Send Backward | =s-[= | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =arrange.sendBackward= |
+| 맨 뒤로 보내기 | Send to Back | =s-{= | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =arrange.sendToBack= |
+| 개체 순서 | Reorder Objects | | | | | | | | | | =arrange.reorder= |
+| 그룹 | Group | =M-s-g= | =C-g= | | | | | normal: =g G= | shape, placeholder, picture, chart, smartart, media, group, connector, table | ✓ | =arrange.group= |
+| 그룹 해제 | Ungroup | =M-S-s-g= | =C-S-g= | | | | | | group | | =arrange.ungroup= |
+| 다시 그룹 | Regroup | =M-s-j= | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =arrange.regroup= |
+
+** Arrange › Align or Distribute
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 맞춤 | Align | | | | | | | | | ✓ | =arrange.align= |
+| 배분 | Distribute | | | | | | | | | | =arrange.distribute= |
+
+** Arrange › Rotate or Flip
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 왼쪽으로 90도 회전 | Rotate Left 90° | | | | | | | | | | =arrange.rotateLeft= |
+| 오른쪽으로 90도 회전 | Rotate Right 90° | | | | | | | | | | =arrange.rotateRight= |
+| 좌우 대칭 | Flip Horizontal | | | | | | | | | | =arrange.flipHorizontal= |
+| 상하 대칭 | Flip Vertical | | | | | | | | | | =arrange.flipVertical= |
+
+** Chart Design › Chart Layouts
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 요소 | Chart Elements | | | | | | | | chart | | =chart.options= |
+
+** Chart Design › Data
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 데이터 편집 | Edit Data | | | | | | | | chart | | =chart.data= |
+
+** Chart Design › Type
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 종류 변경 | Change Chart Type | | | | | | | | chart | | =chart.type= |
+
+** Comments
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 회신 | Reply | | | | | | | | comment | | =comment.reply= |
+| 스레드 해결 | Resolve Thread | | | | | | | | comment | | =comment.resolve= |
+
+** Design › Customize
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 배경 서식 | Format Background | | | | | | | | slide-canvas, slide-thumbnail | | =design.background= |
+| 슬라이드 크기 | Slide Size | | | | | | | | | | =design.slideSize= |
+
+** Design › Themes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 테마 | Themes | | | | | | | | | | =design.theme= |
+| 테마 찾아보기 | Browse for Themes… | | | | | | | | | | =design.browseTheme= |
+
+** Design › Variants
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 색 | Colors | | | | | | | | | | =design.colors= |
+| 적용 | Variants | | | | | | | | | | =design.variant= |
+| 글꼴 테마 | Fonts | | | | | | | | | | =design.fonts= |
+| 효과 | Effects | | | | | | | | | | =design.effects= |
+
+** Diagram Design › Create Graphic
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 창 | Text Pane | | | | | | | | smartart | | =smartArt.nodes= |
+| SmartArt 텍스트 편집 | Edit Diagram Text | | | | | | | | smartart | | =smartArt.setNodes= |
+| 도형 추가 | Add Shape | | | | | | | | smartart | | =smartArt.addNode= |
+| 도형 삭제 | Remove Shape | | | | | | | | smartart | | =smartArt.removeNode= |
+| 수준 올리기 | Promote | | | | | | | | smartart | | =smartArt.promote= |
+| 수준 내리기 | Demote | | | | | | | | smartart | | =smartArt.demote= |
+| SmartArt에 그림 삽입 | Insert Picture in Diagram | | | | | | | | smartart | | =smartArt.picture= |
+
+** Diagram Design › Diagram Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| SmartArt 스타일 | Diagram Styles | | | | | | | | smartart | | =smartArt.style= |
+| 색 변경 | Change Colors | | | | | | | | smartart | | =smartArt.colors= |
+
+** Diagram Design › Layouts
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이아웃 변경 | Change Layout | | | | | | | | smartart | | =smartArt.layout= |
+
+** Diagram Design › Reset
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트로 변환 | Convert to Text | | | | | | | | smartart | | =smartArt.toText= |
+| 도형으로 변환 | Convert to Shapes | | | | | | | | smartart | | =smartArt.toShapes= |
+
+** Draw › Convert
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 잉크를 도형으로 | Ink to Shape | | | | | | | | | | =draw.inkToShape= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | | ✓ | =edit.undo= |
+| 다시 실행 | Redo | =s-y= | =C-y= | | =C-?= | | | normal: =C-r= | | ✓ | =edit.redo= |
+| 붙여넣기 및 서식 일치 | Paste and Match Formatting | =M-S-s-v= | | | | | | | text-in-shape, notes | | =edit.pasteText= |
+| 복제 | Duplicate | =s-d= | =C-d= | | | | | normal: =g d= | | | =edit.duplicate= |
+| 삭제 | Delete | | | =<delete>= | | | | normal: =x= | | | =edit.delete= |
+| 모두 선택 | Select All | =s-a= | =C-a= | | =C-x h= | | | | | | =edit.selectAll= |
+| 슬라이드 삭제 | Delete Slide | | | | =C-c C-k= | | | | slide-thumbnail | | =slide.delete= |
+| 실행 취소 기록 | | | | | =C-c C-/= | | | normal: =g -= | | | =ui.undo-history= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 프레젠테이션 | New Presentation | =s-n= | =C-n= | | | | | | | | =file.new= |
+| 열기 | Open… | =s-o= | =C-o= | | | | | | | | =file.open= |
+| 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | | =file.save= |
+| 다른 이름으로 저장 | Save As… | =S-s-s= | =<f12>= | | =C-x C-w= | | | | | | =file.saveAs= |
+| 서식 파일로 저장 | Save as Template… | | | | | | | | | | =file.saveTemplate= |
+| 내보내기 | Export… | | | | | | | | | | =file.export= |
+| 정보 | Info | | | | | | | | | | =file.info= |
+| 닫기 | Close | =s-w= | =C-w= | | | | | | | | =file.close= |
+| 속성 | Properties | | | | | | | | | | =file.properties= |
+| 마지막으로 저장한 상태로 되돌리기 | Revert | | | | =C-x x g= | | | | | | =file.revert= |
+
+** File › Info
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 저장되지 않은 프레젠테이션 복구 | Open Recovered Presentations | | | | | | | | | | =file.recovery.open= |
+| 복구된 프레젠테이션 삭제 | Discard Recovered Presentations | | | | | | | | | | =file.recovery.discard= |
+
+** Format
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 단락 서식 | Paragraph… | | | | | | | | | | =format.paragraph= |
+
+** Format Background
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 배경 그래픽 숨기기 | Hide Background Graphics | | | | | | | | | | =design.hideBackgroundGraphics= |
+
+** Format Shape › Text Box
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 자동 맞춤 | Autofit | | | | | | | | | | =format.autofit= |
+| 도형의 텍스트 배치 | Wrap Text in Shape | | | | | | | | | | =format.wrap= |
+| 여백 | Text Box Margins | | | | | | | | | | =format.margins= |
+
+** Handout Master › Placeholders
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 유인물 개체 틀 | Handout Placeholders | | | | | | | | | | =handout.placeholders= |
+
+** Home › Clipboard
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 잘라내기 | Cut | =s-x= | =C-x= | | =C-w= | | | normal: =d d=, visual: =d= | shape, placeholder, picture, chart, smartart, media, group, connector, table, text-in-shape, notes, slide-thumbnail, table-cell | | =edit.cut= |
+| 복사 | Copy | =s-c= | =C-c= | | =M-w= | | | normal: =y y=, visual: =y= | shape, placeholder, picture, chart, smartart, media, group, connector, table, text-in-shape, notes, slide-thumbnail, table-cell | | =edit.copy= |
+| 붙여넣기 | Paste | =s-v= | =C-v= | | =C-y= | | | normal: =p= | shape, placeholder, picture, chart, smartart, media, group, connector, table, text-in-shape, notes, slide-thumbnail, table-cell, slide-canvas | ✓ | =edit.paste= |
+| 선택하여 붙여넣기 | Paste Special | | =C-M-v= | | | | | | slide-canvas, text-in-shape | | =edit.pasteSpecial= |
+| 서식 복사 | Format Painter | =S-s-c= | =C-S-c= | | | | | | | | =format.painter= |
+
+** Home › Designer
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 디자인 아이디어 | Apply Design Idea | | | | | | | | | | =design.applyIdea= |
+
+** Home › Drawing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 빠른 스타일 | Quick Styles | | | | | | | | shape | | =shape.quickStyle= |
+
+** Home › Editing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 찾기 | Find | =s-f= | =C-f= | | =C-s= | | | normal: =/=, motion: =/= | | | =text.find= |
+| 바꾸기 | Replace | =S-s-h= | =C-h= | | =M-%= | | | | | | =text.replace= |
+
+** Home › Editing › Replace
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 글꼴 바꾸기 | Replace Fonts | | | | | | | | | | =font.replace= |
+
+** Home › Editing › Select
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 개체 선택 | Select Objects | | | | | | | | | | =edit.select= |
+
+** Home › Font
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 설치된 글꼴 다시 검색 | Rescan Installed Fonts | | | | | | | | | | =font.rescan= |
+| 굵게 | Bold | =s-b= | =C-b= | | =C-c C-b= | | | normal: =g b=, visual: =g b= | text-in-shape, notes, table-cell | ✓ | =format.bold= |
+| 기울임꼴 | Italic | =s-i= | =C-i= | | =C-c C-i= | | | normal: =g i=, visual: =g i= | text-in-shape, notes, table-cell | ✓ | =format.italic= |
+| 밑줄 | Underline | =s-u= | =C-u= | | =C-c C-u= | | | normal: =z u=, visual: =z u= | text-in-shape, notes, table-cell | ✓ | =format.underline= |
+| 취소선 | Strikethrough | =S-s-x= | | | | | | | | | =format.strikethrough= |
+| 위 첨자 | Superscript | =s-+= | =C-+= | | | | | | | | =format.superscript= |
+| 아래 첨자 | Subscript | =s-== | =C-== | | | | | | | | =format.subscript= |
+| 글꼴 | Font | | | | | | | | | | =format.font= |
+| 글꼴 크기 | Font Size | | | | | | | | | | =format.size= |
+| 글꼴 크기 크게 | Increase Font Size | =s->= | =C->= | | | | | normal: =z >=, visual: =z >= | text-in-shape, notes, table-cell | ✓ | =format.grow= |
+| 글꼴 크기 작게 | Decrease Font Size | =s-<= | =C-<= | | | | | normal: =z <=, visual: =z <= | text-in-shape, notes, table-cell | ✓ | =format.shrink= |
+| 글꼴 색 | Font Color | | | | | | | | text-in-shape, notes, table-cell | ✓ | =format.color= |
+| 텍스트 강조 색 | Text Highlight Color | | | | | | | | | | =format.highlight= |
+| 대/소문자 바꾸기 | Change Case | | | =S-<f3>= | | | | | | | =format.case= |
+| 대문자 | Caps | | | | | | | | | | =format.caps= |
+| 문자 간격 | Character Spacing | | | | | | | | | | =format.spacing= |
+| 모든 서식 지우기 | Clear All Formatting | =s-SPC= | =C-SPC= | | | | | | | | =format.clear= |
+| 글꼴… | Font… | =s-t= | =C-t= | | | | | | text-in-shape, placeholder, shape, notes, table-cell | | =format.fontDialog= |
+| 텍스트 그림자 | Text Shadow | | | | | | | | | | =format.textShadow= |
+
+** Home › Paragraph
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| SmartArt 그래픽으로 변환 | Convert to Diagram | | | | | | | | text-in-shape, placeholder | | =smartArt.fromText= |
+| 맞춤 | Align | | | | | | | | | | =format.align= |
+| 오른쪽에서 왼쪽 텍스트 방향 | Right-to-Left Text Direction | | | | | | | | | | =format.rtl= |
+| 텍스트 왼쪽 맞춤 | Align Left | =s-l= | =C-l= | | | | | | text-in-shape, notes, table-cell | ✓ | =format.alignLeft= |
+| 가운데 맞춤 | Center | =s-e= | =C-e= | | | | | | text-in-shape, notes, table-cell | ✓ | =format.alignCenter= |
+| 텍스트 오른쪽 맞춤 | Align Right | =s-r= | =C-r= | | | | | | text-in-shape, notes, table-cell | ✓ | =format.alignRight= |
+| 양쪽 맞춤 | Justify | =s-j= | =C-j= | | | | | | | | =format.justify= |
+| 글머리 기호 | Bullets | | | | | | | | text-in-shape, placeholder, notes | ✓ | =format.bullets= |
+| 번호 매기기 | Numbering | | | | | | | | text-in-shape, placeholder, notes | ✓ | =format.numbering= |
+| 목록 수준 늘리기 | Increase List Level | | | =M-S-<right>= | | | | normal: =g >= | | | =format.indent= |
+| 목록 수준 줄이기 | Decrease List Level | | | =M-S-<left>= | | | | normal: =g <= | | | =format.outdent= |
+| 줄 간격 | Line Spacing | | | | | | | | | | =format.lineSpacing= |
+| 단락… | Paragraph… | | | | | | | | text-in-shape, placeholder, shape, notes, table-cell | | =format.paragraphDialog= |
+| 탭… | Tabs… | | | | | | | | | | =format.tabs= |
+| 텍스트 맞춤 | Align Text | | | | | | | | | | =format.anchor= |
+| 텍스트 방향 | Text Direction | | | | | | | | | | =format.direction= |
+| 단 | Columns | | | | | | | | | | =format.columns= |
+
+** Home › Slides
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 슬라이드 | New Slide | =S-s-n= | =C-m= | | =C-c C-m= | | | normal: =g n= | slide-thumbnail | ✓ | =slide.new= |
+| 레이아웃 | Layout | | | | | | | | slide-canvas, slide-thumbnail | ✓ | =slide.layout= |
+| 다시 설정 | Reset | | | | | | | | slide-canvas, slide-thumbnail, placeholder | | =slide.reset= |
+
+** Home › Slides › New Slide
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 슬라이드 재사용 | Reuse Slides… | | | | | | | | | | =slide.reuse= |
+
+** Home › Slides › Section
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 구역 추가 | Add Section | | | | | | | | slide-thumbnail, section | | =section.add= |
+| 구역 이름 바꾸기 | Rename Section | | | | | | | | section | | =section.rename= |
+| 구역 제거 | Remove Section | | | | | | | | section | | =section.remove= |
+| 모든 구역 제거 | Remove All Sections | | | | | | | | section | | =section.removeAll= |
+
+** Insert
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 슬라이드 복제 | Duplicate Slide | | | | =C-c C-d= | | | | slide-thumbnail | | =slide.duplicate= |
+
+** Insert › Illustrations
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 도형 | Shapes | | | | | | | | | ✓ | =shape.insert= |
+| 아이콘 | Icons | | | | | | | | | | =insert.icon= |
+| 차트 | Chart… | | | | | | | | | | =insert.chart= |
+| SmartArt | Diagram | | | | | | | | | | =insert.smartArt= |
+| 실행 단추 | Action Buttons | | | | | | | | | | =insert.actionButton= |
+
+** Insert › Images
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 사진 앨범 | Photo Album… | | | | | | | | | | =insert.photoAlbum= |
+| 사진 앨범 편집 | Edit Photo Album… | | | | | | | | | | =insert.photoAlbumEdit= |
+
+** Insert › Images › Pictures
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 그림 삽입 | Picture from File… | | | | | | | | | ✓ | =insert.picture= |
+
+** Insert › Links
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 실행 | Action Settings | | | | | | | | shape, picture | | =shape.action= |
+| 링크 | Link | =s-k= | =C-k= | | | | | | shape, placeholder, picture, chart, smartart, media, group, text-in-shape, notes, hyperlink | | =insert.hyperlink= |
+| 확대/축소 | Zoom | | | | | | | | | | =insert.zoom= |
+
+** Insert › Media › Audio
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 오디오 | Audio from File… | | | | | | | | | | =insert.audio= |
+
+** Insert › Media › Video
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 비디오 | Video from File… | | | | | | | | | | =insert.video= |
+
+** Insert › Shapes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 자유형 | Freeform | | | | | | | | | | =shape.freeform= |
+
+** Insert › Slides From
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 개요에서 슬라이드 | Slides from Outline… | | | | | | | | | | =slide.fromOutline= |
+
+** Insert › Symbols
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 기호 | Symbol | | | | | | | | | | =insert.symbol= |
+
+** Insert › Tables
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표 | Table… | | | | | | | | | ✓ | =insert.table= |
+
+** Insert › Text
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 상자 | Text Box | | | | | | | | | ✓ | =insert.textBox= |
+| WordArt | Decorative Text | | | | | | | | | | =insert.wordArt= |
+| 슬라이드 번호 | Slide Number | | | | | | | | | | =insert.slideNumber= |
+| 날짜 및 시간 | Date & Time | | | | | | | | | | =insert.dateTime= |
+| 머리글/바닥글 | Header and Footer… | | | | | | | | | | =design.headerFooter= |
+
+** Notes Master › Placeholders
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 노트 개체 틀 | Notes Placeholders | | | | | | | | | | =notes.placeholders= |
+
+** Picture Format › Adjust
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 수정 | Corrections | | | | | | | | | | =picture.adjust= |
+| 그림 원래대로 | Reset Picture | | | | | | | | picture | | =picture.reset= |
+| 그림 바꾸기 | Change Picture | | | | | | | | picture | | =picture.change= |
+| 배경 제거 | Remove Background | | | | | | | | picture | | =picture.removeBackground= |
+| 꾸밈 효과 | Artistic Effects | | | | | | | | | | =picture.artisticEffect= |
+| 그림 압축 | Compress Pictures | | | | | | | | picture | | =picture.compress= |
+
+** Picture Format › Adjust › Color
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다시 칠하기 | Recolor | | | | | | | | | | =picture.recolor= |
+| 투명한 색 설정 | Set Transparent Color | | | | | | | | | | =picture.transparentColor= |
+
+** Picture Format › Picture Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 그림 스타일 | Picture Styles | | | | | | | | picture, media | | =picture.style= |
+
+** Picture Format › Size
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 자르기 | Crop | | | | | | | | picture, media | | =picture.crop= |
+
+** Playback
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 재생 옵션 | Playback | | | | | | | | media | | =media.options= |
+
+** Playback › Preview
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 재생 | Play | | | =M-p= | | | | | media | | =media.play= |
+| 일시 중지 | Pause | | | | | | | | media | | =media.pause= |
+| 중지 | Stop | | | | | | | | media | | =media.stop= |
+
+** Review › Accessibility
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 접근성 검사 | Check Accessibility | | | | | | | | | | =review.accessibility= |
+
+** Review › Comments
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 메모 | New Comment | =M-s-m= | =C-M-m= | | | | | | slide-canvas, slide-thumbnail, shape, placeholder, picture, chart, smartart, media, group, connector, table, text-in-shape | | =comment.add= |
+| 메모 삭제 | Delete Comment | | | | | | | | comment | | =comment.delete= |
+| 메모 표시 | Comments | | | | | | | | | | =comment.list= |
+| 다음 메모 | Next Comment | | | | | | | | comment | | =comment.next= |
+| 이전 메모 | Previous Comment | | | | | | | | comment | | =comment.prev= |
+
+** Review › Compare
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 비교 | Compare | | | | | | | | | | =review.compare= |
+| 변경 내용 | Revisions | | | | | | | | | | =review.revisions= |
+| 적용 | Accept Revision | | | | | | | | | | =review.accept= |
+| 적용 안 함 | Reject Revision | | | | | | | | | | =review.reject= |
+| 검토 끝내기 | End Review | | | | | | | | | | =review.endCompare= |
+
+** Review › Language
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 언어 | Language | | | | | | | | | | =format.language= |
+| 모든 텍스트 언어 | Language for All Text | | | | | | | | | | =format.languageAll= |
+
+** Review › Proofing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 맞춤법 검사 | Spelling | | | =<f7>= | =M-$= | | | | | | =review.spelling= |
+| 맞춤법 바꾸기 | Change Spelling | | | | | | | | text-in-shape, notes, table-cell | | =review.spellingChange= |
+| 사전에 추가 | Add to Dictionary | | | | | | | | text-in-shape, notes, table-cell | | =review.addToDictionary= |
+| 사용자 지정 사전 | Spelling Dictionary | | | | | | | | | | =review.dictionary= |
+| 동의어 사전 | Thesaurus | | | =S-<f7>= | | | | | text-in-shape, notes | | =review.thesaurus= |
+
+** Selection Pane
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 이름 바꾸기 | Rename | | | | | | | | | | =shape.rename= |
+| 표시/숨기기 | Show/Hide | | | | | | | | | | =shape.visible= |
+| 잠금 | Lock | | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =shape.lock= |
+| 선택 | Select | | | | | | | | | | =selection.select= |
+| 모두 표시 | Show All | | | | | | | | | | =selection.showAll= |
+| 모두 숨기기 | Hide All | | | | | | | | | | =selection.hideAll= |
+
+** Shape Format › Accessibility
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 대체 텍스트 | Alt Text | | | | | | | | shape, placeholder, picture, chart, smartart, media, group, table | | =shape.altText= |
+
+** Shape Format › Arrange › Rotate
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 회전 | Rotation | | | | | | | | | | =shape.rotate= |
+| 대칭 | Flip | | | | | | | | | | =shape.flip= |
+
+** Shape Format › Decorative Text Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 투명도 | Text Transparency | | | | | | | | | | =format.textTransparency= |
+| 텍스트 윤곽선 | Text Outline | | | | | | | | | | =format.textOutline= |
+| 변환 | Text Transform | | | | | | | | | | =format.textWarp= |
+
+** Shape Format › Insert Shapes › Edit Shape
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 도형 모양 변경 | Change Shape | | | | | | | | shape | | =shape.change= |
+| 모서리 둥글게 | Smooth Corners | | | | | | | | | | =shape.smoothCorners= |
+| 점 편집 | Edit Points | | | | | | | | shape | | =shape.editPoints= |
+
+** Shape Format › Insert Shapes › Merge Shapes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 도형 병합 | Merge Shapes | | | | | | | | | | =shape.merge= |
+
+** Shape Format › Shape Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 도형 채우기 | Shape Fill | | | | | | | | shape, placeholder | | =shape.fill= |
+| 도형 윤곽선 | Shape Outline | | | | | | | | shape, placeholder, connector | | =shape.line= |
+| 도형 효과 | Shape Effects | | | | | | | | | | =shape.effects= |
+
+** Shape Format › Size
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 크기 | Size | | | | | | | | | | =shape.resize= |
+| 크기 및 위치 | Size and Position… | | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =shape.sizePosition= |
+
+** Slide Master › Close
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 마스터 보기 닫기 | Close Master View | | | | | | | | | | =view.closeMaster= |
+
+** Slide Master › Edit Master
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이아웃 삽입 | Insert Layout | | | | | | | | | | =master.insertLayout= |
+| 레이아웃 이름 바꾸기 | Rename Layout | | | | | | | | | | =master.renameLayout= |
+| 레이아웃 삭제 | Delete Layout | | | | | | | | | | =master.deleteLayout= |
+| 유지 | Preserve | | | | | | | | | | =master.preserve= |
+| 레이아웃 개체 틀 | Layout Placeholders | | | | | | | | | | =master.placeholders= |
+
+** Slide Master › Master Layout
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 개체 틀 삽입 | Insert Placeholder | | | | | | | | | | =master.insertPlaceholder= |
+
+** Slide Show
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다음 (슬라이드 쇼) | | | | | | | =SPC= =n= =N= =RET= =<right>= =<down>= =<next>= =<mouse-1>= =<wheel-down>= | | | | =ui.show-next= |
+| 이전 (슬라이드 쇼) | | | | | | | =DEL= =p= =P= =<backspace>= =<left>= =<up>= =<prior>= =<wheel-up>= | | | | =ui.show-prev= |
+| 첫 슬라이드 (슬라이드 쇼) | | | | | | | =<home>= | | | | =ui.show-first= |
+| 마지막 슬라이드 (슬라이드 쇼) | | | | | | | =<end>= | | | | =ui.show-last= |
+| 검은 화면 | | | | | | | =b= =B= =.= | | | | =ui.show-black= |
+| 흰 화면 | | | | | | | =w= =W= =,= | | | | =ui.show-white= |
+| 슬라이드로 이동 (번호+Enter) | | | | | | | =0= =1= =2= =3= =4= =5= =6= =7= =8= =9= | | | | =ui.show-goto= |
+| 모든 슬라이드 보기 | | | | | | | =-= =g= =G= | | | | =ui.show-all-slides= |
+| 펜 | | | | | | | =C-p= | | | | =ui.show-pen= |
+| 화살표 포인터 | | | | | | | =C-a= | | | | =ui.show-pointer= |
+| 쇼 마침 | | | | | | | =<escape>= =q= | | | | =ui.show-end= |
+
+** Slide Show › Set Up
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 슬라이드 숨기기 | Hide Slide | | | | | | | | slide-thumbnail | | =slide.hide= |
+| 슬라이드 쇼 설정 | Set Up Slide Show… | | | | | | | | | | =show.setup= |
+
+** Slide Show › Start Slide Show
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 처음부터 | Play from Start | =S-s-<return>= | | =<f5>= | | | | | | ✓ | =show.fromStart= |
+| 현재 슬라이드부터 | Play from Current Slide | =s-<return>= | | =S-<f5>= | | | | | | | =show.fromCurrent= |
+| 사용자 지정 슬라이드 쇼 | Custom Slide Show | | | | | | | | | | =show.customShow= |
+
+** Table Design › Draw Borders
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 테두리 | Borders | | | | | | | | table, table-cell | | =table.borders= |
+| 표 그리기 | Draw Table | | | | | | | | | | =table.drawLine= |
+| 지우개 | Table Eraser | | | | | | | | | | =table.eraseLine= |
+
+** Table Design › Table Style Options
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표 스타일 옵션 | Table Style Options | | | | | | | | | | =table.options= |
+
+** Table Design › Table Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표 스타일 | Table Styles | | | | | | | | table | | =table.style= |
+| 음영 | Shading | | | | | | | | table-cell | | =table.cellFill= |
+
+** Table Layout › Alignment
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 셀 여백 | Cell Margins | | | | | | | | table-cell | | =table.cellMargins= |
+| 셀 텍스트 맞춤 | Align Cell Text | | | | | | | | table-cell | | =table.cellAlign= |
+
+** Table Layout › Cell Size
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 행 높이를 같게 | Distribute Rows | | | | | | | | table, table-cell | | =table.distributeRows= |
+| 열 너비를 같게 | Distribute Columns | | | | | | | | table, table-cell | | =table.distributeColumns= |
+| 너비 | Width | | | | | | | | table-cell | | =table.columnWidth= |
+| 높이 | Height | | | | | | | | table-cell | | =table.rowHeight= |
+
+** Table Layout › Merge
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 셀 병합 | Merge Cells | | | | | | | | table-cell | | =table.merge= |
+| 셀 분할 | Split Cells | | | | | | | | table-cell | | =table.split= |
+
+** Table Layout › Rows & Columns
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 위에 삽입 | Insert Above | | | | | | | | table, table-cell | | =table.insertRowAbove= |
+| 아래에 삽입 | Insert Below | | | | | | | | table, table-cell | | =table.insertRowBelow= |
+| 왼쪽에 삽입 | Insert Left | | | | | | | | table, table-cell | | =table.insertColumnLeft= |
+| 오른쪽에 삽입 | Insert Right | | | | | | | | table, table-cell | | =table.insertColumnRight= |
+| 행 삭제 | Delete Rows | | | | | | | | table, table-cell | | =table.deleteRow= |
+| 열 삭제 | Delete Columns | | | | | | | | table, table-cell | | =table.deleteColumn= |
+
+** Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 자동 고침 옵션 | AutoCorrect Options | | | | | | | | | | =text.autocorrect= |
+
+** Transitions › Timing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 타이밍 | Timing | | | | | | | | | | =transition.timing= |
+| 소리 | Sound | | | | | | | | | | =transition.sound= |
+| 모두 적용 | Apply To All | | | | | | | | | | =transition.applyAll= |
+
+** Transitions › Transition to This Slide
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 화면 전환 | Transition | | | | | | | | | | =transition.set= |
+| 효과 옵션 | Effect Options | | | | | | | | | | =transition.options= |
+
+** Video Format › Adjust
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 포스터 틀 | Poster Frame | | | | | | | | media | | =media.posterFrame= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 슬라이드 노트 | Notes | | | | | | | | | | =slide.notes= |
+| 읽기 전용/편집 전환 | | | | | =C-x C-q= | | | | | | =ui.toggle-read-only= |
+
+** View › Go To
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다음 슬라이드 | | | | | =n= | | | motion: =J= | | | =ui.next-slide= |
+| 이전 슬라이드 | | | | | =p= | | | motion: =K= | | | =ui.prev-slide= |
+| 첫 슬라이드 | | | | | =M-<= | | | normal: =g g=, motion: =g g= | | | =ui.first-slide= |
+| 마지막 슬라이드 | | | | | =M->= | | | normal: =G=, motion: =G= | | | =ui.last-slide= |
+| 슬라이드로 이동 | | | | | =M-g g= | | | normal: =g s=, motion: =g s= | | | =ui.goto-slide= |
+
+** View › Master Views
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 슬라이드 마스터 | Slide Master | | | | | | | | | | =view.slideMaster= |
+| 유인물 마스터 | Handout Master | | | | | | | | | | =view.handoutMaster= |
+| 슬라이드 노트 마스터 | Notes Master | | | | | | | | | | =view.notesMaster= |
+
+** View › Presentation Views
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 슬라이드 전체 화면/기본 보기 전환 | | | | | =C-c C-l= | | | normal: =z d=, motion: =z d= | | | =ui.toggle-layout= |
+| 슬라이드 축소판 창으로 이동 | | | | | =C-c C-t= | | | normal: =z t=, motion: =o= | | | =ui.focus-thumbnails= |
+| 슬라이드 노트 창으로 이동 | | | | | =C-c C-n= | | | normal: =z n=, motion: =z n= | | | =ui.focus-notes= |
+
+** View › Show
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 눈금자 | Ruler | | | | | | | | | | =format.ruler= |
+
+** View › Show › Guides
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 안내선 추가 | Add Guide | | | | | | | | slide-canvas | | =guide.add= |
+| 안내선 삭제 | Delete Guide | | | | | | | | | | =guide.delete= |
+| 눈금 및 안내선 | Set Guides | | | | | | | | | | =guide.set= |
+
+** View › Zoom
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확대 | | | | | =C-x C-+= | | | normal: =+=, motion: =+= | | | =ui.zoom-in= |
+| 축소 | | | | | =C-x C--= | | | normal: =-=, motion: =-= | | | =ui.zoom-out= |
+| 창에 맞춤 | | | | | =C-x C-0= | | | normal: =z ==, motion: === | | | =ui.zoom-fit= |
+
+** Window
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다음 창 | Next Window | =s-`= | =C-<f6>= | | | | | | | | =window.next= |
+
+* Hidden
+| id | Engine label | Reason |
+|-
+| =file.templates= | Starter Templates | data query behind the file.new template picker |
+| =file.adopt= | Open | adapter-internal: opens a file staged in the background |
+| =file.openBytes= | Open Data | adapter-internal: loads bytes; Emacs opens files by path |
+| =file.saveBytes= | Save to Data | adapter-internal: serialises to bytes for the host |
+| =file.render= | Render Slide | render primitive used by the display layer |
+| =slide.colorAt= | Color At | pixel query used by the eyedropper in colour dialogs |
+| =file.recovery.save= | Save AutoRecover Information | run by the Emacs auto-save timer |
+| =file.recovery.list= | Recovered Presentations | data query behind file.recovery.open |
+| =slide.go= | Go to Slide | superseded by ui.goto-slide, which prompts for the number and calls it |
+| =slide.selectRange= | Select Slide Range | driven by Shift+click in the thumbnail pane |
+| =slide.selectSlides= | Select Slides | driven by Ctrl/Cmd+click in the thumbnail pane |
+| =slide.reuseList= | List Slides to Reuse | data query behind slide.reuse |
+| =insert.icons= | Icon Gallery | gallery data query behind insert.icon |
+| =shape.presets= | Shape Gallery | gallery data query behind shape.insert |
+| =shape.sites= | Connection Sites | connection-site query used while dragging connectors |
+| =shape.move= | Move | driven by mouse drag and the ui.nudge-* rows |
+| =shape.setBounds= | Position and Size | driven by dragging resize handles; dialog is shape.sizePosition |
+| =shape.adjust= | Adjust Shape | driven by dragging the yellow adjustment handle |
+| =shape.points= | Points | data query behind the Edit Points overlay |
+| =shape.movePoint= | Move Point | driven by dragging a point in Edit Points |
+| =shape.moveHandle= | Move Handle | driven by dragging a Bezier handle in Edit Points |
+| =picture.styles= | Picture Style Gallery | gallery data query behind picture.style |
+| =picture.recolors= | Recolor Gallery | gallery data query behind picture.recolor |
+| =guide.move= | Move Guide | driven by dragging a guide |
+| =guide.list= | Guides | data query used to draw guides |
+| =arrange.nudge= | Nudge | called by the ui.nudge-* rows (arrows, hjkl) |
+| =font.used= | Fonts in Presentation | data query behind font.replace |
+| =font.add= | Add Font | adapter-internal: registers font files with the engine |
+| =format.state= | Formatting State | query for checked state of menu, strip and transient items |
+| =text.insert= | Type Text | on-page editing input loop (typed text) |
+| =text.compose= | Compose Text | on-page editing input loop (IME preedit) |
+| =text.commit= | Commit Composition | on-page editing input loop (IME commit) |
+| =text.delete= | Delete Text | on-page editing input loop (Backspace/Delete in text) |
+| =text.deleteSurrounding= | Delete Surrounding Text | on-page editing input loop (IME surrounding-text delete) |
+| =text.move= | Move Insertion Point | on-page editing input loop (caret keys) |
+| =text.select= | Select Text | driven by mouse drag and Shift+caret keys in text |
+| =text.selectAll= | Select All Text | edit.selectAll routes here while editing text |
+| =text.selectWord= | Select Word | driven by double-click in text |
+| =text.selectParagraph= | Select Paragraph | driven by triple-click in text |
+| =text.set= | Set Text | adapter-internal programmatic text access |
+| =text.get= | Get Text | adapter-internal programmatic text access |
+| =design.themes= | Theme Gallery | gallery data query behind design.theme |
+| =design.variants= | Variant Gallery | gallery data query behind design.variant |
+| =design.ideas= | Design Ideas | data query behind design.applyIdea |
+| =transition.list= | Transition Gallery | gallery data query behind transition.set |
+| =animation.list= | Animation Gallery | gallery data query behind animation.set |
+| =animation.get= | Animations on Slide | data query behind the animation pane |
+| =table.selectCells= | Select Cells | driven by drag and Shift+arrows in a table |
+| =media.seek= | Seek | driven by scrubbing the media control bar |
+| =media.info= | Media Info | data query behind the media control bar |
+| =document.inspect= | Inspect Presentation | debug: dumps engine presentation JSON |
+| =slide.inspect= | Inspect Slide | debug: dumps engine slide JSON |
+| =slide.actions= | Inspect Slide Actions | debug: dumps engine slide action JSON |
+| =shape.inspect= | Inspect Shape | debug: dumps engine shape JSON |
+| =commands.list= | List Commands | engine catalog query; the command palette reads the command map |

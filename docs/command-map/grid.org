@@ -1,0 +1,814 @@
+#+TITLE: Command map — grid
+#+SUBTITLE: engine storytold/gridcraft @ 2acbe102f47facceeb91b65a2cdb3ee64589cba2
+
+Summary: visible 407, hidden 50, tool strip 23, with context menu 130
+
+* Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 위 셀로 이동 | Move Up | | | =<up>= | =C-p= | | | normal: =k=, motion: =k= | | | =ui.cell-up= |
+| 아래 셀로 이동 | Move Down | | | =<down>= | =C-n= | | | normal: =j=, motion: =j= | | | =ui.cell-down= |
+| 왼쪽 셀로 이동 | Move Left | | | =<left>= | =C-b= | | | normal: =h=, motion: =h= | | | =ui.cell-left= |
+| 오른쪽 셀로 이동 | Move Right | | | =<right>= | =C-f= | | | normal: =l=, motion: =l= | | | =ui.cell-right= |
+| 선택 영역 위로 확장 | Extend Selection Up | | | =S-<up>= | | | | visual: =k= | | | =ui.extend-up= |
+| 선택 영역 아래로 확장 | Extend Selection Down | | | =S-<down>= | | | | visual: =j= | | | =ui.extend-down= |
+| 선택 영역 왼쪽으로 확장 | Extend Selection Left | | | =S-<left>= | | | | visual: =h= | | | =ui.extend-left= |
+| 선택 영역 오른쪽으로 확장 | Extend Selection Right | | | =S-<right>= | | | | visual: =l= | | | =ui.extend-right= |
+| 데이터 영역 위쪽 끝으로 이동 | Move to Edge Up | | | =C-<up>= | =M-{= | | | normal: ={=, motion: ={= | | | =ui.cell-edge-up= |
+| 데이터 영역 아래쪽 끝으로 이동 | Move to Edge Down | | | =C-<down>= | =M-}= | | | normal: =}=, motion: =}= | | | =ui.cell-edge-down= |
+| 데이터 영역 왼쪽 끝으로 이동 | Move to Edge Left | | | =C-<left>= | =M-b= | | | normal: =b=, motion: =b= | | | =ui.cell-edge-left= |
+| 데이터 영역 오른쪽 끝으로 이동 | Move to Edge Right | | | =C-<right>= | =M-f= | | | normal: =w=, motion: =w= | | | =ui.cell-edge-right= |
+| 데이터 영역 위쪽 끝까지 선택 | Extend to Edge Up | | | =C-S-<up>= | | | | visual: ={= | | | =ui.extend-edge-up= |
+| 데이터 영역 아래쪽 끝까지 선택 | Extend to Edge Down | | | =C-S-<down>= | | | | visual: =}= | | | =ui.extend-edge-down= |
+| 데이터 영역 왼쪽 끝까지 선택 | Extend to Edge Left | | | =C-S-<left>= | | | | visual: =b= | | | =ui.extend-edge-left= |
+| 데이터 영역 오른쪽 끝까지 선택 | Extend to Edge Right | | | =C-S-<right>= | | | | visual: =w= | | | =ui.extend-edge-right= |
+| 행의 처음으로 이동 | Move to Row Start | | | =<home>= | =C-a= | | | normal: =0=, motion: =0= | | | =ui.cell-row-start= |
+| 행의 마지막 데이터로 이동 | Move to Row End | | | =<end>= | =C-e= | | | normal: =$=, motion: =$= | | | =ui.cell-row-end= |
+| 시트의 처음(A1)으로 이동 | Move to Beginning of Sheet | | | =C-<home>= | =M-<= | | | normal: =g g=, motion: =g g= | | | =ui.cell-first= |
+| 마지막 사용 셀로 이동 | Move to Last Used Cell | | | =C-<end>= | =M->= | | | normal: =G=, motion: =G= | | | =ui.cell-last= |
+| 행의 처음까지 선택 | Extend to Row Start | | | =S-<home>= | | | | visual: =0= | | | =ui.extend-row-start= |
+| 시트의 처음까지 선택 | Extend to Beginning of Sheet | | | =C-S-<home>= | | | | visual: =g g= | | | =ui.extend-to-first= |
+| 마지막 사용 셀까지 선택 | Extend to Last Used Cell | | | =C-S-<end>= | | | | visual: =G= | | | =ui.extend-to-last= |
+| 한 화면 아래로 | Page Down | | | =<next>= | =C-v= | | | normal: =C-f=, motion: =J= | | | =ui.page-down= |
+| 한 화면 위로 | Page Up | | | =<prior>= | =M-v= | | | normal: =C-b=, motion: =K= | | | =ui.page-up= |
+| 한 화면 오른쪽으로 | Screen Right | | | =M-<next>= | | | | | | | =ui.screen-right= |
+| 한 화면 왼쪽으로 | Screen Left | | | =M-<prior>= | | | | | | | =ui.screen-left= |
+| 범위 선택 시작 | Start Range Selection | | | | =C-SPC= | | | normal: =v= | | | =ui.select-range-start= |
+| 행 전체 선택 | Select Entire Row | | | =S-SPC= | =C-c -= | | | normal: =V= | | | =selection.row= |
+| 열 전체 선택 | Select Entire Column | | =C-SPC= | | =C-c \vert{}= | | | | | | =selection.column= |
+| 선택 영역의 다음 모서리로 이동 | Next Corner of Selection | | | =C-.= | | | | | | | =selection.nextCorner= |
+| 다음 시트 | Next Sheet | =M-<right>= | | =C-<next>= | | | | normal: =g t=, motion: =g t= | | | =sheet.next= |
+| 이전 시트 | Previous Sheet | =M-<left>= | | =C-<prior>= | | | | normal: =g T=, motion: =g T= | | | =sheet.previous= |
+| 시트 선택 | Activate Sheet | | | | =C-c C-t= | | | | sheet-tab | | =sheet.activate= |
+| 셀 편집 | Edit Cell | | | =<f2>= | =C-c '= | | | normal: =a= | formula-bar | | =edit.beginEdit= |
+| 셀 편집(맨 앞에서) | Edit Cell at Start | | | | | | | normal: =i= | | | =ui.cell-edit-start= |
+| 셀 내용 바꾸기 | Replace Cell Contents | | | | | | | normal: =s= | | | =ui.cell-replace= |
+| 지우고 편집 | Clear and Edit | | | | =DEL= | | | | | | =ui.cell-clear-and-edit= |
+| 입력 확정 | Commit Entry | | | | =C-c C-c= | | | insert: =<escape>= | | | =ui.cell-commit= |
+| 입력 확정 후 아래로 | Commit and Move Down | | | =RET= | | | | insert: =RET= | | | =ui.cell-commit-down= |
+| 입력 확정 후 위로 | Commit and Move Up | | | =S-<return>= | | | | | | | =ui.cell-commit-up= |
+| 입력 확정 후 오른쪽으로 | Commit and Move Right | | | =<tab>= | | | | insert: =<tab>= | | | =ui.cell-commit-right= |
+| 입력 확정 후 왼쪽으로 | Commit and Move Left | | | =<backtab>= | | | | insert: =<backtab>= | | | =ui.cell-commit-left= |
+| 입력 취소 | Cancel Entry | | | =<escape>= | =C-c C-k= | | | | | | =ui.cell-cancel= |
+| 셀 안에서 줄 바꿈 | Line Break in Cell | | | | =M-RET= | | | insert: =M-RET= | | | =ui.cell-newline= |
+| 선택 영역에 같은 값 입력 | Fill Range With Input | | | =C-<return>= | | | | insert: =C-<return>= | | | =range.fill= |
+| 드롭다운 목록에서 선택 | Pick From Drop-down List | | | =M-<down>= | | | | | cell | | =ui.cell-dropdown= |
+| 참조 형식 전환 / 마지막 작업 반복 | Toggle Absolute Reference / Repeat Last Action | | | =<f4>= | | | | normal: =.= | | | =ui.repeat-or-cycle-reference= |
+| 오늘 날짜 입력 | Insert Current Date | | | =C-;= | | | | | | | =ui.insert-date= |
+| 현재 시간 입력 | Insert Current Time | | | =C-:= | | | | | | | =ui.insert-time= |
+| 위 셀의 수식 복사 | Copy Formula From Above | | | =C-'= | | | | | | | =ui.formula-above= |
+| 위 셀의 값 복사 | Copy Value From Above | | | =C-"= | | | | | | | =ui.value-above= |
+| 수식 입력줄 확장/축소 | Expand Formula Bar | | | =C-S-u= | | | | | formula-bar | | =ui.formula-bar-expand= |
+| 자동 채우기 | AutoFill | | | | | | | | fill-handle | | =edit.autoFill= |
+| 다음 찾기 | Find Next | | | =S-<f4>= | | | | normal: =n=, motion: =n= | | | =ui.find-next= |
+| 이전 찾기 | Find Previous | | | =C-S-<f4>= | | | | normal: =N=, motion: =N= | | | =ui.find-previous= |
+| 열 너비 늘리기 | Widen Column | | | | =C-c ]= | | | normal: => >= | | | =ui.column-widen= |
+| 열 너비 줄이기 | Narrow Column | | | | =C-c [= | | | normal: =< <= | | | =ui.column-narrow= |
+| 행 높이 늘리기 | Increase Row Height | | | | =C-c }= | | | | | | =ui.row-taller= |
+| 행 높이 줄이기 | Decrease Row Height | | | | =C-c {= | | | | | | =ui.row-shorter= |
+| 하이퍼링크 열기 | Open Hyperlink | | | | =C-c C-o= | | | | hyperlink | | =link.open= |
+| 확인란 선택/해제 | Toggle Checkbox | | | | | | | | cell | | =cell.toggleCheckbox= |
+| 컨트롤 서식 | Format Control | | | | | | | | shape | | =control.format= |
+| 매크로 지정 | Assign Action | | | | | | | | shape | | =control.assign= |
+| 차트 삭제 | Delete Chart | | | | | | | | chart | | =chart.delete= |
+| 차트 데이터 범위 조정 | Resize Chart Data | | | | | | | | chart | | =chart.setValuesRange= |
+| 삭제 | Delete Object | | | | =C-c C-d= | | | | picture, shape | | =object.delete= |
+| 크기 및 속성 | Object Properties | | | | | | | | chart, picture, shape | | =object.setAnchorMode= |
+| 텍스트 편집 | Edit Text Box | | | | | | | | shape | | =shape.setText= |
+| WordArt 서식 | Format WordArt | | | | | | | | shape | | =wordArt.set= |
+| 수식 편집 | Edit Equation | | | | | | | | shape | | =equation.edit= |
+| 모두 선택(슬라이서) | Clear Slicer Filter | | | | | | | | shape | | =slicer.selectAll= |
+| 필터 지우기(슬라이서) | Clear Slicer Filter | | | | | | | | shape | | =slicer.clear= |
+| 슬라이서 삭제 | Delete Slicer | | | | | | | | shape | | =slicer.delete= |
+| 숫자로 변환 | Convert to Number | | | | | | | | cell, range | | =formulas.convertToNumber= |
+| 선택한 셀 값으로 필터링 | Filter Column | | | | | | | | cell, range, filter-button, table | | =data.filterBy= |
+| 요약 함수 | Totals Function | | | | | | | | table | | =table.totalFunction= |
+| 필드 제거 | Remove Field | | | | | | | | pivot | | =pivot.removeField= |
+| 필드 이동 | Move Field | | | | | | | | pivot | | =pivot.moveField= |
+| 필터 | Filter Items | | | | | | | | pivot | | =pivot.filter= |
+| 정렬 | Sort Field | | | | | | | | pivot | | =pivot.sort= |
+| 자세히 표시 | Show Details | | | | | | | | pivot | | =pivot.showDetails= |
+| 회신 | Reply | | | | | | | | comment | | =review.replyComment= |
+| 스레드 해결 | Resolve Thread | | | | | | | | comment | | =review.resolveComment= |
+| 확대 | Zoom In | | | =C-M-== | =C-x C-== | | | motion: =+= | | | =ui.zoom-in= |
+| 축소 | Zoom Out | | | =C-M--= | =C-x C--= | | | motion: =-= | | | =ui.zoom-out= |
+| 모든 명령 | All Commands | | | =M-q= | =C-c := | | | normal: =g :=, motion: =g := | | | =ui.command-palette= |
+| 리본 메뉴 | Ribbon | | | | =C-c m= | | | motion: =?= | | | =ui.ribbon= |
+| 바로 가기 메뉴 | Context Menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
+
+** Automate › Scripting Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 작업 기록 | Record Actions | | | | | | | | | | =automate.recordActions= |
+| 새 스크립트 | New Script | | | | | | | | | | =automate.newScript= |
+| 모든 스크립트 | All Scripts | | | | | | | | | | =automate.allScripts= |
+| 스크립트 실행 | Run Script | | | | | | | | | | =automate.runScript= |
+| 스크립트 신뢰 | Trust Scripts | | | | | | | | | | =automate.trustScripts= |
+| 스크립트 삭제 | Delete Script | | | | | | | | | | =automate.deleteScript= |
+| 작업 중지 | Stop Action | | | | | | | | | | =automate.stopAction= |
+
+** Chart Design
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 속성 | Chart Properties | | | | | | | | chart | | =chart.set= |
+
+** Chart Design › Chart Layouts
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 요소 추가 | Add Chart Element | | | | | | | | chart | | =chart.addElement= |
+| 빠른 레이아웃 | Quick Layout | | | | | | | | | | =chart.quickLayout= |
+
+** Chart Design › Chart Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 색 변경 | Change Colors | | | | | | | | | | =chart.changeColors= |
+
+** Chart Design › Data
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 행/열 전환 | Switch Row/Column | | | | | | | | | | =chart.switchRowColumn= |
+| 데이터 선택 | Select Data… | | | | | | | | chart | | =chart.selectData= |
+
+** Chart Design › Location
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 이동 | Move Chart… | | | | | | | | chart | | =chart.move= |
+
+** Chart Design › Type
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 종류 변경 | Change Chart Type… | | | | | | | | chart | | =chart.changeType= |
+
+** Data › Analysis
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 데이터 분석 | Data Analysis… | | | | | | | | | | =data.analysisToolPak= |
+| 해 찾기 | Solver… | | | | | | | | | | =data.solver= |
+
+** Data › Data Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 나누기 | Text to Columns | | | | | | | | | | =data.textToColumns= |
+| 빠른 채우기 | Flash Fill (Data) | | | | | | | | | | =data.flashFill= |
+| 중복된 항목 제거 | Remove Duplicates | | | | | | | | | | =data.removeDuplicates= |
+| 데이터 유효성 검사 | Data Validation… | | | | | | | | | | =data.validation= |
+| 통합 | Consolidate… | | | | | | | | | | =data.consolidate= |
+
+** Data › Data Tools › Data Validation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 잘못된 데이터 표시 | Circle Invalid Data | | | | | | | | | | =data.circleInvalid= |
+
+** Data › Forecast
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 예측 시트 | Forecast Sheet | | | | | | | | | | =data.forecastSheet= |
+
+** Data › Forecast › What-If Analysis
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 목표값 찾기 | Goal Seek… | | | | | | | | | | =data.goalSeek= |
+| 시나리오 관리자 | Scenario Manager… | | | | | | | | | | =data.scenarioManager= |
+| 데이터 표 | Data Table… | | | | | | | | | | =data.dataTable= |
+
+** Data › Get & Transform Data
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 데이터 가져오기 | Get Data | | | | | | | | | | =data.getData= |
+| 텍스트/CSV에서 | From Text/CSV | | | | | | | | | | =data.fromTextCsv= |
+| 테이블/범위에서 | From Table/Range | | | | | | | | | | =data.fromTableRange= |
+
+** Data › Outline
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 그룹 | Group | =s-K= | | =M-S-<right>= | | | | | row-header, column-header, pivot | | =data.group= |
+| 그룹 해제 | Ungroup | =s-J= | | =M-S-<left>= | | | | | row-header, column-header, pivot | | =data.ungroup= |
+| 부분합 | Subtotal | | | | | | | | | | =data.subtotal= |
+| 하위 수준 표시 | Show Detail | | | | | | | | | | =data.showDetail= |
+| 하위 수준 숨기기 | Hide Detail | | | | | | | | | | =data.hideDetail= |
+| 윤곽 수준 표시 | Show Outline Levels | | | | | | | | corner | | =data.showLevels= |
+| 윤곽 설정 | Outline Settings | | | | | | | | | | =data.outlineSettings= |
+
+** Data › Queries & Connections
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 쿼리 및 연결 | Queries & Connections | | | | | | | | | | =data.queriesConnections= |
+| 모두 새로 고침 | Refresh All | =M-s-<f5>= | | =C-M-<f5>= | | | | | | | =data.refreshAll= |
+
+** Data › Sort & Filter
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 오름차순 정렬 | Sort A to Z | | | | | | | | cell, range, column-header, table, pivot, filter-button | ✓ | =data.sortAscending= |
+| 내림차순 정렬 | Sort Z to A | | | | | | | | cell, range, column-header, table, pivot, filter-button | ✓ | =data.sortDescending= |
+| 정렬 | Sort… | =s-R= | | | | | | | cell, range, table, filter-button | | =data.sort= |
+| 필터 | Filter | =s-F= | | =C-S-l= | | | | | table | ✓ | =data.filter= |
+| 필터 지우기 | Clear | | | | | | | | filter-button, table | | =data.clearFilter= |
+| 다시 적용 | Reapply | | | | | | | | | | =data.reapply= |
+| 고급 필터 | Advanced… | | | | | | | | | | =data.advancedFilter= |
+
+** Draw › Convert
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 잉크를 도형으로 | Ink to Shape | | | | | | | | | | =draw.inkToShape= |
+
+** Draw › Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 펜 | Pen | | | | | | | | | | =draw.pen= |
+| 지우개 | Eraser | | | | | | | | | | =draw.eraser= |
+| 올가미 선택 | Lasso Select | | | | | | | | | | =draw.lasso= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 모두 선택 | Select All | =s-a= | =C-a= | | =C-x h= | | | | corner | | =edit.selectAll= |
+| 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | cell, range, row-header, column-header, formula-bar | ✓ | =edit.undo= |
+| 다시 실행 | Redo | =s-Z= =s-y= | =C-y= | | =C-?= | | | normal: =C-r= | cell, range, row-header, column-header, formula-bar | ✓ | =edit.redo= |
+| 실행 취소 기록 | Undo History | | | | =C-c C-/= | | | | | | =history.list= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 통합 문서 | New Workbook | =s-n= | =C-n= | | | | | | | | =file.new= |
+| 열기 | Open… | =s-o= | =C-o= | | | | | | | | =file.open= |
+| 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | | =file.save= |
+| 다른 이름으로 저장 | Save As… | =s-S= | | =<f12>= | =C-x C-w= | | | | | | =file.saveAs= |
+| 닫기 | Close | =s-w= | =C-w= | | =C-x k= | | | | | | =file.close= |
+| 인쇄 | Print… | =s-p= | =C-p= | | | | | | | | =file.print= |
+| 인쇄 미리 보기 | Print Preview | | | | | | | | | | =file.printPreview= |
+| 속성 | Properties | | | | | | | | | | =file.properties= |
+| 옵션 | Options | | | | | | | | | | =file.options= |
+
+** File › Export
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| CSV로 내보내기 | Export as CSV | | | | | | | | | | =file.exportCsv= |
+| 웹 페이지로 저장 | Save as Web Page | | | | | | | | | | =file.exportHtml= |
+| PDF로 내보내기 | Export as PDF | | | | | | | | | | =file.exportPdf= |
+
+** Format › Current Selection
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 선택 영역 서식 | Format Selection | | | | | | | | chart | | =chart.formatSelection= |
+
+** Format › Shape Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 도형 채우기 | Shape Fill | | | | | | | | | | =chart.shapeFill= |
+| 도형 윤곽선 | Shape Outline | | | | | | | | | | =chart.shapeOutline= |
+
+** Formulas › Calculation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 계산 옵션 | Calculation Options | | | | | | | | | | =formulas.calculationOptions= |
+| 지금 계산 | Calculate Now | | | =<f9>= | | | | | | | =formulas.calculateNow= |
+| 시트 계산 | Calculate Sheet | | | =S-<f9>= | | | | | | | =formulas.calculateSheet= |
+
+** Formulas › Defined Names
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 이름 관리자 | Name Manager | =s-<f3>= | =C-<f3>= | | | | | | | | =formulas.nameManager= |
+| 이름 정의 | Define Name… | | | | | | | | cell, range | | =formulas.defineName= |
+| 이름 삭제 | Delete Name | | | | | | | | | | =formulas.deleteName= |
+| 수식에서 사용 | Use in Formula | | | | | | | | | | =formulas.useInFormula= |
+| 선택 영역에서 만들기 | Create from Selection | =S-s-<f3>= | =C-S-<f3>= | | | | | | | | =formulas.createFromSelection= |
+| 이름 붙여넣기 | Paste Names… | | | =<f3>= | | | | | | | =formulas.pasteName= |
+
+** Formulas › Formula Auditing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 참조되는 셀 추적 | Trace Precedents | | | | | | | | | | =formulas.tracePrecedents= |
+| 참조하는 셀 추적 | Trace Dependents | | | | | | | | | | =formulas.traceDependents= |
+| 오류 추적 | Trace Error | | | | | | | | | | =formulas.traceError= |
+| 참조되는 셀 선택 | Select Precedents | | | | | | | | | | =formulas.selectPrecedents= |
+| 참조하는 셀 선택 | Select Dependents | | | | | | | | | | =formulas.selectDependents= |
+| 연결선 제거 | Remove Arrows | | | | | | | | | | =formulas.removeArrows= |
+| 수식 표시 | Show Formulas | | | =C-`= | | | | | | | =formulas.showFormulas= |
+| 오류 검사 | Error Checking | | | =M-S-<f10>= | | | | | | | =formulas.errorChecking= |
+| 수식 계산 | Evaluate Formula | | | | | | | | | | =formulas.evaluateFormula= |
+| 조사식 창 | Watch Window | | | | | | | | | | =formulas.watchWindow= |
+
+** Formulas › Function Library
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 함수 삽입 | Insert Function… | | | =S-<f3>= | | | | | | | =formulas.insertFunction= |
+| 자동 합계 | AutoSum | =s-T= | | =M-== | | | | normal: =g s=, visual: =g s= | | ✓ | =formulas.autoSum= |
+| 최근에 사용한 항목 | Recently Used | | | | | | | | | | =formulas.recentlyUsed= |
+| 재무 | Financial | | | | | | | | | | =formulas.financial= |
+| 논리 | Logical | | | | | | | | | | =formulas.logical= |
+| 텍스트 | Text | | | | | | | | | | =formulas.text= |
+| 날짜 및 시간 | Date & Time | | | | | | | | | | =formulas.dateTime= |
+| 찾기/참조 영역 | Lookup & Reference | | | | | | | | | | =formulas.lookupReference= |
+| 수학/삼각 | Math & Trig | | | | | | | | | | =formulas.mathTrig= |
+| 함수 더 보기 | More Functions | | | | | | | | | | =formulas.moreFunctions= |
+
+** Formulas › Python
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| Python 입력 | Insert Python | | | =C-M-S-p= | | | | | | | =python.set= |
+| Python 출력 | Python Output | | | =C-M-S-m= | | | | | | | =python.output= |
+
+** Home › Add-ins
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 추가 기능 | Add-ins | | | | | | | | | | =home.addIns= |
+
+** Home › Alignment
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 왼쪽 맞춤 | Align Left | =s-l= | | | | | | | | | =home.alignLeft= |
+| 가운데 맞춤 | Center | =s-e= | | | | | | | cell, range | ✓ | =home.alignCenter= |
+| 오른쪽 맞춤 | Align Right | | | | | | | | | | =home.alignRight= |
+| 양쪽 맞춤 | Justify | | | | | | | | | | =home.justify= |
+| 위쪽 맞춤 | Top Align | | | | | | | | | | =home.alignTop= |
+| 세로 가운데 맞춤 | Middle Align | | | | | | | | | | =home.alignMiddle= |
+| 아래쪽 맞춤 | Bottom Align | | | | | | | | | | =home.alignBottom= |
+| 자동 줄 바꿈 | Wrap Text | | | | | | | | | ✓ | =home.wrapText= |
+| 셀에 맞춤 | Shrink to Fit | | | | | | | | | | =home.shrinkToFit= |
+| 들여쓰기 | Increase Indent | | | =C-M-<tab>= | | | | | | | =home.increaseIndent= |
+| 내어쓰기 | Decrease Indent | | | =C-M-S-<tab>= | | | | | | | =home.decreaseIndent= |
+| 방향 | Orientation | | | | | | | | | | =home.orientation= |
+| 병합하고 가운데 맞춤 | Merge & Center | | | | | | | normal: =g m=, visual: =g m= | range | ✓ | =home.mergeCenter= |
+| 전체 병합 | Merge Across | | | | | | | | | | =home.mergeAcross= |
+| 셀 병합 | Merge Cells | | | | | | | | range | | =home.mergeCells= |
+| 셀 분할 | Unmerge Cells | | | | | | | normal: =g M=, visual: =g M= | cell, range | | =home.unmergeCells= |
+
+** Home › Cells › Delete
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 셀 삭제 | Delete Cells… | | | | | | | | cell, range | | =home.deleteCells= |
+| 시트 행 삭제 | Delete Sheet Rows | =s--= | =C--= | | | | | normal: =d d= | row-header, table | | =home.deleteRows= |
+| 시트 열 삭제 | Delete Sheet Columns | | | | | | | | column-header, table | | =home.deleteColumns= |
+| 시트 삭제 | Delete Sheet | | | | | | | | sheet-tab | | =home.deleteSheet= |
+
+** Home › Cells › Format
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 셀 서식 | Format Cells… | =s-1= | =C-1= | | | | | | cell, range, row-header, column-header, corner, table, pivot | | =home.formatCells= |
+| 행 높이 | Row Height… | | | | | | | | row-header | | =home.rowHeight= |
+| 열 너비 | Column Width… | | | | | | | | column-header | | =home.columnWidth= |
+| 행 높이 자동 맞춤 | AutoFit Row Height | | | | | | | | row-header | | =home.autofitRowHeight= |
+| 열 너비 자동 맞춤 | AutoFit Column Width | | | | | | | | column-header | | =home.autofitColumnWidth= |
+| 기본 너비 | Default Width… | | | | | | | | corner | | =home.defaultWidth= |
+| 셀 잠금 | Lock Cell | | | | | | | | | | =home.lockCell= |
+| 시트 이름 바꾸기 | Rename Sheet | | | | | | | | sheet-tab | | =sheet.rename= |
+| 시트 이동/복사 | Move or Copy Sheet… | | | | | | | | sheet-tab | | =sheet.move= |
+| 탭 색 | Tab Color | | | | | | | | sheet-tab | | =sheet.tabColor= |
+
+** Home › Cells › Format › Hide & Unhide
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 행 숨기기 | Hide Rows | =s-9= | =C-9= | | | | | | row-header | | =home.hideRows= |
+| 열 숨기기 | Hide Columns | =s-0= | =C-0= | | | | | | column-header | | =home.hideColumns= |
+| 행 숨기기 취소 | Unhide Rows | =s-(= | =C-(= | | | | | | row-header | | =home.unhideRows= |
+| 열 숨기기 취소 | Unhide Columns | =s-)= | =C-)= | | | | | | column-header | | =home.unhideColumns= |
+| 시트 숨기기 | Hide Sheet | | | | | | | | sheet-tab | | =sheet.hide= |
+| 시트 숨기기 취소 | Unhide Sheet… | | | | | | | | sheet-tab | | =sheet.unhide= |
+
+** Home › Cells › Insert
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 셀 삽입 | Insert Cells… | | | | | | | | cell, range | | =home.insertCells= |
+| 복사한 셀 삽입 | Insert Copied Cells | | | | | | | | cell, range, row-header, column-header | | =home.insertCopiedCells= |
+| 시트 행 삽입 | Insert Sheet Rows | =s-+= | =C-+= | | | | | normal: =O= | row-header, table | | =home.insertRows= |
+| 시트 열 삽입 | Insert Sheet Columns | | | | | | | | column-header, table | | =home.insertColumns= |
+| 시트 삽입 | Insert Sheet | =M-S-<f1>= | | =S-<f11>= | | | | | sheet-tab | | =home.insertSheet= |
+
+** Home › Clipboard
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 잘라내기 | Cut | =s-x= | =C-x= | | =C-w= | | | visual: =d= | cell, range, row-header, column-header, chart, picture, shape, table, pivot, formula-bar | | =edit.cut= |
+| 복사 | Copy | =s-c= | =C-c= | | =M-w= | | | normal: =y y=, visual: =y=, motion: =y= | cell, range, row-header, column-header, corner, chart, picture, shape, hyperlink, table, pivot, formula-bar | | =edit.copy= |
+| Markdown 표로 복사 | Copy as Markdown Table | | | | | | | | cell, range, table | | =edit.copyMarkdown= |
+| 붙여넣기 | Paste | =s-v= | =C-v= | | =C-y= | | | normal: =p=, visual: =p= | cell, range, row-header, column-header, corner, table, formula-bar | | =edit.paste= |
+| 선택하여 붙여넣기 | Paste Special… | =C-s-v= | =C-M-v= | | | | | | cell, range, row-header, column-header, table | | =edit.pasteSpecial= |
+| 복사 취소 | Cancel Copy | | | | | | | | | | =edit.clearClipboard= |
+| 서식 복사 | Format Painter | | | | | | | | cell, range | | =edit.formatPainter= |
+
+** Home › Editing › Clear
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 모두 지우기 | Clear All | | | | | | | | | | =edit.clearAll= |
+| 서식 지우기 | Clear Formats | | | | | | | | | | =edit.clearFormats= |
+| 내용 지우기 | Clear Contents | | | =<delete>= | =C-d= | | | normal: =x=, visual: =x= | cell, range, row-header, column-header, table | | =edit.clearContents= |
+| 메모 및 노트 지우기 | Clear Comments and Notes | | | | | | | | | | =edit.clearComments= |
+| 하이퍼링크 제거 | Clear Hyperlinks | | | | | | | | hyperlink | | =edit.clearHyperlinks= |
+
+** Home › Editing › Fill
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 아래쪽으로 채우기 | Fill Down | =s-d= | =C-d= | | | | | | | | =edit.fillDown= |
+| 오른쪽으로 채우기 | Fill Right | =s-r= | =C-r= | | | | | | | | =edit.fillRight= |
+| 위쪽으로 채우기 | Fill Up | | | | | | | | | | =edit.fillUp= |
+| 왼쪽으로 채우기 | Fill Left | | | | | | | | | | =edit.fillLeft= |
+| 계열 | Series… | | | | | | | | fill-handle | | =edit.fillSeries= |
+| 빠른 채우기 | Flash Fill | | =C-e= | | | | | | fill-handle | | =edit.flashFill= |
+
+** Home › Editing › Find & Select
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 현재 영역 선택 | Select Current Region | | | =C-*= | | | | | | | =selection.currentRegion= |
+| 이동 | Go To… | =s-g= | | =<f5>= | =M-g g= | | | | | | =edit.goTo= |
+| 이동 옵션 | Go To Special… | | | | | | | | | | =edit.goToSpecial= |
+| 찾기 | Find… | =s-f= | =C-f= | =S-<f5>= | =C-s= | | | normal: =/=, motion: =/= | | | =edit.find= |
+| 바꾸기 | Replace… | | =C-h= | | =M-%= | | | | | | =edit.replace= |
+
+** Home › Font
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 굵게 | Bold | =s-b= | =C-b= | | | | | normal: =g b=, visual: =g b= | cell, range | ✓ | =home.bold= |
+| 기울임꼴 | Italic | =s-i= | =C-3= | | | | | normal: =g i=, visual: =g i= | cell, range | ✓ | =home.italic= |
+| 밑줄 | Underline | =s-u= | =C-u= | | | | | normal: =g _=, visual: =g _= | | ✓ | =home.underline= |
+| 이중 밑줄 | Double Underline | | | | | | | | | | =home.doubleUnderline= |
+| 취소선 | Strikethrough | =s-X= | =C-5= | | | | | | | | =home.strikethrough= |
+| 위 첨자 | Superscript | | | | | | | | | | =home.superscript= |
+| 아래 첨자 | Subscript | | | | | | | | | | =home.subscript= |
+| 글꼴 | Font | | | | | | | | cell, range | ✓ | =home.fontName= |
+| 글꼴 크기 | Font Size | | | | | | | | cell, range | ✓ | =home.fontSize= |
+| 글꼴 크기 크게 | Increase Font Size | =s->= | | | | | | | cell, range | | =home.increaseFontSize= |
+| 글꼴 크기 작게 | Decrease Font Size | =s-<= | | | | | | | cell, range | | =home.decreaseFontSize= |
+| 글꼴 색 | Font Color | | | | | | | | cell, range | ✓ | =home.fontColor= |
+| 채우기 색 | Fill Color | | | | | | | | cell, range | ✓ | =home.fillColor= |
+| 테두리 | Borders | | | | | | | | cell, range | ✓ | =home.borders= |
+| 바깥쪽 테두리 | Outside Borders | | | =C-&= | | | | | | | =ui.border-outline= |
+| 테두리 그리기 | Draw Border | | | | | | | | | | =home.drawBorder= |
+
+** Home › Number
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표시 형식 | Number Format | | | | | | | | cell, range, pivot | ✓ | =home.numberFormat= |
+| 일반 표시 형식 | General Format | | | =C-~= | | | | | | | =ui.number-format-general= |
+| 숫자 표시 형식 | Number Format | | | =C-!= | | | | | | | =ui.number-format-number= |
+| 날짜 표시 형식 | Date Format | | | =C-#= | | | | | | | =ui.number-format-date= |
+| 통화 표시 형식 | Currency Format | | | =C-$= | | | | | | | =ui.number-format-currency= |
+| 지수 표시 형식 | Scientific Format | | | =C-^= | | | | | | | =ui.number-format-scientific= |
+| 회계 표시 형식 | Accounting Number Format | | | | | | | | cell, range | ✓ | =home.accounting= |
+| 백분율 스타일 | Percent Style | | | =C-%= | | | | | cell, range | ✓ | =home.percent= |
+| 쉼표 스타일 | Comma Style | | | | | | | | cell, range | ✓ | =home.comma= |
+| 자릿수 늘림 | Increase Decimal | | | | | | | | cell, range | ✓ | =home.increaseDecimal= |
+| 자릿수 줄임 | Decrease Decimal | | | | | | | | cell, range | ✓ | =home.decreaseDecimal= |
+
+** Home › Quick Analysis
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 빠른 분석: 합계 | Quick Analysis: Totals | | | | | | | | range | | =analysis.addTotal= |
+| 빠른 분석: 스파크라인 | Quick Analysis: Sparklines | | | | | | | | range | | =analysis.addSparklines= |
+
+** Home › Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 조건부 서식 | Conditional Formatting | | | | | | | | | | =home.conditionalFormat= |
+| 표 서식 | Format as Table | | | | | | | | | | =home.formatAsTable= |
+| 셀 스타일 | Cell Styles | | | | | | | | | | =home.cellStyle= |
+| 새 셀 스타일 | New Cell Style… | | | | | | | | | | =home.newCellStyle= |
+
+** Home › Styles › Conditional Formatting
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 규칙 지우기 | Clear Rules | | | | | | | | | | =home.clearRules= |
+| 규칙 관리 | Manage Rules… | | | | | | | | | | =home.manageRules= |
+
+** Insert › Cell Controls
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확인란 | Checkbox | | | | | | | | | | =insert.checkbox= |
+
+** Insert › Charts
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 삽입 | Insert Chart | | | =M-<f1>= | | | | | | | =insert.chart= |
+| 추천 차트 | Recommended Charts | | | | | | | | | | =insert.recommendedCharts= |
+| 피벗 차트 | PivotChart | | | | | | | | | | =insert.pivotChart= |
+
+** Insert › Controls
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 단추(양식 컨트롤) | Button | | | | | | | | | | =insert.button= |
+| 스크롤 막대(양식 컨트롤) | Slider | | | | | | | | | | =insert.slider= |
+| 스핀 단추(양식 컨트롤) | Spin Button | | | | | | | | | | =insert.spinButton= |
+
+** Insert › Filters
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 슬라이서 | Slicer | | | | | | | | | | =insert.slicer= |
+
+** Insert › Illustrations
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 그림 | Picture | | | | | | | | | | =insert.picture= |
+| 도형 | Shapes | | | | | | | | | | =insert.shape= |
+| 아이콘 | Icons | | | | | | | | | | =insert.icons= |
+
+** Insert › Links
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 링크 | Link | =s-k= | =C-k= | | | | | | cell, range, picture, shape, hyperlink | | =insert.link= |
+
+** Insert › Sparklines
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 스파크라인 | Sparklines | | | | | | | | | | =insert.sparkline= |
+
+** Insert › Symbols
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 기호 | Symbol | | | | | | | | | | =insert.symbol= |
+| 수식 | Equation | | | | | | | | | | =insert.equation= |
+
+** Insert › Tables
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 피벗 테이블 | PivotTable | | | | | | | | | | =insert.pivotTable= |
+| 추천 피벗 테이블 | Recommended PivotTables | | | | | | | | | | =insert.recommendedPivotTables= |
+| 표 | Table | =s-t= | =C-t= | | | | | | | | =insert.table= |
+
+** Insert › Text
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 텍스트 상자 | Text Box | | | | | | | | | | =insert.textBox= |
+| 머리글/바닥글 | Header & Footer | | | | | | | | | | =pageLayout.headerFooter= |
+| WordArt | WordArt | | | | | | | | | | =insert.wordArt= |
+
+** Page Layout › Arrange
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 앞으로 가져오기 | Bring Forward | | | | | | | | chart, picture, shape | | =arrange.bringForward= |
+| 뒤로 보내기 | Send Backward | | | | | | | | chart, picture, shape | | =arrange.sendBackward= |
+| 선택 창 | Selection Pane | | | | | | | | | | =arrange.selectionPane= |
+| 맞춤 | Align | | | | | | | | | | =arrange.align= |
+| 그룹화 | Group | | | | | | | | chart, picture, shape | | =arrange.group= |
+| 회전 | Rotate | | | | | | | | picture, shape | | =arrange.rotate= |
+
+** Page Layout › Page Setup
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 여백 | Margins | | | | | | | | | | =pageLayout.margins= |
+| 용지 방향 | Orientation | | | | | | | | | | =pageLayout.orientation= |
+| 크기 | Size | | | | | | | | | | =pageLayout.size= |
+| 나누기 | Breaks | | | | | | | | | | =pageLayout.breaks= |
+| 배경 | Background | | | | | | | | | | =pageLayout.background= |
+| 인쇄 제목 | Print Titles | | | | | | | | | | =pageLayout.printTitles= |
+| 페이지 설정 | Page Setup… | | | | | | | | | | =pageLayout.pageSetup= |
+
+** Page Layout › Page Setup › Print Area
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 인쇄 영역 설정 | Set Print Area | | | | | | | | | | =pageLayout.printArea= |
+
+** Page Layout › Scale to Fit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 크기 조정 | Scale to Fit | | | | | | | | | | =pageLayout.scaleToFit= |
+
+** Page Layout › Sheet Options
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 눈금선 인쇄 | Print Gridlines | | | | | | | | | | =pageLayout.printGridlines= |
+| 머리글 인쇄 | Print Headings | | | | | | | | | | =pageLayout.printHeadings= |
+| 시트 오른쪽에서 왼쪽 | Sheet Right-to-Left | | | | | | | | | | =view.rightToLeft= |
+
+** Page Layout › Themes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 테마 | Themes | | | | | | | | | | =pageLayout.theme= |
+| 색 | Theme Colors | | | | | | | | | | =pageLayout.themeColors= |
+| 글꼴 | Theme Fonts | | | | | | | | | | =pageLayout.themeFonts= |
+| 효과 | Theme Effects | | | | | | | | | | =pageLayout.themeEffects= |
+
+** PivotTable Analyze › Actions
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 피벗 테이블 삭제 | Delete PivotTable | | | | | | | | | | =pivot.delete= |
+
+** PivotTable Analyze › Active Field
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 값 필드 설정 | Value Field Settings | | | | | | | | pivot | | =pivot.valueSettings= |
+| 확장/축소 | Expand/Collapse Field | | | | | | | | pivot | | =pivot.collapse= |
+
+** PivotTable Analyze › Calculations
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 계산 필드 | Calculated Field | | | | | | | | | | =pivot.calculatedField= |
+
+** PivotTable Analyze › Data
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새로 고침 | Refresh | | | =M-<f5>= | | | | | pivot | | =pivot.refresh= |
+| 데이터 원본 변경 | Change Data Source | | | | | | | | | | =pivot.changeSource= |
+
+** PivotTable Analyze › Group
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 그룹 | Group Field | | | | | | | | pivot | | =pivot.group= |
+
+** PivotTable Analyze › PivotTable
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 피벗 테이블 옵션 | PivotTable Options | | | | | | | | pivot | | =pivot.options= |
+
+** PivotTable Analyze › Show
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 필드 목록 | Field List | | | | | | | | pivot | | =pivot.fieldList= |
+| 필드 추가 | Add Field | | | | | | | | | | =pivot.addField= |
+
+** PivotTable Design › Layout
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 피벗 테이블 레이아웃 | PivotTable Layout | | | | | | | | | | =pivot.layout= |
+| 부분합 | PivotTable Subtotals | | | | | | | | pivot | | =pivot.subtotals= |
+| 총합계 | Grand Totals | | | | | | | | | | =pivot.grandTotals= |
+| 보고서 레이아웃 | Report Layout | | | | | | | | | | =pivot.reportLayout= |
+
+** PivotTable Design › PivotTable Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 피벗 테이블 스타일 | PivotTable Styles | | | | | | | | | | =pivot.style= |
+
+** Review › Accessibility
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 접근성 검사 | Check Accessibility | | | | | | | | | | =review.checkAccessibility= |
+
+** Review › Comments
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 메모 | New Comment | =S-s-<f2>= | =C-S-<f2>= | | | | | | cell, range | | =review.newComment= |
+| 메모 삭제 | Delete Comment | | | | | | | | comment | | =review.deleteComment= |
+| 이전 메모 | Previous Comment | | | | | | | | comment | | =review.previousComment= |
+| 다음 메모 | Next Comment | | | | | | | | comment | | =review.nextComment= |
+| 메모 표시 | Show Comments | | | | | | | | | | =review.showComments= |
+
+** Review › Notes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 노트 | New Note | | | =S-<f2>= | | | | | cell, range | | =review.newNote= |
+| 노트 표시/숨기기 | Show/Hide Note | | | | | | | | comment | | =review.showNote= |
+| 모든 노트 표시 | Show All Notes | | | | | | | | | | =review.showAllNotes= |
+| 메모로 변환 | Convert to Comments | | | | | | | | comment | | =review.convertToComments= |
+
+** Review › Proofing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 맞춤법 검사 | Spelling | | | =<f7>= | | | | | | | =review.spelling= |
+| 동의어 사전 | Thesaurus | | | | | | | | | | =review.thesaurus= |
+| 통합 문서 통계 | Workbook Statistics | | | | | | | | | | =review.workbookStatistics= |
+
+** Review › Protect
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 시트 보호 | Protect Sheet… | | | | | | | | sheet-tab | | =review.protectSheet= |
+| 시트 보호 해제 | Unprotect Sheet | | | | | | | | sheet-tab | | =review.unprotectSheet= |
+| 통합 문서 보호 | Protect Workbook | | | | | | | | | | =review.protectWorkbook= |
+| 범위 편집 허용 | Allow Edit Ranges… | | | | | | | | | | =review.allowEditRanges= |
+
+** Table Design › Properties
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표 크기 조정 | Resize Table | | | | | | | | table | | =table.resize= |
+
+** Table Design › Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 피벗 테이블로 요약 | Summarize with PivotTable | | | | | | | | table | | =table.summarizePivot= |
+| 중복된 항목 제거 | Remove Duplicates (Table) | | | | | | | | table | | =table.removeDuplicates= |
+
+** Table › Properties
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표 이름 | Table Name | | | | | | | | table | | =table.rename= |
+
+** Table › Table Style Options
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 머리글 행 | Header Row | | | | | | | | | | =table.headerRow= |
+| 요약 행 | Total Row | | | | | | | | table | | =table.totalRow= |
+| 줄무늬 행 | Banded Rows | | | | | | | | | | =table.bandedRows= |
+| 첫째 열 | First Column | | | | | | | | | | =table.firstColumn= |
+| 마지막 열 | Last Column | | | | | | | | | | =table.lastColumn= |
+| 줄무늬 열 | Banded Columns | | | | | | | | | | =table.bandedColumns= |
+
+** Table › Table Styles
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표 스타일 | Table Styles | | | | | | | | | | =table.style= |
+
+** Table › Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 범위로 변환 | Convert to Range | | | | | | | | table | | =table.convertToRange= |
+| 슬라이서 삽입 | Insert Slicer | | | | | | | | table | | =table.insertSlicer= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 읽기 전용/편집 전환 | Toggle Read-Only | | | | =C-x C-q= | | | | | | =ui.toggle-read-only= |
+
+** View › Macros
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 매크로 | Macros | | | | | | | | | | =view.macros= |
+| 매크로 기록 | Record Macro | | | | | | | | | | =macro.record= |
+| 매크로 실행 | Run Macro | | | | | | | | | | =macro.run= |
+| 한 단계씩 코드 실행 | Step Into | | | | | | | | | | =macro.debug= |
+| 매크로 이름 바꾸기 | Rename Macro | | | | | | | | | | =macro.rename= |
+| 매크로 삭제 | Delete Macro | | | | | | | | | | =macro.delete= |
+
+** View › Show
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 눈금자 | Ruler | | | | | | | | | | =view.ruler= |
+| 눈금선 | Gridlines | | | | | | | | | | =view.gridlines= |
+| 수식 입력줄 | Formula Bar | | | | | | | | | | =view.formulaBar= |
+| 머리글 | Headings | | | | | | | | | | =view.headings= |
+| 0 값 표시 | Show Zeros | | | | | | | | | | =view.showZeros= |
+| 페이지 나누기 표시 | Show Page Breaks | | | | | | | | | | =view.showPageBreaks= |
+| 윤곽 기호 표시 | Show Outline Symbols | | =C-8= | | | | | | | | =view.showOutlineSymbols= |
+| 개체 표시 | Show Objects | | =C-6= | | | | | | | | =view.showObjects= |
+| 시트 탭 표시 | Show Sheet Tabs | | | | | | | | | | =view.showSheetTabs= |
+| 상태 표시줄 사용자 지정 | Customize Status Bar | | | | | | | | | | =view.statusBar= |
+| 상태 표시줄 합계/평균/개수 표시 | Toggle Sum/Average/Count in Mode Line | | | | =C-c == | | | | | | =ui.status-stats-toggle= |
+
+** View › Window
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 나누기 | Split Window | | | | | | | | | | =view.split= |
+
+** View › Window › Freeze Panes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 틀 고정 | Freeze Panes | | | | =C-c C-f= | | | | | | =view.freezePanes= |
+| 첫 행 고정 | Freeze Top Row | | | | | | | | | | =view.freezeTopRow= |
+| 첫 열 고정 | Freeze First Column | | | | | | | | | | =view.freezeFirstColumn= |
+| 틀 고정 취소 | Unfreeze Panes | | | | | | | | | | =view.unfreezePanes= |
+
+** View › Workbook Views
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 기본 | Normal | | | | | | | | | | =view.normal= |
+| 페이지 나누기 미리 보기 | Page Break Preview | | | | | | | | | | =view.pageBreakPreview= |
+| 페이지 레이아웃 | Page Layout | | | | | | | | | | =view.pageLayout= |
+| 사용자 지정 보기 | Custom Views… | | | | | | | | | | =view.customViews= |
+
+** View › Zoom
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확대/축소 | Zoom | | | | | | | | | | =view.zoom= |
+| 100% | 100% | | | | =C-x C-0= | | | motion: === | | | =view.zoom100= |
+| 선택 영역 확대/축소 | Zoom to Selection | | | | | | | | | | =view.zoomToSelection= |
+
+* Hidden
+| id | Engine label | Reason |
+|-
+| =file.saveBytes= | Encode Workbook | engine API returning encoded bytes; Emacs saves through file.save |
+| =window.activate= | Switch Window | egui window management; Emacs windows and frames replace it |
+| =window.close= | Close Window | egui window management; Emacs windows and frames replace it |
+| =window.list= | Windows | egui window management; Emacs windows and frames replace it |
+| =view.newWindow= | New Window | egui window management; Emacs windows and frames replace it |
+| =view.arrangeAll= | Arrange All | egui window management; Emacs windows and frames replace it |
+| =view.hideWindow= | Hide | egui window management; Emacs windows and frames replace it |
+| =view.unhideWindow= | Unhide… | egui window management; Emacs windows and frames replace it |
+| =view.switchWindows= | Switch Windows | egui window management; Emacs windows and frames replace it |
+| =view.showHorizontalScrollBar= | Show Horizontal Scroll Bar | egui window chrome; Emacs scroll bars are a frame setting |
+| =view.showVerticalScrollBar= | Show Vertical Scroll Bar | egui window chrome; Emacs scroll bars are a frame setting |
+| =cell.set= | Enter Cell | primitive behind cell-edit commit (ui.cell-commit*) |
+| =range.setValues= | Set Values | primitive behind paste and multi-cell commit |
+| =selection.set= | Select | primitive behind mouse selection and ui.select-* |
+| =selection.move= | Move Selection | primitive behind ui.cell-* and ui.extend-* moves |
+| =selection.next= | Next Cell in Selection | primitive behind ui.cell-commit-* inside a selection |
+| =range.move= | Drag and Drop | mouse drag of the selection border |
+| =sheet.moveColumns= | Move Columns | mouse Shift-drag of a column header |
+| =object.move= | Move Object | mouse drag of a chart, picture or shape |
+| =draw.stroke= | Ink Stroke | mouse ink stroke while a Draw tool is active |
+| =slicer.toggle= | Toggle Slicer Value | mouse click on a slicer item |
+| =control.setValue= | Change Control Value | mouse click or drag on a form control |
+| =control.press= | Press Button | mouse click on a form button |
+| =control.list= | Form Controls | read-only engine query used by the adapter |
+| =document.inspect= | Inspect Workbook | read-only engine query used by the adapter |
+| =sheet.read= | Read Range | read-only engine query used by the adapter |
+| =cell.get= | Get Cell | read-only engine query used by the adapter (formula bar) |
+| =selection.stats= | Selection Statistics | read-only engine query feeding the mode-line Sum/Average/Count |
+| =app.commands= | List Commands | engine command listing; superseded by ui.command-palette |
+| =insert.chartRecommendations= | Chart Recommendations | query behind the Recommended Charts dialog |
+| =data.validate= | Check Value Against Validation | query used by the cell editor on commit |
+| =data.validationList= | Validation List Items | query behind the drop-down picker (ui.cell-dropdown) |
+| =formulas.functions= | List Functions | query behind formula completion and Insert Function |
+| =formulas.evaluate= | Evaluate | query behind the Evaluate Formula dialog |
+| =pivot.fields= | PivotTable Fields | query behind the PivotTable Fields pane |
+| =pivot.list= | PivotTables | read-only engine query used by the adapter |
+| =macro.list= | List Macros | query behind the Macros dialog |
+| =macro.get= | Get Macro | query behind the Macros dialog |
+| =macro.save= | Save Macro | button of the macro editor dialog |
+| =macro.check= | Check Macro | button of the macro editor dialog |
+| =review.addToDictionary= | Add to Dictionary | button of the Spelling dialog |
+| =review.changeSpelling= | Change | button of the Spelling dialog |
+| =data.solverReport= | Solver Reports | button of the Solver dialog |
+| =data.solverSaveModel= | Save Model | button of the Solver dialog |
+| =data.solverLoadModel= | Load Model | button of the Solver dialog |
+| =data.solverReset= | Reset All | button of the Solver dialog |
+| =data.scenarioAdd= | Add Scenario | button of the Scenario Manager dialog |
+| =data.scenarioShow= | Show Scenario | button of the Scenario Manager dialog |
+| =data.scenarioDelete= | Delete Scenario | button of the Scenario Manager dialog |
+| =data.scenarioSummary= | Scenario Summary | button of the Scenario Manager dialog |

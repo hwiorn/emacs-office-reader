@@ -1,0 +1,372 @@
+#+TITLE: Command map — hwp
+#+SUBTITLE: engine edwardkim/rhwp rhwp-studio @ c200afa55c4a8f27ba8ea7530d95bb05f072fd68
+
+Summary: visible 247, hidden 24, tool strip 21, with context menu 124
+
+* Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 차트 데이터 편집 | Edit chart data | | | | | | | | chart | | =insert:chart-data-edit= |
+| 수식 편집 | Edit equation | | | | | | | | equation | | =insert:equation-edit= |
+| 캡션 넣기 | Insert Caption | | | | | | | | picture, shape, equation, chart | | =insert:caption-toggle= |
+| 리본 메뉴 | Ribbon Menu | | | | =?= | | | motion: =?= | | | =ui.ribbon-view-key= |
+| 바로 가기 메뉴 | Context Menu | | | =<menu>= | =S-<f10>= | | | | | | =ui.context-menu= |
+| 다음 쪽 | Next Page | | | =SPC= | =n= | | | motion: =J= | page, page-thumbnail | | =ui.page-next= |
+| 이전 쪽 | Previous Page | | | =DEL= | =p= | | | motion: =K= | page, page-thumbnail | | =ui.page-previous= |
+| 첫 쪽 | First Page | | | | =<= | | | motion: =g g= | | | =ui.page-first= |
+| 마지막 쪽 | Last Page | | | | =>= | | | motion: =G= | | | =ui.page-last= |
+| 쪽 찾아가기 | Go to Page | | | | =G= | | | motion: =g p= | | | =ui.goto-page= |
+| 아래로 스크롤 | Scroll Down | | | | =j= | | | motion: =j= | | | =ui.scroll-down= |
+| 위로 스크롤 | Scroll Up | | | | =k= | | | motion: =k= | | | =ui.scroll-up= |
+| 왼쪽으로 스크롤 | Scroll Left | | | | =h= | | | motion: =h= | | | =ui.scroll-left= |
+| 오른쪽으로 스크롤 | Scroll Right | | | | =l= | | | motion: =l= | | | =ui.scroll-right= |
+| 확대 | Zoom In | | | =+= | === | | | motion: =+= | | | =ui.zoom-in-quick= |
+| 축소 | Zoom Out | | | | =-= | | | motion: =-= | | | =ui.zoom-out-quick= |
+| 원래 크기 | Reset Zoom | | | | =0= | | | motion: === | | | =ui.zoom-reset= |
+| 폭 맞춤 | Fit Width | | | | =W= | | | motion: =W= | | | =ui.fit-width= |
+| 쪽 높이 맞춤 | Fit Height | | | | =H= | | | motion: =H= | | | =ui.fit-height= |
+| 쪽 텍스트 복사 | Copy Page Text | | | | =w= | | | motion: =y= | page | | =ui.copy-page-text= |
+| 다음 찾기 | Next Match | | | | =M-n= | | | motion: =n= | | | =ui.search-next= |
+| 이전 찾기 | Previous Match | | | | =M-p= | | | motion: =N= | | | =ui.search-previous= |
+| 창 닫기 | Quit Window | | | | =q= | | | motion: =q= | | | =ui.quit= |
+| 오른쪽으로 한 글자 | Forward Character | | | =<right>= | =C-f= | | | normal: =l= | | | =ui.caret-forward-char= |
+| 왼쪽으로 한 글자 | Backward Character | | | =<left>= | =C-b= | | | normal: =h= | | | =ui.caret-backward-char= |
+| 아래 줄로 | Next Line | | | =<down>= | =C-n= | | | normal: =j= | | | =ui.caret-next-line= |
+| 위 줄로 | Previous Line | | | =<up>= | =C-p= | | | normal: =k= | | | =ui.caret-previous-line= |
+| 다음 낱말로 | Forward Word | | | =C-<right>= | =M-f= | | | normal: =w= | | | =ui.caret-forward-word= |
+| 이전 낱말로 | Backward Word | | | =C-<left>= | =M-b= | | | normal: =b= | | | =ui.caret-backward-word= |
+| 낱말 끝으로 | End of Word | | | | | | | normal: =e= | | | =ui.caret-word-end= |
+| 줄 처음으로 | Beginning of Line | | | =<home>= | =C-a= | | | normal: =0= | | | =ui.caret-line-start= |
+| 줄 끝으로 | End of Line | | | =<end>= | =C-e= | | | normal: =$= | | | =ui.caret-line-end= |
+| 다음 문단으로 | Forward Paragraph | | | =C-<down>= | =M-}= | | | normal: =}= | | | =ui.caret-forward-paragraph= |
+| 이전 문단으로 | Backward Paragraph | | | =C-<up>= | =M-{= | | | normal: ={= | | | =ui.caret-backward-paragraph= |
+| 한 화면 아래로 | Page Down | | | =<next>= | =C-v= | | | normal: =C-f= | | | =ui.caret-page-down= |
+| 한 화면 위로 | Page Up | | | =<prior>= | =M-v= | | | normal: =C-b= | | | =ui.caret-page-up= |
+| 문서 처음으로 | Beginning of Document | | | =C-<home>= | =M-<= | | | normal: =g g= | | | =ui.caret-document-start= |
+| 문서 끝으로 | End of Document | | | =C-<end>= | =M->= | | | normal: =G= | | | =ui.caret-document-end= |
+| 블록 시작 | Set Mark | | | | =C-SPC= | =<f3>= | | | | | =ui.set-mark= |
+| 오른쪽으로 블록 확장 | Extend Selection Right | | | =S-<right>= | | | | | | | =ui.select-forward-char= |
+| 왼쪽으로 블록 확장 | Extend Selection Left | | | =S-<left>= | | | | | | | =ui.select-backward-char= |
+| 아래로 블록 확장 | Extend Selection Down | | | =S-<down>= | | | | | | | =ui.select-next-line= |
+| 위로 블록 확장 | Extend Selection Up | | | =S-<up>= | | | | | | | =ui.select-previous-line= |
+| 다음 낱말까지 블록 확장 | Extend Selection by Word | | | =C-S-<right>= | | | | | | | =ui.select-forward-word= |
+| 이전 낱말까지 블록 확장 | Extend Selection Back by Word | | | =C-S-<left>= | | | | | | | =ui.select-backward-word= |
+| 줄 처음까지 블록 확장 | Extend Selection to Line Start | | | =S-<home>= | | | | | | | =ui.select-line-start= |
+| 줄 끝까지 블록 확장 | Extend Selection to Line End | | | =S-<end>= | | | | | | | =ui.select-line-end= |
+| 한 화면 아래까지 블록 확장 | Extend Selection Page Down | | | =S-<next>= | | | | | | | =ui.select-page-down= |
+| 한 화면 위까지 블록 확장 | Extend Selection Page Up | | | =S-<prior>= | | | | | | | =ui.select-page-up= |
+| 문서 처음까지 블록 확장 | Extend Selection to Start | | | =C-S-<home>= | | | | | | | =ui.select-document-start= |
+| 문서 끝까지 블록 확장 | Extend Selection to End | | | =C-S-<end>= | | | | | | | =ui.select-document-end= |
+| 낱말 선택 | Select Word | | | | =M-@= | | | | text | | =ui.select-word= |
+| 문단 선택 | Select Paragraph | | | | =M-h= | | | | paragraph | | =ui.select-paragraph= |
+| 블록 해제 | Cancel Selection | | | =<escape>= | =C-g= | | | | | | =ui.cancel-selection= |
+| 문단 나누기 | New Paragraph | | | =<return>= | =RET= | | | | | | =ui.newline= |
+| 줄 나누기 | Line Break | | | =S-<return>= | | | | | | | =ui.line-break= |
+| 앞 글자 지우기 | Delete Backward | | | =<backspace>= | | | | | | | =ui.delete-backward= |
+| 뒤 글자 지우기 | Delete Forward | | | =<delete>= | =C-d= | | | normal: =x= | | | =ui.delete-forward= |
+| 다음 셀로 | Next Cell | | | =<tab>= | | | | | table-cell | | =ui.table-next-cell= |
+| 이전 셀로 | Previous Cell | | | =<backtab>= | | | | | table-cell | | =ui.table-previous-cell= |
+| 셀 블록 | Cell Block | | | =<f5>= | | =<f5>= | | normal: =g C-v= | table-cell | | =ui.cell-block= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 되돌리기 | Undo | =s-z= | =C-z= | | =C-/= | =C-z= | | normal: =u= | text, selection, paragraph, table, table-cell, cell-block, picture, shape, page | ✓ | =edit:undo= |
+| 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | =C-S-z= | | normal: =C-r= | text, selection, paragraph, table, table-cell, cell-block, picture, shape, page | ✓ | =edit:redo= |
+| 오려 두기 | Cut | =s-x= | =C-x= | | =C-w= | | | visual: =d= | selection, cell-block, picture, shape, equation, chart | ✓ | =edit:cut= |
+| 복사하기 | Copy | =s-c= | =C-c= | | =M-w= | | | visual: =y= | selection, cell-block, picture, shape, equation, chart | ✓ | =edit:copy= |
+| 붙이기 | Paste | =s-v= | =C-v= | | =C-y= | | | normal: =p= | text, selection, paragraph, table-cell, cell-block | ✓ | =edit:paste= |
+| 모양 복사 | Format Painter | =s-C= | =C-S-c= | | | =M-c= | | | text, selection, cell-block | | =edit:format-copy= |
+| 모양 붙여넣기 | Paste Format | =s-V= | =C-S-v= | | | | | | selection, cell-block | | =edit:format-paste= |
+| 지우기 | Delete | | | | | =C-e= | | | selection, cell-block, picture, shape, equation, chart | | =edit:delete= |
+| 모두 선택 | Select All | =s-a= | =C-a= | | =C-x h= | =C-a= | | | text, page | | =edit:select-all= |
+| 찾기 | Find | =s-f= | =C-f= | | =C-s= | =C-f= | | | | ✓ | =edit:find= |
+| 찾아 바꾸기 | Replace | | =C-h= | | =M-%= | =C-<f2>= | | | | | =edit:find-replace= |
+| 다시 찾기 | Find Again | =s-g= | =<f3>= | | =C-c C-s= | =C-l= | | | | | =edit:find-again= |
+| 찾아가기 | Go To | =s-G= | | | =M-g g= | =M-g= | | | | | =edit:goto= |
+| 문서 비교 | Compare Documents | | | | | =M-S-v= | | | | | =edit:compare-documents= |
+| 문서 이력 관리 | Document History | | | | | =C-S-h= | | | | | =edit:document-history= |
+| 읽기 전용/편집 전환 | Toggle Read-Only/Edit | | | | =C-x C-q= | | | | page | ✓ | =ui.toggle-read-only= |
+| 되돌리기 목록 | Undo History | | | | =C-c /= | | | | | | =ui.undo-history= |
+| 전체 찾기 | Find All (Occur) | | | | =s= | | | motion: =/= | | | =ui.occur= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 문서 | New | =s-n= | =C-n= | | | =M-n= | | | | | =file:new-doc= |
+| 저장하기 | Save | =s-s= | =C-s= | | =C-x C-s= | =C-s= | | | | ✓ | =file:save= |
+| 다른 이름으로 저장하기 | Save As | =s-S= | =<f12>= | | =C-x C-w= | =C-S-s= | | | | | =file:save-as= |
+| HWP 형식으로 저장 | Save as HWP | | | | | | | | | | =file:save-as-hwp= |
+| HWPX 형식으로 저장 | Save as HWPX | | | | | | | | | | =file:save-as-hwpx= |
+| PDF로 저장하기 | Save as PDF | | | | | | | | | | =file:print-to-pdf= |
+| HTML로 내보내기 | Export as HTML | | | | | | | | | | =file:export-html= |
+| Word 문서(.doc)로 내보내기 | Export as Word document (.doc) | | | | | | | | | | =file:export-doc= |
+| 인쇄 | Print | =s-p= | =C-p= | | | =C-p= | | | | | =file:print= |
+| 문서 정보 | Document Info | | | | =i= | | | motion: =g i= | | | =ui.document-info= |
+| 다시 불러오기 | Reload from Disk | | | | =g= | | | motion: =g r= | | | =ui.revert= |
+
+** Format
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 글자 모양 | Character Formatting | =s-d= | =C-d= | | =C-c C-f= | =M-l= | | normal: =z l=, visual: =z l= | text, selection, cell-block | ✓ | =format:char-shape= |
+| 진하게 | Bold | =s-b= | =C-b= | | =C-c C-b= | =C-b= | | normal: =g b=, visual: =g b= | selection, cell-block | ✓ | =format:bold= |
+| 기울임 | Italic | =s-i= | =C-i= | | =C-c C-i= | =C-i= | | normal: =z i=, visual: =z i= | selection, cell-block | ✓ | =format:italic= |
+| 밑줄 | Underline | =s-u= | =C-u= | | =C-c C-u= | =C-u= | | normal: =z u=, visual: =z u= | selection, cell-block | ✓ | =format:underline= |
+| 글자 크기 크게 | Increase Font Size | =s->= | =C->= | | =C-c >= | =M-S-e= | | | | | =format:font-size-increase= |
+| 글자 크기 작게 | Decrease Font Size | =s-<= | =C-<= | | =C-c <= | =M-S-r= | | | | | =format:font-size-decrease= |
+| 문단 모양 | Paragraph Formatting | | | | =C-c C-p= | =M-t= | | normal: =z t=, visual: =z t= | text, selection, paragraph, cell-block | ✓ | =format:para-shape= |
+| 왼쪽 정렬 | Align Left | =s-l= | =C-l= | | =C-c C-a l= | =C-S-l= | | | paragraph, cell-block | ✓ | =format:align-left= |
+| 가운데 정렬 | Center | =s-e= | =C-e= | | =C-c C-a c= | =C-S-c= | | | paragraph, cell-block | ✓ | =format:align-center= |
+| 오른쪽 정렬 | Align Right | =s-r= | =C-r= | | =C-c C-a r= | =C-S-r= | | | paragraph, cell-block | ✓ | =format:align-right= |
+| 양쪽 정렬 | Justify | =s-j= | =C-j= | | =C-c C-a j= | =C-S-m= | | | paragraph, cell-block | ✓ | =format:align-justify= |
+| 배분 정렬 | Distribute | | | | =C-c C-a d= | =C-S-t= | | | paragraph | | =format:align-distribute= |
+| 나눔 정렬 | Justify Spaces | | | | =C-c C-a s= | | | | | | =format:align-split= |
+| 줄 간격 | Line spacing | | | | | | | | | | =format:line-spacing= |
+| 줄 간격 늘리기 | Increase Line Spacing | | | | | =M-S-z= | | | | | =format:line-spacing-increase= |
+| 줄 간격 줄이기 | Decrease Line Spacing | | | | | =M-S-a= | | | | | =format:line-spacing-decrease= |
+| 스타일 | Style | | | | =C-c C-y= | =<f6>= | | | paragraph | | =format:style-dialog= |
+| 스타일 적용 | Apply Style | | | | | | | | paragraph | | =format:apply-style= |
+| 문단 번호 적용/해제 | Toggle Numbering | | | | =C-c C-n= | | | | paragraph | | =format:toggle-numbering= |
+| 글머리표 적용/해제 | Toggle Bullets | | | | =C-c C-l= | | | | paragraph | | =format:toggle-bullet= |
+| 글머리표 적용 | Apply Bullets | | | | | | | | paragraph | | =format:apply-bullet= |
+| 문단 번호 모양 | Numbering Style | | | | | | | | paragraph | | =format:para-num-shape= |
+| 글머리표 모양 | Bullet Style | | | | | | | | paragraph | | =format:bullet-shape= |
+| 한 수준 증가 | Promote One Level | | | | =C-c C-<right>= | =C-<kp-subtract>= | | | paragraph | | =format:level-increase= |
+| 한 수준 감소 | Demote One Level | | | | =C-c C-<left>= | =C-<kp-add>= | | | paragraph | | =format:level-decrease= |
+| 개체 속성 | Object Properties | | | | | | | | picture, shape, equation, chart, table | | =format:object-properties= |
+
+** Format › Character Effects
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 취소선 | Strikethrough | =s-X= | | | | | | | | | =format:strikethrough= |
+| 양각 | Emboss | | | | | | | | | | =format:emboss= |
+| 음각 | Engrave | | | | | | | | | | =format:engrave= |
+| 외곽선 | Outline | | | | | | | | | | =format:outline= |
+| 위 첨자 | Superscript | =s-+= | =C-+= | | | =M-S-p= | | | | | =format:superscript= |
+| 아래 첨자 | Subscript | =s-== | =C-== | | | =M-S-s= | | | | | =format:subscript= |
+| 장평 넓게 | Widen Characters | | | | | =M-S-k= | | | | | =format:char-ratio-increase= |
+| 장평 좁게 | Narrow Characters | | | | | =M-S-j= | | | | | =format:char-ratio-decrease= |
+| 자간 넓게 | Expand Character Spacing | | | | | =M-S-w= | | | | | =format:char-spacing-increase= |
+| 자간 좁게 | Condense Character Spacing | | | | | =M-S-n= | | | | | =format:char-spacing-decrease= |
+
+** Insert
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 그림 속성 | Object Properties | | | | | | | | picture, equation | | =insert:picture-props= |
+| 개체 지우기 | Delete Object | | | | | | | | picture, shape, equation, chart | | =insert:picture-delete= |
+| 그림 넣기 | Picture | | | | =C-c C-x i= | =C-n i= | | | text | ✓ | =insert:image= |
+| 도형 | Shape | | | | | | | | | | =insert:shape= |
+| 글상자 | Text Box | | | | | =C-n b= | | | | | =insert:textbox= |
+| 수식 | Equation | | | | =C-c C-x e= | =C-m m= | | | | | =insert:equation= |
+| 문자표 | Symbol | | | | =C-c C-x s= | =M-<f10>= | | | | | =insert:symbols= |
+| 누름틀 넣기 | Insert Field | | | | | =C-k e= | | | | | =insert:field= |
+| 하이퍼링크 | Hyperlink | =s-k= | =C-k= | | =C-c C-x l= | =C-k h= | | | text, selection, picture | | =insert:hyperlink= |
+| 책갈피 | Bookmark | | | | =C-c C-x b= | =C-k b= | | | text, selection, bookmark | | =insert:bookmark= |
+| 각주 | Footnote | =M-s-f= | =C-M-f= | | =C-c C-x f= | =C-n n= | | | text | | =insert:footnote= |
+| 미주 | Endnote | =M-s-e= | =C-M-d= | | =C-c C-x n= | =C-n e= | | | text | | =insert:endnote= |
+| 주석 모양 | Endnote Styles | | | | | | | | footnote, endnote | | =insert:endnote-shape= |
+| 주석 닫기 | Close | | | | | =S-<escape>= | | | footnote, endnote | | =insert:note-close= |
+| 메모 넣기 | Insert memo | =M-s-a= | =C-M-m= | | =C-c C-x m= | =C-n m= | | | text, selection, memo | | =insert:comment= |
+| 여기에 메모 넣기 | Insert memo | | | | | | | | text | | =insert:memo-here= |
+
+** Insert › Arrange
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 맨 앞으로 | Bring to Front | | | | | | | | picture, shape, chart | | =insert:arrange-front= |
+| 앞으로 | Bring Forward | | | | | | | | picture, shape, chart | | =insert:arrange-forward= |
+| 뒤로 | Send Backward | | | | | | | | picture, shape, chart | | =insert:arrange-backward= |
+| 맨 뒤로 | Send to Back | | | | | | | | picture, shape, chart | | =insert:arrange-back= |
+| 개체 묶기 | Group Objects | | | | | | | | shape, picture | | =insert:group-shapes= |
+| 개체 풀기 | Ungroup Objects | | | | | | | | shape | | =insert:ungroup-shapes= |
+
+** Insert › Field
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 누름틀 고치기 | Edit Field | | | | | =C-m k= | | | field | | =field:edit= |
+| 누름틀 지우기 | Delete Field | | | | | | | | field | | =field:remove= |
+
+** Insert › Hyperlink
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 하이퍼링크 고치기 | Edit Hyperlink | | | | | | | | hyperlink | | =hyperlink:edit= |
+| 하이퍼링크 지우기 | Delete Hyperlink | | | | | | | | hyperlink | | =hyperlink:remove= |
+
+** Insert › Rotate/Flip
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 오른쪽으로 90도 회전 | Rotate Right 90° | | | | | | | | picture, shape | | =insert:rotate-cw= |
+| 왼쪽으로 90도 회전 | Rotate Left 90° | | | | | | | | picture, shape | | =insert:rotate-ccw= |
+| 좌우 대칭 | Flip Horizontal | | | | | | | | picture, shape | | =insert:flip-horz= |
+| 상하 대칭 | Flip Vertical | | | | | | | | picture, shape | | =insert:flip-vert= |
+
+** Page
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 편집 용지 | Page Setup | | | =<f7>= | | =<f7>= | | | page, section | | =page:setup= |
+| 쪽 테두리/배경 | Page Borders/Background | | | | | | | | page | | =page:page-border= |
+| 쪽 나누기 | Page Break | | | =C-<return>= | | =C-<return>= | | | text | | =page:break= |
+| 단 나누기 | Column Break | | | =C-S-<return>= | | =C-S-<return>= | | | text, column-break | | =page:column-break= |
+| 구역 설정 | Section Settings | | | | | | | | section, page | | =page:section-settings= |
+| 새 번호로 시작 | Restart Numbering | | | | | | | | page-number, page | | =page:new-page-num= |
+| 현재 쪽만 감추기 | Hide on Current Page Only | | | | | | | | page, header-footer, page-number | | =page:hide-current= |
+| 감추기 | Hide | | | | | =C-m s= | | | page | | =page:hide= |
+
+** Page › Columns
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 단 - 하나 | Columns - One | | | | | | | | | | =page:col-1= |
+| 단 - 둘 | Columns - Two | | | | | | | | | | =page:col-2= |
+| 단 - 셋 | Columns - Three | | | | | | | | | | =page:col-3= |
+| 단 - 왼쪽 | Columns - Left | | | | | | | | | | =page:col-left= |
+| 단 - 오른쪽 | Columns - Right | | | | | | | | | | =page:col-right= |
+| 다단 설정 | Column Settings | | | | | =C-M-<return>= | | | column-break, section | | =page:col-settings= |
+
+** Page › Footer
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 꼬리말 | Footer | | | | | | | | page, header-footer | | =page:footer-create= |
+
+** Page › Header
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 머리말 | Header | | | | | =C-n h= | | | page, header-footer | | =page:header-create= |
+| 머리말/꼬리말 닫기 | Close Header/Footer | | | | | | | | header-footer | | =page:headerfooter-close= |
+| 머리말/꼬리말 지우기 | Delete Header/Footer | | | | | | | | header-footer | | =page:headerfooter-delete= |
+| 이전 머리말/꼬리말 | Previous Header/Footer | | | | | | | | header-footer | | =page:headerfooter-prev= |
+| 다음 머리말/꼬리말 | Next Header/Footer | | | | | | | | header-footer | | =page:headerfooter-next= |
+| 머리말/꼬리말 현재 쪽 감추기 | Hide Header/Footer on This Page | | | | | | | | header-footer | | =page:hide-headerfooter= |
+| 쪽 번호 넣기 | Insert Page Number | | | | | | | | header-footer, page-number | | =page:insert-field-pagenum= |
+| 전체 쪽수 넣기 | Insert Total Pages | | | | | | | | header-footer, page-number | | =page:insert-field-totalpage= |
+| 파일 이름 넣기 | Insert File Name | | | | | | | | header-footer | | =page:insert-field-filename= |
+
+** Page › Header › Both
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 머리말/꼬리말 마당 | Header/Footer Template | | | | | | | | header-footer | | =page:apply-hf-template= |
+
+** Table
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 표 만들기 | Insert Table | | | | =C-c C-t= | =C-n t= | | | text | ✓ | =table:create= |
+| 표/셀 속성 | Table/Cell Properties | | | | | | | | table, table-cell, cell-block | | =table:cell-props= |
+| 줄/칸 추가하기 | Insert Rows/Columns | | | | | =M-<return>= | | | table, table-cell, cell-block | | =table:insert-row-col= |
+| 줄/칸 지우기 | Delete Rows/Columns | | | | | =M-<delete>= | | | table, table-cell, cell-block | | =table:delete-row-col= |
+| 셀 합치기 | Merge Cells | | | | =C-c C-m= | | | visual: =g m= | cell-block | | =table:cell-merge= |
+| 셀 나누기 | Split Cells | | | | =C-c C-x C-s= | | | normal: =g s=, visual: =g s= | table-cell, cell-block | | =table:cell-split= |
+| 셀 높이를 같게 | Distribute Rows Evenly | | | | | | | | cell-block | | =table:cell-height-equal= |
+| 셀 너비를 같게 | Distribute Columns Evenly | | | | | | | | cell-block | | =table:cell-width-equal= |
+| 행/열 바꿈 복사 | Copy Transposed | | | | | | | | cell-block | | =table:transpose-copy= |
+| 행/열 바꿈 붙이기 | Paste Transposed | | | | | | | | table-cell, cell-block | | =table:transpose-paste= |
+| 표 나누기 | Split Table | | | | | =C-m a= | | | table, table-cell | | =table:split= |
+| 표 붙이기 | Attach Tables | | | | | =C-m z= | | | table | | =table:attach= |
+| 표 지우기 | Delete Table | | | | | | | | table | | =table:delete= |
+| 캡션 넣기 | Insert Caption | | | | | | | | table | | =table:caption-toggle= |
+| 계산식 | Formula | | | | | =C-m f= | | | table-cell, cell-block | | =table:formula= |
+| 블록 계산식 | Block Formula | | | | | | | | cell-block | | =table:block-formula= |
+| 블록 합계 | Block Sum | | | | | | | | cell-block | | =table:block-sum= |
+| 블록 평균 | Block Average | | | | | =C-S-a= | | | cell-block | | =table:block-avg= |
+| 블록 곱 | Block Product | | | | | =C-S-p= | | | cell-block | | =table:block-product= |
+| 1,000 단위 구분 쉼표 | Thousands separator | | | | | | | | cell-block | | =table:thousand-sep= |
+| 자릿점 넣기 | Add Thousands Separators | | | | | | | | cell-block | | =table:decimal-add= |
+| 자릿점 빼기 | Remove Thousands Separators | | | | | | | | cell-block | | =table:decimal-remove= |
+
+** Table › Cell Borders/Shading
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 각 셀마다 적용 | Apply to Each Cell | | | | | | | | table-cell, cell-block | | =table:border-each= |
+| 하나의 셀처럼 적용 | Apply as One Cell | | | | | | | | cell-block | | =table:border-one= |
+
+** Table › Delete
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 줄 지우기 | Delete Row | | | | =C-c C-k= | | | | table-cell, cell-block | | =table:delete-row= |
+| 칸 지우기 | Delete Column | | | | =C-c C-d= | | | | table-cell, cell-block | | =table:delete-col= |
+
+** Table › Insert
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 위쪽에 줄 추가하기 | Insert Row Above | | | | | | | | table-cell, cell-block | | =table:insert-row-above= |
+| 아래쪽에 줄 추가하기 | Insert Row Below | | | | =C-c C-r= | | | | table-cell, cell-block | | =table:insert-row-below= |
+| 왼쪽에 칸 추가하기 | Insert Column Left | | | | | | | | table-cell, cell-block | | =table:insert-col-left= |
+| 오른쪽에 칸 추가하기 | Insert Column Right | | | | =C-c C-c= | | | | table-cell, cell-block | | =table:insert-col-right= |
+
+** Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 명령 찾기 | Command Palette | =s-P= | =C-S-SPC= | | =C-c C-SPC= | | | | | | =ui.command-palette= |
+| 리본 메뉴 | Ribbon Menu | | | | =C-c m= | | | | | | =ui.ribbon= |
+| 마지막 위치 기억 | Remember Last Position | | | | | | | | | | =ui.toggle-save-place= |
+
+** Tools › Bookmarks
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 책갈피 설정(Emacs) | Set Emacs Bookmark | | | | =C-x r m= | | | motion: =m= | | | =ui.bookmark-set= |
+| 책갈피로 이동(Emacs) | Jump to Emacs Bookmark | | | | =C-x r b= | | | motion: ='= | | | =ui.bookmark-jump= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확대 | Zoom In | | | | =C-x C-== | =C-+= | | | | ✓ | =view:zoom-in= |
+| 축소 | Zoom Out | =s--= | =C--= | | =C-x C--= | =C--= | | | | ✓ | =view:zoom-out= |
+| 화면 확대/축소 | Zoom | | | | | | | | | | =view:zoom-dialog= |
+| 조판 부호 | Formatting Marks | | | | =C-c C-v c= | | | | | | =view:ctrl-mark= |
+| 문단 부호 | Paragraph Marks | | | | =C-c C-v t= | | | | | | =view:para-mark= |
+| 투명 선 | Transparent Line | | | | =C-c C-v b= | =M-v t= | | | table | | =view:border-transparent= |
+| 잘림 보기 | Show Overflow | | | | | | | | | | =view:toggle-clip= |
+| 양식 모드 | Form Mode | | | | | | | | | | =view:form-mode= |
+| 메모 보이기/숨기기 | Show or hide memos | | | | | | | | memo | | =view:memo-visibility= |
+| 메모 안내선 표시 | Show comment leader lines | | | | | | | | memo | | =view:memo-guides= |
+| 메모 내용 보기 | Memo list | | | | | | | | memo | | =view:memo-list= |
+| 격자 보기 | Show Grid | | | | | | | | | | =view:toggle-grid= |
+| 격자 설정 | Grid Settings | | | | | | | | | | =view:grid-settings= |
+| 개요 보기 | Document Outline | | | | =o= | | | motion: =o= | outline-entry | | =ui.outline= |
+| 쪽 모양 보기 | Page Thumbnails | | | | =T= | | | | page-thumbnail | | =ui.page-thumbnails= |
+| 오른쪽으로 회전 | Rotate Clockwise | | | | =r= | | | motion: =r= | | | =ui.rotate-cw= |
+| 왼쪽으로 회전 | Rotate Counter-Clockwise | | | | =R= | | | motion: =R= | | | =ui.rotate-ccw= |
+| 쪽 보기/텍스트 보기 전환 | Toggle Page/Text View | | | | =t= | | | motion: =t= | | | =ui.toggle-text-view= |
+| 텍스트 보기 범위 전환 | Toggle Text View Scope | | | | =m= | | | motion: =M= | | | =ui.text-view-scope= |
+| 어두운 화면 | Dark Mode | | | | =d= | | | motion: =d= | | | =ui.dark-mode= |
+| 프레젠테이션 보기 | Presentation Mode | | | | =P= | | | motion: =P= | | | =ui.presentation= |
+
+** View › Zoom
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 쪽 맞춤 | Fit Page | | | | | | | | page, page-thumbnail | | =view:zoom-fit-page= |
+| 폭 맞춤 | Fit Width | | | | | | | | page | | =view:zoom-fit-width= |
+| 50% | 50% | | | | | | | | | | =view:zoom-50= |
+| 75% | 75% | | | | | | | | | | =view:zoom-75= |
+| 100% | 100% | =s-0= | =C-0= | | =C-x C-0= | =C-0= | | | | | =view:zoom-100= |
+| 125% | 125% | | | | | | | | | | =view:zoom-125= |
+| 150% | 150% | | | | | | | | | | =view:zoom-150= |
+| 200% | 200% | | | | | | | | | | =view:zoom-200= |
+| 300% | 300% | | | | | | | | | | =view:zoom-300= |
+| 500% | 500% | | | | | | | | | | =view:zoom-500= |
+
+* Hidden
+| id | Engine label | Reason |
+|-
+| =file:open= | Open | Emacs find-file opens documents |
+| =file:open-recent= | Open Recent Document | Emacs recentf replaces the web recent list |
+| =file:clear-recent= | Clear Recent Documents | Emacs recentf replaces the web recent list |
+| =file:page-setup= | Page Setup | duplicate of page:setup (same dialog, same F7 key) |
+| =file:about= | About | web app about dialog; Emacs package info covers it |
+| =insert:para-band= | Paragraph Band | rhwp-studio stub (canExecute always false) |
+| =insert:caption-top= | Caption - Above | rhwp-studio stub (canExecute always false) |
+| =insert:caption-lt= | Caption - Top Left | rhwp-studio stub (canExecute always false) |
+| =insert:caption-lm= | Caption - Middle Left | rhwp-studio stub (canExecute always false) |
+| =insert:caption-lb= | Caption - Bottom Left | rhwp-studio stub (canExecute always false) |
+| =insert:caption-rt= | Caption - Top Right | rhwp-studio stub (canExecute always false) |
+| =insert:caption-rm= | Caption - Middle Right | rhwp-studio stub (canExecute always false) |
+| =insert:caption-rb= | Caption - Bottom Right | rhwp-studio stub (canExecute always false) |
+| =insert:caption-bottom= | Caption - Below | rhwp-studio stub (canExecute always false) |
+| =insert:caption-none= | No caption | rhwp-studio stub (canExecute always false) |
+| =view:theme-system= | System | web UI chrome theme; Emacs themes style the frame |
+| =view:theme-light= | Light | web UI chrome theme; Emacs themes style the frame |
+| =view:theme-dark= | Dark | web UI chrome theme; Emacs themes style the frame |
+| =view:skin-oldschool= | Old School | web UI chrome theme; Emacs themes style the frame |
+| =view:skin-default= | Classic | web UI chrome theme; Emacs themes style the frame |
+| =view:skin-flat= | Modern | web UI chrome theme; Emacs themes style the frame |
+| =view:toolbox-basic= | Basic | web toolbar toggle; header-line tool strip replaces it |
+| =view:toolbox-format= | Format | web toolbar toggle; header-line tool strip replaces it |
+| =tool:options= | Preferences | web preferences dialog; Emacs customize group replaces it |
