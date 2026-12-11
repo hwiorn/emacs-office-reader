@@ -41,6 +41,35 @@
     (should (eq (keymap-lookup edit "<remap> <self-insert-command>") #'office-reader-self-insert))
     (should (eq (keymap-lookup edit "<remap> <undo-redo>") #'office-reader-redo))))
 
+;; CUA binds Office's C-x/C-c (cut/copy) the way `cua-mode' does: only
+;; while there is a selection, so the C-x and C-c prefixes keep working.
+(ert-deftest orc-cua-cut-copy-keep-the-c-x-and-c-c-prefixes ()
+  (let ((office-reader-cua-keys t))
+    (unwind-protect
+        (let* ((table (office-reader-commands-table 'hwp))
+               (edit (plist-get table :edit)))
+          (with-temp-buffer
+            (use-local-map edit)
+            (setq-local office-reader--selection-rects nil)
+            (should (eq (key-binding (kbd "C-x C-q")) #'office-reader-toggle-read-only))
+            (should (eq (key-binding (kbd "C-x C-s")) 'office-reader-hwp/file:save))
+            (setq-local office-reader--selection-rects '((0 0 0 10 10)))
+            (should (eq (key-binding (kbd "C-x")) 'office-reader-hwp/edit:cut))
+            (should (eq (key-binding (kbd "C-c")) 'office-reader-hwp/edit:copy))))
+      (setq office-reader-cua-keys nil))))
+
+;; Changing the key-layer options rebuilds the tables for buffers opened later.
+(ert-deftest orc-key-layer-options-apply-to-later-buffers ()
+  (customize-set-variable 'office-reader-cua-keys nil)
+  (unwind-protect
+      (progn
+        (should-not (keymap-lookup (plist-get (office-reader-commands-table 'hwp) :edit)
+                                   "<f12>"))
+        (customize-set-variable 'office-reader-cua-keys t)
+        (should (keymap-lookup (plist-get (office-reader-commands-table 'hwp) :edit)
+                               "<f12>")))
+    (customize-set-variable 'office-reader-cua-keys nil)))
+
 (ert-deftest orc-edit-keymap-does-not-inherit-the-view-keymap ()
   (let* ((table (office-reader-commands-table 'hwp))
          (view (plist-get table :view))

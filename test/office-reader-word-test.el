@@ -306,4 +306,23 @@ Return a function that stops recording and returns them in order."
       (office-reader-toggle-read-only)
       (should-not buffer-read-only))))
 
+;; A save the engine refuses (DOC is import-only) must leave the original
+;; file untouched even with rename-style backups: nothing is written over it.
+(ert-deftest orw-failed-save-keeps-the-original-file ()
+  (orw-test--require-module)
+  (let* ((file (orw-test--copy "sample.doc"))
+         (bytes (with-temp-buffer (set-buffer-multibyte nil)
+                                  (insert-file-contents-literally file) (buffer-string)))
+         (make-backup-files t)
+         (backup-by-copying nil)
+         ;; The default predicate skips files under the temp directory.
+         (backup-enable-predicate #'always))
+    (orw-test--visiting file
+      (should-error (office-reader-save))
+      (should (file-exists-p file))
+      (should (equal bytes (with-temp-buffer (set-buffer-multibyte nil)
+                                             (insert-file-contents-literally file)
+                                             (buffer-string))))
+      (should-not (directory-files (file-name-directory file) nil "\\`\\.#office-reader")))))
+
 ;;; office-reader-word-test.el ends here

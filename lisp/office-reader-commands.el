@@ -38,15 +38,29 @@
   "Language of menu, tool strip and palette labels: `ko' or `en'."
   :type '(choice (const ko) (const en)) :group 'office-reader)
 
+(defvar office-reader-commands--tables (make-hash-table)
+  "Built command tables by format.")
+
+(defun office-reader-commands--set-layer-option (symbol value)
+  "Set key-layer option SYMBOL to VALUE and drop the cached key tables.
+Buffers opened afterwards get tables built with the new layers."
+  (set-default symbol value)
+  (clrhash office-reader-commands--tables))
+
 (defcustom office-reader-cua-keys nil
   "Bind the Windows Office Ctrl keys (`:cua' layer) when non-nil.
-Takes effect for buffers opened afterwards."
-  :type 'boolean :group 'office-reader)
+Office cut and copy on C-x and C-c act only while there is a selection,
+as in `cua-mode', so the C-x and C-c prefixes keep working.  Takes effect
+for buffers opened afterwards; set it with `setopt' or Customize."
+  :type 'boolean :group 'office-reader
+  :set #'office-reader-commands--set-layer-option)
 
 (defcustom office-reader-hancom-keys nil
   "Bind Hancom Office keys (`:hancom' layer, HWP only) when non-nil.
-Takes effect for buffers opened afterwards."
-  :type 'boolean :group 'office-reader)
+Takes effect for buffers opened afterwards; set it with `setopt' or
+Customize."
+  :type 'boolean :group 'office-reader
+  :set #'office-reader-commands--set-layer-option)
 
 (defcustom office-reader-tool-strip t
   "Show the clickable tool strip in the header line."
@@ -57,9 +71,6 @@ Takes effect for buffers opened afterwards."
 
 (defvar office-reader-engine-params nil
   "Alist of FORMAT to an alist (ENGINE-ID . FUNCTION) returning the params plist.")
-
-(defvar office-reader-commands--tables (make-hash-table)
-  "Built command tables by format.")
 
 ;;;; Rows and labels
 
@@ -168,9 +179,33 @@ Takes effect for buffers opened afterwards."
 
 ;;;; Building
 
+(defvar-local office-reader-selection-function nil
+  "Function returning non-nil when the buffer has a selection, or nil.
+When nil, a selection exists if the backend reported selection rectangles.")
+
+(defun office-reader-commands--selection-p ()
+  "Non-nil when the current buffer has a document selection."
+  (if office-reader-selection-function
+      (funcall office-reader-selection-function)
+    (bound-and-true-p office-reader--selection-rects)))
+
+(defconst office-reader-commands--prefix-keys '("C-x" "C-c")
+  "Emacs prefix keys that Office layers may claim only while a selection exists.")
+
 (defun office-reader-commands--bind (map key command)
-  "Bind KEY to COMMAND in MAP."
-  (keymap-set map key command))
+  "Bind KEY to COMMAND in MAP.
+Binding a prefix key of `office-reader-commands--prefix-keys' (Office cut
+and copy under CUA) takes effect only while there is a selection, as in
+`cua-mode'; otherwise the key stays the Emacs prefix."
+  (if (member key office-reader-commands--prefix-keys)
+      (let ((prefix (keymap-lookup map key)))
+        (keymap-set map key
+                    `(menu-item "" ,command
+                                :filter ,(lambda (cmd)
+                                           (if (office-reader-commands--selection-p)
+                                               cmd
+                                             prefix)))))
+    (keymap-set map key command)))
 
 (defun office-reader-commands-build (format)
   "Build FORMAT's command table: keymaps, menu and surfaces."

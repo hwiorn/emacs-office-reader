@@ -1313,12 +1313,30 @@ Formats that are not paged, such as the grid, set their own.")
 ;;;; Saving
 
 (defun office-reader--write-contents ()
-  "Write the document through its engine (`write-contents-functions')."
+  "Write the document through its engine (`write-contents-functions').
+The engine writes a temporary file beside the target, which replaces the
+target only after the engine succeeds, so a refused or failed save never
+touches the original.  Backups copy rather than rename for the same reason."
   (when office-reader--doc
-    (backup-buffer)
-    (office-reader-backend-save office-reader-format office-reader--doc buffer-file-name
-                                (office-reader-backend-save-format office-reader-format
-                                                                   buffer-file-name))
+    (let* ((file buffer-file-name)
+           (ext (file-name-extension file))
+           (tmp (make-temp-file (expand-file-name ".#office-reader-"
+                                                  (file-name-directory file))
+                                nil (and ext (concat "." ext))))
+           (done nil))
+      (unwind-protect
+          (progn
+            (let ((backup-by-copying t))
+              (backup-buffer))
+            (office-reader-backend-save office-reader-format office-reader--doc tmp
+                                        (office-reader-backend-save-format
+                                         office-reader-format file))
+            (when-let* ((modes (file-modes file)))
+              (set-file-modes tmp modes))
+            (rename-file tmp file t)
+            (setq done t))
+        (unless done
+          (delete-file tmp))))
     (set-visited-file-modtime)
     (set-buffer-modified-p nil)
     t))
