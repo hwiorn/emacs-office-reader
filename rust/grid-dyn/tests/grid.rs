@@ -1,0 +1,285 @@
+//! Adapter tests on real fixtures: values, recalculation, undo/redo, structural edits,
+//! save/reopen, CSV and chart SVG text.
+
+use std::path::PathBuf;
+use std::time::Instant;
+
+use office_reader_grid_dyn::doc::{FLAG_FORMULA, FLAG_NUMBER, GridDoc, SaveFormat, Viewport};
+use serde_json::json;
+
+fn fixture(name: &str) -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test/fixtures/grid")
+        .join(name)
+        .to_string_lossy()
+        .into_owned()
+}
+
+fn scratch(name: &str) -> String {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("grid-dyn-tests");
+    std::fs::create_dir_all(&dir).expect("scratch dir");
+    dir.join(name).to_string_lossy().into_owned()
+}
+
+fn open_ext() -> GridDoc {
+    GridDoc::open(&fixture("ext.xlsx")).expect("open ext.xlsx")
+}
+
+fn view(doc: &GridDoc) -> Viewport {
+    doc.viewport(0, 0, 0, 10, 8).expect("viewport")
+}
+
+fn text(v: &Viewport, row: u32, col: u32) -> String {
+    v.cell(row, col)
+        .map(|c| c.display.clone())
+        .unwrap_or_default()
+}
+
+fn bold(v: &Viewport, row: u32, col: u32) -> bool {
+    v.cell(row, col).is_some_and(|c| v.style_of(c).bold)
+}
+
+#[test]
+fn opens_xlsx_with_values_styles_and_layout() {
+    let doc = open_ext();
+    let sheets = doc.sheets().unwrap();
+    assert_eq!(sheets.len(), 1);
+    assert_eq!(sheets[0].name, "Data");
+    assert!(sheets[0].active);
+    assert_eq!(sheets[0].visibility, "visible");
+    assert_eq!(doc.dims(0).unwrap(), Some([0, 0, 6, 3]));
+
+    let v = view(&doc);
+    assert_eq!(text(&v, 0, 0), "Item");
+    assert_eq!(text(&v, 1, 2), "1.50");
+    assert_eq!(text(&v, 4, 3), "21.35");
+    let d5 = v.cell(4, 3).unwrap();
+    assert_eq!(d5.input, "=SUM(D2:D4)");
+    assert_eq!(
+        d5.flags & (FLAG_FORMULA | FLAG_NUMBER),
+        FLAG_FORMULA | FLAG_NUMBER
+    );
+    assert_eq!(
+        v.style_of(d5).halign,
+        "right",
+        "General numbers align right"
+    );
+
+    let a1 = v.style_of(v.cell(0, 0).unwrap());
+    assert!(a1.bold);
+    assert_eq!(a1.font_color.as_deref(), Some("#FF0000"));
+    assert_eq!(
+        v.style_of(v.cell(0, 1).unwrap()).fill_color.as_deref(),
+        Some("#FFFF00")
+    );
+    let c1 = v.style_of(v.cell(0, 2).unwrap());
+    let bottom = c1.borders[3].as_ref().expect("C1 bottom border");
+    assert_eq!(
+        (bottom.style, bottom.color.as_deref()),
+        ("thick", Some("#0000FF"))
+    );
+    assert_eq!(v.style_of(v.cell(1, 2).unwrap()).num_fmt, "0.00");
+
+    assert!(v.merges.contains(&[6, 0, 6, 2]), "{:?}", v.merges);
+    assert_eq!(v.frozen, Some((1, 1)));
+    assert_eq!(v.col_widths[0], 140);
+    assert_eq!(v.row_heights[0], 40);
+    assert!(!doc.modified());
+}
+
+#[test]
+fn setting_a_value_recalculates_dependent_formulas() {
+    let mut doc = open_ext();
+    doc.execute("cell.set", json!({"cell": "B2", "input": "10"}))
+        .unwrap();
+    let v = view(&doc);
+    assert_eq!(text(&v, 1, 3), "15");
+    assert_eq!(text(&v, 4, 3), "31.85");
+    assert!(doc.modified());
+    let got = doc.cell_get(0, "D5").unwrap();
+    assert_eq!(got["value"], json!(31.85));
+    assert_eq!(got["formula"], json!("=SUM(D2:D4)"));
+}
+
+#[test]
+fn bold_undo_redo_and_history_labels() {
+    let mut doc = open_ext();
+    doc.execute("home.bold", json!({"range": "A2", "on": true}))
+        .unwrap();
+    assert!(bold(&view(&doc), 1, 0));
+    let (undo, redo) = doc.history().unwrap();
+    assert_eq!(undo.first().map(String::as_str), Some("Bold"));
+    assert!(redo.is_empty());
+
+    doc.undo(1).unwrap();
+    assert!(!bold(&view(&doc), 1, 0));
+    assert!(
+        !doc.modified(),
+        "undo back to the opened state clears modified"
+    );
+    let (_, redo) = doc.history().unwrap();
+    assert_eq!(redo, vec!["Bold".to_string()]);
+
+    doc.redo(1).unwrap();
+    assert!(bold(&view(&doc), 1, 0));
+    assert!(doc.modified());
+}
+
+#[test]
+fn inserting_a_row_moves_formulas_and_merges() {
+    let mut doc = open_ext();
+    doc.execute("home.insertRows", json!({"rows": "1:1"}))
+        .unwrap();
+    let v = view(&doc);
+    assert_eq!(text(&v, 1, 0), "Item");
+    assert_eq!(v.cell(5, 3).unwrap().input, "=SUM(D3:D5)");
+    assert_eq!(text(&v, 5, 3), "21.35");
+    assert!(v.merges.contains(&[7, 0, 7, 2]), "{:?}", v.merges);
+    assert!(!v.merges.contains(&[6, 0, 6, 2]));
+}
+
+#[test]
+fn save_and_reopen_keeps_styles_merges_and_freeze() {
+    let mut doc = open_ext();
+    doc.execute("home.bold", json!({"range": "A2", "on": true}))
+        .unwrap();
+    doc.execute("home.fillColor", json!({"range": "B3", "color": "#00FF00"}))
+        .unwrap();
+    doc.execute("home.columnWidth", json!({"cols": "B:B", "width": 120}))
+        .unwrap();
+    assert!(doc.modified());
+    let out = scratch("roundtrip.xlsx");
+    doc.save(&out, Some(SaveFormat::Xlsx)).unwrap();
+    assert!(!doc.modified(), "save clears modified");
+
+    let back = GridDoc::open(&out).unwrap();
+    let v = view(&back);
+    assert!(bold(&v, 1, 0));
+    assert_eq!(
+        v.style_of(v.cell(2, 1).unwrap()).fill_color.as_deref(),
+        Some("#00FF00")
+    );
+    assert!(v.style_of(v.cell(0, 0).unwrap()).bold);
+    assert!(v.merges.contains(&[6, 0, 6, 2]));
+    assert_eq!(v.frozen, Some((1, 1)));
+    assert_eq!(v.col_widths[1], 120);
+    assert_eq!(text(&v, 4, 3), "21.35");
+}
+
+#[test]
+fn csv_opens_edits_and_saves_as_csv() {
+    let mut doc = GridDoc::open(&fixture("simple.csv")).unwrap();
+    assert_eq!(doc.dims(0).unwrap(), Some([0, 0, 2, 1]));
+    doc.execute("cell.set", json!({"cell": "B3", "input": "50"}))
+        .unwrap();
+    let out = scratch("edited.csv");
+    doc.save(&out, None).unwrap();
+    assert!(!doc.modified());
+    assert_eq!(
+        std::fs::read_to_string(&out).unwrap().replace("\r\n", "\n"),
+        "name,qty\napple,3\npear,50\n"
+    );
+
+    let xlsx_named_csv = scratch("as-csv.dat");
+    doc.save(&xlsx_named_csv, Some(SaveFormat::Csv)).unwrap();
+    assert!(
+        std::fs::read_to_string(&xlsx_named_csv)
+            .unwrap()
+            .starts_with("name,qty")
+    );
+}
+
+#[test]
+fn selection_round_trips() {
+    let mut doc = open_ext();
+    doc.set_selection("B2:C3,E5", Some("C3")).unwrap();
+    let sel = doc.selection().unwrap();
+    assert_eq!(sel.active, "C3");
+    assert_eq!(sel.ranges, vec!["B2:C3".to_string(), "E5".to_string()]);
+}
+
+#[test]
+fn sheets_can_be_added_and_activated() {
+    let mut doc = GridDoc::new_workbook();
+    doc.execute("home.insertSheet", json!({})).unwrap();
+    let names: Vec<String> = doc.sheets().unwrap().into_iter().map(|s| s.name).collect();
+    assert_eq!(names.len(), 2, "{names:?}");
+    doc.set_active_sheet(0).unwrap();
+    assert!(doc.sheets().unwrap()[0].active);
+    doc.set_active_sheet(1).unwrap();
+    assert!(doc.sheets().unwrap()[1].active);
+    assert!(doc.set_active_sheet(5).is_err());
+    assert_eq!(doc.dims(1).unwrap(), None);
+}
+
+#[test]
+fn command_catalog_lists_engine_commands() {
+    let doc = GridDoc::new_workbook();
+    let cat = doc.commands();
+    let ids: Vec<&str> = cat
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|c| c["id"].as_str())
+        .collect();
+    assert!(ids.len() > 300, "{}", ids.len());
+    for id in [
+        "cell.set",
+        "edit.undo",
+        "home.bold",
+        "file.saveAs",
+        "insert.chart",
+    ] {
+        assert!(ids.contains(&id), "{id}");
+    }
+}
+
+#[test]
+fn unknown_commands_and_bad_sheets_are_errors_not_panics() {
+    let mut doc = open_ext();
+    assert!(doc.execute("no.such.command", json!({})).is_err());
+    assert!(doc.viewport(3, 0, 0, 5, 5).is_err());
+    assert!(doc.chart_svg(0, 9).is_err());
+}
+
+#[test]
+fn chart_svg_carries_text_labels() {
+    let doc = open_ext();
+    let charts = doc.charts(0).unwrap();
+    assert_eq!(charts.len(), 1);
+    let ch = &charts[0];
+    assert_eq!((ch.row, ch.col), (1, 5), "anchored at F2");
+    assert!(ch.width > 0.0 && ch.height > 0.0);
+    let svg = doc.chart_svg(0, 0).unwrap();
+    assert!(svg.starts_with("<svg ") && svg.ends_with("</svg>"));
+    for label in [
+        ">apple</text>",
+        ">pear</text>",
+        ">fig</text>",
+        ">Qty</text>",
+    ] {
+        assert!(svg.contains(label), "{label} missing in {svg}");
+    }
+    assert!(svg.matches("<text ").count() >= 10, "{svg}");
+}
+
+#[test]
+fn viewport_of_50_by_20_cells_is_fast() {
+    let doc = GridDoc::open(&fixture("big.xlsx")).unwrap();
+    let start = Instant::now();
+    let runs = 20;
+    let mut v = doc.viewport(0, 100, 0, 50, 20).unwrap();
+    for _ in 1..runs {
+        v = doc.viewport(0, 100, 0, 50, 20).unwrap();
+    }
+    let per = start.elapsed() / runs;
+    eprintln!(
+        "viewport 50x20 (adapter only): {per:?} per call, {} styles",
+        v.styles.len()
+    );
+    assert_eq!(text(&v, 100, 0), "row 101");
+    assert_eq!(v.cell(100, 4).unwrap().input, "=B101*5");
+    assert_eq!(text(&v, 100, 4), "50,510.00");
+    assert!(v.style_of(v.cell(100, 0).unwrap()).italic);
+    assert!(per.as_millis() < 100, "{per:?}");
+}

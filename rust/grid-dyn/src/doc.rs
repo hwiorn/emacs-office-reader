@@ -1,0 +1,724 @@
+//! Pure-Rust adapter over one gridcraft [`Session`] holding one workbook: everything the Emacs
+//! grid needs, independent of the Emacs module API so it can be tested with `cargo test`.
+
+use std::collections::HashMap;
+
+use gridcraft_engine::cf::CfCache;
+use gridcraft_engine::core::{CellRef, RangeRef, Value};
+use gridcraft_engine::io::FileKind;
+use gridcraft_engine::model::{
+    BorderLine, BorderStyle, Color, HAlign, PatternType, Sheet, Style, StyleId, Underline, VAlign,
+    Visibility, Workbook,
+};
+use gridcraft_engine::{DocState, Session};
+use serde_json::{Value as Json, json};
+
+use crate::svg;
+
+pub type Result<T> = std::result::Result<T, String>;
+
+/// Cell flag: the cell has a comment or note.
+pub const FLAG_COMMENT: u32 = 1;
+/// Cell flag: the cell has a hyperlink (stored, or a `HYPERLINK()` formula).
+pub const FLAG_LINK: u32 = 2;
+/// Cell flag: the cell shows an AutoFilter or table filter button.
+pub const FLAG_FILTER: u32 = 4;
+/// Cell flag: the cell holds a formula.
+pub const FLAG_FORMULA: u32 = 8;
+/// Cell flag: the cell's value is a number.
+pub const FLAG_NUMBER: u32 = 16;
+
+/// Width in pixels of one digit of the default font, as gridcraft's General narrowing uses.
+const DIGIT_PX: f32 = 7.0;
+/// Most cells one viewport call may cover.
+const MAX_VIEWPORT_CELLS: u64 = 100_000;
+
+/// The formats [`GridDoc::save`] writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaveFormat {
+    Xlsx,
+    Csv,
+}
+
+impl SaveFormat {
+    pub fn parse(s: &str) -> Result<SaveFormat> {
+        match s {
+            "xlsx" => Ok(SaveFormat::Xlsx),
+            "csv" => Ok(SaveFormat::Csv),
+            other => Err(format!("unsupported save format `{other}` (xlsx or csv)")),
+        }
+    }
+    fn kind(self) -> FileKind {
+        match self {
+            SaveFormat::Xlsx => FileKind::Xlsx,
+            SaveFormat::Csv => FileKind::Csv,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SheetInfo {
+    pub name: String,
+    /// `visible`, `hidden` or `very-hidden`.
+    pub visibility: &'static str,
+    pub active: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SelectionInfo {
+    pub sheet: usize,
+    pub active: String,
+    pub ranges: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChartInfo {
+    pub id: u32,
+    pub kind: String,
+    pub title: Option<String>,
+    /// Anchor cell (zero-based) and offset from its top-left corner, in pixels.
+    pub row: u32,
+    pub col: u32,
+    pub dx: f32,
+    pub dy: f32,
+    /// Top-left corner from the sheet origin, in pixels.
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct BorderView {
+    pub style: &'static str,
+    pub color: Option<String>,
+}
+
+/// The look of a cell as the grid draws it: the cell style with table styles, conditional
+/// formats and number-format colours applied, General alignment resolved for the value.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct StyleView {
+    pub bold: bool,
+    pub italic: bool,
+    /// `None`, or `single`, `double`, `single-accounting`, `double-accounting`.
+    pub underline: Option<&'static str>,
+    pub strike: bool,
+    /// `#RRGGBB`; `None` is the automatic (default) colour.
+    pub font_color: Option<String>,
+    pub fill_color: Option<String>,
+    /// `left`, `center`, `right`, `fill`, `justify`, `center-across` or `distributed`.
+    pub halign: &'static str,
+    /// `top`, `center`, `bottom`, `justify` or `distributed`.
+    pub valign: &'static str,
+    pub wrap: bool,
+    pub num_fmt: String,
+    /// Left, right, top, bottom.
+    pub borders: [Option<BorderView>; 4],
+    pub font_name: String,
+    /// Font size in hundredths of a point (kept integral so styles can be interned).
+    pub font_size_centi: u32,
+    pub indent: u8,
+    pub rotation: i16,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CellView {
+    /// The text the grid shows.
+    pub display: String,
+    /// What the formula bar and cell editor start from (formula with `=`, or the value).
+    pub input: String,
+    /// Index into [`Viewport::styles`].
+    pub style: u32,
+    /// `FLAG_*` bits.
+    pub flags: u32,
+}
+
+/// Everything the grid needs to draw `nrows` x `ncols` cells from (`row0`, `col0`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Viewport {
+    pub row0: u32,
+    pub col0: u32,
+    pub nrows: u32,
+    pub ncols: u32,
+    /// Row-major; `None` for an empty cell with the default look.
+    pub cells: Vec<Option<CellView>>,
+    /// Distinct looks in this viewport; index 0 is the workbook's default style.
+    pub styles: Vec<StyleView>,
+    /// Merged ranges intersecting the viewport: `[row0, col0, row1, col1]`, inclusive.
+    pub merges: Vec<[u32; 4]>,
+    /// Pixels; 0 for a hidden column or row.
+    pub col_widths: Vec<u32>,
+    pub row_heights: Vec<u32>,
+    /// Frozen (rows, columns).
+    pub frozen: Option<(u32, u32)>,
+    pub hidden_rows: Vec<u32>,
+    pub hidden_cols: Vec<u32>,
+    pub gridlines: bool,
+}
+
+impl Viewport {
+    /// The cell at absolute (`row`, `col`), if inside the viewport and not empty.
+    pub fn cell(&self, row: u32, col: u32) -> Option<&CellView> {
+        if row < self.row0
+            || col < self.col0
+            || row - self.row0 >= self.nrows
+            || col - self.col0 >= self.ncols
+        {
+            return None;
+        }
+        let i = (row - self.row0) as usize * self.ncols as usize + (col - self.col0) as usize;
+        self.cells.get(i).and_then(Option::as_ref)
+    }
+    pub fn style_of(&self, cell: &CellView) -> &StyleView {
+        &self.styles[cell.style as usize]
+    }
+}
+
+/// One open workbook.
+pub struct GridDoc {
+    session: Session,
+}
+
+fn engine_err(e: gridcraft_engine::EngineError) -> String {
+    e.to_string()
+}
+
+impl GridDoc {
+    /// Opens an XLSX, CSV or other file gridcraft reads.
+    pub fn open(path: &str) -> Result<GridDoc> {
+        let mut session = Session::new();
+        session
+            .execute_headless("file.open", json!({"path": path}))
+            .map_err(engine_err)?;
+        session.doc().map_err(engine_err)?;
+        Ok(GridDoc { session })
+    }
+
+    /// A new, empty workbook.
+    pub fn new_workbook() -> GridDoc {
+        let mut session = Session::new();
+        session.new_workbook();
+        GridDoc { session }
+    }
+
+    fn doc(&self) -> Result<&DocState> {
+        self.session.doc().map_err(engine_err)
+    }
+
+    fn sheet(&self, sheet: usize) -> Result<(&Workbook, &Sheet)> {
+        let wb = &*self.doc()?.wb;
+        let sh = wb
+            .sheet(sheet)
+            .ok_or_else(|| format!("no sheet {sheet} (workbook has {})", wb.sheets.len()))?;
+        Ok((wb, sh))
+    }
+
+    /// Runs engine command `id` with `params`, as a script would (no dialogs).
+    pub fn execute(&mut self, id: &str, params: Json) -> Result<Json> {
+        self.session
+            .execute_headless(id, params)
+            .map_err(engine_err)
+    }
+
+    /// The engine's command catalog (id, label, menu, shortcut, params, enabled state).
+    pub fn commands(&self) -> Json {
+        Json::Array(
+            self.session
+                .commands()
+                .into_iter()
+                .map(|c| serde_json::to_value(c).unwrap_or(Json::Null))
+                .collect(),
+        )
+    }
+
+    pub fn sheets(&self) -> Result<Vec<SheetInfo>> {
+        let wb = &*self.doc()?.wb;
+        let active = wb.active_sheet();
+        Ok(wb
+            .sheets
+            .iter()
+            .enumerate()
+            .map(|(i, sh)| SheetInfo {
+                name: sh.name.clone(),
+                visibility: match sh.visibility {
+                    Visibility::Visible => "visible",
+                    Visibility::Hidden => "hidden",
+                    Visibility::VeryHidden => "very-hidden",
+                },
+                active: i == active,
+            })
+            .collect())
+    }
+
+    pub fn set_active_sheet(&mut self, sheet: usize) -> Result<()> {
+        self.execute("sheet.activate", json!({"sheet": sheet}))
+            .map(|_| ())
+    }
+
+    /// The used range of `sheet` as `[row0, col0, row1, col1]` (zero-based, inclusive).
+    pub fn dims(&self, sheet: usize) -> Result<Option<[u32; 4]>> {
+        let (_, sh) = self.sheet(sheet)?;
+        Ok(sh
+            .used_range()
+            .map(|r| [r.start.row, r.start.col, r.end.row, r.end.col]))
+    }
+
+    /// `cell.get` on `cell` (A1) of `sheet`: value, type, formula, text, input, style, merge,
+    /// comment, hyperlink and more, as the engine reports them.
+    pub fn cell_get(&mut self, sheet: usize, cell: &str) -> Result<Json> {
+        self.execute("cell.get", json!({"sheet": sheet, "cell": cell}))
+    }
+
+    pub fn undo(&mut self, steps: u32) -> Result<Json> {
+        self.execute("edit.undo", json!({"steps": steps}))
+    }
+
+    pub fn redo(&mut self, steps: u32) -> Result<Json> {
+        self.execute("edit.redo", json!({"steps": steps}))
+    }
+
+    /// Undo and redo step labels, most recent first.
+    pub fn history(&mut self) -> Result<(Vec<String>, Vec<String>)> {
+        let h = self.execute("history.list", json!({}))?;
+        let labels = |k: &str| {
+            h[k].as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Ok((labels("undo"), labels("redo")))
+    }
+
+    pub fn selection(&self) -> Result<SelectionInfo> {
+        let d = self.doc()?;
+        Ok(SelectionInfo {
+            sheet: d.wb.active_sheet(),
+            active: d.selection.active.a1(),
+            ranges: d.selection.ranges.iter().map(RangeRef::a1).collect(),
+        })
+    }
+
+    /// Selects `ranges` (`"A1:B2,D4"`) on the active sheet, with `active` as the active cell.
+    pub fn set_selection(&mut self, ranges: &str, active: Option<&str>) -> Result<()> {
+        let mut p = json!({"range": ranges});
+        if let Some(a) = active {
+            p["active"] = json!(a);
+        }
+        self.execute("selection.set", p).map(|_| ())
+    }
+
+    pub fn charts(&self, sheet: usize) -> Result<Vec<ChartInfo>> {
+        let (_, sh) = self.sheet(sheet)?;
+        Ok(sh
+            .charts
+            .iter()
+            .map(|ch| {
+                let a = &ch.anchor;
+                ChartInfo {
+                    id: ch.id,
+                    kind: format!("{:?}", ch.kind),
+                    title: ch.title.clone(),
+                    row: a.cell.row,
+                    col: a.cell.col,
+                    dx: a.dx,
+                    dy: a.dy,
+                    x: sh.col_left(a.cell.col) as f32 + a.dx,
+                    y: sh.row_top(a.cell.row) as f32 + a.dy,
+                    width: a.width,
+                    height: a.height,
+                }
+            })
+            .collect())
+    }
+
+    /// Chart `index` of `sheet` as a standalone SVG document, text included.
+    pub fn chart_svg(&self, sheet: usize, index: usize) -> Result<String> {
+        let (wb, sh) = self.sheet(sheet)?;
+        let chart = sh.charts.get(index).ok_or_else(|| {
+            format!(
+                "no chart {index} on sheet {sheet} (it has {})",
+                sh.charts.len()
+            )
+        })?;
+        svg::chart_svg(wb, sheet, chart)
+    }
+
+    /// Writes the workbook to `path` as `format` (by default, the format `path`'s extension
+    /// names). The buffer visiting `path` is then up to date, so the document is no longer
+    /// modified, whichever format was written.
+    pub fn save(&mut self, path: &str, format: Option<SaveFormat>) -> Result<Json> {
+        let by_extension = FileKind::from_path(path);
+        let result = match format {
+            Some(f) if by_extension != Some(f.kind()) => {
+                let d = self.doc()?;
+                let bytes = gridcraft_engine::io::save_bytes_as(&d.wb, path, f.kind())
+                    .map_err(engine_err)?;
+                gridcraft_engine::io::write_file(path, &bytes).map_err(engine_err)?;
+                json!({"path": path, "bytes": bytes.len()})
+            }
+            _ => self.execute("file.saveAs", json!({"path": path, "overwrite": true}))?,
+        };
+        let d = self.session.doc_mut().map_err(engine_err)?;
+        d.saved = d.wb.clone();
+        Ok(result)
+    }
+
+    /// Whether the workbook differs from what was last opened or saved.
+    pub fn modified(&self) -> bool {
+        self.session.doc().is_ok_and(DocState::is_dirty)
+    }
+
+    /// See [`Viewport`].
+    pub fn viewport(
+        &self,
+        sheet: usize,
+        row0: u32,
+        col0: u32,
+        nrows: u32,
+        ncols: u32,
+    ) -> Result<Viewport> {
+        if u64::from(nrows) * u64::from(ncols) > MAX_VIEWPORT_CELLS {
+            return Err(format!(
+                "viewport of {nrows}x{ncols} cells is over {MAX_VIEWPORT_CELLS}"
+            ));
+        }
+        let (wb, sh) = self.sheet(sheet)?;
+        let last_row = row0
+            .saturating_add(nrows.max(1) - 1)
+            .min(gridcraft_engine::core::MAX_ROWS - 1);
+        let last_col = col0
+            .saturating_add(ncols.max(1) - 1)
+            .min(gridcraft_engine::core::MAX_COLS - 1);
+        let (nrows, ncols) = if nrows == 0 || ncols == 0 || row0 > last_row || col0 > last_col {
+            (0, 0)
+        } else {
+            (last_row - row0 + 1, last_col - col0 + 1)
+        };
+        let area = RangeRef::new(CellRef::new(row0, col0), CellRef::new(last_row, last_col));
+        let col_widths: Vec<u32> = (col0..col0 + ncols)
+            .map(|c| sh.col_width(c).round().max(0.0) as u32)
+            .collect();
+        let row_heights: Vec<u32> = (row0..row0 + nrows)
+            .map(|r| sh.row_height(r).round().max(0.0) as u32)
+            .collect();
+
+        let mut looks = Looks::new(wb);
+        let mut cf = CfCache::new();
+        let mut cells = Vec::with_capacity(nrows as usize * ncols as usize);
+        for r in row0..row0 + nrows {
+            for (ci, c) in (col0..col0 + ncols).enumerate() {
+                cells.push(cell_view(
+                    wb,
+                    sheet,
+                    sh,
+                    CellRef::new(r, c),
+                    col_widths[ci],
+                    &mut cf,
+                    &mut looks,
+                ));
+            }
+        }
+        Ok(Viewport {
+            row0,
+            col0,
+            nrows,
+            ncols,
+            cells,
+            styles: looks.styles,
+            merges: if nrows == 0 {
+                vec![]
+            } else {
+                sh.merges
+                    .iter()
+                    .filter(|m| m.intersects(&area))
+                    .map(|m| [m.start.row, m.start.col, m.end.row, m.end.col])
+                    .collect()
+            },
+            col_widths,
+            row_heights,
+            frozen: sh.freeze,
+            hidden_rows: (row0..row0 + nrows)
+                .filter(|r| sh.is_row_hidden(*r))
+                .collect(),
+            hidden_cols: (col0..col0 + ncols)
+                .filter(|c| sh.is_col_hidden(*c))
+                .collect(),
+            gridlines: sh.show_gridlines,
+        })
+    }
+}
+
+/// Interns the looks of one viewport.
+struct Looks<'a> {
+    wb: &'a Workbook,
+    styles: Vec<StyleView>,
+    index: HashMap<StyleView, u32>,
+    default: StyleView,
+}
+
+impl<'a> Looks<'a> {
+    fn new(wb: &'a Workbook) -> Looks<'a> {
+        let default = style_view(wb, wb.styles.get(StyleId::default()), None, "left");
+        let mut index = HashMap::new();
+        index.insert(default.clone(), 0);
+        Looks {
+            wb,
+            styles: vec![default.clone()],
+            index,
+            default,
+        }
+    }
+    fn intern(&mut self, v: StyleView) -> u32 {
+        if let Some(i) = self.index.get(&v) {
+            return *i;
+        }
+        let i = self.styles.len() as u32;
+        self.index.insert(v.clone(), i);
+        self.styles.push(v);
+        i
+    }
+}
+
+fn hex(rgb: [u8; 3]) -> String {
+    format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])
+}
+
+fn color_hex(c: Color, wb: &Workbook) -> Option<String> {
+    c.resolve(&wb.theme).map(hex)
+}
+
+/// The cell style with its table style and conditional format applied, as gridcraft's grid
+/// paints it (`ui-egui` `grid::cell_paint::look`).
+fn effective_style(
+    wb: &Workbook,
+    si: usize,
+    sh: &Sheet,
+    c: CellRef,
+    cf: &mut CfCache,
+) -> (Style, Option<[u8; 3]>, bool) {
+    let mut style = wb.styles.get(sh.style_id(c)).clone();
+    if let Some(t) = sh.table_at(c) {
+        style =
+            gridcraft_engine::tables::table_cell_shown_style(wb, si, t, cf.table_edges(sh, t), c);
+    }
+    let Some(look) = cf.look(wb, si, c) else {
+        return (style, None, false);
+    };
+    if let Some(st) = &look.style {
+        if st.fill.pattern != PatternType::None {
+            style.fill = st.fill;
+        }
+        if st.font.color != Color::Auto {
+            style.font.color = st.font.color;
+        }
+        style.font.bold |= st.font.bold;
+        style.font.italic |= st.font.italic;
+        style.font.strike |= st.font.strike;
+        if st.font.underline != Underline::None {
+            style.font.underline = st.font.underline;
+        }
+        // In a differential style General means "not set".
+        if st.num_fmt.as_str() != "General" {
+            style.num_fmt = st.num_fmt.clone();
+        }
+        for (dst, src) in [
+            (&mut style.borders.left, st.borders.left),
+            (&mut style.borders.right, st.borders.right),
+            (&mut style.borders.top, st.borders.top),
+            (&mut style.borders.bottom, st.borders.bottom),
+        ] {
+            if !src.is_none() {
+                *dst = src;
+            }
+        }
+    }
+    (style, look.scale_fill, look.hide_value)
+}
+
+fn fill_hex(style: &Style, wb: &Workbook) -> Option<String> {
+    match style.fill.pattern {
+        PatternType::None => None,
+        PatternType::Solid => color_hex(style.fill.fg, wb),
+        _ => {
+            // Patterns are approximated by a blend of foreground and background, as gridcraft does.
+            let fg = style.fill.fg.resolve(&wb.theme).unwrap_or([0, 0, 0]);
+            let bg = style.fill.bg.resolve(&wb.theme).unwrap_or([255, 255, 255]);
+            let mix = |i: usize| ((u16::from(fg[i]) + u16::from(bg[i]) * 3) / 4) as u8;
+            Some(hex([mix(0), mix(1), mix(2)]))
+        }
+    }
+}
+
+fn border_view(b: BorderLine, wb: &Workbook) -> Option<BorderView> {
+    let style = match b.style {
+        BorderStyle::None => return None,
+        BorderStyle::Thin => "thin",
+        BorderStyle::Medium => "medium",
+        BorderStyle::Thick => "thick",
+        BorderStyle::Dashed => "dashed",
+        BorderStyle::Dotted => "dotted",
+        BorderStyle::Double => "double",
+        BorderStyle::Hair => "hair",
+        BorderStyle::MediumDashed => "medium-dashed",
+        BorderStyle::DashDot => "dash-dot",
+        BorderStyle::MediumDashDot => "medium-dash-dot",
+        BorderStyle::DashDotDot => "dash-dot-dot",
+        BorderStyle::MediumDashDotDot => "medium-dash-dot-dot",
+        BorderStyle::SlantDashDot => "slant-dash-dot",
+    };
+    Some(BorderView {
+        style,
+        color: color_hex(b.color, wb),
+    })
+}
+
+/// `general` is the horizontal alignment General resolves to for the cell's value.
+fn style_view(wb: &Workbook, st: &Style, fill: Option<String>, general: &'static str) -> StyleView {
+    StyleView {
+        bold: st.font.bold,
+        italic: st.font.italic,
+        underline: match st.font.underline {
+            Underline::None => None,
+            Underline::Single => Some("single"),
+            Underline::Double => Some("double"),
+            Underline::SingleAccounting => Some("single-accounting"),
+            Underline::DoubleAccounting => Some("double-accounting"),
+        },
+        strike: st.font.strike,
+        font_color: color_hex(st.font.color, wb),
+        fill_color: fill,
+        halign: match st.align.h {
+            HAlign::General => general,
+            HAlign::Left => "left",
+            HAlign::Center => "center",
+            HAlign::Right => "right",
+            HAlign::Fill => "fill",
+            HAlign::Justify => "justify",
+            HAlign::CenterAcross => "center-across",
+            HAlign::Distributed => "distributed",
+        },
+        valign: match st.align.v {
+            VAlign::Top => "top",
+            VAlign::Center => "center",
+            VAlign::Bottom => "bottom",
+            VAlign::Justify => "justify",
+            VAlign::Distributed => "distributed",
+        },
+        wrap: st.align.wrap,
+        num_fmt: st.num_fmt.as_str().to_string(),
+        borders: [
+            border_view(st.borders.left, wb),
+            border_view(st.borders.right, wb),
+            border_view(st.borders.top, wb),
+            border_view(st.borders.bottom, wb),
+        ],
+        font_name: st.font.name.clone(),
+        font_size_centi: (st.font.size * 100.0).round().max(0.0) as u32,
+        indent: st.align.indent,
+        rotation: st.align.rotation,
+    }
+}
+
+/// The text shown for `v` in a cell `width_px` wide, and the number format's colour, as
+/// gridcraft's grid shows it (`ui-egui` `grid::cell_paint::display_text`).
+fn display_text(
+    wb: &Workbook,
+    sh: &Sheet,
+    c: CellRef,
+    v: &Value,
+    st: &Style,
+    width_px: u32,
+) -> (String, Option<[u8; 3]>) {
+    if sh.show_formulas
+        && let Some(f) = sh.cell(c).and_then(|x| x.formula.as_ref())
+    {
+        return (format!("={}", f.text), None);
+    }
+    if !sh.show_zeros && v.as_f64() == Some(0.0) {
+        return (String::new(), None);
+    }
+    let code = st.num_fmt.as_str();
+    if code == "checkbox" && matches!(v, Value::Bool(_) | Value::Empty) {
+        return (String::new(), None);
+    }
+    if code == "General"
+        && let Value::Number(n) = v
+    {
+        let max_chars = ((width_px as f32 - 4.0) / DIGIT_PX).floor().max(1.0) as usize;
+        let text = gridcraft_engine::numfmt::format_general_fit(*n, max_chars.min(11))
+            .unwrap_or_else(|| "#".repeat(max_chars));
+        return (text, None);
+    }
+    let f = gridcraft_engine::display::format(v, code, wb);
+    (f.text, f.color.and_then(|c| c.rgb()))
+}
+
+fn cell_view(
+    wb: &Workbook,
+    si: usize,
+    sh: &Sheet,
+    c: CellRef,
+    width_px: u32,
+    cf: &mut CfCache,
+    looks: &mut Looks<'_>,
+) -> Option<CellView> {
+    let v = sh.value(c);
+    let (mut style, scale_fill, hide_value) = effective_style(wb, si, sh, c, cf);
+    let formula = sh.cell(c).is_some_and(|x| x.formula.is_some());
+    let mut flags = 0;
+    if formula {
+        flags |= FLAG_FORMULA;
+    }
+    if matches!(v, Value::Number(_)) {
+        flags |= FLAG_NUMBER;
+    }
+    if sh.comments.contains_key(&c) {
+        flags |= FLAG_COMMENT;
+    }
+    if sh.hyperlinks.contains_key(&c)
+        || (formula && gridcraft_engine::links::cell_link(wb, si, c).is_some())
+    {
+        flags |= FLAG_LINK;
+    }
+    if sh.has_filter_button(c) {
+        flags |= FLAG_FILTER;
+    }
+    let (display, fmt_color) = if hide_value || matches!(v, Value::Empty) {
+        (String::new(), None)
+    } else {
+        display_text(wb, sh, c, &v, &style, width_px)
+    };
+    if let Some(rgb) = fmt_color {
+        style.font.color =
+            Color::Rgb((u32::from(rgb[0]) << 16) | (u32::from(rgb[1]) << 8) | u32::from(rgb[2]));
+    }
+    let general = match v {
+        Value::Number(_) => "right",
+        Value::Bool(_) | Value::Error(_) => "center",
+        _ => "left",
+    };
+    let fill = scale_fill.map(hex).or_else(|| fill_hex(&style, wb));
+    let view = style_view(wb, &style, fill, general);
+    if display.is_empty()
+        && flags == 0
+        && view == looks.default
+        && !sh.cells.get(c).is_some_and(|x| !x.input_text().is_empty())
+    {
+        return None;
+    }
+    let style = looks.intern(view);
+    let input = if gridcraft_engine::display::formula_hidden(looks.wb, sh, c) {
+        String::new()
+    } else {
+        gridcraft_engine::display::edit_text(wb, sh, c)
+    };
+    Some(CellView {
+        display,
+        input,
+        style,
+        flags,
+    })
+}
