@@ -42,6 +42,9 @@ Rules:
 - Every engine command id in `engines/<format>.json` appears exactly once.
   A command intentionally not offered (engine-internal, test-only, superseded
   by an Emacs feature) is listed with `:hidden "<reason>"` instead of keys.
+- An engine id wins over the `ui.` convention: pdfcraft's own `ui.dock.reset`
+  is an engine row. Emacs-side ids must never reuse an engine id (the
+  validator reports it as a duplicate row).
 - `ui.*` rows are Emacs-side commands (page navigation, zoom, view toggles,
   read/edit toggle, undo-history list, slide-show controls, EPUB source/preview).
 - A layer's value is one key string or a list of key strings (several keys

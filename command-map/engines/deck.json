@@ -19,12 +19,12 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{name, summary, theme, slides}]",
+      "params": "{} → [{name, summary, theme, slides}]",
       "mutates": null
     },
     {
       "id": "file.open",
-      "label": "Open\\342\\200\\246",
+      "label": "Open…",
       "menu": [
         "File"
       ],
@@ -64,7 +64,7 @@
     },
     {
       "id": "file.saveAs",
-      "label": "Save As\\342\\200\\246",
+      "label": "Save As…",
       "menu": [
         "File"
       ],
@@ -75,7 +75,7 @@
     },
     {
       "id": "file.saveTemplate",
-      "label": "Save as Template\\342\\200\\246",
+      "label": "Save as Template…",
       "menu": [
         "File"
       ],
@@ -90,18 +90,18 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{format?: deckcraft|pptx} \\342\\206\\222 {data: base64}",
+      "params": "{format?: deckcraft|pptx} → {data: base64}",
       "mutates": null
     },
     {
       "id": "file.export",
-      "label": "Export\\342\\200\\246",
+      "label": "Export…",
       "menu": [
         "File"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path, format?: png|jpeg|pptx|deckcraft|outline|txt|rtf|pdf|gif (else by path), slide?: index, all?: bool, scale?: px per pt, layout?: slides|notes|handouts (pdf), perPage?: 1|2|3|4|6|9, paper?: letter|a4|legal|a3 (pdf), orientation?: portrait|landscape (pdf), dpi?, slides?: [index]|range (\"1-3,5\"), includeHidden?, textLayer?, frame?, transparentBackground?: bool (png: leave the slide background out), width?: px 16-3840|small|medium|large|extraLarge (gif), secondsPerSlide?: 0.1-600 (gif; 5), loop?: bool (gif; true: forever)} \\342\\206\\222 {path, bytes} or {files} (png, jpeg); gif adds frames, width, height, secondsPerSlide",
+      "params": "{path, format?: png|jpeg|pptx|deckcraft|outline|txt|rtf|pdf|gif (else by path), slide?: index, all?: bool, scale?: px per pt, layout?: slides|notes|handouts (pdf), perPage?: 1|2|3|4|6|9, paper?: letter|a4|legal|a3 (pdf), orientation?: portrait|landscape (pdf), dpi?, slides?: [index]|range (\"1-3,5\"), includeHidden?, textLayer?, frame?, transparentBackground?: bool (png: leave the slide background out), width?: px 16-3840|small|medium|large|extraLarge (gif), secondsPerSlide?: 0.1-600 (gif; 5), loop?: bool (gif; true: forever)} → {path, bytes} or {files} (png, jpeg); gif adds frames, width, height, secondsPerSlide",
       "mutates": null
     },
     {
@@ -112,7 +112,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {title, path, format, dirty, slides, hiddenSlides, sections, bytes?, properties}",
+      "params": "{} → {title, path, format, dirty, slides, hiddenSlides, sections, bytes?, properties}",
       "mutates": null
     },
     {
@@ -121,7 +121,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{slide?: index, scale?, edit?: bool, transparentBackground?: bool} \\342\\206\\222 {png: base64, width, height}",
+      "params": "{slide?: index, scale?, edit?: bool, transparentBackground?: bool} → {png: base64, width, height}",
       "mutates": null
     },
     {
@@ -130,7 +130,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{slide?: index, x, y (slide units), scale?: px per unit (2)} \\342\\206\\222 {color: \"RRGGBB\", alpha: 0..255, x, y}: the colour drawn at a point of the slide (the Eyedropper)",
+      "params": "{slide?: index, x, y (slide units), scale?: px per unit (2)} → {color: \"RRGGBB\", alpha: 0..255, x, y}: the colour drawn at a point of the slide (the Eyedropper)",
       "mutates": null
     },
     {
@@ -152,7 +152,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{title?, subject?, author?, keywords?, comments?, category?, company?} \\342\\206\\222 properties",
+      "params": "{title?, subject?, author?, keywords?, comments?, category?, company?} → properties",
       "mutates": null
     },
     {
@@ -161,7 +161,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {written}",
+      "params": "{} → {written}",
       "mutates": null
     },
     {
@@ -170,7 +170,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{uid, path, title, saved}]",
+      "params": "{} → [{uid, path, title, saved}]",
       "mutates": null
     },
     {
@@ -179,7 +179,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {opened: [document index]}",
+      "params": "{} → {opened: [document index]}",
       "mutates": null
     },
     {
@@ -242,7 +242,7 @@
       ],
       "shortcut": "Cmd+X",
       "shortcut_mac": null,
-      "params": "{scope?: slides} \\342\\206\\222 {text, html?}",
+      "params": "{scope?: slides} → {text, html?}",
       "mutates": null
     },
     {
@@ -254,7 +254,7 @@
       ],
       "shortcut": "Cmd+C",
       "shortcut_mac": null,
-      "params": "{scope?: slides} \\342\\206\\222 {text, html?}",
+      "params": "{scope?: slides} → {text, html?}",
       "mutates": null
     },
     {
@@ -278,7 +278,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{as: destinationTheme|keepSource|picture|text} \\342\\200\\224 Use Destination Theme, Keep Source Formatting, Picture (PNG), Keep Text Only",
+      "params": "{as: destinationTheme|keepSource|picture|text} — Use Destination Theme, Keep Source Formatting, Picture (PNG), Keep Text Only",
       "mutates": null
     },
     {
@@ -568,7 +568,7 @@
     },
     {
       "id": "slide.fromOutline",
-      "label": "Slides from Outline\\342\\200\\246",
+      "label": "Slides from Outline…",
       "menu": [
         "Insert",
         "Slides From"
@@ -584,12 +584,12 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path | data: base64, name?} \\342\\206\\222 {name, slides: [{index, title, hidden}]}: the slides of another presentation, for choosing which ones `slide.reuse` brings in",
+      "params": "{path | data: base64, name?} → {name, slides: [{index, title, hidden}]}: the slides of another presentation, for choosing which ones `slide.reuse` brings in",
       "mutates": null
     },
     {
       "id": "slide.reuse",
-      "label": "Reuse Slides\\342\\200\\246",
+      "label": "Reuse Slides…",
       "menu": [
         "Home",
         "Slides",
@@ -609,7 +609,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{preset: rect|roundRect|ellipse|triangle|rightArrow|star5|\\342\\200\\246 (see shape.presets), rect: [x,y,w,h] pt, text?: string}",
+      "params": "{preset: rect|roundRect|ellipse|triangle|rightArrow|star5|… (see shape.presets), rect: [x,y,w,h] pt, text?: string}",
       "mutates": null
     },
     {
@@ -621,7 +621,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{name: star|arrow-right|\\342\\200\\246 (see insert.icons), rect?: [x,y,w,h]}",
+      "params": "{name: star|arrow-right|… (see insert.icons), rect?: [x,y,w,h]}",
       "mutates": null
     },
     {
@@ -630,7 +630,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{name, label, category}]",
+      "params": "{} → [{name, label, category}]",
       "mutates": null
     },
     {
@@ -639,7 +639,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{name, label, category}]",
+      "params": "{} → [{name, label, category}]",
       "mutates": null
     },
     {
@@ -656,7 +656,7 @@
     },
     {
       "id": "insert.picture",
-      "label": "Picture from File\\342\\200\\246",
+      "label": "Picture from File…",
       "menu": [
         "Insert",
         "Images",
@@ -669,31 +669,31 @@
     },
     {
       "id": "insert.photoAlbum",
-      "label": "Photo Album\\342\\200\\246",
+      "label": "Photo Album…",
       "menu": [
         "Insert",
         "Images"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{pictures?: [{path?|data: base64, name?, rot?: deg, brightness?: -1..1, contrast?: -1..1} | {text}], layout?: fit|1|2|4|1title|2title|4title, frame?: none|rect|rounded|simple, captions?: bool, grayscale?: bool, theme?: name} \\342\\200\\224 omit pictures to open the dialog",
+      "params": "{pictures?: [{path?|data: base64, name?, rot?: deg, brightness?: -1..1, contrast?: -1..1} | {text}], layout?: fit|1|2|4|1title|2title|4title, frame?: none|rect|rounded|simple, captions?: bool, grayscale?: bool, theme?: name} — omit pictures to open the dialog",
       "mutates": null
     },
     {
       "id": "insert.photoAlbumEdit",
-      "label": "Edit Photo Album\\342\\200\\246",
+      "label": "Edit Photo Album…",
       "menu": [
         "Insert",
         "Images"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{album?: id, pictures?: same as insert.photoAlbum, layout?, frame?, captions?, grayscale?, theme?} \\342\\200\\224 omit pictures to reopen the dialog on the current album",
+      "params": "{album?: id, pictures?: same as insert.photoAlbum, layout?, frame?, captions?, grayscale?, theme?} — omit pictures to reopen the dialog on the current album",
       "mutates": null
     },
     {
       "id": "insert.table",
-      "label": "Table\\342\\200\\246",
+      "label": "Table…",
       "menu": [
         "Insert",
         "Tables"
@@ -705,19 +705,19 @@
     },
     {
       "id": "insert.chart",
-      "label": "Chart\\342\\200\\246",
+      "label": "Chart…",
       "menu": [
         "Insert",
         "Illustrations"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{type?: column|bar|line|pie|doughnut|area|scatter|stackedColumn|\\342\\200\\246, rect?, categories?: [..], series?: [{name, values}]}",
+      "params": "{type?: column|bar|line|pie|doughnut|area|scatter|stackedColumn|…, rect?, categories?: [..], series?: [{name, values}]}",
       "mutates": null
     },
     {
       "id": "insert.audio",
-      "label": "Audio from File\\342\\200\\246",
+      "label": "Audio from File…",
       "menu": [
         "Insert",
         "Media",
@@ -730,7 +730,7 @@
     },
     {
       "id": "insert.video",
-      "label": "Video from File\\342\\200\\246",
+      "label": "Video from File…",
       "menu": [
         "Insert",
         "Media",
@@ -774,7 +774,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{format?: datetime1..datetime13, update?: bool, language?: en-US|en-GB|fr-FR|ja-JP|sv-SE} \\342\\200\\224 no keys opens the dialog; in the Handout or Notes Master view it fills the selected date placeholder (else the master's own) and answers where: \"master\"",
+      "params": "{format?: datetime1..datetime13, update?: bool, language?: en-US|en-GB|fr-FR|ja-JP|sv-SE} — no keys opens the dialog; in the Handout or Notes Master view it fills the selected date placeholder (else the master's own) and answers where: \"master\"",
       "mutates": null
     },
     {
@@ -846,7 +846,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{title?: string|null, legend?: b|t|l|r|null, dataLabels?: bool, gridlines?: bool, palette?, binCount?: n|null, binSize?: n|null, subtotals?: [point index], quartiles?: exclusive|inclusive, upDownBars?: bool, textColor?: #RRGGBB|accent1..6|tx1\\342\\200\\246|null (title, axes, legend and labels; null for PowerPoint's default: the theme's text colour at 65 % plus 35 %, 595959 on a light theme), id?}",
+      "params": "{title?: string|null, legend?: b|t|l|r|null, dataLabels?: bool, gridlines?: bool, palette?, binCount?: n|null, binSize?: n|null, subtotals?: [point index], quartiles?: exclusive|inclusive, upDownBars?: bool, textColor?: #RRGGBB|accent1..6|tx1…|null (title, axes, legend and labels; null for PowerPoint's default: the theme's text colour at 65 % plus 35 %, 595959 on a light theme), id?}",
       "mutates": null
     },
     {
@@ -858,7 +858,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{kind: list|process|cycle|hierarchy|pyramid|matrix, items?: [text] (leading tabs = sub-points), nodes?: [{text, level}]} \\342\\206\\222 {id}",
+      "params": "{kind: list|process|cycle|hierarchy|pyramid|matrix, items?: [text] (leading tabs = sub-points), nodes?: [{text, level}]} → {id}",
       "mutates": null
     },
     {
@@ -882,7 +882,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?} \\342\\206\\222 {id, kind, nodes: [{text, level}]} (id: the Diagram group or one of its shapes; default the selection)",
+      "params": "{id?} → {id, kind, nodes: [{text, level}]} (id: the Diagram group or one of its shapes; default the selection)",
       "mutates": null
     },
     {
@@ -906,7 +906,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?, index?, position?: after|before|below|above|assistant, text?} \\342\\206\\222 {index} (default: after the last node)",
+      "params": "{id?, index?, position?: after|before|below|above|assistant, text?} → {index} (default: after the last node)",
       "mutates": null
     },
     {
@@ -954,7 +954,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?, kind: list|blockList|hBulletList|process|chevron|verticalProcess|stepUp|cycle|blockCycle|radial|hierarchy|pyramid|invertedPyramid|matrix|titledMatrix|pictureList|pictureCaption|pictureProcess|pictureHList|timeline|venn|target|textCycle|continuousCycle|horizontalHierarchy|gridMatrix|gear|funnel|segmentedCycle|multidirectionalCycle|orgChart|halfCircleOrgChart|cycleMatrix|segmentedPyramid|pie|nameTitleOrgChart|verticalBoxList|trapezoidList|tableList|accentProcess|continuousBlockProcess|bendingProcess|linearVenn|stackedVenn|nestedTarget} \\342\\206\\222 {id, ids: the regenerated shapes}",
+      "params": "{id?, kind: list|blockList|hBulletList|process|chevron|verticalProcess|stepUp|cycle|blockCycle|radial|hierarchy|pyramid|invertedPyramid|matrix|titledMatrix|pictureList|pictureCaption|pictureProcess|pictureHList|timeline|venn|target|textCycle|continuousCycle|horizontalHierarchy|gridMatrix|gear|funnel|segmentedCycle|multidirectionalCycle|orgChart|halfCircleOrgChart|cycleMatrix|segmentedPyramid|pie|nameTitleOrgChart|verticalBoxList|trapezoidList|tableList|accentProcess|continuousBlockProcess|bendingProcess|linearVenn|stackedVenn|nestedTarget} → {id, ids: the regenerated shapes}",
       "mutates": null
     },
     {
@@ -966,7 +966,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?, kind?} \\342\\206\\222 {id} (a text box or placeholder becomes a Diagram graphic in its place: one node per paragraph, indent levels kept)",
+      "params": "{id?, kind?} → {id} (a text box or placeholder becomes a Diagram graphic in its place: one node per paragraph, indent levels kept)",
       "mutates": null
     },
     {
@@ -978,7 +978,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?} \\342\\206\\222 {id} (the graphic becomes a text box of its outline, bulleted by level)",
+      "params": "{id?} → {id} (the graphic becomes a text box of its outline, bulleted by level)",
       "mutates": null
     },
     {
@@ -1014,7 +1014,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?, style: flat|subtle|intense|outline|polished|inset|cartoon|powder|brick} \\342\\206\\222 {id, ids: the regenerated shapes}",
+      "params": "{id?, style: flat|subtle|intense|outline|polished|inset|cartoon|powder|brick} → {id, ids: the regenerated shapes}",
       "mutates": null
     },
     {
@@ -1026,7 +1026,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?, colors: colorful|range23|range34|range45|range56|accent1|\\342\\200\\246|accent6|accent1Grad|\\342\\200\\246|accent6Grad} \\342\\206\\222 {id, ids: the regenerated shapes}",
+      "params": "{id?, colors: colorful|range23|range34|range45|range56|accent1|…|accent6|accent1Grad|…|accent6Grad} → {id, ids: the regenerated shapes}",
       "mutates": null
     },
     {
@@ -1035,7 +1035,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{from: shape id, to: shape id, fromSite?, toSite?: site index (default: with neither given, the sites facing each other along the dominant direction between the shapes, a tie to the lower index; with one given, the closest site of the other shape; a box has 0 top, 1 left, 2 bottom, 3 right; shape.sites lists them), id?: existing line to glue (else a new connector), preset?: straightConnector1|bentConnector3|curvedConnector3} \\342\\206\\222 {id}",
+      "params": "{from: shape id, to: shape id, fromSite?, toSite?: site index (default: with neither given, the sites facing each other along the dominant direction between the shapes, a tie to the lower index; with one given, the closest site of the other shape; a box has 0 top, 1 left, 2 bottom, 3 right; shape.sites lists them), id?: existing line to glue (else a new connector), preset?: straightConnector1|bentConnector3|curvedConnector3} → {id}",
       "mutates": null
     },
     {
@@ -1047,7 +1047,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{points: [[x, y], \\342\\200\\246] slide pt (\\342\\211\\245 2), closed?: bool (filled shape), smooth?: bool (curve through the points)} \\342\\206\\222 {id}",
+      "params": "{points: [[x, y], …] slide pt (≥ 2), closed?: bool (filled shape), smooth?: bool (curve through the points)} → {id}",
       "mutates": null
     },
     {
@@ -1059,7 +1059,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {shapes: [ids], kept: n} turns recognisable ink strokes on the slide into lines, rectangles, ellipses and triangles",
+      "params": "{} → {shapes: [ids], kept: n} turns recognisable ink strokes on the slide into lines, rectangles, ellipses and triangles",
       "mutates": null
     },
     {
@@ -1068,7 +1068,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id} \\342\\206\\222 [[x, y]] connection sites in slide points",
+      "params": "{id} → [[x, y]] connection sites in slide points",
       "mutates": null
     },
     {
@@ -1116,14 +1116,14 @@
     },
     {
       "id": "shape.sizePosition",
-      "label": "Size and Position\\342\\200\\246",
+      "label": "Size and Position…",
       "menu": [
         "Shape Format",
         "Size"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{x?, y?: pt, w?, h?: pt, rot?: deg, scaleW?, scaleH?: percent of the current size (100 = unchanged), lockAspect?: bool, ids?} \\342\\200\\224 with none of those keys, opens the dialog",
+      "params": "{x?, y?: pt, w?, h?: pt, rot?: deg, scaleW?, scaleH?: percent of the current size (100 = unchanged), lockAspect?: bool, ids?} — with none of those keys, opens the dialog",
       "mutates": null
     },
     {
@@ -1171,7 +1171,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{smoothing: 0..100 (%), radius?: pt (default: the rounded rectangle's own), ids?} \\342\\206\\222 rectangle outline with smoothed (squircle) corners",
+      "params": "{smoothing: 0..100 (%), radius?: pt (default: the rounded rectangle's own), ids?} → rectangle outline with smoothed (squircle) corners",
       "mutates": null
     },
     {
@@ -1207,7 +1207,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{shadow?: none|outer|inner|perspective|{color, blur, dist, dir}, glow?: none|{color, radius}, softEdges?: pt, reflection?: none|tight|half|full, bevel?: none|circle|\\342\\200\\246, threeD?: {camera?: preset, rotX?, rotY?, rotZ?: deg, z?: pt, bevelTop?, bevelBottom?: none|circle|\\342\\200\\246, bevelTopW?, bevelTopH?, bevelBottomW?, bevelBottomH?, depth?, contour?: pt, material?, lighting?, reset?: true}, shadowProps?: {color?, transparency?: 0..1, size?: 0.01..2 (1 = 100%), blur?: pt, dist?: pt, dir?: deg}, glowProps?: {color?, transparency?, radius?: pt}, reflectionProps?: {transparency?, size?: 0..1, dist?: pt, blur?: pt}, reset?, ids?} (at least one key) (the *Props keys adjust the current effect, adding a default one when there is none)",
+      "params": "{shadow?: none|outer|inner|perspective|{color, blur, dist, dir}, glow?: none|{color, radius}, softEdges?: pt, reflection?: none|tight|half|full, bevel?: none|circle|…, threeD?: {camera?: preset, rotX?, rotY?, rotZ?: deg, z?: pt, bevelTop?, bevelBottom?: none|circle|…, bevelTopW?, bevelTopH?, bevelBottomW?, bevelBottomH?, depth?, contour?: pt, material?, lighting?, reset?: true}, shadowProps?: {color?, transparency?: 0..1, size?: 0.01..2 (1 = 100%), blur?: pt, dist?: pt, dir?: deg}, glowProps?: {color?, transparency?, radius?: pt}, reflectionProps?: {transparency?, size?: 0..1, dist?: pt, blur?: pt}, reset?, ids?} (at least one key) (the *Props keys adjust the current effect, adding a default one when there is none)",
       "mutates": null
     },
     {
@@ -1219,7 +1219,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{index: 0..41 (theme style row\\303\\227accent), ids?}",
+      "params": "{index: 0..41 (theme style row×accent), ids?}",
       "mutates": null
     },
     {
@@ -1356,7 +1356,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{style: simpleFrameWhite|dropShadowRectangle|softEdgeOval|\\342\\200\\246 | none (see picture.styles), ids?}",
+      "params": "{style: simpleFrameWhite|dropShadowRectangle|softEdgeOval|… | none (see picture.styles), ids?}",
       "mutates": null
     },
     {
@@ -1365,7 +1365,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{id, label}]",
+      "params": "{} → [{id, label}]",
       "mutates": null
     },
     {
@@ -1378,7 +1378,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{preset: none|grayscale|sepia|washout|bw25|bw50|bw75|accent1Dark\\342\\200\\246accent6Dark|accent1Light\\342\\200\\246accent6Light|tx2Dark|tx2Light (see picture.recolors), ids?}",
+      "params": "{preset: none|grayscale|sepia|washout|bw25|bw50|bw75|accent1Dark…accent6Dark|accent1Light…accent6Light|tx2Dark|tx2Light (see picture.recolors), ids?}",
       "mutates": null
     },
     {
@@ -1387,7 +1387,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{id, label}]",
+      "params": "{} → [{id, label}]",
       "mutates": null
     },
     {
@@ -1413,7 +1413,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{vertical: bool, pos?: pt (default: the slide's centre)} \\342\\206\\222 {index}. `defaults: true` adds the two centre guides when there are none",
+      "params": "{vertical: bool, pos?: pt (default: the slide's centre)} → {index}. `defaults: true` adds the two centre guides when there are none",
       "mutates": null
     },
     {
@@ -1449,7 +1449,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{vertical, pos}]",
+      "params": "{} → [{vertical, pos}]",
       "mutates": null
     },
     {
@@ -1504,7 +1504,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id, index: position among its siblings (0 = back; a group's child stays in its group)} \\342\\206\\222 {index}",
+      "params": "{id, index: position among its siblings (0 = back; a group's child stays in its group)} → {index}",
       "mutates": null
     },
     {
@@ -1566,7 +1566,7 @@
     },
     {
       "id": "arrange.rotateLeft",
-      "label": "Rotate Left 90\\302\\260",
+      "label": "Rotate Left 90°",
       "menu": [
         "Arrange",
         "Rotate or Flip"
@@ -1578,7 +1578,7 @@
     },
     {
       "id": "arrange.rotateRight",
-      "label": "Rotate Right 90\\302\\260",
+      "label": "Rotate Right 90°",
       "menu": [
         "Arrange",
         "Rotate or Flip"
@@ -1629,7 +1629,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{ids | id, toggle?: bool (Ctrl+click), add?: bool} \\342\\206\\222 {selected}: objects in groups too; a hidden object picked from the list is shown",
+      "params": "{ids | id, toggle?: bool (Ctrl+click), add?: bool} → {selected}: objects in groups too; a hidden object picked from the list is shown",
       "mutates": null
     },
     {
@@ -1664,7 +1664,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{op: union|combine|fragment|intersect|subtract, ids?: shapes in selection order (the first one's formatting is kept)} \\342\\206\\222 {ids} (a shape inside a group is refused; ungroup it first)",
+      "params": "{op: union|combine|fragment|intersect|subtract, ids?: shapes in selection order (the first one's formatting is kept)} → {ids} (a shape inside a group is refused; ungroup it first)",
       "mutates": null
     },
     {
@@ -1677,7 +1677,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{on?: bool (default: toggle), id?} \\342\\200\\224 enter or leave Edit Points for one selected shape; entering turns a preset into a freeform",
+      "params": "{on?: bool (default: toggle), id?} — enter or leave Edit Points for one selected shape; entering turns a preset into a freeform",
       "mutates": null
     },
     {
@@ -1686,7 +1686,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?} \\342\\206\\222 {id, paths: [[[x, y] slide pt]], types: [[smooth|straight|corner]], segments: [[straight|curved|null]]} vertices of a freeform and the segment ending at each",
+      "params": "{id?} → {id, paths: [[[x, y] slide pt]], types: [[smooth|straight|corner]], segments: [[straight|curved|null]]} vertices of a freeform and the segment ending at each",
       "mutates": null
     },
     {
@@ -1713,7 +1713,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path?: 0, index, type: smooth|straight|corner, id?} \\342\\200\\224 smooth: handles in line and equal; straight: in line; corner: independent",
+      "params": "{path?: 0, index, type: smooth|straight|corner, id?} — smooth: handles in line and equal; straight: in line; corner: independent",
       "mutates": null
     },
     {
@@ -1749,7 +1749,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path?: 0, segment: index of the vertex ending it, type: straight|curved, id?} \\342\\200\\224 straight drops the segment's handles; curved gives it handles at its thirds",
+      "params": "{path?: 0, segment: index of the vertex ending it, type: straight|curved, id?} — straight drops the segment's handles; curved gives it handles at its thirds",
       "mutates": null
     },
     {
@@ -1758,7 +1758,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path?: 0, index, id?} \\342\\200\\224 break a closed outline at a point, which becomes its two ends",
+      "params": "{path?: 0, index, id?} — break a closed outline at a point, which becomes its two ends",
       "mutates": null
     },
     {
@@ -1767,7 +1767,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path?: 0, index: any point of the open outline, id?} \\342\\200\\224 join its ends with a straight segment (one point when they meet)",
+      "params": "{path?: 0, index: any point of the open outline, id?} — join its ends with a straight segment (one point when they meet)",
       "mutates": null
     },
     {
@@ -1776,7 +1776,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [family] (theme fonts resolved)",
+      "params": "{} → [family] (theme fonts resolved)",
       "mutates": null
     },
     {
@@ -1789,7 +1789,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{from, to} \\342\\200\\224 every explicit use of family `from`, theme fonts included \\342\\206\\222 {replaced}",
+      "params": "{from, to} — every explicit use of family `from`, theme fonts included → {replaced}",
       "mutates": null
     },
     {
@@ -1818,7 +1818,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{on?, twoInitials?, sentenceCaps?, days?, capsLock?, fractions?, ordinals?, lists?: bool, add?: [from, to], remove?: from} \\342\\206\\222 the options and the replacement list",
+      "params": "{on?, twoInitials?, sentenceCaps?, days?, capsLock?, fractions?, ordinals?, lists?: bool, add?: [from, to], remove?: from} → the options and the replacement list",
       "mutates": null
     },
     {
@@ -1836,7 +1836,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{text, active?: [start, end]} \\342\\200\\224 an input method's composition (preedit) at the insertion point; empty text cancels it",
+      "params": "{text, active?: [start, end]} — an input method's composition (preedit) at the insertion point; empty text cancels it",
       "mutates": null
     },
     {
@@ -1845,7 +1845,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{text} \\342\\200\\224 the input method's result replaces its composition, as one undo step",
+      "params": "{text} — the input method's result replaces its composition, as one undo step",
       "mutates": null
     },
     {
@@ -1854,7 +1854,7 @@
       "menu": [],
       "shortcut": "Backspace",
       "shortcut_mac": null,
-      "params": "{dir?: backward|forward|wordBackward|wordForward} \\342\\200\\224 the word directions are Ctrl+Backspace/Delete: they work from the start of a selection without deleting it",
+      "params": "{dir?: backward|forward|wordBackward|wordForward} — the word directions are Ctrl+Backspace/Delete: they work from the start of a selection without deleting it",
       "mutates": null
     },
     {
@@ -1872,7 +1872,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{to: left|right|up|down|wordLeft|wordRight|lineStart|lineEnd|paraStart|paraEnd|paraUp|paraDown|start|end, extend?: bool} \\342\\200\\224 left/right are on screen: in a right-to-left paragraph left goes forward",
+      "params": "{to: left|right|up|down|wordLeft|wordRight|lineStart|lineEnd|paraStart|paraEnd|paraUp|paraDown|start|end, extend?: bool} — left/right are on screen: in a right-to-left paragraph left goes forward",
       "mutates": null
     },
     {
@@ -1917,7 +1917,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?, text, cell?: [r, c]} \\342\\200\\224 replaces the whole text, keeping the first run's formatting",
+      "params": "{id?, text, cell?: [r, c]} — replaces the whole text, keeping the first run's formatting",
       "mutates": null
     },
     {
@@ -1926,7 +1926,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?} \\342\\206\\222 {text, paragraphs}",
+      "params": "{id?} → {text, paragraphs}",
       "mutates": null
     },
     {
@@ -1935,7 +1935,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{data: base64 TTF/OTF/TTC} \\342\\206\\222 {faces} added for this session",
+      "params": "{data: base64 TTF/OTF/TTC} → {faces} added for this session",
       "mutates": null
     },
     {
@@ -1947,7 +1947,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {faces, families} (fonts installed since start-up)",
+      "params": "{} → {faces, families} (fonts installed since start-up)",
       "mutates": null
     },
     {
@@ -2031,7 +2031,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{family, eastAsia?: family, complexScript?: family} \\342\\200\\224 `family` is the Latin typeface (`a:latin`); the other two set the East Asian (`a:ea`) and complex-script (`a:cs`) typefaces, which are left alone when not given",
+      "params": "{family, eastAsia?: family, complexScript?: family} — `family` is the Latin typeface (`a:latin`); the other two set the East Asian (`a:ea`) and complex-script (`a:cs`) typefaces, which are left alone when not given",
       "mutates": null
     },
     {
@@ -2079,7 +2079,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{color: #RRGGBB|accent1..6|tx1\\342\\200\\246|{scheme, lumMod\\342\\200\\246}}",
+      "params": "{color: #RRGGBB|accent1..6|tx1…|{scheme, lumMod…}}",
       "mutates": null
     },
     {
@@ -2091,7 +2091,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{value: 0..1} \\342\\200\\224 0 opaque, 1 invisible; keeps the text's colour (inherited colours included)",
+      "params": "{value: 0..1} — 0 opaque, 1 invisible; keeps the text's colour (inherited colours included)",
       "mutates": null
     },
     {
@@ -2139,7 +2139,7 @@
       ],
       "shortcut": "Shift+F3",
       "shortcut_mac": null,
-      "params": "{mode?: cycle|sentence|lower|upper|title|toggle} \\342\\200\\224 cycle (Shift+F3, the default) goes lowercase \\342\\206\\222 Capitalize Each Word \\342\\206\\222 UPPERCASE; a caret in a word changes that word",
+      "params": "{mode?: cycle|sentence|lower|upper|title|toggle} — cycle (Shift+F3, the default) goes lowercase → Capitalize Each Word → UPPERCASE; a caret in a word changes that word",
       "mutates": null
     },
     {
@@ -2177,14 +2177,14 @@
     },
     {
       "id": "format.fontDialog",
-      "label": "Font\\342\\200\\246",
+      "label": "Font…",
       "menu": [
         "Home",
         "Font"
       ],
       "shortcut": "Cmd+T",
       "shortcut_mac": null,
-      "params": "{family?, size?: pt, bold?: bool, italic?: bool, underline?: none|sng|dbl|heavy|dotted|dash|wavy, color?, strike?: none|sng|dbl, baseline?: none|super|sub|<fraction>, caps?: none|small|all, spacing?: pt} \\342\\200\\224 with none of these, opens the Font dialog",
+      "params": "{family?, size?: pt, bold?: bool, italic?: bool, underline?: none|sng|dbl|heavy|dotted|dash|wavy, color?, strike?: none|sng|dbl, baseline?: none|super|sub|<fraction>, caps?: none|small|all, spacing?: pt} — with none of these, opens the Font dialog",
       "mutates": null
     },
     {
@@ -2220,7 +2220,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{preset: a prstTxWarp name or none, adj?: [finite raw guide values, at most 8]} \\342\\200\\224 none clears the transform; omitted adj uses the preset's defaults",
+      "params": "{preset: a prstTxWarp name or none, adj?: [finite raw guide values, at most 8]} — none clears the transform; omitted adj uses the preset's defaults",
       "mutates": null
     },
     {
@@ -2304,7 +2304,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{on?: bool, char?: \\342\\200\\242|\\342\\227\\213|\\342\\226\\240|\\342\\226\\241|\\342\\227\\206|\\342\\236\\242|\\342\\234\\223|\\342\\200\\223, color?, size?: % of text}",
+      "params": "{on?: bool, char?: •|○|■|□|◆|➢|✓|–, color?, size?: % of text}",
       "mutates": null
     },
     {
@@ -2352,12 +2352,12 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{lines?: 1.0|1.5|2.0\\342\\200\\246, pt?: exactly}",
+      "params": "{lines?: 1.0|1.5|2.0…, pt?: exactly}",
       "mutates": null
     },
     {
       "id": "format.paragraph",
-      "label": "Paragraph\\342\\200\\246",
+      "label": "Paragraph…",
       "menu": [
         "Format"
       ],
@@ -2372,24 +2372,24 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {x, y, width, rotated, marginLeft, indent, tabs: [{pos, align}], defaultTab} for the paragraph with the caret (x, y: the text area's top-left in slide pt)",
+      "params": "{} → {x, y, width, rotated, marginLeft, indent, tabs: [{pos, align}], defaultTab} for the paragraph with the caret (x, y: the text area's top-left in slide pt)",
       "mutates": null
     },
     {
       "id": "format.paragraphDialog",
-      "label": "Paragraph\\342\\200\\246",
+      "label": "Paragraph…",
       "menu": [
         "Home",
         "Paragraph"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{align?: left|center|right|justify|justLow|distributed, indentLeft?: pt, indentRight?: pt, special?: none|first|hanging, specialBy?: pt, indentFirst?: pt, spaceBefore?: pt, spaceAfter?: pt, spaceBeforeKind?: pts|pct, spaceAfterKind?: pts|pct, lineSpacing?: lines, lineSpacingPt?: pt} \\342\\200\\224 with none of these, opens the Paragraph dialog",
+      "params": "{align?: left|center|right|justify|justLow|distributed, indentLeft?: pt, indentRight?: pt, special?: none|first|hanging, specialBy?: pt, indentFirst?: pt, spaceBefore?: pt, spaceAfter?: pt, spaceBeforeKind?: pts|pct, spaceAfterKind?: pts|pct, lineSpacing?: lines, lineSpacingPt?: pt} — with none of these, opens the Paragraph dialog",
       "mutates": null
     },
     {
       "id": "format.tabs",
-      "label": "Tabs\\342\\200\\246",
+      "label": "Tabs…",
       "menu": [
         "Home",
         "Paragraph"
@@ -2498,7 +2498,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 the effective formatting at the selection (font, size, bold, \\342\\200\\246)",
+      "params": "{} → the effective formatting at the selection (font, size, bold, …)",
       "mutates": null
     },
     {
@@ -2515,14 +2515,14 @@
     },
     {
       "id": "design.browseTheme",
-      "label": "Browse for Themes\\342\\200\\246",
+      "label": "Browse for Themes…",
       "menu": [
         "Design",
         "Themes"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path} | {name, data: base64} \\342\\200\\224 apply a .pptx or .potx's slide master and layouts (slides move to the matching layouts), or a .thmx's theme",
+      "params": "{path} | {name, data: base64} — apply a .pptx or .potx's slide master and layouts (slides move to the matching layouts), or a .thmx's theme",
       "mutates": null
     },
     {
@@ -2531,7 +2531,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 themes, colour schemes, font schemes and effect schemes",
+      "params": "{} → themes, colour schemes, font schemes and effect schemes",
       "mutates": null
     },
     {
@@ -2564,7 +2564,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 the current theme's four colour variants and which is applied",
+      "params": "{} → the current theme's four colour variants and which is applied",
       "mutates": null
     },
     {
@@ -2623,12 +2623,12 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{preset: widescreen|standard|\\342\\200\\246, orientation?: portrait|landscape, scale?: maximize|ensureFit|none} | {w: pt, h: pt, orientation?: portrait|landscape, scale?: maximize|ensureFit|none}",
+      "params": "{preset: widescreen|standard|…, orientation?: portrait|landscape, scale?: maximize|ensureFit|none} | {w: pt, h: pt, orientation?: portrait|landscape, scale?: maximize|ensureFit|none}",
       "mutates": null
     },
     {
       "id": "design.headerFooter",
-      "label": "Header and Footer\\342\\200\\246",
+      "label": "Header and Footer…",
       "menu": [
         "Insert",
         "Text"
@@ -2788,7 +2788,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{slide?} \\342\\206\\222 [{id, label}] ideas for the slide",
+      "params": "{slide?} → [{id, label}] ideas for the slide",
       "mutates": null
     },
     {
@@ -2812,7 +2812,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{kind: none|morph|fade|push|wipe|split|reveal|cut|randomBar|shape|uncover|cover|flash|\\342\\200\\246 (transition.list), option?, duration?: ms, index?}",
+      "params": "{kind: none|morph|fade|push|wipe|split|reveal|cut|randomBar|shape|uncover|cover|flash|… (transition.list), option?, duration?: ms, index?}",
       "mutates": null
     },
     {
@@ -2848,7 +2848,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{builtin?: chime|click|camera|whoosh|drumRoll|laser | path? | data: base64, name?, none?: true (No Sound), stopPrevious?: true, loop?: bool (Loop Until Next Sound), index?} \\342\\200\\224 the sound plays as the slide comes in",
+      "params": "{builtin?: chime|click|camera|whoosh|drumRoll|laser | path? | data: base64, name?, none?: true (No Sound), stopPrevious?: true, loop?: bool (Loop Until Next Sound), index?} — the sound plays as the slide comes in",
       "mutates": null
     },
     {
@@ -2869,7 +2869,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{id, label, category, duration, options}]",
+      "params": "{} → [{id, label, category, duration, options}]",
       "mutates": null
     },
     {
@@ -2881,7 +2881,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{effect: fade|fly|zoom|wipe|appear|spin|pulse|fadeOut|lines|\\342\\200\\246 (animation.list), class?: entrance|emphasis|exit|path, option?, path?: [[x,y],\\342\\200\\246] or OOXML string, closed?: bool, ids?} \\342\\200\\224 replaces the shapes' animations. path (motion paths): points in slide points, as offsets from where the shape sits, or the OOXML path string (slide fractions) animation.get answers",
+      "params": "{effect: fade|fly|zoom|wipe|appear|spin|pulse|fadeOut|lines|… (animation.list), class?: entrance|emphasis|exit|path, option?, path?: [[x,y],…] or OOXML string, closed?: bool, ids?} — replaces the shapes' animations. path (motion paths): points in slide points, as offsets from where the shape sits, or the OOXML path string (slide fractions) animation.get answers",
       "mutates": null
     },
     {
@@ -2893,7 +2893,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{effect, class?, option?, path?: [[x,y],\\342\\200\\246] or OOXML string, closed?: bool, start?: onClick|withPrevious|afterPrevious, duration?: ms, delay?: ms, smoothStart?: number (0\\342\\200\\2231), smoothEnd?: number (0\\342\\200\\2231), bounceEnd?: number (0\\342\\200\\2231), ids?} \\342\\206\\222 {count, path?}",
+      "params": "{effect, class?, option?, path?: [[x,y],…] or OOXML string, closed?: bool, start?: onClick|withPrevious|afterPrevious, duration?: ms, delay?: ms, smoothStart?: number (0–1), smoothEnd?: number (0–1), bounceEnd?: number (0–1), ids?} → {count, path?}",
       "mutates": null
     },
     {
@@ -2928,7 +2928,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{index? (else selected shapes), start?: onClick|withPrevious|afterPrevious, duration?: ms, delay?: ms, repeat?: n, rewind?: bool, trigger?: shape id | null, smoothStart?: number (0\\342\\200\\2231), smoothEnd?: number (0\\342\\200\\2231), bounceEnd?: number (0\\342\\200\\2231)}",
+      "params": "{index? (else selected shapes), start?: onClick|withPrevious|afterPrevious, duration?: ms, delay?: ms, repeat?: n, rewind?: bool, trigger?: shape id | null, smoothStart?: number (0–1), smoothEnd?: number (0–1), bounceEnd?: number (0–1)}",
       "mutates": null
     },
     {
@@ -2940,7 +2940,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{option?, textBuild?: asOne|byParagraph|byWord|byLetter, path?: [[x,y],\\342\\200\\246] or OOXML string, closed?: bool, index?}",
+      "params": "{option?, textBuild?: asOne|byParagraph|byWord|byLetter, path?: [[x,y],…] or OOXML string, closed?: bool, index?}",
       "mutates": null
     },
     {
@@ -2979,7 +2979,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{id, label, class, options}]",
+      "params": "{} → [{id, label, class, options}]",
       "mutates": null
     },
     {
@@ -2988,7 +2988,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{slide?} \\342\\206\\222 [animation]",
+      "params": "{slide?} → [animation]",
       "mutates": null
     },
     {
@@ -3096,7 +3096,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{style: medium2-accent1|light1-accent2|dark1-tx1|grid|none\\342\\200\\246, id?}",
+      "params": "{style: medium2-accent1|light1-accent2|dark1-tx1|grid|none…, id?}",
       "mutates": null
     },
     {
@@ -3120,7 +3120,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{color? | none?, cells?: [[r,c],\\342\\200\\246] (default: selected cells or all), id?}",
+      "params": "{color? | none?, cells?: [[r,c],…] (default: selected cells or all), id?}",
       "mutates": null
     },
     {
@@ -3132,7 +3132,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{which: all|outside|inside|insideH|insideV|top|bottom|left|right|diagDown|diagUp|none, color?, width?: pt, dash?: solid|dash|dot\\342\\200\\246, cells?: [[r,c],\\342\\200\\246] (default: selected cells or all), id?}",
+      "params": "{which: all|outside|inside|insideH|insideV|top|bottom|left|right|diagDown|diagUp|none, color?, width?: pt, dash?: solid|dash|dot…, cells?: [[r,c],…] (default: selected cells or all), id?}",
       "mutates": null
     },
     {
@@ -3249,7 +3249,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{text, matchCase?: bool, wholeWords?: bool} \\342\\206\\222 [{slide, shape (null = notes), cell?: [row, col], para, start, end}] (char offsets in the paragraph)",
+      "params": "{text, matchCase?: bool, wholeWords?: bool} → [{slide, shape (null = notes), cell?: [row, col], para, start, end}] (char offsets in the paragraph)",
       "mutates": null
     },
     {
@@ -3261,7 +3261,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{text, with, matchCase?, wholeWords?, at?: a text.find match (replace just that one; default: replace all)} \\342\\206\\222 {replaced}",
+      "params": "{text, with, matchCase?, wholeWords?, at?: a text.find match (replace just that one; default: replace all)} → {replaced}",
       "mutates": null
     },
     {
@@ -3316,7 +3316,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{slide?} \\342\\206\\222 comments",
+      "params": "{slide?} → comments",
       "mutates": null
     },
     {
@@ -3328,7 +3328,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{slide?, index?} \\342\\206\\222 {slide, index, text}",
+      "params": "{slide?, index?} → {slide, index, text}",
       "mutates": null
     },
     {
@@ -3340,7 +3340,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{slide?, index?} \\342\\206\\222 {slide, index, text}",
+      "params": "{slide?, index?} → {slide, index, text}",
       "mutates": null
     },
     {
@@ -3352,7 +3352,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 [{slide, shape, issue}]",
+      "params": "{} → [{slide, shape, issue}]",
       "mutates": null
     },
     {
@@ -3364,7 +3364,7 @@
       ],
       "shortcut": "F7",
       "shortcut_mac": null,
-      "params": "{lang?, ignore?:[word]} \\342\\206\\222 [{slide, shape?, row?, col?, notes?, para, start, end, word, lang, suggestions}] (shapes, table cells and notes; repeated words as {repeated, deleteFrom}; runs marked noProof skipped; each run in its own language, lang? for runs without one; Hunspell dictionaries installed on the system, else a built-in list of common misspellings)",
+      "params": "{lang?, ignore?:[word]} → [{slide, shape?, row?, col?, notes?, para, start, end, word, lang, suggestions}] (shapes, table cells and notes; repeated words as {repeated, deleteFrom}; runs marked noProof skipped; each run in its own language, lang? for runs without one; Hunspell dictionaries installed on the system, else a built-in list of common misspellings)",
       "mutates": null
     },
     {
@@ -3376,7 +3376,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{shape, word, to, all?, para?, start?, row?, col?} \\342\\206\\222 {changed} (replace the whole word in that shape's text, the one at para/start, or in every shape with all)",
+      "params": "{shape, word, to, all?, para?, start?, row?, col?} → {changed} (replace the whole word in that shape's text, the one at para/start, or in every shape with all)",
       "mutates": null
     },
     {
@@ -3388,7 +3388,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{word} \\342\\206\\222 {word, file} (append to the user dictionary file; not an undo step)",
+      "params": "{word} → {word, file} (append to the user dictionary file; not an undo step)",
       "mutates": null
     },
     {
@@ -3400,7 +3400,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{lang?} \\342\\206\\222 {lang, available, found, folders} (whether review.spelling has a dictionary, and which file)",
+      "params": "{lang?} → {lang, available, found, folders} (whether review.spelling has a dictionary, and which file)",
       "mutates": null
     },
     {
@@ -3412,7 +3412,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{word? (default: the selected word, or the word at the caret)} \\342\\206\\222 {word, senses: [{word, synonyms}]}",
+      "params": "{word? (default: the selected word, or the word at the caret)} → {word, senses: [{word, synonyms}]}",
       "mutates": null
     },
     {
@@ -3433,7 +3433,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{path} | {name, data: base64} \\342\\200\\224 compare the open deck with another file \\342\\206\\222 {name, changes: [{kind, slide, number, onlyIn?, revised, details}]}; each change is described from the open deck: `onlyIn: \"deck\"` is in the deck and not in the file, `onlyIn: \"file\"` is in the file and not in the deck, `changed` is in both and differs; `slide` is 0-based, `number` the editor's slide number; review.accept takes the FILE's side, so it deletes what is only in the deck (Accept All keeps the deck's last remaining slide rather than deleting it)",
+      "params": "{path} | {name, data: base64} — compare the open deck with another file → {name, changes: [{kind, slide, number, onlyIn?, revised, details}]}; each change is described from the open deck: `onlyIn: \"deck\"` is in the deck and not in the file, `onlyIn: \"file\"` is in the file and not in the deck, `changed` is in both and differs; `slide` is 0-based, `number` the editor's slide number; review.accept takes the FILE's side, so it deletes what is only in the deck (Accept All keeps the deck's last remaining slide rather than deleting it)",
       "mutates": null
     },
     {
@@ -3442,7 +3442,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {name, changes: [{kind: inserted|deleted|changed, slide (0-based), number (editor's), onlyIn?: deck|file, revised, details}]}; `onlyIn: deck` = only in the open deck, `file` = only in the compared file; accepting takes the file's side",
+      "params": "{} → {name, changes: [{kind: inserted|deleted|changed, slide (0-based), number (editor's), onlyIn?: deck|file, revised, details}]}; `onlyIn: deck` = only in the open deck, `file` = only in the compared file; accepting takes the file's side",
       "mutates": null
     },
     {
@@ -3454,7 +3454,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{index} | {all: true} \\342\\200\\224 accept the compared file's side of a change (or all): what is only in the file is added, what is only in the open deck is deleted (all: true leaves the deck's last remaining slide in place), a changed slide becomes the file's",
+      "params": "{index} | {all: true} — accept the compared file's side of a change (or all): what is only in the file is added, what is only in the open deck is deleted (all: true leaves the deck's last remaining slide in place), a changed slide becomes the file's",
       "mutates": null
     },
     {
@@ -3466,7 +3466,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{index} | {all: true} \\342\\206\\222 {rejected} (drop revisions without applying them: the open deck stays as it is; not an undo step)",
+      "params": "{index} | {all: true} → {rejected} (drop revisions without applying them: the open deck stays as it is; not an undo step)",
       "mutates": null
     },
     {
@@ -3507,7 +3507,7 @@
     },
     {
       "id": "show.setup",
-      "label": "Set Up Slide Show\\342\\200\\246",
+      "label": "Set Up Slide Show…",
       "menu": [
         "Slide Show",
         "Set Up"
@@ -3535,7 +3535,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 slides with titles, layouts, shape counts; selection; size; theme",
+      "params": "{} → slides with titles, layouts, shape counts; selection; size; theme",
       "mutates": null
     },
     {
@@ -3544,7 +3544,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{index?} \\342\\206\\222 the slide's shapes with ids, kinds, boxes, text, fills, animations, transition, notes (text, and notesBody with its formatting)",
+      "params": "{index?} → the slide's shapes with ids, kinds, boxes, text, fills, animations, transition, notes (text, and notesBody with its formatting)",
       "mutates": null
     },
     {
@@ -3553,7 +3553,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{index?} \\342\\206\\222 {index, slideId, actions: [{owner, event, type, target, hyperlink}]}; lists shape click/hover actions and text-run links/hover actions (including table cells) without executing them",
+      "params": "{index?} → {index, slideId, actions: [{owner, event, type, target, hyperlink}]}; lists shape click/hover actions and text-run links/hover actions (including table cells) without executing them",
       "mutates": null
     },
     {
@@ -3562,7 +3562,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id} \\342\\206\\222 full shape JSON plus its effective box",
+      "params": "{id} → full shape JSON plus its effective box",
       "mutates": null
     },
     {
@@ -3571,7 +3571,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{filter?: substring} \\342\\206\\222 [{id, label, params, enabled}]",
+      "params": "{filter?: substring} → [{id, label, params, enabled}]",
       "mutates": null
     },
     {
@@ -3634,7 +3634,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?} \\342\\206\\222 {id, name, contentType, bytes, durationMs, video, width, height, probe: {container, audio?, video?}, options, status?}",
+      "params": "{id?} → {id, name, contentType, bytes, durationMs, video, width, height, probe: {container, audio?, video?}, options, status?}",
       "mutates": null
     },
     {
@@ -3655,7 +3655,7 @@
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{id?, play?: bool (default: toggle)} \\342\\206\\222 {id, playing}",
+      "params": "{id?, play?: bool (default: toggle)} → {id, playing}",
       "mutates": null
     },
     {
@@ -3691,7 +3691,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{ppi?: 330|220|150|96 (default 220), deleteCropped?: bool (default true), all?: bool (every picture in the presentation; default the selected pictures), ids?} \\342\\206\\222 {pictures, before, after}",
+      "params": "{ppi?: 330|220|150|96 (default 220), deleteCropped?: bool (default true), all?: bool (every picture in the presentation; default the selected pictures), ids?} → {pictures, before, after}",
       "mutates": null
     }
   ]

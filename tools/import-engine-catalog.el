@@ -49,27 +49,38 @@
       (mutates . ,(pcase (alist-get 'mutates cmd 'absent)
                     ('absent :null) ('nil :false) (_ t))))))
 
+(defun office-reader-import-write (format dump source rev dir)
+  "Normalise the engine DUMP of FORMAT into DIR/FORMAT.json.
+SOURCE and REV identify the engine.  Return the number of commands."
+  (let* ((raw (with-temp-buffer
+                (insert-file-contents dump)
+                (json-parse-buffer :object-type 'alist :array-type 'array
+                                   :null-object nil :false-object nil)))
+         (cmds (append (if (vectorp raw) raw (alist-get 'commands raw)) nil))
+         (ids (mapcar (lambda (c) (alist-get 'id c)) cmds)))
+    (when (/= (length ids) (length (delete-dups (copy-sequence ids))))
+      (error "Duplicate engine ids in %s" dump))
+    (make-directory dir t)
+    (with-temp-file (expand-file-name (format "%s.json" format) dir)
+      (setq buffer-file-coding-system 'utf-8-unix)
+      ;; `json-serialize' returns unibyte UTF-8; decode it so non-ASCII
+      ;; labels stay characters instead of octal escapes.
+      (insert (decode-coding-string
+               (json-serialize
+                `((source . ,source) (rev . ,rev)
+                  (commands . ,(vconcat (mapcar #'office-reader-import--normalise cmds)))))
+               'utf-8))
+      (json-pretty-print-buffer))
+    (length cmds)))
+
 (defun office-reader-import-catalog ()
   "Command-line entry point; see the file commentary."
-  (pcase-let* ((`(,format ,dump ,source ,rev) command-line-args-left)
-               (root office-reader-import--engines-dir)
-               (raw (with-temp-buffer
-                      (insert-file-contents dump)
-                      (json-parse-buffer :object-type 'alist :array-type 'array
-                                         :null-object nil :false-object nil)))
-               (cmds (append (if (vectorp raw) raw (alist-get 'commands raw)) nil))
-               (ids (mapcar (lambda (c) (alist-get 'id c)) cmds)))
+  (pcase-let ((`(,format ,dump ,source ,rev) command-line-args-left))
     (setq command-line-args-left nil)
     (unless (and format dump source rev)
       (error "Usage: FORMAT DUMP.json SOURCE REV"))
-    (when (/= (length ids) (length (delete-dups (copy-sequence ids))))
-      (error "Duplicate engine ids in %s" dump))
-    (make-directory root t)
-    (with-temp-file (expand-file-name (format "%s.json" format) root)
-      (insert (json-serialize
-               `((source . ,source) (rev . ,rev)
-                 (commands . ,(vconcat (mapcar #'office-reader-import--normalise cmds))))))
-      (json-pretty-print-buffer))
-    (message "%s: %d commands" format (length cmds))))
+    (message "%s: %d commands" format
+             (office-reader-import-write format dump source rev
+                                         office-reader-import--engines-dir))))
 
 ;;; import-engine-catalog.el ends here

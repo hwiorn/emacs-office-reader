@@ -202,7 +202,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"code\": string (decimal digits as typed on the keypad, e.g. \"0233\"), \"ansi\"?: 874 | 1250\\342\\200\\2231258 (the leading-0 code page, default 1252), \"oem\"?: 437 | 737 | 850 | 852 | 857 | 866 (default from the locale)}",
+      "params": "{\"code\": string (decimal digits as typed on the keypad, e.g. \"0233\"), \"ansi\"?: 874 | 1250–1258 (the leading-0 code page, default 1252), \"oem\"?: 437 | 737 | 850 | 852 | 857 | 866 (default from the locale)}",
       "mutates": true
     },
     {
@@ -770,7 +770,7 @@
       ],
       "shortcut": "Mod+F",
       "shortcut_mac": null,
-      "params": "{\"text\": string, \"matchCase\"?: bool, \"wholeWord\"?: bool, \"matchPrefix\"?: bool, \"matchSuffix\"?: bool, \"ignorePunct\"?: bool, \"ignoreSpace\"?: bool, \"wildcards\"?: bool, \"special\"?: bool (^p ^t ^# \\342\\200\\246 codes, default true), \"regex\"?: bool}",
+      "params": "{\"text\": string, \"matchCase\"?: bool, \"wholeWord\"?: bool, \"matchPrefix\"?: bool, \"matchSuffix\"?: bool, \"ignorePunct\"?: bool, \"ignoreSpace\"?: bool, \"wildcards\"?: bool, \"special\"?: bool (^p ^t ^# … codes, default true), \"regex\"?: bool}",
       "mutates": false
     },
     {
@@ -783,7 +783,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"text\"?: string, \\342\\200\\246options of edit.find, \"in\"?: \"main|selection\", \"highlight\"?: bool}",
+      "params": "{\"text\"?: string, …options of edit.find, \"in\"?: \"main|selection\", \"highlight\"?: bool}",
       "mutates": false
     },
     {
@@ -821,7 +821,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"text\": string, \"with\": string, \\342\\200\\246options of edit.replaceAll} \\342\\200\\224 Word's Replace button: replaces the match only when it is already selected, then selects the next one. The first call on a caret replaces nothing; call again to replace the selected match, or use edit.replaceAll for every match. Returns {\"replaced\": 0 | 1, \"remaining\": n, \"selected\": {start, end} | null}",
+      "params": "{\"text\": string, \"with\": string, …options of edit.replaceAll} — Word's Replace button: replaces the match only when it is already selected, then selects the next one. The first call on a caret replaces nothing; call again to replace the selected match, or use edit.replaceAll for every match. Returns {\"replaced\": 0 | 1, \"remaining\": n, \"selected\": {start, end} | null}",
       "mutates": true
     },
     {
@@ -846,7 +846,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"text\": string, \"with\": string (^p ^t ^& ^c \\342\\200\\246; \\\\1 with wildcards; with regex also $1 ${n} ${name} $0 $$ \\\\1 \\\\n (paragraph mark) \\\\t), \\342\\200\\246options of edit.find} (with AutoFormat's smart quotes on, a \" or ' typed in `with` goes in curly by the character before it, as typing does, except with regex or special: false (taken as written); ^034 and ^039 stay straight; a match that already reads so, curled the same kind, is left and not counted); replaces in the main text, headers, footers, footnotes, endnotes and text boxes, wherever the caret is",
+      "params": "{\"text\": string, \"with\": string (^p ^t ^& ^c …; \\\\1 with wildcards; with regex also $1 ${n} ${name} $0 $$ \\\\1 \\\\n (paragraph mark) \\\\t), …options of edit.find} (with AutoFormat's smart quotes on, a \" or ' typed in `with` goes in curly by the character before it, as typing does, except with regex or special: false (taken as written); ^034 and ^039 stay straight; a match that already reads so, curled the same kind, is left and not counted); replaces in the main text, headers, footers, footnotes, endnotes and text boxes, wherever the caret is",
       "mutates": true
     },
     {
@@ -1411,14 +1411,14 @@
     },
     {
       "id": "font.add",
-      "label": "Add Font\\342\\200\\246",
+      "label": "Add Font…",
       "menu": [
         "Home",
         "Font"
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"path\"?: string, \"data\"?: base64, \"name\"?: string (file name for \"data\")} \\342\\200\\224 a TTF, OTF, TTC, WOFF or WOFF2 file; none: pick a file",
+      "params": "{\"path\"?: string, \"data\"?: base64, \"name\"?: string (file name for \"data\")} — a TTF, OTF, TTC, WOFF or WOFF2 file; none: pick a file",
       "mutates": false
     },
     {
@@ -1447,7 +1447,7 @@
     },
     {
       "id": "font.loadSystem",
-      "label": "Load System Installed Fonts\\342\\200\\246",
+      "label": "Load System Installed Fonts…",
       "menu": [
         "Home",
         "Font"
@@ -1465,7 +1465,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {\"missing\": [{\"font\": string, \"shownAs\": [string] (the families drawn instead), \"metricCompatible\": bool (its substitute measures like the font), \"download\"?: {\"name\": string, \"publisher\": string, \"url\": string, \"restricted\": bool (the publisher limits who may use it: check its licence terms)} (its publisher's download page, when it offers the font at no charge)}]} \\342\\200\\224 the text the current view shows",
+      "params": "{} → {\"missing\": [{\"font\": string, \"shownAs\": [string] (the families drawn instead), \"metricCompatible\": bool (its substitute measures like the font), \"download\"?: {\"name\": string, \"publisher\": string, \"url\": string, \"restricted\": bool (the publisher limits who may use it: check its licence terms)} (its publisher's download page, when it offers the font at no charge)}]} — the text the current view shows",
       "mutates": false
     },
     {
@@ -1918,7 +1918,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"color\": \"RRGGBB\" | null, \"paragraph\"?: bool} (text selected inside one paragraph is shaded itself, as in Word; otherwise in a table the selected cells are shaded; `paragraph: true` shades the paragraphs instead, as Borders and Shading \\342\\200\\272 Apply to: Paragraph)",
+      "params": "{\"color\": \"RRGGBB\" | null, \"paragraph\"?: bool} (text selected inside one paragraph is shaded itself, as in Word; otherwise in a table the selected cells are shaded; `paragraph: true` shades the paragraphs instead, as Borders and Shading › Apply to: Paragraph)",
       "mutates": true
     },
     {
@@ -2007,7 +2007,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"kinsoku\"?: bool (East Asian line-breaking rules), \"wordWrap\"?: bool (false: Latin words may break at any character), \"overflowPunct\"?: bool (hanging punctuation), \"topLinePunct\"?: bool (compress punctuation at the start of a line), \"autoSpaceDE\"?: bool (space between Asian and Latin text), \"autoSpaceDN\"?: bool (space between Asian text and numbers)} \\342\\200\\224 flags left out stay as they are; returns the flags at the caret",
+      "params": "{\"kinsoku\"?: bool (East Asian line-breaking rules), \"wordWrap\"?: bool (false: Latin words may break at any character), \"overflowPunct\"?: bool (hanging punctuation), \"topLinePunct\"?: bool (compress punctuation at the start of a line), \"autoSpaceDE\"?: bool (space between Asian and Latin text), \"autoSpaceDN\"?: bool (space between Asian text and numbers)} — flags left out stay as they are; returns the flags at the caret",
       "mutates": true
     },
     {
@@ -2118,7 +2118,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"sort\"?: \"recommended|alphabetical\"} \\342\\206\\222 [{id, name, type: \"paragraph|character|linked|table\", builtIn, inGallery, hidden, basedOn, priority, format}]",
+      "params": "{\"sort\"?: \"recommended|alphabetical\"} → [{id, name, type: \"paragraph|character|linked|table\", builtIn, inGallery, hidden, basedOn, priority, format}]",
       "mutates": false
     },
     {
@@ -2308,7 +2308,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"levels\": [{\"format\"?: \"decimal|lowerLetter|upperLetter|lowerRoman|upperRoman|decimalZero|ordinal|bullet|none\", \"text\"?: \"%1.%2.\" (%n = level n's number; the bullet character for bullet), \"start\"?: n, \"restartAfter\"?: 0-8 (0 = never; omit = the level above), \"style\"?: paragraph style linked to the level | null, \"align\"?: \"left|center|right\", \"alignedAt\"?: pt, \"indentAt\"?: pt, \"follow\"?: \"tab|space|nothing\", \"tabAt\"?: pt | null, \"font\"?: string | null, \"bold\"?: bool, \"italic\"?: bool, \"color\"?: \"RRGGBB\" | null, \"legal\"?: bool}, \\342\\200\\246] (index = level, up to 9; fields left out keep the base list's), \"num\"?: non-negative 32-bit JSON integer list id to change in place (default: a new list), \"apply\"?: bool (default true: number the selected paragraphs), \"name\"?: string}",
+      "params": "{\"levels\": [{\"format\"?: \"decimal|lowerLetter|upperLetter|lowerRoman|upperRoman|decimalZero|ordinal|bullet|none\", \"text\"?: \"%1.%2.\" (%n = level n's number; the bullet character for bullet), \"start\"?: n, \"restartAfter\"?: 0-8 (0 = never; omit = the level above), \"style\"?: paragraph style linked to the level | null, \"align\"?: \"left|center|right\", \"alignedAt\"?: pt, \"indentAt\"?: pt, \"follow\"?: \"tab|space|nothing\", \"tabAt\"?: pt | null, \"font\"?: string | null, \"bold\"?: bool, \"italic\"?: bool, \"color\"?: \"RRGGBB\" | null, \"legal\"?: bool}, …] (index = level, up to 9; fields left out keep the base list's), \"num\"?: non-negative 32-bit JSON integer list id to change in place (default: a new list), \"apply\"?: bool (default true: number the selected paragraphs), \"name\"?: string}",
       "mutates": true
     },
     {
@@ -2321,7 +2321,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"num\"?: non-negative 32-bit JSON integer list id (default: the caret's list)} \\342\\206\\222 {\"num\", \"levels\": [as list.define]}",
+      "params": "{\"num\"?: non-negative 32-bit JSON integer list id (default: the caret's list)} → {\"num\", \"levels\": [as list.define]}",
       "mutates": false
     },
     {
@@ -2334,7 +2334,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"preset\": \"headings\" (1 / 1.1 / 1.1.1) | \"article\" (Article I. / Section 1.01 / (a)) | \"outlineHeadings\" (I. / A. / 1.) | \"chapter\" (Chapter 1, lower levels unnumbered)} \\342\\200\\224 a new list whose nine levels are linked to Heading 1\\342\\200\\2239: every paragraph in those styles is numbered, selected paragraphs already in a Heading style keep it, and any other selected paragraph becomes Heading 1 (the first level)",
+      "params": "{\"preset\": \"headings\" (1 / 1.1 / 1.1.1) | \"article\" (Article I. / Section 1.01 / (a)) | \"outlineHeadings\" (I. / A. / 1.) | \"chapter\" (Chapter 1, lower levels unnumbered)} — a new list whose nine levels are linked to Heading 1–9: every paragraph in those styles is numbered, selected paragraphs already in a Heading style keep it, and any other selected paragraph becomes Heading 1 (the first level)",
       "mutates": true
     },
     {
@@ -2377,7 +2377,7 @@
     },
     {
       "id": "view.marks",
-      "label": "Show/Hide \\302\\266",
+      "label": "Show/Hide ¶",
       "menu": [
         "Home",
         "Paragraph"
@@ -2468,7 +2468,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"value\": percent (75\\342\\200\\223150)}",
+      "params": "{\"value\": percent (75–150)}",
       "mutates": false
     },
     {
@@ -2804,7 +2804,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"id\"?: n (make this open document the active one), \"window\"?: n (make this open window the active one)} \\342\\206\\222 {\"documents\": [{\"id\", \"title\", \"path\", \"dirty\", \"active\"}]} in the order they were opened",
+      "params": "{\"id\"?: n (make this open document the active one), \"window\"?: n (make this open window the active one)} → {\"documents\": [{\"id\", \"title\", \"path\", \"dirty\", \"active\"}]} in the order they were opened",
       "mutates": false
     },
     {
@@ -3453,7 +3453,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"page\"?: number (0-based; default: the caret's section)} \\342\\200\\224 the header that page shows, created if it has none, with the caret in it",
+      "params": "{\"page\"?: number (0-based; default: the caret's section)} — the header that page shows, created if it has none, with the caret in it",
       "mutates": true
     },
     {
@@ -3465,7 +3465,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"page\"?: number (0-based; default: the caret's section)} \\342\\200\\224 the footer that page shows, created if it has none, with the caret in it",
+      "params": "{\"page\"?: number (0-based; default: the caret's section)} — the footer that page shows, created if it has none, with the caret in it",
       "mutates": true
     },
     {
@@ -3650,7 +3650,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"pos\"?: {\"path\": [[node, child]\\342\\200\\246], \"off\": n}}",
+      "params": "{\"pos\"?: {\"path\": [[node, child]…], \"off\": n}}",
       "mutates": false
     },
     {
@@ -3912,7 +3912,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"name\"?: \"Letter|Legal|A4|\\342\\200\\246\", \"width\"?: pt, \"height\"?: pt} (each side clamped to 7.2\\342\\200\\2231584 pt, 0.1\\342\\200\\22322 in; the section keeps its orientation)",
+      "params": "{\"name\"?: \"Letter|Legal|A4|…\", \"width\"?: pt, \"height\"?: pt} (each side clamped to 7.2–1584 pt, 0.1–22 in; the section keeps its orientation)",
       "mutates": true
     },
     {
@@ -3924,7 +3924,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"count\": 1-12, \"space\"?: pt, \"separator\"?: bool, \"preset\"?: \"left|right\", \"widths\"?: [[width pt, space after pt], \\342\\200\\246] (unequal columns; sets the count), \"apply\"?: \"section|document|forward|selection\"} (default: selection when text is selected in the main text \\342\\200\\224 section breaks around it \\342\\200\\224 else section)",
+      "params": "{\"count\": 1-12, \"space\"?: pt, \"separator\"?: bool, \"preset\"?: \"left|right\", \"widths\"?: [[width pt, space after pt], …] (unequal columns; sets the count), \"apply\"?: \"section|document|forward|selection\"} (default: selection when text is selected in the main text — section breaks around it — else section)",
       "mutates": true
     },
     {
@@ -3973,7 +3973,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"from\"?: Pos (default: the caret)} \\342\\206\\222 the next word at a line end that could be hyphenated: {\"word\", \"pos\", \"points\": [char index], \"suggest\": char index} or {\"done\": true}",
+      "params": "{\"from\"?: Pos (default: the caret)} → the next word at a line end that could be hyphenated: {\"word\", \"pos\", \"points\": [char index], \"suggest\": char index} or {\"done\": true}",
       "mutates": false
     },
     {
@@ -3997,7 +3997,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"section\"?: SectionProps} (replaces the whole section, headers and footers included; checked like Size, Margins, Columns, Line Numbers, Footnotes and Page Borders: non-finite numbers and margins that leave no room for text are refused; negative marginTop/marginBottom are kept as exact margins and counted by their magnitude while negative marginLeft/marginRight clamp to 0; page sides 7.2\\342\\200\\2231584 pt, 1\\342\\200\\22312 columns with 0\\342\\200\\223300 pt gaps, header/footer/gutter 0\\342\\200\\2231584 pt, page border width 0.25\\342\\200\\2236 pt and distance 0\\342\\200\\22331 pt, note start 1\\342\\200\\22332767, line numbers start 1\\342\\200\\22332767, countBy 1\\342\\200\\223100, distance 0\\342\\200\\2231584 pt are clamped)",
+      "params": "{\"section\"?: SectionProps} (replaces the whole section, headers and footers included; checked like Size, Margins, Columns, Line Numbers, Footnotes and Page Borders: non-finite numbers and margins that leave no room for text are refused; negative marginTop/marginBottom are kept as exact margins and counted by their magnitude while negative marginLeft/marginRight clamp to 0; page sides 7.2–1584 pt, 1–12 columns with 0–300 pt gaps, header/footer/gutter 0–1584 pt, page border width 0.25–6 pt and distance 0–31 pt, note start 1–32767, line numbers start 1–32767, countBy 1–100, distance 0–1584 pt are clamped)",
       "mutates": true
     },
     {
@@ -4034,7 +4034,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"value\"?: \"horizontal|down|up\"} (also lrTb|tbRl|btLr; down: rotate all text 90\\302\\260, lines top to bottom stacking right to left; up: 270\\302\\260; default: the next after the current). In a table cell it turns the selected cells, in a text box the box; anywhere else the section(s) of the selection",
+      "params": "{\"value\"?: \"horizontal|down|up\"} (also lrTb|tbRl|btLr; down: rotate all text 90°, lines top to bottom stacking right to left; up: 270°; default: the next after the current). In a table cell it turns the selected cells, in a text box the box; anywhere else the section(s) of the selection",
       "mutates": true
     },
     {
@@ -4084,7 +4084,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"type\"?: \"none|lines|linesAndChars|snapToChars\", \"linesPerPage\"?: n (sets the line pitch from the text height), \"charsPerLine\"?: n (sets the character pitch from the text width), \"linePitch\"?: pt, \"charSpace\"?: n (4096ths of a point added to the default font size: the character pitch)} \\342\\200\\224 left out stays as it is; returns the grid with its lines per page and characters per line",
+      "params": "{\"type\"?: \"none|lines|linesAndChars|snapToChars\", \"linesPerPage\"?: n (sets the line pitch from the text height), \"charsPerLine\"?: n (sets the character pitch from the text width), \"linePitch\"?: pt, \"charSpace\"?: n (4096ths of a point added to the default font size: the character pitch)} — left out stays as it is; returns the grid with its lines per page and characters per line",
       "mutates": true
     },
     {
@@ -4292,7 +4292,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"value\": \"topLeft|topCenter|\\342\\200\\246|bottomRight\"}",
+      "params": "{\"value\": \"topLeft|topCenter|…|bottomRight\"}",
       "mutates": true
     },
     {
@@ -4874,7 +4874,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"comments\"?: bool, \"ink\"?: bool, \"insertionsDeletions\"?: bool, \"formatting\"?: bool, \"balloons\"?: \"revisions|inline|commentsAndFormatting\", \"commentDisplay\"?: \"margin|selected\", \"insertMark\"?: \"underline|doubleUnderline|bold|italic|strikethrough|colorOnly|none\", \"insertColor\"?: \"byAuthor\" | \"RRGGBB\", \"deleteMark\"?: \"strikethrough|doubleStrikethrough|hidden|caret|hash|underline|doubleUnderline|bold|italic|colorOnly|none\", \"deleteColor\"?: \"byAuthor\" | \"RRGGBB\", \"changedLines\"?: \"outside|left|right|none\", \"changedLinesColor\"?: \"auto\" | \"RRGGBB\", \"trackFormatting\"?: bool, \"moveFromMark\"?: (as deleteMark; none = plain text, no colour), \"moveFromColor\"?: \"byAuthor\" | \"RRGGBB\", \"moveToMark\"?: (as insertMark; none = plain text, no colour), \"moveToColor\"?: \"byAuthor\" | \"RRGGBB\", \"trackMoves\"?: bool (the document's setting; off = a cut and paste is a deletion and an insertion, not a move)} \\342\\206\\222 the options (omit all to read them)",
+      "params": "{\"comments\"?: bool, \"ink\"?: bool, \"insertionsDeletions\"?: bool, \"formatting\"?: bool, \"balloons\"?: \"revisions|inline|commentsAndFormatting\", \"commentDisplay\"?: \"margin|selected\", \"insertMark\"?: \"underline|doubleUnderline|bold|italic|strikethrough|colorOnly|none\", \"insertColor\"?: \"byAuthor\" | \"RRGGBB\", \"deleteMark\"?: \"strikethrough|doubleStrikethrough|hidden|caret|hash|underline|doubleUnderline|bold|italic|colorOnly|none\", \"deleteColor\"?: \"byAuthor\" | \"RRGGBB\", \"changedLines\"?: \"outside|left|right|none\", \"changedLinesColor\"?: \"auto\" | \"RRGGBB\", \"trackFormatting\"?: bool, \"moveFromMark\"?: (as deleteMark; none = plain text, no colour), \"moveFromColor\"?: \"byAuthor\" | \"RRGGBB\", \"moveToMark\"?: (as insertMark; none = plain text, no colour), \"moveToColor\"?: \"byAuthor\" | \"RRGGBB\", \"trackMoves\"?: bool (the document's setting; off = a cut and paste is a deletion and an insertion, not a move)} → the options (omit all to read them)",
       "mutates": false
     },
     {
@@ -5040,7 +5040,7 @@
       ],
       "shortcut": "Mod+S / Shift+F12 / Alt+Shift+F2",
       "shortcut_mac": null,
-      "params": "{\"path\"?: string (required with `copy`), \"password\"?: string (encrypt this and later saves with it, as file.encrypt does), \"markup\"?: bool (Print Markup for a PDF, PNG, HTML, Markdown or text copy: comments shown; default file.printMarkup), \"format\"?: \"wordml2003\" (an .xml file as a Word 2003 XML Document) | \"flatopc\" (as a Word XML Document, the default; saving over a Word 2003 XML file keeps that format), \"strict\"?: bool (a .pdf or .png only: refuse, writing nothing, if a character can't be drawn or a picture is missing; see file.strictReport), \"metricFontNotices\"?: bool (for a native PDF save, include the output's [core family, drawn family] pairs in the result), \"copy\"?: bool (write a copy at `path`, as File \\342\\200\\272 Export does: the document keeps its own file, unsaved changes and save stamps; not with `password`), \"ifUnchanged\"?: bool (AutoSave: refuse, writing nothing, if the document's own file was changed or removed by another program since it was opened or saved here)}",
+      "params": "{\"path\"?: string (required with `copy`), \"password\"?: string (encrypt this and later saves with it, as file.encrypt does), \"markup\"?: bool (Print Markup for a PDF, PNG, HTML, Markdown or text copy: comments shown; default file.printMarkup), \"format\"?: \"wordml2003\" (an .xml file as a Word 2003 XML Document) | \"flatopc\" (as a Word XML Document, the default; saving over a Word 2003 XML file keeps that format), \"strict\"?: bool (a .pdf or .png only: refuse, writing nothing, if a character can't be drawn or a picture is missing; see file.strictReport), \"metricFontNotices\"?: bool (for a native PDF save, include the output's [core family, drawn family] pairs in the result), \"copy\"?: bool (write a copy at `path`, as File › Export does: the document keeps its own file, unsaved changes and save stamps; not with `password`), \"ifUnchanged\"?: bool (AutoSave: refuse, writing nothing, if the document's own file was changed or removed by another program since it was opened or saved here)}",
       "mutates": false
     },
     {
@@ -5100,7 +5100,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"markup\"?: bool (as file.exportPdf), \"page\"?: n (1-based: check that page of the page image file.exportPng writes; omit for every page of a PDF)} \\342\\206\\222 {\"schema\": 1, \"strict\": \"passed\" | \"failed\", \"missing_glyphs\": [{\"cp\": \"U+2D30\", \"count\": n}], \"missing_pictures\": [{\"part\", \"source_part\": the story part it is in (word/header2.xml; background, body, header, footer, text box or \"\" where unknown), \"reason\": \"missing_part\" | \"external_target\" | \"link_only\" | \"undecodable\" | \"unsupported_format\"}], \"truncated\": bool (either list was cut at 256 entries), \"total_missing_glyphs\": n (distinct, past the cap too), \"total_missing_pictures\": n (past the cap too), \"glyphs_truncated\": bool, \"pictures_truncated\": bool}",
+      "params": "{\"markup\"?: bool (as file.exportPdf), \"page\"?: n (1-based: check that page of the page image file.exportPng writes; omit for every page of a PDF)} → {\"schema\": 1, \"strict\": \"passed\" | \"failed\", \"missing_glyphs\": [{\"cp\": \"U+2D30\", \"count\": n}], \"missing_pictures\": [{\"part\", \"source_part\": the story part it is in (word/header2.xml; background, body, header, footer, text box or \"\" where unknown), \"reason\": \"missing_part\" | \"external_target\" | \"link_only\" | \"undecodable\" | \"unsupported_format\"}], \"truncated\": bool (either list was cut at 256 entries), \"total_missing_glyphs\": n (distinct, past the cap too), \"total_missing_pictures\": n (past the cap too), \"glyphs_truncated\": bool, \"pictures_truncated\": bool}",
       "mutates": false
     },
     {
@@ -5112,7 +5112,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"value\"?: bool (omit to toggle)} \\342\\200\\224 PDFs, prints and copies show comments (balloons beside each page; a list at the end of HTML, Markdown and text) and tracked changes",
+      "params": "{\"value\"?: bool (omit to toggle)} — PDFs, prints and copies show comments (balloons beside each page; a list at the end of HTML, Markdown and text) and tracked changes",
       "mutates": false
     },
     {
@@ -5124,7 +5124,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"path\": string, \"pagesPerSheet\"?: 1 | 2 | 4 | 6 | 9 | 16 | \"booklet\" | \"bookletReverse\", \"range\"?: \"all\" | \"current\" | \"selection\" (the pages the selection touches) | \"custom\", \"pages\"?: \"1-3,5\" (implies custom), \"parity\"?: \"all\" | \"odd\" | \"even\", \"copies\"?: 1-999, \"collate\"?: bool (default true), \"paper\"?: \"none\" | \"Letter\" | \"Legal\" | \"A4\" | \\342\\200\\246 (a Layout \\342\\200\\272 Size name: scale every page to this paper, centred; the document keeps its size), \"compress\"?: bool (default true: compress the PDF's content streams; false writes the same pages uncompressed, which is larger)",
+      "params": "{\"path\": string, \"pagesPerSheet\"?: 1 | 2 | 4 | 6 | 9 | 16 | \"booklet\" | \"bookletReverse\", \"range\"?: \"all\" | \"current\" | \"selection\" (the pages the selection touches) | \"custom\", \"pages\"?: \"1-3,5\" (implies custom), \"parity\"?: \"all\" | \"odd\" | \"even\", \"copies\"?: 1-999, \"collate\"?: bool (default true), \"paper\"?: \"none\" | \"Letter\" | \"Legal\" | \"A4\" | … (a Layout › Size name: scale every page to this paper, centred; the document keeps its size), \"compress\"?: bool (default true: compress the PDF's content streams; false writes the same pages uncompressed, which is larger)",
       "mutates": false
     },
     {
@@ -5157,7 +5157,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"id\"?: n (an open document, see view.switchWindows; default the active one), \"force\"?: bool (discard unsaved changes; without it a document with unsaved changes is an error and stays open)} \\342\\206\\222 {\"closed\": id, \"active\": id, \"documents\": [{\"id\", \"title\", \"path\", \"dirty\", \"active\"}]}; closing the last document leaves a new blank one",
+      "params": "{\"id\"?: n (an open document, see view.switchWindows; default the active one), \"force\"?: bool (discard unsaved changes; without it a document with unsaved changes is an error and stays open)} → {\"closed\": id, \"active\": id, \"documents\": [{\"id\", \"title\", \"path\", \"dirty\", \"active\"}]}; closing the last document leaves a new blank one",
       "mutates": false
     },
     {
@@ -5206,7 +5206,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"removePersonalInfo\"?: bool (save comment and revision authors as \"Author\", no creator or last-modified-by), \"removeDateTime\"?: bool (save comments and tracked changes without dates)} \\342\\200\\224 at least one; the open document keeps its real names and dates",
+      "params": "{\"removePersonalInfo\"?: bool (save comment and revision authors as \"Author\", no creator or last-modified-by), \"removeDateTime\"?: bool (save comments and tracked changes without dates)} — at least one; the open document keeps its real names and dates",
       "mutates": true
     },
     {
@@ -5219,7 +5219,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {\"removePersonalInfo\": bool, \"removeDateTime\": bool} (file.privacyOptions changes them)",
+      "params": "{} → {\"removePersonalInfo\": bool, \"removeDateTime\": bool} (file.privacyOptions changes them)",
       "mutates": false
     },
     {
@@ -5296,7 +5296,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"pane\"?: \"general|display|proofing|save|language|accessibility|advanced|agents\", \"author\"?: string, \"initials\"?: string, \"units\"?: \"inches|centimeters|millimeters|points|picas|auto\" (auto: the region's), \"region\"?: string (a locale tag like pl-PL, saved: the paper File \\342\\200\\272 New starts on, the default units and the decimal separator; auto: the system's), \"typingReplacesSelection\"?: bool, \"insertKeyOvertype\"?: bool, \"overtype\"?: bool, \"marks\"?: {\"tabs\"?: bool, \"spaces\"?: bool, \"paragraphs\"?: bool, \"hidden\"?: bool}, \"checkSpelling\"?: bool, \"markGrammar\"?: bool, \"ignoreUppercase\"?: bool, \"ignoreNumbers\"?: bool, \"ignoreInternet\"?: bool, \"dictionariesFolder\"?: string (a folder of Hunspell .aff/.dic files searched first, saved; auto: clear the configured folder), \"customDictionary\"?: string (a custom-word dictionary file like custom.dic, saved; auto: the default custom-dictionary.txt in the settings folder), \"userTemplatesFolder\"?: string (the folder File \\342\\200\\272 New lists personal templates from, saved; auto: the app's own Templates folder; not a network folder), \"defaultFileLocation\"?: string (fallback folder for Open and Save As, saved; a remembered folder takes priority; auto: clear the fallback; local folder only), \"addWords\"?: [string], \"removeWords\"?: [string]} \\342\\200\\224 with any setting it changes them and opens nothing; without, it opens File \\342\\200\\272 Options (at `pane`). Returns the settings.",
+      "params": "{\"pane\"?: \"general|display|proofing|save|language|accessibility|advanced|agents\", \"author\"?: string, \"initials\"?: string, \"units\"?: \"inches|centimeters|millimeters|points|picas|auto\" (auto: the region's), \"region\"?: string (a locale tag like pl-PL, saved: the paper File › New starts on, the default units and the decimal separator; auto: the system's), \"typingReplacesSelection\"?: bool, \"insertKeyOvertype\"?: bool, \"overtype\"?: bool, \"marks\"?: {\"tabs\"?: bool, \"spaces\"?: bool, \"paragraphs\"?: bool, \"hidden\"?: bool}, \"checkSpelling\"?: bool, \"markGrammar\"?: bool, \"ignoreUppercase\"?: bool, \"ignoreNumbers\"?: bool, \"ignoreInternet\"?: bool, \"dictionariesFolder\"?: string (a folder of Hunspell .aff/.dic files searched first, saved; auto: clear the configured folder), \"customDictionary\"?: string (a custom-word dictionary file like custom.dic, saved; auto: the default custom-dictionary.txt in the settings folder), \"userTemplatesFolder\"?: string (the folder File › New lists personal templates from, saved; auto: the app's own Templates folder; not a network folder), \"defaultFileLocation\"?: string (fallback folder for Open and Save As, saved; a remembered folder takes priority; auto: clear the fallback; local folder only), \"addWords\"?: [string], \"removeWords\"?: [string]} — with any setting it changes them and opens nothing; without, it opens File › Options (at `pane`). Returns the settings.",
       "mutates": false
     },
     {
@@ -5322,7 +5322,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"refresh\"?: bool (fetch the pinned index again; only while downloading is on; in the app it runs in the background: see \"refreshing\")} \\342\\200\\224 opens nothing. Returns {\"packs\": [{\"locale\", \"name\", \"size\" (bytes), \"licence\" (SPDX), \"class\", \"source\" (where the data comes from), \"archive\" (the download), \"spelling\", \"hyphenation\", \"installed\"}], \"languages\": [{\"tags\", \"pack\", \"installed\", \"size\", \"proofing\" (built_in, installed, own_dictionary, system_dictionary, install, grammar_built_in, not_available), \"default\"}] (Options \\342\\200\\272 Language \\342\\200\\272 Your languages), \"installed\": [{\"locale\", \"name\", \"licence\"}], \"installing\": [{\"locale\", \"done\", \"total\"} (bytes)], \"refreshing\": bool, \"errors\": {locale or \"\" (the list): message} (the last failure of each), \"index_override\": string|null (a test index in use instead of the pinned one), \"network\": bool (downloading on), \"available\": bool (a font store to install into)}",
+      "params": "{\"refresh\"?: bool (fetch the pinned index again; only while downloading is on; in the app it runs in the background: see \"refreshing\")} — opens nothing. Returns {\"packs\": [{\"locale\", \"name\", \"size\" (bytes), \"licence\" (SPDX), \"class\", \"source\" (where the data comes from), \"archive\" (the download), \"spelling\", \"hyphenation\", \"installed\"}], \"languages\": [{\"tags\", \"pack\", \"installed\", \"size\", \"proofing\" (built_in, installed, own_dictionary, system_dictionary, install, grammar_built_in, not_available), \"default\"}] (Options › Language › Your languages), \"installed\": [{\"locale\", \"name\", \"licence\"}], \"installing\": [{\"locale\", \"done\", \"total\"} (bytes)], \"refreshing\": bool, \"errors\": {locale or \"\" (the list): message} (the last failure of each), \"index_override\": string|null (a test index in use instead of the pinned one), \"network\": bool (downloading on), \"available\": bool (a font store to install into)}",
       "mutates": false
     },
     {
@@ -5335,7 +5335,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"locale\": string (a pack's locale from proof.packs, like nl or pt-pt)} \\342\\200\\224 downloads, verifies (sha256) and installs it; spelling and hyphenation in that language use it at once. Needs downloading on (only the person in the app can turn it on). Opens nothing. In the app it runs in the background and returns {\"started\": true}: follow it with proof.packs (\"installing\", then \"installed\" or \"errors\"); elsewhere it returns when installed.",
+      "params": "{\"locale\": string (a pack's locale from proof.packs, like nl or pt-pt)} — downloads, verifies (sha256) and installs it; spelling and hyphenation in that language use it at once. Needs downloading on (only the person in the app can turn it on). Opens nothing. In the app it runs in the background and returns {\"started\": true}: follow it with proof.packs (\"installing\", then \"installed\" or \"errors\"); elsewhere it returns when installed.",
       "mutates": false
     },
     {
@@ -5348,7 +5348,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"locale\": string} \\342\\200\\224 removes the installed pack. Opens nothing.",
+      "params": "{\"locale\": string} — removes the installed pack. Opens nothing.",
       "mutates": false
     },
     {
@@ -5468,7 +5468,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"scope\"?: \"document\" (changes nothing) | \"new\" (the default)} \\342\\200\\224 the document's style set, document defaults, theme fonts and colours and paragraph spacing, saved in the Normal template for new documents",
+      "params": "{\"scope\"?: \"document\" (changes nothing) | \"new\" (the default)} — the document's style set, document defaults, theme fonts and colours and paragraph spacing, saved in the Normal template for new documents",
       "mutates": false
     },
     {
@@ -5493,7 +5493,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"props\": CharProps (as format.set; text language is left out), \"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} \\342\\200\\224 the document's default character formatting and the Normal style's",
+      "params": "{\"props\": CharProps (as format.set; text language is left out), \"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} — the document's default character formatting and the Normal style's",
       "mutates": true
     },
     {
@@ -5506,7 +5506,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"props\": ParaProps (as para.set), \"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} \\342\\200\\224 the document's default paragraph formatting and the Normal style's",
+      "params": "{\"props\": ParaProps (as para.set), \"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} — the document's default paragraph formatting and the Normal style's",
       "mutates": true
     },
     {
@@ -5518,7 +5518,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} \\342\\200\\224 the caret's section's paper, orientation, margins, header and footer distance, vertical alignment and different first page, and the document's different odd and even pages and mirrored margins, for new documents (\"document\" changes nothing: Page Setup's OK already did)",
+      "params": "{\"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} — the caret's section's paper, orientation, margins, header and footer distance, vertical alignment and different first page, and the document's different odd and even pages and mirrored margins, for new documents (\"document\" changes nothing: Page Setup's OK already did)",
       "mutates": false
     },
     {
@@ -5531,7 +5531,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"style\": string (id or name), \"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} \\342\\200\\224 the style, with the styles it is based on, its next and linked styles and the lists it uses, saved for new documents (\"document\" changes nothing)",
+      "params": "{\"style\": string (id or name), \"scope\"?: \"document\" (this document only) | \"new\" (this document and all new documents based on the Normal template; the default)} — the style, with the styles it is based on, its next and linked styles and the lists it uses, saved for new documents (\"document\" changes nothing)",
       "mutates": false
     },
     {
@@ -5544,7 +5544,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\200\\224 deletes the Normal template: new documents use WordCraft's built-in formatting again. Can't be undone. Open documents don't change.",
+      "params": "{} — deletes the Normal template: new documents use WordCraft's built-in formatting again. Can't be undone. Open documents don't change.",
       "mutates": false
     },
     {
@@ -5664,7 +5664,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"label\"?: \"Figure|Table|Equation|any label\", \"text\"?: string, \"position\"?: \"below|above\", \"excludeLabel\"?: bool, \"format\"?: \"ARABIC|alphabetic|ALPHABETIC|roman|ROMAN\", \"chapter\"?: heading level 1-9, \"separator\"?: \"-|.|:|\\342\\200\\224|\\342\\200\\223\"}",
+      "params": "{\"label\"?: \"Figure|Table|Equation|any label\", \"text\"?: string, \"position\"?: \"below|above\", \"excludeLabel\"?: bool, \"format\"?: \"ARABIC|alphabetic|ALPHABETIC|roman|ROMAN\", \"chapter\"?: heading level 1-9, \"separator\"?: \"-|.|:|—|–\"}",
       "mutates": true
     },
     {
@@ -5815,7 +5815,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"csv\"?: string, \"path\"?: string (.csv/.tsv/.txt, or a .xlsx/.xlsm/.xls/.ods workbook), \"data\"?: base64 (a file's bytes, as for path), \"encoding\"?: string (a text list's encoding, e.g. \"gbk\", \"big5\", \"shift_jis\", \"utf-16le\"; default: detected), \"sheet\"?: name | number (1 = first; a workbook with several sheets and no sheet answers {\"sheets\": [...], \"chooseSheet\": true} and loads nothing), \"headers\"?: bool (default true: the first non-blank row names the fields; false: fields are Column 1\\342\\200\\246N), \"rows\"?: [{field: value}] | [[value]], \"fields\"?: [string] (column order; required with array rows)}",
+      "params": "{\"csv\"?: string, \"path\"?: string (.csv/.tsv/.txt, or a .xlsx/.xlsm/.xls/.ods workbook), \"data\"?: base64 (a file's bytes, as for path), \"encoding\"?: string (a text list's encoding, e.g. \"gbk\", \"big5\", \"shift_jis\", \"utf-16le\"; default: detected), \"sheet\"?: name | number (1 = first; a workbook with several sheets and no sheet answers {\"sheets\": [...], \"chooseSheet\": true} and loads nothing), \"headers\"?: bool (default true: the first non-blank row names the fields; false: fields are Column 1…N), \"rows\"?: [{field: value}] | [[value]], \"fields\"?: [string] (column order; required with array rows)}",
       "mutates": false
     },
     {
@@ -6082,7 +6082,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"add\"?: Source, \"remove\"?: tag, \"import\"?: path (a Word bibliography file, `b:Sources` / `Sources.xml`)} \\342\\206\\222 list",
+      "params": "{\"add\"?: Source, \"remove\"?: tag, \"import\"?: path (a Word bibliography file, `b:Sources` / `Sources.xml`)} → list",
       "mutates": true
     },
     {
@@ -6202,7 +6202,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"kind\"?: \"footnote|endnote\", \"pos\"?: \"pageBottom|beneathText\" (footnotes) | \"sectEnd|docEnd\" (endnotes), \"numFmt\"?: \"decimal|lowerRoman|upperRoman|lowerLetter|upperLetter|\\342\\200\\246\", \"numStart\"?: 1-32767, \"numRestart\"?: \"continuous|eachSect|eachPage\" (each page: footnotes only), \"scope\"?: \"document|section\", \"footnoteFormat\"?: \\342\\200\\246, \"endnoteFormat\"?: \\342\\200\\246} \\342\\200\\224 no settings: the options in effect at the caret",
+      "params": "{\"kind\"?: \"footnote|endnote\", \"pos\"?: \"pageBottom|beneathText\" (footnotes) | \"sectEnd|docEnd\" (endnotes), \"numFmt\"?: \"decimal|lowerRoman|upperRoman|lowerLetter|upperLetter|…\", \"numStart\"?: 1-32767, \"numRestart\"?: \"continuous|eachSect|eachPage\" (each page: footnotes only), \"scope\"?: \"document|section\", \"footnoteFormat\"?: …, \"endnoteFormat\"?: …} — no settings: the options in effect at the caret",
       "mutates": true
     },
     {
@@ -6226,7 +6226,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"entry\"?: string (the selection), \"subentry\"?: string, \"crossReference\"?: \"See \\342\\200\\246\", \"bookmark\"?: page-range bookmark, \"bold\"?: bool, \"italic\"?: bool, \"all\"?: bool (Mark All: every paragraph's first match of \"text\" or the selection)}",
+      "params": "{\"entry\"?: string (the selection), \"subentry\"?: string, \"crossReference\"?: \"See …\", \"bookmark\"?: page-range bookmark, \"bold\"?: bool, \"italic\"?: bool, \"all\"?: bool (Mark All: every paragraph's first match of \"text\" or the selection)}",
       "mutates": true
     },
     {
@@ -6262,7 +6262,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"width\"?: pt, \"height\"?: pt, \"lockAspect\"?: bool, \"scale\"?: percent, \"original\"?: bool} (scale: of the current size, or with original of the picture's original size, its pixels at 96 ppi less what is cropped; original alone restores that size; one side alone keeps the proportions unless lockAspect is false; 1\\342\\200\\2234000 pt: when the proportions are kept (from the original, or with both sides having a length), a side past 4000 pt shrinks the other with it; a side the call leaves as it was keeps its size, a straight line's 0 too)",
+      "params": "{\"width\"?: pt, \"height\"?: pt, \"lockAspect\"?: bool, \"scale\"?: percent, \"original\"?: bool} (scale: of the current size, or with original of the picture's original size, its pixels at 96 ppi less what is cropped; original alone restores that size; one side alone keeps the proportions unless lockAspect is false; 1–4000 pt: when the proportions are kept (from the original, or with both sides having a length), a side past 4000 pt shrinks the other with it; a side the call leaves as it was keeps its size, a straight line's 0 too)",
       "mutates": true
     },
     {
@@ -6274,7 +6274,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"left\"?, \"top\"?, \"right\"?, \"bottom\"? (fractions of the source 0\\342\\200\\2230.95; the two sides of an axis keep at least 5% between them; a side left out is uncropped), \"width\"?: pt, \"height\"?: pt (the new display size, in the same undo step; a floating picture also moves by what a left/top crop trims, so the visible part stays put)}",
+      "params": "{\"left\"?, \"top\"?, \"right\"?, \"bottom\"? (fractions of the source 0–0.95; the two sides of an axis keep at least 5% between them; a side left out is uncropped), \"width\"?: pt, \"height\"?: pt (the new display size, in the same undo step; a floating picture also moves by what a left/top crop trims, so the visible part stays put)}",
       "mutates": true
     },
     {
@@ -6442,7 +6442,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"direction\": \"right|left|flipVertical|flipHorizontal\"}  (turns 90\\302\\260 or mirrors the selected picture, shape or text box; its pixels are kept)",
+      "params": "{\"direction\": \"right|left|flipVertical|flipHorizontal\"}  (turns 90° or mirrors the selected picture, shape or text box; its pixels are kept)",
       "mutates": true
     },
     {
@@ -6454,7 +6454,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"degrees\": number, \"flipH\"?: bool, \"flipV\"?: bool}  (the exact angle, clockwise, of the selected picture, shape or text box; normalised to 0\\342\\200\\223360)",
+      "params": "{\"degrees\": number, \"flipH\"?: bool, \"flipV\"?: bool}  (the exact angle, clockwise, of the selected picture, shape or text box; normalised to 0–360)",
       "mutates": true
     },
     {
@@ -6709,7 +6709,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"dir\": \"horz|vert|vert270|wordArtVert\"}  (horizontal, rotate all text 90\\302\\260, 270\\302\\260, stacked; the selected text box or the one the caret is in)",
+      "params": "{\"dir\": \"horz|vert|vert270|wordArtVert\"}  (horizontal, rotate all text 90°, 270°, stacked; the selected text box or the one the caret is in)",
       "mutates": true
     },
     {
@@ -6769,7 +6769,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"layout\"?: \"basicList|process|cycle|hierarchy|pyramid|radial|matrix|venn\", \"items\"?: [string | {\"text\": string, \"level\"?: 0-7, \"color\"?: RRGGBB}], \"colors\"?: \"accent1\\342\\200\\246accent6|colorful\", \"width\"?: pt, \"height\"?: pt} (no items: sample items for the layout)",
+      "params": "{\"layout\"?: \"basicList|process|cycle|hierarchy|pyramid|radial|matrix|venn\", \"items\"?: [string | {\"text\": string, \"level\"?: 0-7, \"color\"?: RRGGBB}], \"colors\"?: \"accent1…accent6|colorful\", \"width\"?: pt, \"height\"?: pt} (no items: sample items for the layout)",
       "mutates": true
     },
     {
@@ -6976,7 +6976,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"page\"?: n, \"points\"?: [[x, y], \\342\\200\\246], \"clear\"?: bool}  (no points: use the lasso; points: select the ink inside that loop; clear: drop the selection)",
+      "params": "{\"page\"?: n, \"points\"?: [[x, y], …], \"clear\"?: bool}  (no points: use the lasso; points: select the ink inside that loop; clear: drop the selection)",
       "mutates": false
     },
     {
@@ -7096,7 +7096,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"page\": n, \"points\": [[x, y], \\342\\200\\246] (page points, at most 5000), \"tool\"?: \"pen|pencil|highlighter\", \"color\"?: \"RRGGBB\", \"width\"?: pt}",
+      "params": "{\"page\": n, \"points\": [[x, y], …] (page points, at most 5000), \"tool\"?: \"pen|pencil|highlighter\", \"color\"?: \"RRGGBB\", \"width\"?: pt}",
       "mutates": true
     },
     {
@@ -7204,7 +7204,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"factor\": number (0.1\\342\\200\\22310)}  (scales the frame and every member together)",
+      "params": "{\"factor\": number (0.1–10)}  (scales the frame and every member together)",
       "mutates": true
     },
     {
@@ -7240,7 +7240,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"text\"?: string, \"style\"?: Decorative Text style id (see format.textEffects), \"transform\"?: \"textArchUp\"|\"textArchDown\"|\"textCircle\"|\"textWave1\"|\\342\\200\\246 (a DrawingML preset text warp)}",
+      "params": "{\"text\"?: string, \"style\"?: Decorative Text style id (see format.textEffects), \"transform\"?: \"textArchUp\"|\"textArchDown\"|\"textCircle\"|\"textWave1\"|… (a DrawingML preset text warp)}",
       "mutates": true
     },
     {
@@ -7252,7 +7252,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"style\"?: \"solid\"|\"outlined\"|\"hollow\"|\"gradient\"|\"shadowed\"|\"glowing\"|\"reflected\"|\"sunset\", \"clear\"?: bool, \"fill\"?: \"RRGGBB\"|\"none\" (hollow)|{\"color\": \"RRGGBB\", \"transparency\"?: %}|{\"gradient\": [\"RRGGBB\", \\342\\200\\246], \"angle\"?: deg}|null (the run's colour), \"outline\"?: \"RRGGBB\"|\"none\"|{\"color\"?: \"RRGGBB\"|null, \"width\"?: pt, \"transparency\"?: %}|null, \"shadow\"?: preset|{\"color\"?, \"transparency\"?, \"blur\"?, \"distance\"?, \"angle\"?}|null, \"glow\"?: pt|{\"color\"?, \"size\"?, \"transparency\"?}|null, \"reflection\"?: bool|\"none\"|{\"transparency\"?: %, \"size\"?: %, \"distance\"?: pt}|null}  (an omitted key is left as it is; with a shape selected or the caret in a text box, the box's whole text)",
+      "params": "{\"style\"?: \"solid\"|\"outlined\"|\"hollow\"|\"gradient\"|\"shadowed\"|\"glowing\"|\"reflected\"|\"sunset\", \"clear\"?: bool, \"fill\"?: \"RRGGBB\"|\"none\" (hollow)|{\"color\": \"RRGGBB\", \"transparency\"?: %}|{\"gradient\": [\"RRGGBB\", …], \"angle\"?: deg}|null (the run's colour), \"outline\"?: \"RRGGBB\"|\"none\"|{\"color\"?: \"RRGGBB\"|null, \"width\"?: pt, \"transparency\"?: %}|null, \"shadow\"?: preset|{\"color\"?, \"transparency\"?, \"blur\"?, \"distance\"?, \"angle\"?}|null, \"glow\"?: pt|{\"color\"?, \"size\"?, \"transparency\"?}|null, \"reflection\"?: bool|\"none\"|{\"transparency\"?: %, \"size\"?: %, \"distance\"?: pt}|null}  (an omitted key is left as it is; with a shape selected or the caret in a text box, the box's whole text)",
       "mutates": true
     },
     {
@@ -7276,7 +7276,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"fill\": \"RRGGBB\"|\"none\"|{\"gradient\": [\"RRGGBB\", \\342\\200\\246], \"angle\"?: deg}|null}",
+      "params": "{\"fill\": \"RRGGBB\"|\"none\"|{\"gradient\": [\"RRGGBB\", …], \"angle\"?: deg}|null}",
       "mutates": true
     },
     {
@@ -7300,7 +7300,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"preset\": \"textArchUp\"|\"textArchDown\"|\"textCircle\"|\"textWave1\"|\"textSlantUp\"|\"textSlantDown\"|\"textInflate\"|\"textDeflate\"|\"textChevron\"|\"textChevronInverted\"|\"textTriangle\"|\"textTriangleInverted\"|\\342\\200\\246 (any DrawingML preset text warp)|\"none\", \"adj\"?: n (the preset's adjust value)}",
+      "params": "{\"preset\": \"textArchUp\"|\"textArchDown\"|\"textCircle\"|\"textWave1\"|\"textSlantUp\"|\"textSlantDown\"|\"textInflate\"|\"textDeflate\"|\"textChevron\"|\"textChevronInverted\"|\"textTriangle\"|\"textTriangleInverted\"|… (any DrawingML preset text warp)|\"none\", \"adj\"?: n (the preset's adjust value)}",
       "mutates": true
     },
     {
@@ -7360,7 +7360,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"enabled\"?: bool (all of AutoCorrect), \"replaceText\"|\"twoInitialCaps\"|\"capSentences\"|\"capCells\"|\"capDays\"|\"capsLock\"|\"smartQuotes\"|\"fractions\"|\"ordinals\"|\"dashes\"|\"links\"|\"bullets\"|\"numbering\"|\"borderLines\"?: bool, \"boldItalic\"?: bool (*bold* and _italic_ with real formatting; default false), \"tabIndent\"?: bool (Set left- and first-indent with tabs and backspaces; default false), \"headingStyles\"?: bool (Built-in Heading styles; default false), \"doubleSpacePeriod\"?: bool (Add a period with double-space; default false), \"autoAddFirstLetter\"|\"autoAddInitialCaps\"?: bool (Automatically add words to the exception lists when an automatic capital is undone; default true), \"add\"?: {\"from\": string, \"to\": string} (adds or replaces an entry), \"delete\"?: string (an entry's \"from\", built in or added), \"addException\"?: string, \"deleteException\"?: string, \"addInitialCapsException\"?: string (keeps TWo INitial CApitals, like \"IDs\"), \"deleteInitialCapsException\"?: string} \\342\\206\\222 options, entries and exceptions",
+      "params": "{\"enabled\"?: bool (all of AutoCorrect), \"replaceText\"|\"twoInitialCaps\"|\"capSentences\"|\"capCells\"|\"capDays\"|\"capsLock\"|\"smartQuotes\"|\"fractions\"|\"ordinals\"|\"dashes\"|\"links\"|\"bullets\"|\"numbering\"|\"borderLines\"?: bool, \"boldItalic\"?: bool (*bold* and _italic_ with real formatting; default false), \"tabIndent\"?: bool (Set left- and first-indent with tabs and backspaces; default false), \"headingStyles\"?: bool (Built-in Heading styles; default false), \"doubleSpacePeriod\"?: bool (Add a period with double-space; default false), \"autoAddFirstLetter\"|\"autoAddInitialCaps\"?: bool (Automatically add words to the exception lists when an automatic capital is undone; default true), \"add\"?: {\"from\": string, \"to\": string} (adds or replaces an entry), \"delete\"?: string (an entry's \"from\", built in or added), \"addException\"?: string, \"deleteException\"?: string, \"addInitialCapsException\"?: string (keeps TWo INitial CApitals, like \"IDs\"), \"deleteInitialCapsException\"?: string} → options, entries and exceptions",
       "mutates": false
     },
     {
@@ -7372,7 +7372,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"command\"?: id (its keys), \"key\"?: \"Mod+Shift+K\" (the command it runs), \"assign\"?: {\"command\": id, \"key\": string}, \"remove\"?: {\"command\": id, \"key\": string}, \"reset\"?: true (built-in keys only)} \\342\\206\\222 {custom: {assigned: {key: id}, removed: [key]}, \\342\\200\\246}; no params opens the dialog",
+      "params": "{\"command\"?: id (its keys), \"key\"?: \"Mod+Shift+K\" (the command it runs), \"assign\"?: {\"command\": id, \"key\": string}, \"remove\"?: {\"command\": id, \"key\": string}, \"reset\"?: true (built-in keys only)} → {custom: {assigned: {key: id}, removed: [key]}, …}; no params opens the dialog",
       "mutates": false
     },
     {
@@ -7384,7 +7384,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"hide\"?: tab, \"show\"?: tab, \"newTab\"?: {\"name\"?, \"after\"?: tab}, \"newGroup\"?: {\"tab\", \"name\"?}, \"add\"?: {\"tab\", \"group\", \"command\", \"after\"?: id}, \"remove\"?: {\"tab\", \"group\"?, \"command\"?}, \"rename\"?: {\"tab\", \"group\"?, \"to\"}, \"move\"?: {\"tab\", \"group\"?, \"command\"?, \"by\": int}, \"qatAdd\"?: id, \"qatRemove\"?: id, \"qatMove\"?: {\"command\", \"by\": int}, \"reset\"?: true | \"ribbon\" | \"qat\", \"layout\"?: object} \\342\\206\\222 {tabs: [{name, custom?, hidden?, groups?: [{name, commands}]}], qat: [id]}; only custom tabs and groups can be renamed or removed (built-in tabs can be hidden and moved); no params opens the dialog",
+      "params": "{\"hide\"?: tab, \"show\"?: tab, \"newTab\"?: {\"name\"?, \"after\"?: tab}, \"newGroup\"?: {\"tab\", \"name\"?}, \"add\"?: {\"tab\", \"group\", \"command\", \"after\"?: id}, \"remove\"?: {\"tab\", \"group\"?, \"command\"?}, \"rename\"?: {\"tab\", \"group\"?, \"to\"}, \"move\"?: {\"tab\", \"group\"?, \"command\"?, \"by\": int}, \"qatAdd\"?: id, \"qatRemove\"?: id, \"qatMove\"?: {\"command\", \"by\": int}, \"reset\"?: true | \"ribbon\" | \"qat\", \"layout\"?: object} → {tabs: [{name, custom?, hidden?, groups?: [{name, commands}]}], qat: [id]}; only custom tabs and groups can be renamed or removed (built-in tabs can be hidden and moved); no params opens the dialog",
       "mutates": false
     },
     {
@@ -7395,7 +7395,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"query\"?: string} \\342\\206\\222 {matches: [{id, label, location, shortcut}]} (every word of the query in the label, location or id; at most 50); no query opens the Search box",
+      "params": "{\"query\"?: string} → {matches: [{id, label, location, shortcut}]} (every word of the query in the label, location or id; at most 50); no query opens the Search box",
       "mutates": false
     },
     {
@@ -7443,7 +7443,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"remove\"?: [\"comments\", \"revisions\", \"properties\", \"hidden\", \"headers\"]} \\342\\206\\222 {found: {comments, revisions, properties, hiddenText, hiddenCount, hidden: [{story: \"body|header|footer|footnote|endnote|comment|textBox\", part?, text}] (at most 1000), truncated, unsupported: [{story, object: \"table|opaque\", ..}] (hidden text not inspected: table styles, verbatim objects), headers}, removed, residual: [..] (hidden text a removal couldn't reach), removedNotes: [{kind, part, text}] (notes whose hidden reference was removed)}; whole hidden paragraphs go with their marks; the removals are refused while the document tracks changes",
+      "params": "{\"remove\"?: [\"comments\", \"revisions\", \"properties\", \"hidden\", \"headers\"]} → {found: {comments, revisions, properties, hiddenText, hiddenCount, hidden: [{story: \"body|header|footer|footnote|endnote|comment|textBox\", part?, text}] (at most 1000), truncated, unsupported: [{story, object: \"table|opaque\", ..}] (hidden text not inspected: table styles, verbatim objects), headers}, removed, residual: [..] (hidden text a removal couldn't reach), removedNotes: [{kind, part, text}] (notes whose hidden reference was removed)}; whole hidden paragraphs go with their marks; the removals are refused while the document tracks changes",
       "mutates": true
     },
     {
@@ -7455,7 +7455,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"mode\": \"none|readOnly|comments|trackedChanges\"} (starting enforcement; \"none\" doesn't stop a protected document \\342\\200\\224 use review.restrict {\"stop\": true})",
+      "params": "{\"mode\": \"none|readOnly|comments|trackedChanges\"} (starting enforcement; \"none\" doesn't stop a protected document — use review.restrict {\"stop\": true})",
       "mutates": true
     },
     {
@@ -7491,7 +7491,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"path\": string, \"data\"?: base64 (the template's bytes; `path` then only names it), \"password\"?: string (for a password-protected template), \"replaceBlank\"?: bool (an untouched blank document gives way to it, as to a file file.open opens)} \\342\\206\\222 a new, untitled document from the template, attached to it",
+      "params": "{\"path\": string, \"data\"?: base64 (the template's bytes; `path` then only names it), \"password\"?: string (for a password-protected template), \"replaceBlank\"?: bool (an untouched blank document gives way to it, as to a file file.open opens)} → a new, untitled document from the template, attached to it",
       "mutates": false
     },
     {
@@ -7549,7 +7549,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"save\"?: name (from the selection), \"in\"?: \"document\" (save into the document's own building blocks, kept in its file; else this session's), \"insert\"?: name, \"delete\"?: name} \\342\\206\\222 {\"parts\": names (this session's, then the document's Quick Parts), \"document\": the document's Quick Parts}",
+      "params": "{\"save\"?: name (from the selection), \"in\"?: \"document\" (save into the document's own building blocks, kept in its file; else this session's), \"insert\"?: name, \"delete\"?: name} → {\"parts\": names (this session's, then the document's Quick Parts), \"document\": the document's Quick Parts}",
       "mutates": true
     },
     {
@@ -7562,7 +7562,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"save\"?: name, \"in\"?: \"document\", \"insert\"?: name, \"delete\"?: name} \\342\\206\\222 {\"parts\": names, \"document\": the document's AutoText}",
+      "params": "{\"save\"?: name, \"in\"?: \"document\", \"insert\"?: name, \"delete\"?: name} → {\"parts\": names, \"document\": the document's AutoText}",
       "mutates": true
     },
     {
@@ -7611,7 +7611,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"csv\"?: string, \"values\"?: [[cell, \\342\\200\\246], \\342\\200\\246] (rows of equal length, at most 1000 rows \\303\\227 63 columns; wins over csv), \"header\"?: bool (first row repeats on each page), \"style\"?: table style name (GridTable1Light if present, otherwise the standard insert-table style)}",
+      "params": "{\"csv\"?: string, \"values\"?: [[cell, …], …] (rows of equal length, at most 1000 rows × 63 columns; wins over csv), \"header\"?: bool (first row repeats on each page), \"style\"?: table style name (GridTable1Light if present, otherwise the standard insert-table style)}",
       "mutates": true
     },
     {
@@ -7709,7 +7709,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"char\"?: one character (default \\342\\230\\205), \"font\"?: family (the bullet's own font; \"\" = the text's), \"size\"?: pt, \"bold\"?: bool, \"italic\"?: bool, \"color\"?: \"RRGGBB\" | \"auto\", \"align\"?: \"left|center|right\"} (the selected paragraphs get a list of their own; each keeps its level)",
+      "params": "{\"char\"?: one character (default ★), \"font\"?: family (the bullet's own font; \"\" = the text's), \"size\"?: pt, \"bold\"?: bool, \"italic\"?: bool, \"color\"?: \"RRGGBB\" | \"auto\", \"align\"?: \"left|center|right\"} (the selected paragraphs get a list of their own; each keeps its level)",
       "mutates": true
     },
     {
@@ -7722,7 +7722,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"format\": \"decimal|upperRoman|lowerLetter\\342\\200\\246\", \"text\"?: \"%1.\", \"start\"?: n}",
+      "params": "{\"format\": \"decimal|upperRoman|lowerLetter…\", \"text\"?: \"%1.\", \"start\"?: n}",
       "mutates": true
     },
     {
@@ -7734,7 +7734,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"lang\"?: \"en-US|en-GB|pl-PL|fr-FR|\\342\\200\\246\" (BCP 47; default en-US), \"noProof\"?: bool, \"detect\"?: bool (detect language automatically, a preference), \"default\"?: bool (also the document's default and the saved language for future blank documents), \"scope\"?: \"selection\" (default) | \"document\" (every run and paragraph mark of every story: body, headers, footers, notes, comments, text boxes, tables, glossary (skipped while Track Changes and Track Formatting are on); one undo step, selection unchanged; returns the caret, \"scope\":\"document\" and \"glossarySkipped\":true when the glossary was skipped)}",
+      "params": "{\"lang\"?: \"en-US|en-GB|pl-PL|fr-FR|…\" (BCP 47; default en-US), \"noProof\"?: bool, \"detect\"?: bool (detect language automatically, a preference), \"default\"?: bool (also the document's default and the saved language for future blank documents), \"scope\"?: \"selection\" (default) | \"document\" (every run and paragraph mark of every story: body, headers, footers, notes, comments, text boxes, tables, glossary (skipped while Track Changes and Track Formatting are on); one undo step, selection unchanged; returns the caret, \"scope\":\"document\" and \"glossarySkipped\":true when the glossary was skipped)}",
       "mutates": true
     },
     {
@@ -7747,7 +7747,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"lang\": \"en-US|en-GB|pl-PL|nl-NL|\\342\\200\\246\" (BCP 47)} \\342\\200\\224 only the saved default proofing language, what future blank documents are written in, as Options \\342\\200\\272 Language \\342\\200\\272 Set as default does; the open document, the selection and the undo history don't change. Returns {\"preferred\": tag}.",
+      "params": "{\"lang\": \"en-US|en-GB|pl-PL|nl-NL|…\" (BCP 47)} — only the saved default proofing language, what future blank documents are written in, as Options › Language › Set as default does; the open document, the selection and the undo history don't change. Returns {\"preferred\": tag}.",
       "mutates": false
     },
     {
@@ -7784,7 +7784,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {\"runs\": n, \"ranges\": [{\"anchor\": Pos, \"focus\": Pos}, \\342\\200\\246] (at most 500, in document order), \"truncated\": bool (more runs matched than ranges returned; runs counts them all)}; selects only the first matching run in the current story; ranges refer to the original document; use select.range on each range, applying destructive edits in reverse document order",
+      "params": "{} → {\"runs\": n, \"ranges\": [{\"anchor\": Pos, \"focus\": Pos}, …] (at most 500, in document order), \"truncated\": bool (more runs matched than ranges returned; runs counts them all)}; selects only the first matching run in the current story; ranges refer to the original document; use select.range on each range, applying destructive edits in reverse document order",
       "mutates": false
     },
     {
@@ -7856,7 +7856,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{} \\342\\206\\222 {\"template\": path|null, \"linkStyles\": bool} (from the ribbon, the app shows the dialog)",
+      "params": "{} → {\"template\": path|null, \"linkStyles\": bool} (from the ribbon, the app shows the dialog)",
       "mutates": false
     },
     {
@@ -7908,7 +7908,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"path\"?: string (default: the attached template), \"data\"?: base64 (the file's bytes; `path` then only names it)} \\342\\206\\222 {\"added\", \"replaced\"}",
+      "params": "{\"path\"?: string (default: the attached template), \"data\"?: base64 (the file's bytes; `path` then only names it)} → {\"added\", \"replaced\"}",
       "mutates": true
     },
     {
@@ -7921,7 +7921,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"path\"?: string, \"data\"?: base64} \\342\\206\\222 {\"document\": [style], \"file\"?: {\"path\", \"styles\": [style]}}",
+      "params": "{\"path\"?: string, \"data\"?: base64} → {\"document\": [style], \"file\"?: {\"path\", \"styles\": [style]}}",
       "mutates": false
     },
     {
@@ -7934,7 +7934,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"path\": string, \"data\"?: base64, \"styles\": [name or id]} \\342\\206\\222 {\"added\", \"replaced\", \"skipped\"}",
+      "params": "{\"path\": string, \"data\"?: base64, \"styles\": [name or id]} → {\"added\", \"replaced\", \"skipped\"}",
       "mutates": true
     },
     {
@@ -7959,7 +7959,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"dir\"?: string (the user templates folder; default: the one saved in File \\342\\200\\272 Options)} \\342\\206\\222 {\"dir\", \"templates\": [{\"label\" (the file name without its extension), \"title\": string|null (dc:title), \"path\", \"category\" (\"\" at the top level, else the subfolder's name), \"modified\": ISO-8601|null}] (.dotx and .dotm, at most 500, by category then label), \"truncated\": bool}; a network folder is refused",
+      "params": "{\"dir\"?: string (the user templates folder; default: the one saved in File › Options)} → {\"dir\", \"templates\": [{\"label\" (the file name without its extension), \"title\": string|null (dc:title), \"path\", \"category\" (\"\" at the top level, else the subfolder's name), \"modified\": ISO-8601|null}] (.dotx and .dotm, at most 500, by category then label), \"truncated\": bool}; a network folder is refused",
       "mutates": false
     },
     {
@@ -7971,7 +7971,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"mode\"?: \"none|readOnly|comments|trackedChanges|forms\" (editing restriction; use \"none\" with \"formatting\": true for formatting-only protection), \"formatting\"?: bool (limit formatting to unlocked styles), \"lockedStyles\"?: [style id or name] (the styles that can't be applied; every other style is unlocked), \"password\"?: string (set when enforcing; required to stop a password-protected document), \"stop\"?: bool (true: stop protection), \"exception\"?: \"add\" (the selection stays editable for everyone) | \"remove\" (exceptions touching the selection) | \"removeAll\"} \\342\\206\\222 state",
+      "params": "{\"mode\"?: \"none|readOnly|comments|trackedChanges|forms\" (editing restriction; use \"none\" with \"formatting\": true for formatting-only protection), \"formatting\"?: bool (limit formatting to unlocked styles), \"lockedStyles\"?: [style id or name] (the styles that can't be applied; every other style is unlocked), \"password\"?: string (set when enforcing; required to stop a password-protected document), \"stop\"?: bool (true: stop protection), \"exception\"?: \"add\" (the selection stays editable for everyone) | \"remove\" (exceptions touching the selection) | \"removeAll\"} → state",
       "mutates": true
     },
     {
@@ -8043,7 +8043,7 @@
       ],
       "shortcut": null,
       "shortcut_mac": null,
-      "params": "{\"value\": number (0.5\\342\\200\\2463, 1 = normal)}",
+      "params": "{\"value\": number (0.5…3, 1 = normal)}",
       "mutates": false
     },
     {

@@ -22,12 +22,12 @@
     },
     {
       "id": "file.open",
-      "label": "Open\\342\\200\\246",
+      "label": "Open…",
       "menu": [
         "File"
       ],
       "shortcut": "Ctrl+O",
-      "shortcut_mac": "\\342\\214\\230O",
+      "shortcut_mac": "⌘O",
       "params": null,
       "mutates": null
     },
@@ -53,7 +53,7 @@
     },
     {
       "id": "file.pin_folder",
-      "label": "Pin folder to Home\\342\\200\\246",
+      "label": "Pin folder to Home…",
       "menu": [
         "File"
       ],
@@ -165,7 +165,7 @@
     },
     {
       "id": "create.file",
-      "label": "Create PDF from file\\342\\200\\246",
+      "label": "Create PDF from file…",
       "menu": [
         "File"
       ],
@@ -176,7 +176,7 @@
     },
     {
       "id": "create.multiple",
-      "label": "Create PDF from multiple files\\342\\200\\246",
+      "label": "Create PDF from multiple files…",
       "menu": [
         "File"
       ],
@@ -187,7 +187,7 @@
     },
     {
       "id": "create.multiple_separate",
-      "label": "Create separate PDFs\\342\\200\\246",
+      "label": "Create separate PDFs…",
       "menu": [
         "File"
       ],
@@ -198,7 +198,7 @@
     },
     {
       "id": "create.images",
-      "label": "Create PDF from images\\342\\200\\246",
+      "label": "Create PDF from images…",
       "menu": [
         "File"
       ],
@@ -220,7 +220,7 @@
     },
     {
       "id": "page.combine",
-      "label": "Combine files\\342\\200\\246",
+      "label": "Combine files…",
       "menu": [
         "File"
       ],
@@ -236,18 +236,18 @@
         "File"
       ],
       "shortcut": "Ctrl+S",
-      "shortcut_mac": "\\342\\214\\230S",
+      "shortcut_mac": "⌘S",
       "params": null,
       "mutates": null
     },
     {
       "id": "file.save_as",
-      "label": "Save as\\342\\200\\246",
+      "label": "Save as…",
       "menu": [
         "File"
       ],
       "shortcut": "Ctrl+Shift+S",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230S",
+      "shortcut_mac": "⇧⌘S",
       "params": null,
       "mutates": null
     },
@@ -258,7 +258,7 @@
         "File"
       ],
       "shortcut": "Ctrl+W",
-      "shortcut_mac": "\\342\\214\\230W",
+      "shortcut_mac": "⌘W",
       "params": null,
       "mutates": null
     },
@@ -269,7 +269,7 @@
         "File"
       ],
       "shortcut": "Ctrl+Shift+W",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230W",
+      "shortcut_mac": "⇧⌘W",
       "params": null,
       "mutates": null
     },
@@ -286,29 +286,29 @@
     },
     {
       "id": "print.dialog",
-      "label": "Print\\342\\200\\246",
+      "label": "Print…",
       "menu": [
         "File"
       ],
       "shortcut": "Ctrl+P",
-      "shortcut_mac": "\\342\\214\\230P",
+      "shortcut_mac": "⌘P",
       "params": null,
       "mutates": null
     },
     {
       "id": "file.properties",
-      "label": "Document properties\\342\\200\\246",
+      "label": "Document properties…",
       "menu": [
         "File"
       ],
       "shortcut": "Ctrl+D",
-      "shortcut_mac": "\\342\\214\\230D",
+      "shortcut_mac": "⌘D",
       "params": null,
       "mutates": null
     },
     {
       "id": "file.word_count",
-      "label": "Word count\\342\\200\\246",
+      "label": "Word count…",
       "menu": [
         "File"
       ],
@@ -324,7 +324,7 @@
         "Edit"
       ],
       "shortcut": "Ctrl+Z",
-      "shortcut_mac": "\\342\\214\\230Z",
+      "shortcut_mac": "⌘Z",
       "params": null,
       "mutates": null
     },
@@ -335,51 +335,51 @@
         "Edit"
       ],
       "shortcut": "Ctrl+Shift+Z",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230Z",
+      "shortcut_mac": "⇧⌘Z",
       "params": null,
       "mutates": null
     },
     {
       "id": "edit.find",
-      "label": "Find\\342\\200\\246",
+      "label": "Find…",
       "menu": [
         "Edit"
       ],
       "shortcut": "Ctrl+F",
-      "shortcut_mac": "\\342\\214\\230F",
+      "shortcut_mac": "⌘F",
       "params": null,
       "mutates": null
     },
     {
       "id": "edit.replace",
-      "label": "Replace\\342\\200\\246",
+      "label": "Replace…",
       "menu": [
         "Edit"
       ],
       "shortcut": "Ctrl+Shift+H",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230H",
+      "shortcut_mac": "⇧⌘H",
       "params": null,
       "mutates": null
     },
     {
       "id": "edit.advanced_search",
-      "label": "Advanced search\\342\\200\\246",
+      "label": "Advanced search…",
       "menu": [
         "Edit"
       ],
       "shortcut": "Ctrl+Shift+F",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230F",
+      "shortcut_mac": "⇧⌘F",
       "params": null,
       "mutates": null
     },
     {
       "id": "view.palette",
-      "label": "Find tools and commands\\342\\200\\246",
+      "label": "Find tools and commands…",
       "menu": [
         "View"
       ],
       "shortcut": "Ctrl+K",
-      "shortcut_mac": "\\342\\214\\230K",
+      "shortcut_mac": "⌘K",
       "params": null,
       "mutates": null
     },
@@ -451,7 +451,7 @@
       "label": "Fit visible",
       "menu": [],
       "shortcut": "Ctrl+3",
-      "shortcut_mac": "\\342\\214\\2303",
+      "shortcut_mac": "⌘3",
       "params": null,
       "mutates": null
     },
@@ -471,7 +471,7 @@
       "label": "Zoom in",
       "menu": [],
       "shortcut": "Ctrl++",
-      "shortcut_mac": "\\342\\214\\230+",
+      "shortcut_mac": "⌘+",
       "params": null,
       "mutates": null
     },
@@ -479,8 +479,8 @@
       "id": "view.zoom.out",
       "label": "Zoom out",
       "menu": [],
-      "shortcut": "Ctrl+\\342\\210\\222",
-      "shortcut_mac": "\\342\\214\\230\\342\\210\\222",
+      "shortcut": "Ctrl+−",
+      "shortcut_mac": "⌘−",
       "params": null,
       "mutates": null
     },
@@ -489,7 +489,7 @@
       "label": "Zoom to page level",
       "menu": [],
       "shortcut": "Ctrl+0",
-      "shortcut_mac": "\\342\\214\\2300",
+      "shortcut_mac": "⌘0",
       "params": null,
       "mutates": null
     },
@@ -498,7 +498,7 @@
       "label": "Actual size",
       "menu": [],
       "shortcut": "Ctrl+1",
-      "shortcut_mac": "\\342\\214\\2301",
+      "shortcut_mac": "⌘1",
       "params": null,
       "mutates": null
     },
@@ -507,7 +507,7 @@
       "label": "Fit to width",
       "menu": [],
       "shortcut": "Ctrl+2",
-      "shortcut_mac": "\\342\\214\\2302",
+      "shortcut_mac": "⌘2",
       "params": null,
       "mutates": null
     },
@@ -516,7 +516,7 @@
       "label": "Rotate view clockwise",
       "menu": [],
       "shortcut": "Ctrl+Shift++",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230+",
+      "shortcut_mac": "⇧⌘+",
       "params": null,
       "mutates": null
     },
@@ -524,8 +524,8 @@
       "id": "view.rotate.ccw",
       "label": "Rotate view counterclockwise",
       "menu": [],
-      "shortcut": "Ctrl+Shift+\\342\\210\\222",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230\\342\\210\\222",
+      "shortcut": "Ctrl+Shift+−",
+      "shortcut_mac": "⇧⌘−",
       "params": null,
       "mutates": null
     },
@@ -534,7 +534,7 @@
       "label": "First page",
       "menu": [],
       "shortcut": "Ctrl+Shift+Up",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230Up",
+      "shortcut_mac": "⇧⌘Up",
       "params": null,
       "mutates": null
     },
@@ -543,7 +543,7 @@
       "label": "Last page",
       "menu": [],
       "shortcut": "Ctrl+Shift+Down",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230Down",
+      "shortcut_mac": "⇧⌘Down",
       "params": null,
       "mutates": null
     },
@@ -552,7 +552,7 @@
       "label": "Next page",
       "menu": [],
       "shortcut": "Ctrl+Right",
-      "shortcut_mac": "\\342\\214\\230Right",
+      "shortcut_mac": "⌘Right",
       "params": null,
       "mutates": null
     },
@@ -561,7 +561,7 @@
       "label": "Previous page",
       "menu": [],
       "shortcut": "Ctrl+Left",
-      "shortcut_mac": "\\342\\214\\230Left",
+      "shortcut_mac": "⌘Left",
       "params": null,
       "mutates": null
     },
@@ -627,7 +627,7 @@
         "View"
       ],
       "shortcut": "Ctrl+L",
-      "shortcut_mac": "\\342\\214\\230L",
+      "shortcut_mac": "⌘L",
       "params": null,
       "mutates": null
     },
@@ -649,7 +649,7 @@
         "View"
       ],
       "shortcut": "Ctrl+H",
-      "shortcut_mac": "\\342\\214\\203\\342\\214\\230H",
+      "shortcut_mac": "⌃⌘H",
       "params": null,
       "mutates": null
     },
@@ -660,7 +660,7 @@
         "View"
       ],
       "shortcut": "Ctrl+\\",
-      "shortcut_mac": "\\342\\214\\230\\",
+      "shortcut_mac": "⌘\\",
       "params": null,
       "mutates": null
     },
@@ -682,7 +682,7 @@
         "View"
       ],
       "shortcut": "Ctrl+Tab",
-      "shortcut_mac": "\\342\\214\\203Tab",
+      "shortcut_mac": "⌃Tab",
       "params": null,
       "mutates": null
     },
@@ -693,7 +693,7 @@
         "View"
       ],
       "shortcut": "Ctrl+Shift+Tab",
-      "shortcut_mac": "\\342\\214\\203\\342\\207\\247Tab",
+      "shortcut_mac": "⌃⇧Tab",
       "params": null,
       "mutates": null
     },
@@ -702,7 +702,7 @@
       "label": "Previous view",
       "menu": [],
       "shortcut": "Ctrl+[",
-      "shortcut_mac": "\\342\\214\\230[",
+      "shortcut_mac": "⌘[",
       "params": null,
       "mutates": null
     },
@@ -711,18 +711,18 @@
       "label": "Next view",
       "menu": [],
       "shortcut": "Ctrl+]",
-      "shortcut_mac": "\\342\\214\\230]",
+      "shortcut_mac": "⌘]",
       "params": null,
       "mutates": null
     },
     {
       "id": "view.focus_page_input",
-      "label": "Go to page\\342\\200\\246",
+      "label": "Go to page…",
       "menu": [
         "View"
       ],
       "shortcut": "Ctrl+Shift+N",
-      "shortcut_mac": "\\342\\207\\247\\342\\214\\230N",
+      "shortcut_mac": "⇧⌘N",
       "params": null,
       "mutates": null
     },
@@ -744,7 +744,7 @@
         "View"
       ],
       "shortcut": "Shift+F4",
-      "shortcut_mac": "\\342\\207\\247F4",
+      "shortcut_mac": "⇧F4",
       "params": null,
       "mutates": null
     },
@@ -755,7 +755,7 @@
         "View"
       ],
       "shortcut": "Ctrl+R",
-      "shortcut_mac": "\\342\\214\\230R",
+      "shortcut_mac": "⌘R",
       "params": null,
       "mutates": null
     },
@@ -1030,7 +1030,7 @@
     },
     {
       "id": "comment.import",
-      "label": "Import comments\\342\\200\\246",
+      "label": "Import comments…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1048,7 +1048,7 @@
     },
     {
       "id": "comment.export",
-      "label": "Export all comments to data file\\342\\200\\246",
+      "label": "Export all comments to data file…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1075,7 +1075,7 @@
     },
     {
       "id": "form.import_data",
-      "label": "Import form data\\342\\200\\246",
+      "label": "Import form data…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1084,7 +1084,7 @@
     },
     {
       "id": "form.export_data",
-      "label": "Export form data\\342\\200\\246",
+      "label": "Export form data…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1093,7 +1093,7 @@
     },
     {
       "id": "standards.pdfa",
-      "label": "PDF/A\\342\\200\\246",
+      "label": "PDF/A…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1102,7 +1102,7 @@
     },
     {
       "id": "actions.wizard",
-      "label": "Action Wizard\\342\\200\\246",
+      "label": "Action Wizard…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1111,7 +1111,7 @@
     },
     {
       "id": "actions.distribution",
-      "label": "Prepare for distribution\\342\\200\\246",
+      "label": "Prepare for distribution…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1120,7 +1120,7 @@
     },
     {
       "id": "actions.optimize_scans",
-      "label": "Optimize scanned documents\\342\\200\\246",
+      "label": "Optimize scanned documents…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1129,7 +1129,7 @@
     },
     {
       "id": "doc.compare",
-      "label": "Compare files\\342\\200\\246",
+      "label": "Compare files…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1147,7 +1147,7 @@
     },
     {
       "id": "form.merge_data",
-      "label": "Merge data files into spreadsheet\\342\\200\\246",
+      "label": "Merge data files into spreadsheet…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1237,7 +1237,7 @@
     },
     {
       "id": "edit.attach",
-      "label": "Attach a file\\342\\200\\246",
+      "label": "Attach a file…",
       "menu": [
         "Edit"
       ],
@@ -1266,7 +1266,7 @@
     },
     {
       "id": "edit.bates",
-      "label": "Add Bates numbering\\342\\200\\246",
+      "label": "Add Bates numbering…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1275,7 +1275,7 @@
     },
     {
       "id": "edit.bates_files",
-      "label": "Add Bates numbering to files\\342\\200\\246",
+      "label": "Add Bates numbering to files…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1284,7 +1284,7 @@
     },
     {
       "id": "edit.image",
-      "label": "Add image\\342\\200\\246",
+      "label": "Add image…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1302,7 +1302,7 @@
     },
     {
       "id": "redact.pages",
-      "label": "Redact pages\\342\\200\\246",
+      "label": "Redact pages…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1311,7 +1311,7 @@
     },
     {
       "id": "redact.search",
-      "label": "Find text and redact\\342\\200\\246",
+      "label": "Find text and redact…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1320,7 +1320,7 @@
     },
     {
       "id": "redact.properties",
-      "label": "Redaction properties\\342\\200\\246",
+      "label": "Redaction properties…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1329,7 +1329,7 @@
     },
     {
       "id": "redact.apply",
-      "label": "Apply redactions\\342\\200\\246",
+      "label": "Apply redactions…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1347,7 +1347,7 @@
     },
     {
       "id": "protect.remove_hidden",
-      "label": "Remove hidden information\\342\\200\\246",
+      "label": "Remove hidden information…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1356,7 +1356,7 @@
     },
     {
       "id": "redact.sanitize",
-      "label": "Sanitize document\\342\\200\\246",
+      "label": "Sanitize document…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1365,7 +1365,7 @@
     },
     {
       "id": "form.field.properties",
-      "label": "Field properties\\342\\200\\246",
+      "label": "Field properties…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1619,7 +1619,7 @@
     },
     {
       "id": "export.image",
-      "label": "Export to image\\342\\200\\246",
+      "label": "Export to image…",
       "menu": [
         "File"
       ],
@@ -1630,7 +1630,7 @@
     },
     {
       "id": "optimize.reduce",
-      "label": "Reduce file size\\342\\200\\246",
+      "label": "Reduce file size…",
       "menu": [
         "File"
       ],
@@ -1641,7 +1641,7 @@
     },
     {
       "id": "optimize.advanced",
-      "label": "Optimize PDF\\342\\200\\246",
+      "label": "Optimize PDF…",
       "menu": [
         "File"
       ],
@@ -1652,7 +1652,7 @@
     },
     {
       "id": "optimize.audit",
-      "label": "Audit space usage\\342\\200\\246",
+      "label": "Audit space usage…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1661,7 +1661,7 @@
     },
     {
       "id": "export.text",
-      "label": "Export to text\\342\\200\\246",
+      "label": "Export to text…",
       "menu": [
         "File"
       ],
@@ -1672,7 +1672,7 @@
     },
     {
       "id": "export.docx",
-      "label": "Export to Word\\342\\200\\246",
+      "label": "Export to Word…",
       "menu": [
         "File"
       ],
@@ -1683,7 +1683,7 @@
     },
     {
       "id": "export.pptx",
-      "label": "Export to PowerPoint\\342\\200\\246",
+      "label": "Export to PowerPoint…",
       "menu": [
         "File"
       ],
@@ -1694,7 +1694,7 @@
     },
     {
       "id": "export.html",
-      "label": "Export to HTML\\342\\200\\246",
+      "label": "Export to HTML…",
       "menu": [
         "File"
       ],
@@ -1705,7 +1705,7 @@
     },
     {
       "id": "export.rtf",
-      "label": "Export to RTF\\342\\200\\246",
+      "label": "Export to RTF…",
       "menu": [
         "File"
       ],
@@ -1716,27 +1716,27 @@
     },
     {
       "id": "app.preferences",
-      "label": "Preferences\\342\\200\\246",
+      "label": "Preferences…",
       "menu": [
         "Edit"
       ],
       "shortcut": "Ctrl+,",
-      "shortcut_mac": "\\342\\214\\230,",
+      "shortcut_mac": "⌘,",
       "params": null,
       "mutates": null
     },
     {
       "id": "tools.js_console",
-      "label": "JavaScript console\\342\\200\\246",
+      "label": "JavaScript console…",
       "menu": [],
       "shortcut": "Ctrl+J",
-      "shortcut_mac": "\\342\\214\\230J",
+      "shortcut_mac": "⌘J",
       "params": null,
       "mutates": null
     },
     {
       "id": "tools.document_js",
-      "label": "Document JavaScripts\\342\\200\\246",
+      "label": "Document JavaScripts…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1745,7 +1745,7 @@
     },
     {
       "id": "ocr.recognize",
-      "label": "Recognize text\\342\\200\\246",
+      "label": "Recognize text…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1763,7 +1763,7 @@
     },
     {
       "id": "ocr.enhance",
-      "label": "Enhance scanned file\\342\\200\\246",
+      "label": "Enhance scanned file…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1772,7 +1772,7 @@
     },
     {
       "id": "ocr.recognize_batch",
-      "label": "Recognize text in multiple files\\342\\200\\246",
+      "label": "Recognize text in multiple files…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1781,7 +1781,7 @@
     },
     {
       "id": "ocr.correct",
-      "label": "Correct recognized text\\342\\200\\246",
+      "label": "Correct recognized text…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1790,7 +1790,7 @@
     },
     {
       "id": "a11y.check",
-      "label": "Check for accessibility\\342\\200\\246",
+      "label": "Check for accessibility…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1826,7 +1826,7 @@
     },
     {
       "id": "a11y.reading_options",
-      "label": "Change reading options\\342\\200\\246",
+      "label": "Change reading options…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1835,7 +1835,7 @@
     },
     {
       "id": "a11y.alt_text",
-      "label": "Add alternate text\\342\\200\\246",
+      "label": "Add alternate text…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1862,7 +1862,7 @@
     },
     {
       "id": "export.all_images",
-      "label": "Export all images\\342\\200\\246",
+      "label": "Export all images…",
       "menu": [
         "File"
       ],
@@ -1873,7 +1873,7 @@
     },
     {
       "id": "edit.header_footer",
-      "label": "Add header & footer\\342\\200\\246",
+      "label": "Add header & footer…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1882,7 +1882,7 @@
     },
     {
       "id": "edit.header_footer.update",
-      "label": "Update header & footer\\342\\200\\246",
+      "label": "Update header & footer…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1900,7 +1900,7 @@
     },
     {
       "id": "edit.watermark",
-      "label": "Add watermark\\342\\200\\246",
+      "label": "Add watermark…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1909,7 +1909,7 @@
     },
     {
       "id": "edit.watermark.update",
-      "label": "Update watermark\\342\\200\\246",
+      "label": "Update watermark…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1927,7 +1927,7 @@
     },
     {
       "id": "edit.background",
-      "label": "Add background\\342\\200\\246",
+      "label": "Add background…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1936,7 +1936,7 @@
     },
     {
       "id": "edit.background.update",
-      "label": "Update background\\342\\200\\246",
+      "label": "Update background…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1954,7 +1954,7 @@
     },
     {
       "id": "protect.password",
-      "label": "Protect using password\\342\\200\\246",
+      "label": "Protect using password…",
       "menu": [
         "File"
       ],
@@ -1976,7 +1976,7 @@
     },
     {
       "id": "protect.unlock",
-      "label": "Enter permissions password\\342\\200\\246",
+      "label": "Enter permissions password…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -1985,7 +1985,7 @@
     },
     {
       "id": "protect.properties",
-      "label": "Security properties\\342\\200\\246",
+      "label": "Security properties…",
       "menu": [
         "File"
       ],
@@ -2012,7 +2012,7 @@
         "Pages"
       ],
       "shortcut": "Ctrl+B",
-      "shortcut_mac": "\\342\\214\\230B",
+      "shortcut_mac": "⌘B",
       "params": null,
       "mutates": null
     },
@@ -2029,7 +2029,7 @@
     },
     {
       "id": "bookmark.from_text_styles",
-      "label": "New bookmarks from text styles\\342\\200\\246",
+      "label": "New bookmarks from text styles…",
       "menu": [
         "Pages"
       ],
@@ -2084,7 +2084,7 @@
     },
     {
       "id": "page.rotate_dialog",
-      "label": "Rotate pages\\342\\200\\246",
+      "label": "Rotate pages…",
       "menu": [
         "Pages"
       ],
@@ -2128,7 +2128,7 @@
     },
     {
       "id": "page.boxes",
-      "label": "Set page boxes\\342\\200\\246",
+      "label": "Set page boxes…",
       "menu": [
         "Pages"
       ],
@@ -2139,7 +2139,7 @@
     },
     {
       "id": "page.insert",
-      "label": "Insert pages from file\\342\\200\\246",
+      "label": "Insert pages from file…",
       "menu": [
         "Pages"
       ],
@@ -2150,7 +2150,7 @@
     },
     {
       "id": "page.replace",
-      "label": "Replace pages\\342\\200\\246",
+      "label": "Replace pages…",
       "menu": [
         "Pages"
       ],
@@ -2161,7 +2161,7 @@
     },
     {
       "id": "page.extract",
-      "label": "Extract pages\\342\\200\\246",
+      "label": "Extract pages…",
       "menu": [
         "Pages"
       ],
@@ -2172,7 +2172,7 @@
     },
     {
       "id": "page.split",
-      "label": "Split document\\342\\200\\246",
+      "label": "Split document…",
       "menu": [
         "Pages"
       ],
@@ -2183,7 +2183,7 @@
     },
     {
       "id": "page.number",
-      "label": "Number pages\\342\\200\\246",
+      "label": "Number pages…",
       "menu": [
         "Pages"
       ],
@@ -2194,7 +2194,7 @@
     },
     {
       "id": "prepress.marks",
-      "label": "Add printer marks\\342\\200\\246",
+      "label": "Add printer marks…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -2212,7 +2212,7 @@
     },
     {
       "id": "prepress.convert_colors",
-      "label": "Convert colours\\342\\200\\246",
+      "label": "Convert colours…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -2221,7 +2221,7 @@
     },
     {
       "id": "prepress.hairlines",
-      "label": "Fix hairlines\\342\\200\\246",
+      "label": "Fix hairlines…",
       "menu": [],
       "shortcut": null,
       "shortcut_mac": null,
@@ -2230,7 +2230,7 @@
     },
     {
       "id": "page.properties",
-      "label": "Page properties\\342\\200\\246",
+      "label": "Page properties…",
       "menu": [
         "Pages"
       ],
@@ -2296,7 +2296,7 @@
     },
     {
       "id": "help.check_updates",
-      "label": "Check for updates\\342\\200\\246",
+      "label": "Check for updates…",
       "menu": [
         "Help"
       ],
