@@ -261,9 +261,12 @@ ENTITIES, STRING is raw XML text and each entity counts as one character."
          (path (car target))
          (start (point))
          (data (and path (office-reader--can-display-images-p)
-                    (condition-case nil
+                    (condition-case err
                         (office-reader-epub-dyn-resource office-reader--doc path nil)
-                      (rust-error nil))))
+                      (rust-error
+                       (message "office-reader: image %s not shown: %s" path
+                                (error-message-string err))
+                       nil))))
          (spec (and data (office-reader-epub--image-spec data))))
     (insert (if spec (propertize (or alt "*") 'display spec) (format "[%s]" (or alt "image"))))
     (add-text-properties start (point) (list 'office-reader-epub-image path 'help-echo path))))
@@ -632,6 +635,8 @@ Insertion stays possible at both ends of every piece."
                   office-reader-epub--applied xhtml)
             (office-reader-epub-source-mode 1)
             (set-buffer-modified-p nil)
+            ;; Loading the text is not an edit: undo must not empty the chapter.
+            (setq buffer-undo-list nil)
             (goto-char (point-min)))
           (puthash path buf office-reader-epub--sources)
           buf)))))
@@ -939,6 +944,50 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
           (undo-boundary)
           (undo-redo))
         (office-reader-epub-source-apply)))))
+
+(defun office-reader-epub--undo-group-label (group)
+  "Label of the undo entries GROUP of a source buffer."
+  (let ((parts nil))
+    (dolist (entry group)
+      (pcase entry
+        (`(,(and beg (pred integerp)) . ,(and end (pred integerp)))
+         (push (format "Insert %d characters" (abs (- end beg))) parts))
+        (`(,(and text (pred stringp)) . ,_)
+         (push (format "Delete \"%s\"" (truncate-string-to-width text 30 nil nil "…")) parts))))
+    (if parts (string-join (nreverse parts) ", ") "Change")))
+
+(defun office-reader-epub--undo-groups (undo-list)
+  "Entries of UNDO-LIST that change text, split into one group per undo step."
+  (let ((groups nil) (group nil))
+    (dolist (entry undo-list)
+      (cond ((null entry) (when group (push (nreverse group) groups) (setq group nil)))
+            ((or (consp (car-safe entry)) (and (consp entry) (or (integerp (car entry))
+                                                                (stringp (car entry)))))
+             (push entry group))))
+    (when group (push (nreverse group) groups))
+    (nreverse groups)))
+
+(defun office-reader-epub-undo-history ()
+  "Undo back to an edit chosen from this chapter's edit list, newest first."
+  (interactive)
+  (office-reader-epub--in-book
+    (let* ((src (office-reader-epub--edit-source))
+           (groups (with-current-buffer src
+                     (office-reader-epub--undo-groups (cons nil buffer-undo-list))))
+           (choices (cl-loop for group in groups for step from 1
+                             collect (cons (format "%d. %s" step
+                                                   (office-reader-epub--undo-group-label group))
+                                           step))))
+      (unless choices (user-error "No undo history"))
+      (let ((steps (cdr (assoc (completing-read "Undo back to: " choices nil t) choices))))
+        (with-current-buffer src
+          (let ((office-reader-epub--source-inhibit t)
+                (last-command last-command))
+            (dotimes (_ steps)
+              (undo-boundary)
+              (undo-only)
+              (setq last-command 'undo)))
+          (office-reader-epub-source-apply))))))
 
 (defun office-reader-epub-save ()
   "Save the book."
@@ -1759,6 +1808,13 @@ section, so its id and the TOC entry go with the new chapter."
   "<remap> <undo-only>" #'office-reader-epub-undo
   "<remap> <advertised-undo>" #'office-reader-epub-undo
   "<remap> <undo-redo>" #'office-reader-epub-redo
+  "<remap> <undo-fu-only-undo>" #'office-reader-epub-undo
+  "<remap> <undo-fu-only-redo>" #'office-reader-epub-redo
+  "<remap> <undo-tree-undo>" #'office-reader-epub-undo
+  "<remap> <undo-tree-redo>" #'office-reader-epub-redo
+  "<remap> <evil-undo>" #'office-reader-epub-undo
+  "<remap> <evil-redo>" #'office-reader-epub-redo
+  "<remap> <vundo>" #'office-reader-epub-undo-history
   "C-x C-s" #'save-buffer
   "<down-mouse-3>" #'office-reader-epub-context-menu
   "<mouse-3>" #'ignore)
@@ -1812,9 +1868,11 @@ Printable keys in EDIT insert text, as typing in the preview should."
     (office-reader--install-keymap)
     (when office-reader-epub-restore-position
       (when-let* ((location (office-reader-epub--saved-location)))
-        (condition-case nil
+        (condition-case err
             (office-reader-epub--goto-location location)
-          (rust-error nil))))))
+          (rust-error
+           (message "office-reader: could not restore the saved position: %s"
+                    (error-message-string err))))))))
 
 (defun office-reader-epub--revert-buffer (_ignore-auto _noconfirm)
   "Reload the book from disk."

@@ -1,7 +1,7 @@
 #+TITLE: Command map — epub
 #+SUBTITLE: engine rbook 0.7.13 (no command catalog; ui.* rows only) @ 0.7.13
 
-Summary: visible 53, hidden 0, tool strip 7, with context menu 20
+Summary: visible 54, hidden 0, tool strip 7, with context menu 20
 
 * Commands
 ** (no menu)
@@ -20,7 +20,8 @@ Summary: visible 53, hidden 0, tool strip 7, with context menu 20
 |-
 | 읽기 전용/편집 전환 | Toggle read-only/edit | | | | =C-x C-q= | | | | | ✓ | =ui.toggle-read-only= |
 | 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | text, selection, source-element | ✓ | =ui.undo= |
-| 다시 실행 | Redo | =S-s-z= | =C-y= | | =C-?= | | | normal: =C-r= | text, selection, source-element | ✓ | =ui.redo= |
+| 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | | | normal: =C-r= | text, selection, source-element | ✓ | =ui.redo= |
+| 실행 취소 기록 | Undo history… | | | | =C-c C-/= | | | | | | =ui.undo-history= |
 
 ** Edit › Book
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
