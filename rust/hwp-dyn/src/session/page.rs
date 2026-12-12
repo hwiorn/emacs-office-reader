@@ -112,11 +112,19 @@ impl HwpSession {
                 let text = params.get("text").and_then(Value::as_str).unwrap_or("").to_string();
                 self.structural(if header { "Create Header" } else { "Create Footer" }, move |core, site| {
                     let section = site.focus.section as usize;
+                    let host = site.focus.paragraph as usize;
+                    if site.focus.cell_path.is_empty() {
+                        super::insert::ensure_spare_paragraph(core, section, host)?;
+                    }
                     let raw = engine(core.create_header_footer_native(section, header, apply_to))?;
                     if !text.is_empty() {
                         engine(core.insert_text_in_header_footer_native(section, header, apply_to, 0, 0, &text))?;
                     }
-                    Done::json(&raw)
+                    let done = Done::json(&raw)?;
+                    Ok(match super::insert::typable_caret(core, section, host) {
+                        Some(caret) => done.at(caret),
+                        None => done,
+                    })
                 })
             })(),
             "page:headerfooter-delete" => (|| {
@@ -212,7 +220,8 @@ impl HwpSession {
                 if !p.cell_path.is_empty() {
                     return Err("a column break cannot go inside a table cell".into());
                 }
-                Done::json(&engine(core.insert_column_break_native(p.section as usize, p.paragraph as usize, p.scalar_offset as usize))?)
+                Ok(Done::json(&engine(core.insert_column_break_native(p.section as usize, p.paragraph as usize, p.scalar_offset as usize))?)?
+                    .at(super::body(p.section, p.paragraph + 1, 0)))
             }),
             "page:col-1" => self.set_columns("One Column", 1, 0, true, 0),
             "page:col-2" => self.set_columns("Two Columns", 2, 0, true, 850),

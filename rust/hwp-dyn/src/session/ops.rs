@@ -16,11 +16,14 @@ use rhwp::model::table::Table;
 use rhwp::native_host::table_cell_selection::{
     NativeCellGridRange, NativeTableCellMove, NativeTableCellQuery,
 };
+use rhwp::native_host::commands::NativeEditCommand;
 use rhwp::native_host::NativeDocumentSession;
 use rhwp::DocumentCore;
 use serde_json::Value;
 
-use super::{build_engine, collapsed, host_err, paragraph_at, Engine, EditResult, HwpSession, Step, StepKind};
+use std::time::Instant;
+
+use super::{body, build_engine, collapsed, editable, host_err, paragraph_at, Engine, EditResult, HwpSession, Step, StepKind, TYPING_PAUSE};
 
 /// A rectangular block of table cells (F5, Shift+arrows, mouse drag).
 #[derive(Debug, Clone)]
@@ -203,6 +206,21 @@ impl HwpSession {
     where
         F: FnOnce(&mut DocumentCore, &Site) -> Result<Done, String>,
     {
+        let done = self.structural_step(label, false, op)?;
+        let mut result = self.result(true, self.all_pages())?;
+        if !done.value.is_null() {
+            result.result = Some(done.value);
+        }
+        Ok(result)
+    }
+
+    /// `structural` without the answer: the caller finishes the session state
+    /// before reading the caret. A `typing` step merges into a directly
+    /// preceding typing step of the same kind, so a typed run is one undo step.
+    pub(super) fn structural_step<F>(&mut self, label: &str, typing: bool, op: F) -> Result<Done, String>
+    where
+        F: FnOnce(&mut DocumentCore, &Site) -> Result<Done, String>,
+    {
         let site = self.site()?;
         let format = self.format.native();
         let editor = self.editor_slot()?;
@@ -237,25 +255,41 @@ impl HwpSession {
         let after = self.fresh_state();
         let new_epoch = self.next_epoch;
         self.next_epoch += 1;
-        self.undo.push(Step {
-            label: label.to_string(),
-            kind: StepKind::Structural { other: old, other_epoch: self.epoch },
-            before: self.state,
-            after,
-            epoch: new_epoch,
-        });
+        let now = Instant::now();
+        let merge = typing
+            && self.typing_open
+            && self.last_typing.is_some_and(|t| now.duration_since(t) < TYPING_PAUSE)
+            && self.undo.last().is_some_and(|step| {
+                step.epoch == self.epoch
+                    && step.after == self.state
+                    && step.label.starts_with("Typing")
+                    && matches!(step.kind, StepKind::Structural { .. })
+            });
+        if merge {
+            if let Some(step) = self.undo.last_mut() {
+                let typed = step.label.strip_prefix("Typing '").and_then(|r| r.strip_suffix('\'')).unwrap_or_default();
+                let added = label.strip_prefix("Typing '").and_then(|r| r.strip_suffix('\'')).unwrap_or_default();
+                step.label = format!("Typing '{typed}{added}'");
+                step.after = after;
+                step.epoch = new_epoch;
+            }
+        } else {
+            self.undo.push(Step {
+                label: label.to_string(),
+                kind: StepKind::Structural { other: old, other_epoch: self.epoch },
+                before: self.state,
+                after,
+                epoch: new_epoch,
+            });
+        }
         self.epoch = new_epoch;
         self.state = after;
-        self.typing_open = false;
+        self.typing_open = typing;
+        self.last_typing = typing.then_some(now);
         self.preferred_x = None;
         self.block = None;
         self.trim_history();
-
-        let mut result = self.result(true, self.all_pages())?;
-        if !done.value.is_null() {
-            result.result = Some(done.value);
-        }
-        Ok(result)
+        Ok(done)
     }
 
     // ------------------------------------------------------------ cell blocks
@@ -409,6 +443,39 @@ pub(super) fn different_cells_of_one_table(a: &NativeTextPosition, b: &NativeTex
 }
 
 impl HwpSession {
+    /// Whether `position` is in the last row (and for `rightward` the last
+    /// column) of a table that sits directly in the body.
+    fn at_table_end(&self, position: &NativeTextPosition, rightward: bool) -> bool {
+        if position.cell_path.len() != 1 {
+            return false;
+        }
+        let Ok((table, index)) = table_of(self.core(), position) else {
+            return false;
+        };
+        table.cells.get(index).is_some_and(|cell| {
+            cell.row + cell.row_span.max(1) >= table.row_count
+                && (!rightward || cell.col + cell.col_span.max(1) >= table.col_count)
+        })
+    }
+
+    /// Down or Right from the end of a table the engine will not leave: move
+    /// into the paragraph after it, adding an empty one first when the table
+    /// ends the document, as Hancom does.
+    fn leave_table(&mut self, from: &NativeTextPosition) -> Result<EditResult, String> {
+        let (section, host) = (from.section, from.paragraph);
+        let next = body(section, host + 1, 0);
+        if editable(self.core(), &next) {
+            return self.set_focus(next, false);
+        }
+        self.structural("Exit Table", move |core, _| {
+            let length = core.document().sections[section as usize].paragraphs[host as usize].text.chars().count();
+            let raw = core
+                .split_paragraph_native(section as usize, host as usize, length, None)
+                .map_err(|err| err.to_string())?;
+            Ok(Done::json(&raw)?.at(body(section, host + 1, 0)))
+        })
+    }
+
     /// Table-aware caret motion: F5 cell block, Shift+arrows growing it,
     /// and Tab in the last cell appending a row. `None` leaves the command
     /// to the ordinary handling.
@@ -433,6 +500,19 @@ impl HwpSession {
                     _ => NativeTableCellMove::Down,
                 };
                 self.block_extend(direction).map(Some)
+            }
+            "moveDown" | "moveRight" if in_cell && !extend && self.block.is_none() => {
+                let before = self.selection();
+                let command = if name == "moveDown" {
+                    NativeEditCommand::MoveDown { extend_selection: false, preferred_x: None }
+                } else {
+                    NativeEditCommand::MoveRight { extend_selection: false }
+                };
+                let moved = self.native("Move", command)?;
+                if self.selection() == before && self.at_table_end(&before.focus, name == "moveRight") {
+                    return self.leave_table(&before.focus).map(Some);
+                }
+                Ok(Some(moved))
             }
             "navigateTableCell" if in_cell => {
                 let before = self.selection();

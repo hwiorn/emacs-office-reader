@@ -40,6 +40,7 @@ mod format;
 mod insert;
 mod ops;
 mod page;
+mod story;
 mod tables;
 mod view;
 
@@ -119,6 +120,14 @@ const SUPPORTED_COMMANDS: &[&str] = &[
     "hyperlink:remove",
     "insert:image",
     "insert:textbox",
+    "insert:textbox-edit",
+    "insert:note-edit",
+    "insert:note-close",
+    "page:header-edit",
+    "page:footer-edit",
+    "page:headerfooter-close",
+    "page:headerfooter-prev",
+    "page:headerfooter-next",
     "insert:field",
     "insert:footnote",
     "insert:endnote",
@@ -324,6 +333,10 @@ pub struct HwpSession {
     object: Option<ObjectRef>,
     view: view::ViewState,
     marked: std::cell::RefCell<Option<(u64, NativeDocumentSession)>>,
+    /// The header, footer, note or text box that holds the caret, if any.
+    story: Option<story::Story>,
+    /// The last mouse hit: page and coordinates, for double-click to enter a story.
+    last_click: Option<(u32, f64, f64)>,
     painter: Option<(serde_json::Map<String, serde_json::Value>, serde_json::Map<String, serde_json::Value>)>,
 }
 
@@ -443,6 +456,8 @@ impl HwpSession {
             block: None,
             transpose_source: None,
             painter: None,
+            story: None,
+            last_click: None,
             object: None,
             view: view::ViewState::default(),
             marked: std::cell::RefCell::new(None),
@@ -617,6 +632,9 @@ impl HwpSession {
     }
 
     pub fn caret_rect(&self) -> Result<Option<NativeCaretRect>, String> {
+        if self.story.is_some() {
+            return self.story_caret();
+        }
         match &self.engine {
             Engine::Edit(editor) => self
                 .core()
@@ -628,6 +646,9 @@ impl HwpSession {
     }
 
     pub fn selection_rects(&self) -> Result<Vec<NativeSelectionRect>, String> {
+        if self.story.is_some() {
+            return Ok(self.story_selection_rects());
+        }
         if self.block.is_some() {
             return Ok(self.block_rects());
         }
@@ -658,7 +679,10 @@ impl HwpSession {
             changed_pages,
             page_count: self.page_count(),
             caret: self.caret_rect()?,
-            collapsed: selection.anchor == selection.focus && self.block.is_none(),
+            collapsed: match &self.story {
+                Some(story) => story.collapsed(),
+                None => selection.anchor == selection.focus && self.block.is_none(),
+            },
             can_undo: self.can_undo(),
             can_redo: self.can_redo(),
             modified: self.modified(),
@@ -809,6 +833,7 @@ impl HwpSession {
         }
         self.state = step.before;
         self.redo.push(step);
+        self.story_revalidate();
         self.result(true, self.all_pages())
     }
 
@@ -823,6 +848,7 @@ impl HwpSession {
         }
         self.state = step.after;
         self.undo.push(step);
+        self.story_revalidate();
         self.result(true, self.all_pages())
     }
 
@@ -885,6 +911,9 @@ impl HwpSession {
     }
 
     pub fn insert_text(&mut self, text: &str) -> Result<EditResult, String> {
+        if self.story.is_some() {
+            return self.story_insert(text);
+        }
         self.preferred_x = None;
         self.block = None;
         self.run_edit(Label::Typing(text.to_string()), |editor, revision| {
@@ -930,6 +959,10 @@ impl HwpSession {
     pub fn hit_test(&mut self, page: u32, x: f64, y: f64, extend: bool) -> Result<EditResult, String> {
         self.check_page(page)?;
         self.editor_slot()?;
+        self.last_click = Some((page, x, y));
+        if let Some(result) = self.story_click(page, x, y, extend)? {
+            return Ok(result);
+        }
         let hit = self.core().native_hit_test(page, x, y).map_err(|err| err.to_string())?;
         if extend {
             let anchor = self.selection().anchor;
@@ -1062,6 +1095,15 @@ impl HwpSession {
             .to_string();
         let extend = value.get("extendSelection").and_then(serde_json::Value::as_bool).unwrap_or(false);
         self.editor_slot()?;
+        if self.story.is_some() {
+            if let Some(result) = self.story_command(&name, extend, &value)? {
+                return Ok(result);
+            }
+        } else if name == "selectWord" {
+            if let Some(result) = self.enter_story_at_click()? {
+                return Ok(result);
+            }
+        }
         if let Some(result) = self.table_motion(&name, extend, &value)? {
             return Ok(result);
         }
@@ -1167,6 +1209,9 @@ impl HwpSession {
     pub fn execute(&mut self, id: &str, params: &str) -> Result<EditResult, String> {
         let params = parse_params(params)?;
         let align = |alignment| NativeEditCommand::SetParagraphAlignment { alignment };
+        if let Some(result) = self.execute_story(id, &params) {
+            return result;
+        }
         match id {
             "edit:undo" => self.undo(),
             "edit:redo" => self.redo(),

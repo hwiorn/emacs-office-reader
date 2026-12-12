@@ -94,7 +94,25 @@ fn has_other_editable_paragraph(core: &DocumentCore, sec: usize, para: usize) ->
 
 /// rhwp's editor cannot hold a caret in a paragraph that carries a note or an
 /// inline object; keep another paragraph so the caret has somewhere to go.
-fn ensure_spare_paragraph(core: &mut DocumentCore, sec: usize, para: usize) -> Result<(), String> {
+/// A caret position in a paragraph other than `host` that body typing accepts
+/// (it carries no control but the section and column definitions), searching
+/// after `host` first.
+pub(super) fn typable_caret(core: &DocumentCore, section: usize, host: usize) -> Option<NativeTextPosition> {
+    let paragraphs = &core.document().sections.get(section)?.paragraphs;
+    (host + 1..paragraphs.len()).chain(0..host).find_map(|index| {
+        let paragraph = &paragraphs[index];
+        let plain = paragraph.controls.iter().all(|c| matches!(c, Control::SectionDef(_) | Control::ColumnDef(_)));
+        let position = NativeTextPosition {
+            section: section as u32,
+            paragraph: index as u32,
+            scalar_offset: paragraph.text.chars().count() as u32,
+            cell_path: Vec::new(),
+        };
+        (plain && core.validate_native_text_position(&position).is_ok()).then_some(position)
+    })
+}
+
+pub(super) fn ensure_spare_paragraph(core: &mut DocumentCore, sec: usize, para: usize) -> Result<(), String> {
     if has_other_editable_paragraph(core, sec, para) {
         return Ok(());
     }
