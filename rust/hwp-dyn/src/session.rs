@@ -577,11 +577,30 @@ impl HwpSession {
             return Vec::new();
         }
         let max = if limit == 0 { 100 } else { limit.min(500) };
-        self.core()
+        let mut hits: Vec<SearchHit> = self
+            .core()
             .grep(query, case_sensitive, Some(max))
             .into_iter()
             .map(|m| SearchHit { page: m.page.unwrap_or(0), text: m.text, context: m.context })
-            .collect()
+            .collect();
+        let needle = if case_sensitive { query.to_string() } else { query.to_lowercase() };
+        for story in html::story_paragraphs(self.core()) {
+            if hits.len() >= max {
+                break;
+            }
+            let haystack = if case_sensitive { story.text.clone() } else { story.text.to_lowercase() };
+            for _ in haystack.matches(needle.as_str()) {
+                let page = story
+                    .host
+                    .and_then(|(section, paragraph)| {
+                        self.core().native_caret_rect(&body(section as u32, paragraph as u32, 0)).ok()
+                    })
+                    .map_or(0, |rect| rect.page);
+                hits.push(SearchHit { page, text: query.to_string(), context: story.text.clone() });
+            }
+        }
+        hits.truncate(max);
+        hits
     }
 
     pub fn info(&self) -> String {

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use rhwp::model::control::Control;
 use rhwp::model::paragraph::Paragraph;
+use rhwp::model::shape::ShapeObject;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::DocumentCore;
 use serde::Serialize;
@@ -166,25 +167,97 @@ pub fn document_html(core: &DocumentCore) -> Result<String, String> {
     Ok(html)
 }
 
+fn collect_shape_text(shape: &ShapeObject, out: &mut String) {
+    for index in 0..shape.textbox_shape_count() {
+        let text_box = shape
+            .textbox_shape_at(index)
+            .and_then(ShapeObject::drawing)
+            .and_then(|drawing| drawing.text_box.as_ref());
+        if let Some(text_box) = text_box {
+            collect_text(&text_box.paragraphs, out);
+        }
+    }
+}
+
 fn collect_text(paragraphs: &[Paragraph], out: &mut String) {
     for paragraph in paragraphs {
         out.push_str(&paragraph.text);
         out.push('\n');
         for control in &paragraph.controls {
-            if let Control::Table(table) = control {
-                for cell in &table.cells {
-                    collect_text(&cell.paragraphs, out);
+            match control {
+                Control::Table(table) => {
+                    for cell in &table.cells {
+                        collect_text(&cell.paragraphs, out);
+                    }
                 }
+                Control::Header(header) => collect_text(&header.paragraphs, out),
+                Control::Footer(footer) => collect_text(&footer.paragraphs, out),
+                Control::Footnote(note) => collect_text(&note.paragraphs, out),
+                Control::Endnote(note) => collect_text(&note.paragraphs, out),
+                Control::Shape(shape) => collect_shape_text(shape, out),
+                _ => {}
             }
         }
     }
 }
 
-/// Plain text of every paragraph, table cells included, one line each.
+/// Plain text of every paragraph, one line each: table cells, headers and
+/// footers, footnotes and endnotes, text boxes and master pages included.
 pub fn plain_text(core: &DocumentCore) -> String {
     let mut out = String::new();
     for section in &core.document().sections {
         collect_text(&section.paragraphs, &mut out);
+        for master in &section.section_def.master_pages {
+            collect_text(&master.paragraphs, &mut out);
+        }
+    }
+    out
+}
+
+/// A paragraph of a story that body search does not reach: where it hangs
+/// (section, top-level paragraph; `None` for a master page) and its text.
+pub struct StoryParagraph {
+    pub host: Option<(usize, usize)>,
+    pub text: String,
+}
+
+fn collect_story_paragraphs(
+    paragraphs: &[Paragraph],
+    host: Option<(usize, usize)>,
+    in_story: bool,
+    out: &mut Vec<StoryParagraph>,
+) {
+    for paragraph in paragraphs {
+        if in_story && !paragraph.text.is_empty() {
+            out.push(StoryParagraph { host, text: paragraph.text.clone() });
+        }
+        for control in &paragraph.controls {
+            match control {
+                Control::Table(table) => {
+                    for cell in &table.cells {
+                        collect_story_paragraphs(&cell.paragraphs, host, in_story, out);
+                    }
+                }
+                Control::Header(header) => collect_story_paragraphs(&header.paragraphs, host, true, out),
+                Control::Footer(footer) => collect_story_paragraphs(&footer.paragraphs, host, true, out),
+                Control::Footnote(note) => collect_story_paragraphs(&note.paragraphs, host, true, out),
+                Control::Endnote(note) => collect_story_paragraphs(&note.paragraphs, host, true, out),
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Header, footer, footnote, endnote and master page paragraphs with text.
+pub fn story_paragraphs(core: &DocumentCore) -> Vec<StoryParagraph> {
+    let mut out = Vec::new();
+    for (section_index, section) in core.document().sections.iter().enumerate() {
+        for (index, paragraph) in section.paragraphs.iter().enumerate() {
+            collect_story_paragraphs(std::slice::from_ref(paragraph), Some((section_index, index)), false, &mut out);
+        }
+        for master in &section.section_def.master_pages {
+            collect_story_paragraphs(&master.paragraphs, None, true, &mut out);
+        }
     }
     out
 }
