@@ -18,7 +18,10 @@
 
 ;;; Code:
 
+(require 'cl-lib)
 (require 'json)
+(require 'pp)
+(require 'subr-x)
 (require 'office-reader)
 (require 'office-reader-core)
 (require 'office-reader-commands)
@@ -57,7 +60,9 @@
   (click nil :documentation "Last mouse press (PAGE X Y) in page points, or nil.")
   (drag nil :documentation "Points (X . Y) of the last drag on its page, in order.")
   (undo nil :documentation "Labels of the engine's undo steps, newest first.")
-  (redo nil :documentation "Labels of undone steps, newest first."))
+  (redo nil :documentation "Labels of undone steps, newest first.")
+  (layout nil :documentation "Page layout plist (:columns :cover :gaps :continuous), or nil for one page.")
+  (images (make-hash-table :test #'equal) :documentation "Page PNGs of the composite layouts."))
 
 (defvar office-reader-pdf--states (make-hash-table :test #'eq :weakness 'key)
   "Adapter state of each open document.")
@@ -134,21 +139,580 @@ PARAMS is a plist with vectors for arrays."
   "Result plist after DOC changed: every page re-renders; STATE plist merged in."
   (let ((count (office-reader-pdf-dyn-page-count doc)))
     (setf (office-reader-pdf--state-selection (office-reader-pdf--state doc)) nil)
+    (clrhash (office-reader-pdf--state-images (office-reader-pdf--state doc)))
     (append (list :changedPages (number-sequence 0 (1- (max count office-reader--page-count 1)))
                   :pageCount count)
             state
             (office-reader-pdf--state-plist doc))))
 
+;;;; Page layouts
+
+;; The view shows one page unless a layout asks for more: two pages side by
+;; side, or a strip of the following pages (continuous).  Those layouts are one
+;; SVG of the page images, so the core's per-page display, zoom, fit and
+;; scrolling work unchanged; the mouse maps a click back to its page.
+
+(defcustom office-reader-pdf-continuous-pages 6
+  "Pages (rows, in a two-page layout) a continuous view draws from the current one."
+  :type 'natnum
+  :group 'office-reader)
+
+(defconst office-reader-pdf--page-gap 8.0 "Points between pages when gaps are shown.")
+
+(defun office-reader-pdf--layout (doc)
+  "Layout plist of DOC: :columns (1 or 2), :cover, :gaps, :continuous."
+  (office-reader-pdf--state-layout (office-reader-pdf--state doc)))
+
+(defun office-reader-pdf--layout-option (doc option)
+  "Value of layout OPTION of DOC with its default."
+  (let ((layout (office-reader-pdf--layout doc)))
+    (if (plist-member layout option)
+        (plist-get layout option)
+      (eq option :gaps))))
+
+(defun office-reader-pdf--set-layout (doc &rest options)
+  "Change layout OPTIONS of DOC (alternating keys and values) and redraw."
+  (let ((state (office-reader-pdf--state doc))
+        (layout (copy-sequence (office-reader-pdf--layout doc))))
+    (while options
+      (setq layout (plist-put layout (pop options) (pop options))))
+    (setf (office-reader-pdf--state-layout state) layout)
+    (clrhash (office-reader-pdf--state-images state))
+    (when (derived-mode-p 'office-reader-mode)
+      (office-reader--cache-clear office-reader--cache)
+      (set-window-vscroll nil 0 t)
+      (office-reader--redisplay))))
+
+(defun office-reader-pdf--composite-p (doc)
+  "Non-nil when DOC's layout shows more than one page at a time."
+  (or (eql (office-reader-pdf--layout-option doc :columns) 2)
+      (office-reader-pdf--layout-option doc :continuous)))
+
+(defun office-reader-pdf--row-start (doc page)
+  "First page of the row of the layout that holds PAGE."
+  (cond ((not (eql (office-reader-pdf--layout-option doc :columns) 2)) page)
+        ((office-reader-pdf--layout-option doc :cover) (if (cl-oddp page) page (max 0 (1- page))))
+        (t (* 2 (/ page 2)))))
+
+(defun office-reader-pdf--rows (doc anchor)
+  "Rows (lists of 0-based pages) drawn when the view is at ANCHOR."
+  (let* ((count (office-reader-pdf-dyn-page-count doc))
+         (columns (if (eql (office-reader-pdf--layout-option doc :columns) 2) 2 1))
+         (wanted (if (office-reader-pdf--layout-option doc :continuous)
+                     (max 1 office-reader-pdf-continuous-pages)
+                   1))
+         (next (office-reader-pdf--row-start doc anchor))
+         (rows nil))
+    (while (and (< (length rows) wanted) (< next count))
+      (let ((row (if (and (= columns 2) (= next 0) (office-reader-pdf--layout-option doc :cover))
+                     (list 0)
+                   (number-sequence next (1- (min count (+ next columns)))))))
+        (push row rows)
+        (setq next (1+ (car (last row))))))
+    (nreverse rows)))
+
+(defun office-reader-pdf--next-anchor (doc anchor)
+  "First page of the row after the one holding ANCHOR, or ANCHOR at the end."
+  (let ((row (car (office-reader-pdf--rows doc anchor)))
+        (last-page (1- (office-reader-pdf-dyn-page-count doc))))
+    (if (eql (office-reader-pdf--layout-option doc :columns) 2)
+        (min last-page (1+ (car (last row))))
+      (min last-page (1+ anchor)))))
+
+(defun office-reader-pdf--previous-anchor (doc anchor)
+  "First page of the row before the one holding ANCHOR, or 0."
+  (let ((start (office-reader-pdf--row-start doc anchor)))
+    (if (eql (office-reader-pdf--layout-option doc :columns) 2)
+        (if (<= start 0) 0 (office-reader-pdf--row-start doc (1- start)))
+      (max 0 (1- anchor)))))
+
+(defun office-reader-pdf--geometry (doc anchor rotation)
+  "Layout of the pages drawn at ANCHOR with the view turned ROTATION degrees.
+A plist: :cells ((PAGE X Y WIDTH HEIGHT)...), :rows (first Y and height of
+each row) and the total :width and :height, all in points."
+  (let* ((gap (if (office-reader-pdf--layout-option doc :gaps) office-reader-pdf--page-gap 0.0))
+         (columns (if (eql (office-reader-pdf--layout-option doc :columns) 2) 2 1))
+         (turned (memq rotation '(90 270)))
+         (rows (office-reader-pdf--rows doc anchor))
+         (width (make-vector 2 0.0))
+         (placed nil))
+    (dolist (row rows)
+      (let ((first-column (if (and (= columns 2) (= (length row) 1)
+                                   (eql (car row) 0)
+                                   (office-reader-pdf--layout-option doc :cover))
+                              1 0)))
+        (cl-loop for page in row for column from first-column
+                 for size = (office-reader-pdf-dyn-page-size doc page)
+                 for w = (float (if turned (cdr size) (car size)))
+                 for h = (float (if turned (car size) (cdr size)))
+                 do (aset width column (max w (aref width column)))
+                 collect (list page column w h) into cells
+                 finally (push cells placed))))
+    (setq placed (nreverse placed))
+    (when (= columns 2)
+      (when (zerop (aref width 0)) (aset width 0 (aref width 1)))
+      (when (zerop (aref width 1)) (aset width 1 (aref width 0))))
+    (let ((y 0.0) cells row-spans)
+      (dolist (row placed)
+        (let ((height (apply #'max (mapcar #'cadddr row))))
+          (dolist (cell row)
+            (pcase-let ((`(,page ,column ,w ,h) cell))
+              (push (list page
+                          (+ (if (= column 1) (+ (aref width 0) gap) 0.0)
+                             (/ (- (aref width column) w) 2.0))
+                          (+ y (/ (- height h) 2.0))
+                          w h)
+                    cells)))
+          (push (list y height) row-spans)
+          (setq y (+ y height gap))))
+      (list :cells (nreverse cells) :rows (nreverse row-spans)
+            :width (if (= columns 2) (+ (aref width 0) gap (aref width 1)) (aref width 0))
+            :height (max 0.0 (- y gap))))))
+
+(defun office-reader-pdf--page-png (doc page width rotation invert)
+  "PNG of PAGE of DOC, WIDTH pixels wide before turning; cached until DOC changes."
+  (let ((images (office-reader-pdf--state-images (office-reader-pdf--state doc)))
+        (key (list page width rotation invert)))
+    (or (gethash key images)
+        (progn (when (> (hash-table-count images) 40) (clrhash images))
+               (puthash key (office-reader-pdf-dyn-render-page-view doc page width rotation invert)
+                        images)))))
+
+(defun office-reader-pdf--highlight-svg (geometry rects color opacity)
+  "SVG rectangles of RECTS (selection-shaped plists) in GEOMETRY's cells."
+  (mapconcat
+   (lambda (rect)
+     (let ((cell (assq (plist-get rect :page) (plist-get geometry :cells)))
+           (b (plist-get rect :bounds)))
+       (when cell
+         (format "<rect x=\"%.2f\" y=\"%.2f\" width=\"%.2f\" height=\"%.2f\" fill=\"%s\" fill-opacity=\"%s\"/>"
+                 (+ (nth 1 cell) (plist-get b :x)) (+ (nth 2 cell) (plist-get b :y))
+                 (plist-get b :width) (plist-get b :height) color opacity))))
+   rects ""))
+
+(defun office-reader-pdf--composite-svg (doc anchor scale rotation invert)
+  "SVG of the pages of DOC's layout at ANCHOR, SCALE pixels per point."
+  (let* ((geometry (office-reader-pdf--geometry doc anchor rotation))
+         (width (plist-get geometry :width))
+         (height (plist-get geometry :height)))
+    (concat
+     (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%.2f\" height=\"%.2f\" viewBox=\"0 0 %.2f %.2f\"><rect width=\"100%%\" height=\"100%%\" fill=\"#8a8a8a\"/>"
+             width height width height)
+     (mapconcat
+      (lambda (cell)
+        (pcase-let ((`(,page ,x ,y ,w ,h) cell))
+          (let* ((pixels (max 1 (round (* scale (car (office-reader-pdf-dyn-page-size doc page))))))
+                 (png (office-reader-pdf--page-png doc page pixels rotation invert)))
+            (format "<image x=\"%.2f\" y=\"%.2f\" width=\"%.2f\" height=\"%.2f\" preserveAspectRatio=\"none\" xlink:href=\"data:image/png;base64,%s\"/>"
+                    x y w h (base64-encode-string png t)))))
+      (plist-get geometry :cells) "")
+     (office-reader-pdf--highlight-svg geometry (bound-and-true-p office-reader--highlight-rects)
+                                       (bound-and-true-p office-reader-highlight-color) "0.4")
+     (office-reader-pdf--highlight-svg geometry (bound-and-true-p office-reader--selection-rects)
+                                       (bound-and-true-p office-reader-selection-color) "0.3")
+     "</svg>")))
+
+(define-advice office-reader--image-spec (:before (page &rest _) office-reader-pdf-composite)
+  "Never reuse a composite layout image: it draws the selection and matches."
+  (when (and (eq office-reader-format 'pdf) office-reader--doc
+             (office-reader-pdf--composite-p office-reader--doc))
+    (office-reader--cache-drop-pages office-reader--cache (list page))))
+
+(defun office-reader-pdf--locate (event &optional page)
+  "Page and point of mouse EVENT: (PAGE X Y) in page points, or nil off the pages.
+With PAGE, the point is relative to that page even when it lies outside it."
+  (when-let* ((xy (office-reader--event-page-coords event)))
+    (let* ((window (posn-window (event-start event)))
+           (anchor (office-reader-current-page window)))
+      (if (not (office-reader-pdf--composite-p office-reader--doc))
+          (list (or page anchor) (car xy) (cdr xy))
+        (cl-loop for (cell-page x y w h) in (plist-get (office-reader-pdf--geometry
+                                                        office-reader--doc anchor
+                                                        (office-reader-current-rotation window))
+                                                       :cells)
+                 when (if page
+                          (eql page cell-page)
+                        (and (<= x (car xy) (+ x w)) (<= y (cdr xy) (+ y h))))
+                 return (list cell-page (- (car xy) x) (- (cdr xy) y)))))))
+
+;;;; Parameters that are asked for
+
+(defun office-reader-pdf--with-extension (path extension)
+  "PATH ending in .EXTENSION."
+  (if (equal (downcase (or (file-name-extension path) "")) extension)
+      path
+    (concat (file-name-sans-extension path) "." extension)))
+
+(defun office-reader-pdf--output-path (prompt extension)
+  "Read the file to write (asked by PROMPT), named with EXTENSION."
+  (office-reader-pdf--with-extension
+   (expand-file-name
+    (read-file-name prompt nil nil nil
+                    (and buffer-file-name
+                         (concat (file-name-base buffer-file-name) "." extension))))
+   extension))
+
+(defun office-reader-pdf--read-pages (prompt)
+  "Read the pages PROMPT asks for as a vector of 1-based numbers.
+The answer is like \"2-4,7\", \"all\", or empty for this page."
+  (let* ((count (office-reader-pdf-dyn-page-count office-reader--doc))
+         (spec (string-trim (read-string (format "%s (e.g. 1-3,5; all; empty: page %d): "
+                                                 prompt (office-reader-pdf--page-arg)))))
+         (pages (cond ((string-empty-p spec) (list (office-reader-pdf--page-arg)))
+                      ((equal spec "all") (number-sequence 1 count))
+                      (t (cl-loop for part in (split-string spec "[ ,]+" t)
+                                  append (if (string-match "\\`\\([0-9]+\\)-\\([0-9]+\\)\\'" part)
+                                             (number-sequence (string-to-number (match-string 1 part))
+                                                              (string-to-number (match-string 2 part)))
+                                           (if (string-match-p "\\`[0-9]+\\'" part)
+                                               (list (string-to-number part))
+                                             (user-error "Not a page range: %s" part))))))))
+    (when-let* ((bad (cl-find-if (lambda (p) (or (< p 1) (> p count))) pages)))
+      (user-error "Page %d is outside 1-%d" bad count))
+    (vconcat (delete-dups pages))))
+
+(defun office-reader-pdf--read-files (prompt)
+  "Read several files named PROMPT as a vector of absolute names."
+  (let ((files (completing-read-multiple prompt #'completion-file-name-table nil nil)))
+    (unless files (user-error "No file given"))
+    (vconcat (mapcar #'expand-file-name files))))
+
+(defun office-reader-pdf--params-export (extension)
+  "Arguments of an export to a file ending in EXTENSION."
+  (list :path (office-reader-pdf--output-path (format "Export to %s file: " extension) extension)))
+
+(defun office-reader-pdf--params-rotate-dialog ()
+  "Arguments of `page_rotate' for the pages and angle asked for."
+  (list :pages (office-reader-pdf--read-pages "Pages to rotate")
+        :degrees (string-to-number (completing-read "Rotate clockwise by degrees: "
+                                                    '("90" "180" "270" "-90") nil t nil nil "90"))))
+
+(defun office-reader-pdf--params-number-pages ()
+  "Arguments of `page_number' for the range and style asked for."
+  (let* ((count (office-reader-pdf-dyn-page-count office-reader--doc))
+         (from (truncate (read-number "First page to label: " (office-reader-pdf--page-arg))))
+         (to (truncate (read-number "Last page to label: " count)))
+         (style (completing-read "Numbering style: "
+                                 '("decimal" "upper-roman" "lower-roman" "upper-alpha"
+                                   "lower-alpha" "none")
+                                 nil t nil nil "decimal"))
+         (prefix (read-string "Label prefix (e.g. A-): "))
+         (start (truncate (read-number "Number of the first page: " 1))))
+    (append (list :from from :to to :style style :start start)
+            (unless (string-empty-p prefix) (list :prefix prefix)))))
+
+(defvar office-reader-pdf--page-clipboard nil
+  "PDF file holding the pages of the last page copy or cut, or nil.")
+
+(defun office-reader-pdf--params-copy-pages (&optional delete)
+  "Arguments of `page_extract' into a temporary PDF; DELETE also removes the pages."
+  (append (list :pages (office-reader-pdf--read-pages (if delete "Pages to cut" "Pages to copy"))
+                :out (make-temp-file "office-reader-pages" nil ".pdf"))
+          (when delete (list :delete t))))
+
+(defun office-reader-pdf--remember-pages (_result params)
+  "Keep the PDF written for PARAMS as the page clipboard."
+  (when (and office-reader-pdf--page-clipboard
+             (not (equal office-reader-pdf--page-clipboard (plist-get params :out))))
+    (ignore-errors (delete-file office-reader-pdf--page-clipboard)))
+  (setq office-reader-pdf--page-clipboard (plist-get params :out))
+  (message "%d page(s) on the page clipboard" (length (plist-get params :pages))))
+
+(defun office-reader-pdf--params-paste-pages ()
+  "Arguments of `page_insert_file' placing the copied pages after the current page."
+  (unless (and office-reader-pdf--page-clipboard (file-exists-p office-reader-pdf--page-clipboard))
+    (user-error "No copied or cut pages; use Copy pages or Cut pages first"))
+  (list :path office-reader-pdf--page-clipboard :at (1+ (office-reader-pdf--page-arg))))
+
+(defun office-reader-pdf--params-header-footer-update ()
+  "Arguments of `doc_header_footer' changing the header or footer asked for."
+  (let* ((found (plist-get (office-reader-pdf--call office-reader--doc "doc_header_footers" nil)
+                           :header_footers))
+         (choices (mapcar (lambda (h) (cons (format "%s: %s" (plist-get h :id)
+                                                    (or (plist-get h :text) "(text withheld)"))
+                                            h))
+                          found)))
+    (unless choices (user-error "The document has no header or footer to update"))
+    (let ((chosen (cdr (assoc (completing-read "Header or footer: " choices nil t) choices))))
+      (append (list :update (plist-get chosen :id))
+              (office-reader-pdf--header-footer-texts)))))
+
+(defun office-reader-pdf--header-footer-texts ()
+  "Header and footer text boxes read from the user, the empty ones left out.
+Tokens such as <<1>> (page number) and <<n>> (page count) work in the texts."
+  (let ((params nil))
+    (dolist (box '(header_left header_center header_right footer_left footer_center footer_right))
+      (let ((text (read-string (format "%s text: " (capitalize (replace-regexp-in-string
+                                                                "_" " " (symbol-name box)))))))
+        (unless (string-empty-p text)
+          (setq params (append params (list (intern (concat ":" (symbol-name box))) text))))))
+    (or params (user-error "Type the text of at least one header or footer box"))))
+
+(defun office-reader-pdf--params-bates ()
+  "Arguments of `doc_header_footer' stamping a Bates number in the footer."
+  (let* ((prefix (read-string "Bates prefix: "))
+         (suffix (read-string "Bates suffix: "))
+         (start (truncate (read-number "First number: " 1)))
+         (digits (truncate (read-number "Digits: " 6))))
+    (dolist (part (list prefix suffix))
+      (when (string-match-p "#\\|>>" part)
+        (user-error "A Bates prefix or suffix cannot contain # or >>")))
+    (list :footer_right (format "<<Bates Number#%d#%d#%s#%s>>" digits start prefix suffix))))
+
+(defun office-reader-pdf--params-bates-files ()
+  "Arguments of `doc_bates_multi' for files numbered in sequence into a folder."
+  (let* ((files (office-reader-pdf--read-files "PDFs in Bates order: "))
+         (folder (expand-file-name (read-directory-name "Write numbered copies to: ")))
+         (prefix (read-string "Bates prefix: "))
+         (suffix (read-string "Bates suffix: "))
+         (start (truncate (read-number "First number: " 1)))
+         (digits (truncate (read-number "Digits: " 6))))
+    (list :files (vconcat (mapcar (lambda (file)
+                                    (list :input file
+                                          :output (expand-file-name (file-name-nondirectory file)
+                                                                    folder)))
+                                  files))
+          :prefix prefix :suffix suffix :start_number start :digits digits)))
+
+(defun office-reader-pdf--params-watermark ()
+  "Arguments of `doc_watermark' for the text asked for."
+  (list :text (read-string "Watermark text: ")))
+
+(defun office-reader-pdf--params-background ()
+  "Arguments of `doc_background' for the colour asked for."
+  (list :color (read-string "Background colour (#RRGGBB or a name): " "#FFFFCC")))
+
+(defun office-reader-pdf--params-text-styles ()
+  "Arguments of `bookmark_from_text_styles': one text style per bookmark level."
+  (let* ((styles (plist-get (office-reader-pdf--call office-reader--doc "text_styles" nil) :styles))
+         (choices (mapcar (lambda (s)
+                            (cons (format "%s %.1f pt%s%s  (%d lines)  %s"
+                                          (plist-get s :font) (plist-get s :size)
+                                          (if (plist-get s :bold) " bold" "")
+                                          (if (plist-get s :italic) " italic" "")
+                                          (plist-get s :lines)
+                                          (truncate-string-to-width (or (plist-get s :sample) "") 30))
+                                  s))
+                          styles))
+         (levels nil)
+         (done nil))
+    (unless choices (user-error "The document has no text to make bookmarks from"))
+    (while (and (not done) (< (length levels) 6))
+      (let ((pick (completing-read (format "Style of bookmark level %d (empty to finish): "
+                                           (1+ (length levels)))
+                                   (mapcar #'car choices) nil t)))
+        (if (or (string-empty-p pick) (assoc pick levels))
+            (setq done t)
+          (push (cons pick (cdr (assoc pick choices))) levels))))
+    (unless levels (user-error "Choose at least one text style"))
+    (list :levels (vconcat (mapcar (lambda (level)
+                                     (let ((s (cdr level)))
+                                       (list :font (plist-get s :font) :size (plist-get s :size)
+                                             :bold (if (plist-get s :bold) t :false)
+                                             :italic (if (plist-get s :italic) t :false))))
+                                   (nreverse levels))))))
+
+(defcustom office-reader-pdf-redact-fill ""
+  "Colour of the boxes redactions leave (#RRGGBB or a name); empty: black."
+  :type 'string
+  :group 'office-reader)
+
+(defcustom office-reader-pdf-redact-overlay ""
+  "Text written over each redaction (for example a reason code); empty for none."
+  :type 'string
+  :group 'office-reader)
+
+(defun office-reader-pdf--redact-appearance ()
+  "Arguments of `redact_mark' for the appearance set in the redaction properties."
+  (append (unless (string-empty-p office-reader-pdf-redact-fill)
+            (list :fill office-reader-pdf-redact-fill))
+          (unless (string-empty-p office-reader-pdf-redact-overlay)
+            (list :overlay office-reader-pdf-redact-overlay))))
+
+(defun office-reader-pdf-redact-properties (fill overlay)
+  "Set the FILL colour and the OVERLAY text of the redactions marked from now on."
+  (interactive (list (read-string "Redaction colour (#RRGGBB or a name; empty: black): "
+                                  office-reader-pdf-redact-fill)
+                     (read-string "Overlay text (empty: none): " office-reader-pdf-redact-overlay)))
+  (setq office-reader-pdf-redact-fill fill
+        office-reader-pdf-redact-overlay overlay)
+  (message "Redactions marked from now on: %s%s"
+           (if (string-empty-p fill) "default colour" fill)
+           (if (string-empty-p overlay) "" (format ", overlay \"%s\"" overlay))))
+
+(defun office-reader-pdf--params-field-properties ()
+  "Arguments of `form_set_props' for the field and the properties asked for."
+  (let* ((fields (plist-get (office-reader-pdf--call office-reader--doc "form_fields" nil) :fields))
+         (names (mapcar (lambda (f) (plist-get f :name)) fields))
+         (click (office-reader-pdf--state-click (office-reader-pdf--state office-reader--doc)))
+         (under (and click (cl-find-if (lambda (f)
+                                         (and (eql (plist-get f :page) (1+ (car click)))
+                                              (office-reader-pdf--rect-contains
+                                               (plist-get f :rect) (nth 1 click) (nth 2 click))))
+                                       fields)))
+         (props '(("name" . string) ("tooltip" . string) ("required" . boolean)
+                  ("read_only" . boolean) ("locked" . boolean) ("max_length" . integer)
+                  ("multiline" . boolean) ("font_size" . number)
+                  ("align" . ("left" "center" "right")) ("default" . string)
+                  ("caption" . string)))
+         (chosen nil)
+         (done nil))
+    (unless names (user-error "The document has no form fields"))
+    (let ((field (if under (plist-get under :name) (completing-read "Field: " names nil t)))
+          (params nil))
+      (while (and (not done) (< (length chosen) (length props)))
+        (let ((prop (completing-read "Property (empty to finish): " (mapcar #'car props) nil t)))
+          (if (or (string-empty-p prop) (member prop chosen))
+              (setq done t)
+            (push prop chosen)
+            (let ((value (pcase (cdr (assoc prop props))
+                           ('string (read-string (format "%s: " prop)))
+                           ('boolean (if (y-or-n-p (format "%s? " prop)) t :false))
+                           ('integer (truncate (read-number (format "%s: " prop))))
+                           ('number (read-number (format "%s: " prop)))
+                           (choices (completing-read (format "%s: " prop) choices nil t)))))
+              (setq params (append params (list (intern (concat ":" prop)) value)))))))
+      (unless params (user-error "No property chosen"))
+      (append (list :field field) params))))
+
+(defun office-reader-pdf--params-sign-id ()
+  "Digital ID asked for: a .p12 or .pfx file, or keychain:NAME / windows:NAME."
+  (let ((id (read-file-name "Digital ID (.p12/.pfx, or keychain:NAME): ")))
+    (if (string-match "\\(?:keychain\\|windows\\):.*\\'" id) (match-string 0 id) (expand-file-name id))))
+
+(defun office-reader-pdf--params-sign (certify visible)
+  "Arguments of `sign_document' signing a copy of the document.
+CERTIFY asks which changes stay allowed; VISIBLE draws the signature in the
+dragged rectangle."
+  (append (list :id (office-reader-pdf--params-sign-id)
+                :out (office-reader-pdf--output-path "Save signed copy as: " "pdf")
+                :password (read-passwd "Digital ID password: "))
+          (when certify
+            (list :certify (completing-read "Allowed changes after certifying: "
+                                            '("no_changes" "form_fill" "comments") nil t nil nil
+                                            "no_changes")))
+          (when visible
+            (list :page (office-reader-pdf--page-arg) :rect (office-reader-pdf--drag-rect)))
+          (let ((reason (read-string "Reason (empty: none): ")))
+            (unless (string-empty-p reason) (list :reason reason)))))
+
+(defun office-reader-pdf--saved-file ()
+  "The file of this document with its changes saved, for tools that read files."
+  (unless buffer-file-name (user-error "The document has no file"))
+  (when (buffer-modified-p) (save-buffer))
+  buffer-file-name)
+
+(defun office-reader-pdf--params-action (name)
+  "Arguments of `action_run' running the Action Wizard action NAME on this file."
+  (list :action name :paths (vector (office-reader-pdf--saved-file))
+        :folder (expand-file-name (read-directory-name "Write the result to folder: "))))
+
+(defun office-reader-pdf--params-protect ()
+  "Arguments of `doc_protect' for the passwords asked for (either may be empty)."
+  (let ((open (read-passwd "Password to open the document (empty: none): "))
+        (permissions (read-passwd "Permissions password (empty: none): ")))
+    (append (unless (string-empty-p open) (list :open_password open))
+            (unless (string-empty-p permissions)
+              (list :permissions_password permissions
+                    :changes (completing-read "Allowed changes: "
+                                              '("none" "pages" "fill-sign" "comment-fill-sign"
+                                                "any-except-extract")
+                                              nil t nil nil "none"))))))
+
+(defun office-reader-pdf--params-combine ()
+  "Arguments of `doc_combine' joining this file with the files asked for."
+  (list :paths (vconcat (list (office-reader-pdf--saved-file))
+                        (office-reader-pdf--read-files "Files to add after this one: "))
+        :out (office-reader-pdf--output-path "Save combined PDF as: " "pdf")))
+
+(defun office-reader-pdf--params-link ()
+  "Arguments of `link_add' for the dragged rectangle and the target asked for."
+  (let ((target (read-string "Link to a web address, or a page number: ")))
+    (append (list :page (office-reader-pdf--page-arg) :rect (office-reader-pdf--drag-rect))
+            (if (string-match-p "\\`[0-9]+\\'" target)
+                (list :to_page (string-to-number target))
+              (list :url target)))))
+
+(defun office-reader-pdf--params-action-wizard ()
+  "Arguments of `action_run' for the built-in action asked for."
+  (let* ((actions (plist-get (office-reader-pdf--call office-reader--doc "action_list" nil)
+                             :actions))
+         (name (completing-read "Action: " (mapcar (lambda (a) (plist-get a :name)) actions) nil t)))
+    (office-reader-pdf--params-action name)))
+
+(defun office-reader-pdf--params-create-file ()
+  "Arguments of `doc_create_multiple' turning one file into a PDF."
+  (list :paths (vector (expand-file-name (read-file-name "Create a PDF from: ")))
+        :out (office-reader-pdf--output-path "Save new PDF as: " "pdf")))
+
+(defun office-reader-pdf--params-create-images ()
+  "Arguments of `doc_create_multiple' putting images on one page each."
+  (list :paths (office-reader-pdf--read-files "Images (one page each): ")
+        :out (office-reader-pdf--output-path "Save new PDF as: " "pdf")))
+
+(defun office-reader-pdf--params-create-multiple ()
+  "Arguments of `doc_create_multiple' combining several files into one PDF."
+  (list :paths (office-reader-pdf--read-files "Files to combine: ") :mode "combine"
+        :out (office-reader-pdf--output-path "Save new PDF as: " "pdf")))
+
+(defun office-reader-pdf--params-create-separate ()
+  "Arguments of `doc_create_multiple' making one PDF per file."
+  (list :paths (office-reader-pdf--read-files "Files to convert: ") :mode "separate"
+        :out_dir (expand-file-name (read-directory-name "Write the PDFs to folder: "))))
+
+(defun office-reader-pdf--params-create-clipboard ()
+  "Arguments of `doc_create_multiple' turning the clipboard into a PDF."
+  (list :paths (vector (office-reader-pdf--clipboard-file))
+        :out (office-reader-pdf--output-path "Save new PDF as: " "pdf")))
+
+(defun office-reader-pdf--clipboard-file ()
+  "A temporary file with the clipboard's image, else its text; signal if empty."
+  (let ((image (and (display-graphic-p)
+                    (ignore-errors (gui-get-selection 'CLIPBOARD 'image/png))))
+        (text (ignore-errors (current-kill 0 t))))
+    (cond (image (let ((file (make-temp-file "office-reader-clip" nil ".png")))
+                   (let ((coding-system-for-write 'no-conversion)) (write-region image nil file nil 'silent))
+                   file))
+          ((and text (not (string-empty-p text)))
+           (let ((file (make-temp-file "office-reader-clip" nil ".txt")))
+             (write-region text nil file nil 'silent)
+             file))
+          (t (user-error "The clipboard holds no text or image")))))
+
+(defun office-reader-pdf--open-created (_result params)
+  "Visit the PDF created for PARAMS, or list the folder of separate PDFs."
+  (save-current-buffer
+    (if-let* ((out (plist-get params :out)))
+        (find-file out)
+      (dired (plist-get params :out_dir)))))
+
+(defun office-reader-pdf--show-after (id)
+  "An after-function showing the result of ID."
+  (lambda (result _params) (office-reader-pdf--show-result id result)))
+
 ;;;; Command ids to engine tools
 
+(defun office-reader-pdf--target-page ()
+  "0-based page the next command acts on.
+The page of the last click when it lies in the pages shown (a spread or a
+continuous strip shows several), else the current page."
+  (let* ((current (office-reader-current-page))
+         (click (office-reader-pdf--state-click (office-reader-pdf--state office-reader--doc)))
+         (visible (and click (office-reader-pdf--composite-p office-reader--doc)
+                       (mapcar #'car (plist-get (office-reader-pdf--geometry
+                                                 office-reader--doc current
+                                                 (office-reader-current-rotation))
+                                                :cells)))))
+    (if (and visible (memq (car click) visible)) (car click) current)))
+
 (defun office-reader-pdf--page-arg ()
-  "The current page, 1-based as engine tools count."
-  (1+ (office-reader-current-page)))
+  "The page commands act on, 1-based as engine tools count."
+  (1+ (office-reader-pdf--target-page)))
 
 (defun office-reader-pdf--click-point ()
   "Last click [X Y] on the current page; signal when there is none."
   (pcase (office-reader-pdf--state-click (office-reader-pdf--state office-reader--doc))
-    ((and `(,page ,x ,y) (guard (= page (office-reader-current-page)))) (vector x y))
+    ((and `(,page ,x ,y) (guard (= page (office-reader-pdf--target-page)))) (vector x y))
     (_ (user-error "Click on the page first to place it"))))
 
 (defun office-reader-pdf--drag-points ()
@@ -156,7 +720,7 @@ PARAMS is a plist with vectors for arrays."
   (let* ((state (office-reader-pdf--state office-reader--doc))
          (points (office-reader-pdf--state-drag state)))
     (unless (and (cdr points)
-                 (eql (car (office-reader-pdf--state-click state)) (office-reader-current-page)))
+                 (eql (car (office-reader-pdf--state-click state)) (office-reader-pdf--target-page)))
       (user-error "Drag on the page first to give the shape"))
     points))
 
@@ -175,7 +739,7 @@ PARAMS is a plist with vectors for arrays."
 (defun office-reader-pdf--selection-quads ()
   "Quadrilaterals of the selected text on the current page; signal without one."
   (let ((sel (office-reader-pdf--selected office-reader--doc)))
-    (unless (and sel (= (plist-get sel :page) (office-reader-current-page)))
+    (unless (and sel (= (plist-get sel :page) (office-reader-pdf--target-page)))
       (user-error "Select text on this page first"))
     (apply #'vector
            (mapcar (pcase-lambda (`(,x0 ,y0 ,x1 ,y1)) (vector x0 y0 x1 y0 x0 y1 x1 y1))
@@ -208,7 +772,7 @@ PARAMS is a plist with vectors for arrays."
   (let ((point (office-reader-pdf--click-point)))
     (or (car (plist-get (office-reader-pdf--json
                          (office-reader-pdf-dyn-hit-test office-reader--doc
-                                                         (office-reader-current-page)
+                                                         (office-reader-pdf--target-page)
                                                          (float (aref point 0))
                                                          (float (aref point 1))))
                         :annotations))
@@ -223,7 +787,7 @@ PARAMS is a plist with vectors for arrays."
   (append (list :page (office-reader-pdf--page-arg) :type type :at (office-reader-pdf--click-point))
           (pcase type
             ("text" (list :text (read-string "Text: ")))
-            ((or "signature" "initials") (list :text (read-string (format "%s: " (capitalize type)))))
+            ((or "signature" "initials") (list :text (office-reader-pdf--saved-text type)))
             (_ nil))))
 
 (defconst office-reader-pdf--stamps
@@ -323,7 +887,7 @@ PARAMS is a plist with vectors for arrays."
     ("form.import_data" "doc_import_data"
      ,(lambda () (list :path (expand-file-name (read-file-name "Import form data: ")))))
     ("form.export_data" "doc_export_data"
-     ,(lambda () (list :path (expand-file-name (read-file-name "Export form data to: ")))))
+     ,(lambda () (list :path (office-reader-pdf--output-path "Export form data to: " "xfdf"))))
     ("sign.fill.text" "fill_sign_add" ,(lambda () (office-reader-pdf--fill-sign "text")))
     ("sign.fill.signature" "fill_sign_add" ,(lambda () (office-reader-pdf--fill-sign "signature")))
     ("sign.fill.initials" "fill_sign_add" ,(lambda () (office-reader-pdf--fill-sign "initials")))
@@ -335,10 +899,14 @@ PARAMS is a plist with vectors for arrays."
     ("sign.validate" "sign_list" nil)
     ("sign.panel" "sign_list" nil)
     ("redact.mark" "redact_mark"
-     ,(lambda () (list :page (office-reader-pdf--page-arg) :rect (office-reader-pdf--drag-rect))))
+     ,(lambda () (append (list :page (office-reader-pdf--page-arg) :rect (office-reader-pdf--drag-rect))
+                         (office-reader-pdf--redact-appearance))))
     ("redact.pages" "redact_mark"
-     ,(lambda () (list :pages (vector (office-reader-pdf--page-arg)) :whole_pages t)))
-    ("redact.search" "redact_mark" ,(lambda () (list :find (read-string "Redact text: "))))
+     ,(lambda () (append (list :pages (vector (office-reader-pdf--page-arg)) :whole_pages t)
+                         (office-reader-pdf--redact-appearance))))
+    ("redact.search" "redact_mark"
+     ,(lambda () (append (list :find (read-string "Redact text: "))
+                         (office-reader-pdf--redact-appearance))))
     ("redact.apply" "redact_apply" nil)
     ("redact.clear" "redact_clear" nil)
     ("redact.sanitize" "doc_remove_hidden" nil)
@@ -351,11 +919,69 @@ PARAMS is a plist with vectors for arrays."
     ("edit.background.remove" "doc_remove_marks" ,(lambda () (list :kind "background")))
     ("prepress.marks.remove" "doc_remove_marks" ,(lambda () (list :kind "printer_marks")))
     ("a11y.autotag" "accessibility_autotag_apply" nil)
-    ("print.dialog" "doc_print" nil))
+    ("export.docx" "doc_export_office" ,(lambda () (office-reader-pdf--params-export "docx")))
+    ("export.pptx" "doc_export_office" ,(lambda () (office-reader-pdf--params-export "pptx")))
+    ("export.html" "doc_export_office" ,(lambda () (office-reader-pdf--params-export "html")))
+    ("export.rtf" "doc_export_office" ,(lambda () (office-reader-pdf--params-export "rtf")))
+    ("optimize.audit" "doc_audit_space" nil)
+    ("page.rotate_dialog" "page_rotate" ,#'office-reader-pdf--params-rotate-dialog)
+    ("page.number" "page_number" ,#'office-reader-pdf--params-number-pages)
+    ("page.copy" "page_extract" ,#'office-reader-pdf--params-copy-pages
+     ,#'office-reader-pdf--remember-pages)
+    ("page.cut" "page_extract" ,(lambda () (office-reader-pdf--params-copy-pages t))
+     ,#'office-reader-pdf--remember-pages)
+    ("page.paste" "page_insert_file" ,#'office-reader-pdf--params-paste-pages)
+    ("edit.header_footer" "doc_header_footer" ,#'office-reader-pdf--header-footer-texts)
+    ("edit.header_footer.update" "doc_header_footer" ,#'office-reader-pdf--params-header-footer-update)
+    ("edit.watermark" "doc_watermark" ,#'office-reader-pdf--params-watermark)
+    ("edit.watermark.update" "doc_watermark"
+     ,(lambda () (append (office-reader-pdf--params-watermark) (list :replace t))))
+    ("edit.background" "doc_background" ,#'office-reader-pdf--params-background)
+    ("edit.background.update" "doc_background"
+     ,(lambda () (append (office-reader-pdf--params-background) (list :replace t))))
+    ("edit.bates" "doc_header_footer" ,#'office-reader-pdf--params-bates)
+    ("edit.bates_files" "doc_bates_multi" ,#'office-reader-pdf--params-bates-files
+     ,(office-reader-pdf--show-after "edit.bates_files"))
+    ("comment.import" "doc_import_data"
+     ,(lambda () (list :path (expand-file-name (read-file-name "Import comments from: ")))))
+    ("comment.export" "doc_export_data"
+     ,(lambda () (list :what "comments"
+                       :path (office-reader-pdf--output-path "Export comments to: " "xfdf"))))
+    ("bookmark.from_text_styles" "bookmark_from_text_styles"
+     ,#'office-reader-pdf--params-text-styles)
+    ("form.field.properties" "form_set_props" ,#'office-reader-pdf--params-field-properties)
+    ("sign.digital" "sign_document" ,(lambda () (office-reader-pdf--params-sign nil t)))
+    ("sign.certify" "sign_document" ,(lambda () (office-reader-pdf--params-sign t t)))
+    ("sign.certify_invisible" "sign_document" ,(lambda () (office-reader-pdf--params-sign t nil)))
+    ("actions.optimize_scans" "action_run"
+     ,(lambda () (office-reader-pdf--params-action "Optimize Scanned Documents")))
+    ("actions.distribution" "action_run"
+     ,(lambda () (office-reader-pdf--params-action "Prepare for Distribution")))
+    ("actions.wizard" "action_run" ,#'office-reader-pdf--params-action-wizard)
+    ("create.file" "doc_create_multiple" ,#'office-reader-pdf--params-create-file
+     ,#'office-reader-pdf--open-created)
+    ("create.multiple" "doc_create_multiple" ,#'office-reader-pdf--params-create-multiple
+     ,#'office-reader-pdf--open-created)
+    ("create.multiple_separate" "doc_create_multiple" ,#'office-reader-pdf--params-create-separate
+     ,#'office-reader-pdf--open-created)
+    ("create.images" "doc_create_multiple" ,#'office-reader-pdf--params-create-images
+     ,#'office-reader-pdf--open-created)
+    ("create.clipboard" "doc_create_multiple" ,#'office-reader-pdf--params-create-clipboard
+     ,#'office-reader-pdf--open-created)
+    ("protect.password" "doc_protect" ,#'office-reader-pdf--params-protect)
+    ("page.combine" "doc_combine" ,#'office-reader-pdf--params-combine
+     ,#'office-reader-pdf--open-created)
+    ("edit.text" "page_add_text"
+     ,(lambda () (list :page (office-reader-pdf--page-arg) :at (office-reader-pdf--click-point)
+                       :text (read-string "Text to add: "))))
+    ("edit.link" "link_add" ,#'office-reader-pdf--params-link)
+    ("print.dialog" "doc_print"
+     ,(lambda () (list :path (office-reader-pdf--output-path "Save print-ready PDF as: " "pdf")))))
   "Command map ids the engine has no headless tool for, or whose tool needs
-arguments from the page: entries (ID TOOL PARAMS-FUNCTION).  PARAMS-FUNCTION
-runs in the document buffer and returns the tool's arguments as a plist, or
-is nil when the tool needs none.")
+arguments from the page: entries (ID TOOL PARAMS-FUNCTION AFTER-FUNCTION).
+PARAMS-FUNCTION runs in the document buffer and returns the tool's arguments
+as a plist, or is nil when the tool needs none.  AFTER-FUNCTION, when given,
+is called with the tool's result and those arguments once the tool ran.")
 
 (defun office-reader-pdf--tool-for (id)
   "Engine tool that runs command map ID, or nil.
@@ -382,6 +1008,9 @@ ID itself is the tool when it names one."
         (office-reader-pdf--click-point)))
      ((equal name "pages") (vector (office-reader-pdf--page-arg)))
      ((equal name "rect") (office-reader-pdf--drag-rect))
+     ((equal name "points")
+      (apply #'vector (mapcar (lambda (p) (vector (car p) (cdr p)))
+                              (office-reader-pdf--drag-points))))
      ((equal name "point") (office-reader-pdf--click-point))
      ((member name '("path" "out" "out_dir" "folder" "file"))
       (expand-file-name (read-file-name prompt)))
@@ -415,10 +1044,7 @@ ID itself is the tool when it names one."
 
 (defun office-reader-pdf--show-result (id result)
   "Show the RESULT of read-only command ID."
-  (let ((text (with-temp-buffer
-                (insert (json-serialize result :null-object nil :false-object :false))
-                (json-pretty-print-buffer)
-                (buffer-string))))
+  (let ((text (string-trim-right (pp-to-string result))))
     (if noninteractive
         (message "%s: %s" id text)
       (with-help-window (format "*PDF %s*" id)
@@ -438,11 +1064,19 @@ ID itself is the tool when it names one."
 (cl-defmethod office-reader-backend-page-count ((_ (eql pdf)) doc)
   (office-reader-pdf-dyn-page-count doc))
 (cl-defmethod office-reader-backend-page-size ((_ (eql pdf)) doc page)
-  (office-reader-pdf-dyn-page-size doc page))
+  (if (office-reader-pdf--composite-p doc)
+      (let* ((rotation (office-reader-current-rotation))
+             (geometry (office-reader-pdf--geometry doc page rotation))
+             (size (cons (plist-get geometry :width) (plist-get geometry :height))))
+        ;; The core turns the size itself when the view is turned.
+        (if (memq rotation '(90 270)) (cons (cdr size) (car size)) size))
+    (office-reader-pdf-dyn-page-size doc page)))
 (cl-defmethod office-reader-backend-render-page ((_ (eql pdf)) doc page scale rotation invert)
-  (cons 'png (office-reader-pdf-dyn-render-page-view
-              doc page (max 1 (round (* scale (car (office-reader-pdf-dyn-page-size doc page)))))
-              rotation invert)))
+  (if (office-reader-pdf--composite-p doc)
+      (cons 'svg (office-reader-pdf--composite-svg doc page scale rotation invert))
+    (cons 'png (office-reader-pdf-dyn-render-page-view
+                doc page (max 1 (round (* scale (car (office-reader-pdf-dyn-page-size doc page)))))
+                rotation invert))))
 
 (defun office-reader-pdf--page-html (doc page)
   "HTML paragraphs of the text lines of PAGE of DOC."
@@ -512,7 +1146,9 @@ ID itself is the tool when it names one."
       (user-error "office-reader: pdf command %s has no engine tool" id))
     (let* ((read-only (plist-get (office-reader-pdf--tool tool) :read_only))
            (before (office-reader-pdf-dyn-undo-label doc))
-           (result (office-reader-pdf--call doc tool params)))
+           (result (office-reader-pdf--call doc tool params))
+           (after (nth 3 (assoc id office-reader-pdf-command-tools))))
+      (when after (funcall after result params))
       (if read-only
           (progn (office-reader-pdf--show-result id result)
                  (append (list :result result) (office-reader-pdf--state-plist doc)))
@@ -555,37 +1191,61 @@ ID itself is the tool when it names one."
 
 (defun office-reader-pdf--press (event extend)
   "Start a selection, or EXTEND it, at mouse EVENT; return its page point or nil."
-  (when-let* ((xy (office-reader--event-page-coords event)))
-    (let ((page (office-reader-current-page (posn-window (event-start event))))
-          (state (office-reader-pdf--state office-reader--doc)))
-      (setf (office-reader-pdf--state-click state) (list page (car xy) (cdr xy))
-            (office-reader-pdf--state-drag state) (list xy))
+  (when-let* ((hit (office-reader-pdf--locate event)))
+    (pcase-let ((`(,page ,x ,y) hit)
+                (state (office-reader-pdf--state office-reader--doc)))
+      (setf (office-reader-pdf--state-click state) (list page x y)
+            (office-reader-pdf--state-drag state) (list (cons x y)))
       (office-reader--apply-result
-       (office-reader-backend-hit-test 'pdf office-reader--doc page (car xy) (cdr xy) extend))
-      xy)))
+       (office-reader-backend-hit-test 'pdf office-reader--doc page x y extend))
+      (cons x y))))
+
+(defvar-local office-reader-pdf--tool 'select
+  "Mouse tool: `select' selects text and shapes drawings, `hand' pans the page.")
+
+(defun office-reader-pdf--pan (event)
+  "Drag the page with the mouse from EVENT until the button is released."
+  (let* ((start (event-start event))
+         (x (car (posn-x-y start)))
+         (y (cdr (posn-x-y start)))
+         (hscroll (window-hscroll))
+         (vscroll (window-vscroll nil t)))
+    (track-mouse
+      (let (ev)
+        (while (progn (setq ev (read-event)) (mouse-movement-p ev))
+          (when-let* ((pos (event-start ev))
+                      (xy (posn-x-y pos)))
+            (set-window-vscroll nil (max 0 (- vscroll (- (cdr xy) y))) t)
+            (set-window-hscroll nil (max 0 (round (- hscroll (/ (- (car xy) x)
+                                                               (frame-char-width)))))))))))
+  (office-reader-pdf--rebase-scroll))
 
 (defun office-reader-pdf-mouse-select (event)
   "Select text by dragging from EVENT; the drag also shapes drawn comments.
-In edit mode, a click on a form field fills the field instead."
+In edit mode, a click on a form field fills the field instead.  With the hand
+tool the drag pans the page."
   (interactive "e")
   (office-reader--require-doc)
-  (let* ((xy (office-reader--event-page-coords event))
-         (page (office-reader-current-page (posn-window (event-start event))))
-         (field (and xy (office-reader-editing-p)
-                     (office-reader-pdf--field-at page (car xy) (cdr xy)))))
-    (if field
-        (office-reader-pdf-fill-field (plist-get field :name))
-      (when (office-reader-pdf--press event nil)
-        (let ((state (office-reader-pdf--state office-reader--doc)))
-          (track-mouse
-            (let (ev)
-              (while (progn (setq ev (read-event)) (mouse-movement-p ev))
-                (when-let* ((point (office-reader--event-page-coords ev)))
-                  (setf (office-reader-pdf--state-drag state)
-                        (append (office-reader-pdf--state-drag state) (list point)))
-                  (office-reader--apply-result
-                   (office-reader-backend-hit-test 'pdf office-reader--doc page
-                                                   (car point) (cdr point) t)))))))))))
+  (if (eq office-reader-pdf--tool 'hand)
+      (office-reader-pdf--pan event)
+    (let* ((hit (office-reader-pdf--locate event))
+           (field (and hit (office-reader-editing-p)
+                       (office-reader-pdf--field-at (nth 0 hit) (nth 1 hit) (nth 2 hit)))))
+      (if field
+          (office-reader-pdf-fill-field (plist-get field :name))
+        (when (office-reader-pdf--press event nil)
+          (let ((state (office-reader-pdf--state office-reader--doc))
+                (page (car hit)))
+            (track-mouse
+              (let (ev)
+                (while (progn (setq ev (read-event)) (mouse-movement-p ev))
+                  (when-let* ((point (office-reader-pdf--locate ev page)))
+                    (setf (office-reader-pdf--state-drag state)
+                          (append (office-reader-pdf--state-drag state)
+                                  (list (cons (nth 1 point) (nth 2 point)))))
+                    (office-reader--apply-result
+                     (office-reader-backend-hit-test 'pdf office-reader--doc page
+                                                     (nth 1 point) (nth 2 point) t))))))))))))
 
 (defun office-reader-pdf-mouse-extend-selection (event)
   "Extend the text selection to EVENT."
@@ -597,13 +1257,12 @@ In edit mode, a click on a form field fills the field instead."
   "Select the word under EVENT."
   (interactive "e")
   (office-reader--require-doc)
-  (when-let* ((xy (office-reader--event-page-coords event))
-              (page (office-reader-current-page (posn-window (event-start event))))
+  (when-let* ((hit (office-reader-pdf--locate event))
               (word (office-reader-pdf--json
-                     (office-reader-pdf-dyn-word-at office-reader--doc page
-                                                    (float (car xy)) (float (cdr xy))))))
+                     (office-reader-pdf-dyn-word-at office-reader--doc (nth 0 hit)
+                                                    (float (nth 1 hit)) (float (nth 2 hit))))))
     (setf (office-reader-pdf--state-selection (office-reader-pdf--state office-reader--doc))
-          (list page (plist-get word :start) (1- (plist-get word :end))))
+          (list (nth 0 hit) (plist-get word :start) (1- (plist-get word :end))))
     (office-reader--apply-result (office-reader-pdf--state-plist office-reader--doc))))
 
 ;;;; Context menu
@@ -650,17 +1309,30 @@ In edit mode, a click on a form field fills the field instead."
                              do (puthash (plist-get entry :id) t seen)
                              and collect entry))))
 
+(defun office-reader-pdf--event-targets (event)
+  "Context targets under mouse EVENT, nearest first; EVENT becomes the click.
+Without an event on a page, the selection or else the page."
+  (let ((hit (and event (office-reader-pdf--locate event))))
+    (cond (hit
+           (pcase-let ((`(,page ,x ,y) hit))
+             (setf (office-reader-pdf--state-click (office-reader-pdf--state office-reader--doc))
+                   (list page x y))
+             (office-reader-pdf-context-targets page x y)))
+          ((office-reader-pdf--selected office-reader--doc) '(selection page))
+          (t '(page)))))
+
+(defun office-reader-pdf--context-target ()
+  "Context target of the object under the mouse, for menus and Embark.
+A highlight or comment is an `annotation', the type the map's rows share."
+  (let ((target (car (office-reader-pdf--event-targets
+                      (and (mouse-event-p last-input-event) last-input-event)))))
+    (if (memq target '(highlight comment)) 'annotation target)))
+
 (defun office-reader-pdf-context-menu (&optional event)
   "Pop up the commands for the annotation, field, text or page under EVENT."
   (interactive (list (and (mouse-event-p last-input-event) last-input-event)))
   (office-reader--require-doc)
-  (let* ((xy (and event (office-reader--event-page-coords event)))
-         (page (office-reader-current-page))
-         (state (office-reader-pdf--state office-reader--doc))
-         (targets (cond (xy (setf (office-reader-pdf--state-click state) (list page (car xy) (cdr xy)))
-                            (office-reader-pdf-context-targets page (car xy) (cdr xy)))
-                        ((office-reader-pdf--selected office-reader--doc) '(selection page))
-                        (t '(page)))))
+  (let ((targets (office-reader-pdf--event-targets event)))
     (popup-menu (easy-menu-create-menu
                  (symbol-name (car targets))
                  (mapcar #'office-reader-commands--menu-item
@@ -669,15 +1341,27 @@ In edit mode, a click on a form field fills the field instead."
 
 ;;;; Commands
 
+(defun office-reader-pdf--step-page (n)
+  "Go N pages forward (back when negative); a two-page layout goes by rows."
+  (office-reader--require-doc)
+  (if (not (eql (office-reader-pdf--layout-option office-reader--doc :columns) 2))
+      (office-reader-page-next n)
+    (let ((anchor (office-reader-current-page)))
+      (dotimes (_ (abs n))
+        (setq anchor (if (> n 0)
+                         (office-reader-pdf--next-anchor office-reader--doc anchor)
+                       (office-reader-pdf--previous-anchor office-reader--doc anchor))))
+      (office-reader-goto-page (1+ anchor)))))
+
 (defun office-reader-pdf-next-page (&optional n)
-  "Go forward N pages."
+  "Go forward N pages (rows of pages in a two-page layout)."
   (interactive "p")
-  (office-reader-page-next n))
+  (office-reader-pdf--step-page (or n 1)))
 
 (defun office-reader-pdf-previous-page (&optional n)
-  "Go back N pages."
+  "Go back N pages (rows of pages in a two-page layout)."
   (interactive "p")
-  (office-reader-page-previous n))
+  (office-reader-pdf--step-page (- (or n 1))))
 
 (defun office-reader-pdf-first-page ()
   "Go to the first page."
@@ -692,22 +1376,22 @@ In edit mode, a click on a form field fills the field instead."
 (defun office-reader-pdf-scroll-forward ()
   "Scroll down a window height; at the bottom go to the next page."
   (interactive)
-  (office-reader-scroll-down (max office-reader-vscroll-step (- (window-body-height nil t) 40))))
+  (office-reader-pdf--scroll (max office-reader-vscroll-step (- (window-body-height nil t) 40))))
 
 (defun office-reader-pdf-scroll-backward ()
   "Scroll up a window height; at the top go to the previous page."
   (interactive)
-  (office-reader-scroll-up (max office-reader-vscroll-step (- (window-body-height nil t) 40))))
+  (office-reader-pdf--scroll (- (max office-reader-vscroll-step (- (window-body-height nil t) 40)))))
 
 (defun office-reader-pdf-scroll-line-down ()
   "Scroll down a step."
   (interactive)
-  (office-reader-scroll-down))
+  (office-reader-pdf--scroll office-reader-vscroll-step))
 
 (defun office-reader-pdf-scroll-line-up ()
   "Scroll up a step."
   (interactive)
-  (office-reader-scroll-up))
+  (office-reader-pdf--scroll (- office-reader-vscroll-step)))
 
 (defun office-reader-pdf-zoom-in ()
   "Zoom in."
@@ -798,7 +1482,7 @@ BACKWARD goes to the last one before it."
   "Replace the existing text line at the last click, read in the minibuffer."
   (interactive)
   (office-reader--require-editing)
-  (let* ((page (office-reader-current-page))
+  (let* ((page (office-reader-pdf--target-page))
          (lines (or (office-reader-pdf--lines page)
                     (user-error "No editable text on page %d" (1+ page))))
          (click (office-reader-pdf--state-click (office-reader-pdf--state office-reader--doc)))
@@ -891,6 +1575,392 @@ the first installed font of the script that has every character written."
                             (format "%s: %s" script (or (plist-get sans :name) "none"))))
                         (butlast office-reader-pdf-scripts) ", "))))
 
+;;;; View, page and file commands without an engine tool
+
+(defun office-reader-pdf-layout-single ()
+  "Show one page at a time."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--set-layout office-reader--doc :columns 1 :continuous nil))
+
+(defun office-reader-pdf-layout-two-up ()
+  "Show two pages side by side."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--set-layout office-reader--doc :columns 2))
+
+(defun office-reader-pdf-toggle-continuous ()
+  "Toggle continuous scrolling: the following pages are drawn below this one."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--set-layout
+   office-reader--doc :continuous (not (office-reader-pdf--layout-option office-reader--doc :continuous))))
+
+(defun office-reader-pdf-toggle-page-gaps ()
+  "Toggle the gaps drawn between pages of a two-page or continuous layout."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--set-layout
+   office-reader--doc :gaps (not (office-reader-pdf--layout-option office-reader--doc :gaps))))
+
+(defun office-reader-pdf-toggle-cover ()
+  "Toggle showing the first page alone in a two-page layout."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--set-layout
+   office-reader--doc :cover (not (office-reader-pdf--layout-option office-reader--doc :cover))))
+
+(defun office-reader-pdf--continuous-p ()
+  "Non-nil when the image view draws following pages below the current one."
+  (and office-reader--doc (eq office-reader--view-mode 'image)
+       (office-reader-pdf--layout-option office-reader--doc :continuous)))
+
+(defun office-reader-pdf--gap-pixels ()
+  "Pixels of the gap between rows of the layout."
+  (if (office-reader-pdf--layout-option office-reader--doc :gaps)
+      (* office-reader-pdf--page-gap (office-reader-current-scale))
+    0))
+
+(defun office-reader-pdf--first-row-pixels (anchor)
+  "Pixels of the first row at ANCHOR with the gap below it."
+  (let ((geometry (office-reader-pdf--geometry office-reader--doc anchor
+                                               (office-reader-current-rotation))))
+    (+ (* (cadr (car (plist-get geometry :rows))) (office-reader-current-scale))
+       (office-reader-pdf--gap-pixels))))
+
+(defun office-reader-pdf--rebase-scroll ()
+  "In a continuous layout, make the row at the window top the first row drawn."
+  (when (office-reader-pdf--continuous-p)
+    (let ((anchor (office-reader-current-page)))
+      (while (let* ((next (office-reader-pdf--next-anchor office-reader--doc anchor))
+                    (first (office-reader-pdf--first-row-pixels anchor))
+                    (top (window-vscroll nil t)))
+               (when (and (/= next anchor) (>= top first))
+                 (office-reader-goto-page (1+ next))
+                 (set-window-vscroll nil (round (- top first)) t)
+                 (setq anchor next)
+                 t))))))
+
+(defun office-reader-pdf--scroll (pixels)
+  "Scroll PIXELS down (up when negative), through the pages of a continuous layout."
+  (cond
+   ((not (office-reader-pdf--continuous-p))
+    (if (> pixels 0) (office-reader-scroll-down pixels) (office-reader-scroll-up (- pixels))))
+   (t (let ((target (+ (window-vscroll nil t) pixels))
+            (anchor (office-reader-current-page)))
+        (if (and (< target 0) (> anchor 0))
+            (let ((previous (office-reader-pdf--previous-anchor office-reader--doc anchor)))
+              (office-reader-goto-page (1+ previous))
+              (set-window-vscroll nil (max 0 (round (+ (office-reader-pdf--first-row-pixels previous)
+                                                       target)))
+                                  t))
+          (set-window-vscroll nil (max 0 target) t)
+          (office-reader-pdf--rebase-scroll))))))
+
+(defvar-local office-reader-pdf--back nil "Pages left by `office-reader-goto-page', newest first.")
+(defvar-local office-reader-pdf--forward nil "Pages returned from with the previous view.")
+(defvar office-reader-pdf--navigating nil "Non-nil while the view history moves.")
+
+(define-advice office-reader-goto-page (:before (page) office-reader-pdf-history)
+  "Remember the page left, for the previous and next view."
+  (when (and (eq office-reader-format 'pdf) (not office-reader-pdf--navigating)
+             (/= (1- page) (office-reader-current-page)))
+    (push (office-reader-current-page) office-reader-pdf--back)
+    (setq office-reader-pdf--forward nil)))
+
+(defun office-reader-pdf--move-view (from to)
+  "Go to the newest page of the list variable FROM, remembering this one on TO."
+  (let ((target (car (symbol-value from)))
+        (office-reader-pdf--navigating t))
+    (unless target (user-error "No %s view" (if (eq from 'office-reader-pdf--back) "previous" "next")))
+    (set from (cdr (symbol-value from)))
+    (set to (cons (office-reader-current-page) (symbol-value to)))
+    (office-reader-goto-page (1+ target))))
+
+(defun office-reader-pdf-previous-view ()
+  "Return to the page shown before the last jump."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--move-view 'office-reader-pdf--back 'office-reader-pdf--forward))
+
+(defun office-reader-pdf-next-view ()
+  "Go forward again after `office-reader-pdf-previous-view'."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--move-view 'office-reader-pdf--forward 'office-reader-pdf--back))
+
+(defun office-reader-pdf--zoom-to-rect (page rect)
+  "Zoom so RECT (X0 Y0 X1 Y1, points of 0-based PAGE) fills the window."
+  (pcase-let* ((`(,x0 ,y0 ,x1 ,y1) rect)
+               (edges (window-inside-pixel-edges))
+               (scale (min (/ (float (max 100 (- (nth 2 edges) (nth 0 edges))))
+                              (max 1.0 (abs (- x1 x0))))
+                           (/ (float (max 100 (- (nth 3 edges) (nth 1 edges))))
+                              (max 1.0 (abs (- y1 y0)))))))
+    (unless (assq page (plist-get (office-reader-pdf--geometry office-reader--doc
+                                                               (office-reader-current-page)
+                                                               (office-reader-current-rotation))
+                                  :cells))
+      (office-reader-goto-page (1+ page)))
+    (office-reader-set-scale scale)
+    (let* ((cell (assq page (plist-get (office-reader-pdf--geometry office-reader--doc
+                                                                    (office-reader-current-page)
+                                                                    (office-reader-current-rotation))
+                                       :cells)))
+           (ox (if cell (nth 1 cell) 0.0))
+           (oy (if cell (nth 2 cell) 0.0)))
+      (set-window-vscroll nil (round (* scale (+ oy (min y0 y1)))) t)
+      (set-window-hscroll nil (round (/ (* scale (+ ox (min x0 x1))) (frame-char-width)))))))
+
+(defun office-reader-pdf-marquee-zoom ()
+  "Zoom to the rectangle dragged next with the mouse."
+  (interactive)
+  (office-reader--require-doc)
+  (let ((down nil) (up nil))
+    (while (not down)
+      (let ((event (read-event "Drag the area to zoom to")))
+        (cond ((eq (car-safe event) 'down-mouse-1) (setq down event))
+              ((memq event '(?\C-g escape)) (keyboard-quit)))))
+    (while (not up)
+      (let ((event (read-event)))
+        (when (memq (car-safe event) '(drag-mouse-1 mouse-1)) (setq up event))))
+    (let* ((start (office-reader-pdf--locate down))
+           (end (and start (office-reader-pdf--locate up (car start)))))
+      (unless (and start end) (user-error "Drag inside a page"))
+      (office-reader-pdf--zoom-to-rect
+       (car start) (list (nth 1 start) (nth 2 start) (nth 1 end) (nth 2 end))))))
+
+(defun office-reader-pdf-select-tool ()
+  "Use the mouse to select text and shape drawn comments."
+  (interactive)
+  (setq office-reader-pdf--tool 'select)
+  (message "Select tool"))
+
+(defun office-reader-pdf-hand-tool ()
+  "Use the mouse to drag the page."
+  (interactive)
+  (setq office-reader-pdf--tool 'hand)
+  (message "Hand tool"))
+
+(defun office-reader-pdf-split ()
+  "Split the window to view another part of the document side by side."
+  (interactive)
+  (office-reader--require-doc)
+  (select-window (split-window-below)))
+
+(defvar-local office-reader-pdf--hidden-interface nil
+  "The header line and mode line (HEADER . MODE) while the interface is hidden.")
+
+(defun office-reader-pdf--hide-interface (hide)
+  "Hide the tool strip and mode line when HIDE, else show them."
+  (cond ((and hide (not office-reader-pdf--hidden-interface))
+         (setq office-reader-pdf--hidden-interface (cons header-line-format mode-line-format)
+               header-line-format nil
+               mode-line-format nil))
+        ((and (not hide) office-reader-pdf--hidden-interface)
+         (setq header-line-format (car office-reader-pdf--hidden-interface)
+               mode-line-format (cdr office-reader-pdf--hidden-interface)
+               office-reader-pdf--hidden-interface nil)))
+  (force-mode-line-update))
+
+(defun office-reader-pdf-toggle-interface ()
+  "Hide or show the tool strip and the mode line."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--hide-interface (not office-reader-pdf--hidden-interface)))
+
+(defun office-reader-pdf-read-mode ()
+  "Read without distractions: read-only, fitted to the width, interface hidden.
+Run again to bring the interface back."
+  (interactive)
+  (office-reader--require-doc)
+  (if office-reader-pdf--hidden-interface
+      (office-reader-pdf--hide-interface nil)
+    (when (and (not buffer-read-only) (buffer-modified-p))
+      (user-error "Save the changes before reading"))
+    (office-reader-toggle-read-only -1)
+    (office-reader-pdf--hide-interface t)
+    (office-reader-fit-width)))
+
+(defun office-reader-pdf-advanced-search (query case-sensitive)
+  "List the matches of QUERY in the document, matching case when CASE-SENSITIVE."
+  (interactive (list (read-string "Search for: ") (y-or-n-p "Match case? ")))
+  (office-reader-occur query case-sensitive))
+
+(defun office-reader-pdf-preferences ()
+  "Open the customisation group of the package."
+  (interactive)
+  (customize-group 'office-reader))
+
+(defun office-reader-pdf-close-all ()
+  "Close every PDF document buffer, asking before one with unsaved changes."
+  (interactive)
+  (dolist (buffer (buffer-list))
+    (when (provided-mode-derived-p (buffer-local-value 'major-mode buffer) 'office-reader-pdf-mode)
+      (kill-buffer buffer))))
+
+(defun office-reader-pdf-unlock (password)
+  "Reopen the document with the permissions PASSWORD to lift its restrictions."
+  (interactive (list (read-passwd "Permissions password: ")))
+  (office-reader--require-doc)
+  (when (buffer-modified-p) (user-error "Save or discard the changes before entering the password"))
+  (setq office-reader--password password)
+  (revert-buffer nil t)
+  (message "%s" (if (plist-get (plist-get (office-reader-pdf--call office-reader--doc "doc_info" nil)
+                                          :security)
+                               :opened_as_owner)
+                    "Permissions password accepted"
+                  "That is not the permissions password; the document is still restricted")))
+
+(defun office-reader-pdf-security-properties ()
+  "Show how the document is protected."
+  (interactive)
+  (office-reader--require-doc)
+  (office-reader-pdf--show-result
+   "protect.properties"
+   (plist-get (office-reader-pdf--call office-reader--doc "doc_info" nil) :security)))
+
+(defun office-reader-pdf-page-properties ()
+  "Show the size, rotation and label of the page commands act on."
+  (interactive)
+  (office-reader--require-doc)
+  (let ((page (office-reader-pdf--target-page)))
+    (office-reader-pdf--show-result
+     "page.properties"
+     (nth page (plist-get (office-reader-pdf--call office-reader--doc "doc_info" nil) :pages)))))
+
+(defun office-reader-pdf--blank-pdf (width height)
+  "Bytes of a one-page PDF of WIDTH by HEIGHT points."
+  (let* ((objects (list "<< /Type /Catalog /Pages 2 0 R >>"
+                        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"
+                        (format "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] >>" width height)))
+         (out "%PDF-1.4\n")
+         (offsets nil))
+    (cl-loop for object in objects for number from 1
+             do (push (length out) offsets)
+             do (setq out (concat out (format "%d 0 obj\n%s\nendobj\n" number object))))
+    (concat out
+            (format "xref\n0 %d\n0000000000 65535 f \n" (1+ (length objects)))
+            (mapconcat (lambda (offset) (format "%010d 00000 n \n" offset)) (nreverse offsets) "")
+            (format "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n"
+                    (1+ (length objects)) (length out)))))
+
+(defconst office-reader-pdf--paper-sizes
+  '(("Letter" 612 792) ("A4" 595 842) ("Legal" 612 1008) ("A3" 842 1191) ("A5" 420 595))
+  "Paper names and their sizes in points.")
+
+(defun office-reader-pdf-create-blank (file paper)
+  "Write a one-page blank PDF of PAPER size to FILE and open it."
+  (interactive
+   (list (office-reader-pdf--output-path "Save new blank PDF as: " "pdf")
+         (completing-read "Paper: " (mapcar #'car office-reader-pdf--paper-sizes) nil t nil nil
+                          "A4")))
+  (pcase-let ((`(,_ ,width ,height) (assoc paper office-reader-pdf--paper-sizes)))
+    (let ((coding-system-for-write 'no-conversion))
+      (write-region (office-reader-pdf--blank-pdf width height) nil file nil 'silent))
+    (find-file file)))
+
+(defun office-reader-pdf--ink-under-drag ()
+  "Ids of the ink comments the last drag crossed."
+  (let ((page (office-reader-pdf--target-page))
+        (found nil))
+    (dolist (point (office-reader-pdf--drag-points))
+      (dolist (annot (plist-get (office-reader-pdf--json
+                                 (office-reader-pdf-dyn-hit-test office-reader--doc page
+                                                                 (float (car point))
+                                                                 (float (cdr point))))
+                                :annotations))
+        (when (equal (downcase (or (plist-get annot :type) "")) "ink")
+          (cl-pushnew (plist-get annot :id) found :test #'equal))))
+    found))
+
+(defun office-reader-pdf-erase-drawings ()
+  "Delete the ink drawings the last mouse drag crossed."
+  (interactive)
+  (office-reader--require-editing)
+  (let ((found (or (office-reader-pdf--ink-under-drag)
+                   (user-error "No drawing under the last drag"))))
+    (dolist (id found)
+      (office-reader-execute "comment_delete" (list :id id)))
+    (message "Erased %d drawing(s)" (length found))))
+
+(defun office-reader-pdf--snapshot-svg (page rect)
+  "SVG showing RECT (X0 Y0 X1 Y1, points) of 0-based PAGE as a picture."
+  (pcase-let* ((`(,x0 ,y0 ,x1 ,y1) rect)
+               (size (office-reader-pdf-dyn-page-size office-reader--doc page))
+               (png (office-reader-pdf-dyn-render-page-view
+                     office-reader--doc page (max 1 (round (* 3 (car size)))) 0 nil)))
+    (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%.1f\" height=\"%.1f\" viewBox=\"%.2f %.2f %.2f %.2f\"><image x=\"0\" y=\"0\" width=\"%.2f\" height=\"%.2f\" xlink:href=\"data:image/png;base64,%s\"/></svg>\n"
+            (- x1 x0) (- y1 y0) x0 y0 (- x1 x0) (- y1 y0) (car size) (cdr size)
+            (base64-encode-string png t))))
+
+(defun office-reader-pdf-snapshot (file)
+  "Save the rectangle last dragged on the page as a picture in FILE (SVG)."
+  (interactive (list (office-reader-pdf--output-path "Save snapshot as: " "svg")))
+  (office-reader--require-doc)
+  (let* ((rect (append (office-reader-pdf--drag-rect) nil))
+         (svg (progn (when (or (< (- (nth 2 rect) (nth 0 rect)) 2) (< (- (nth 3 rect) (nth 1 rect)) 2))
+                       (user-error "Drag a rectangle around the area to take"))
+                     (office-reader-pdf--snapshot-svg (office-reader-pdf--target-page) rect))))
+    (let ((coding-system-for-write 'utf-8)) (write-region svg nil file nil 'silent))
+    (when (display-graphic-p)
+      (with-current-buffer (get-buffer-create "*PDF snapshot*")
+        (let ((inhibit-read-only t))
+          (erase-buffer)
+          (insert-image (create-image svg 'svg t)))
+        (special-mode)
+        (display-buffer (current-buffer))))
+    (message "Snapshot saved to %s" file)))
+
+(defcustom office-reader-pdf-saved-signature nil
+  "Text Fill & Sign places as a signature; nil asks once and remembers it."
+  :type '(choice (const :tag "Ask" nil) string)
+  :group 'office-reader)
+
+(defcustom office-reader-pdf-saved-initials nil
+  "Text Fill & Sign places as initials; nil asks once and remembers it."
+  :type '(choice (const :tag "Ask" nil) string)
+  :group 'office-reader)
+
+(defun office-reader-pdf--save-option (option value)
+  "Set OPTION to VALUE, and keep it across sessions when Emacs can save settings."
+  (if (and (not noninteractive) (or custom-file user-init-file))
+      (customize-save-variable option value)
+    (customize-set-variable option value)))
+
+(defun office-reader-pdf--saved-text (kind)
+  "The saved signature or initials of KIND (\"signature\" or \"initials\"), asked once."
+  (let ((option (if (equal kind "signature")
+                    'office-reader-pdf-saved-signature
+                  'office-reader-pdf-saved-initials)))
+    (or (symbol-value option)
+        (let ((text (read-string (format "%s: " (capitalize kind)))))
+          (when (string-empty-p text) (user-error "No %s given" kind))
+          (office-reader-pdf--save-option option text)
+          text))))
+
+(defun office-reader-pdf-change-signature (text)
+  "Save TEXT as the signature Fill & Sign places."
+  (interactive (list (read-string "New signature: " office-reader-pdf-saved-signature)))
+  (office-reader-pdf--save-option 'office-reader-pdf-saved-signature text))
+
+(defun office-reader-pdf-remove-signature ()
+  "Forget the saved signature."
+  (interactive)
+  (office-reader-pdf--save-option 'office-reader-pdf-saved-signature nil)
+  (message "Saved signature removed"))
+
+(defun office-reader-pdf-change-initials (text)
+  "Save TEXT as the initials Fill & Sign places."
+  (interactive (list (read-string "New initials: " office-reader-pdf-saved-initials)))
+  (office-reader-pdf--save-option 'office-reader-pdf-saved-initials text))
+
+(defun office-reader-pdf-remove-initials ()
+  "Forget the saved initials."
+  (interactive)
+  (office-reader-pdf--save-option 'office-reader-pdf-saved-initials nil)
+  (message "Saved initials removed"))
+
 (setf (alist-get 'pdf office-reader-engine-overrides)
       '(("view.rotate.cw" . office-reader-rotate-cw)
         ("view.rotate.ccw" . office-reader-rotate-ccw)
@@ -903,6 +1973,33 @@ the first installed font of the script that has every character written."
         ("view.tools_pane" . office-reader-ribbon)
         ("file.open" . find-file)
         ("file.close" . kill-current-buffer)
+        ("file.close_all" . office-reader-pdf-close-all)
+        ("create.blank" . office-reader-pdf-create-blank)
+        ("view.layout.single" . office-reader-pdf-layout-single)
+        ("view.layout.two_up" . office-reader-pdf-layout-two-up)
+        ("view.continuous" . office-reader-pdf-toggle-continuous)
+        ("view.page_gaps" . office-reader-pdf-toggle-page-gaps)
+        ("view.layout.cover" . office-reader-pdf-toggle-cover)
+        ("view.previous_view" . office-reader-pdf-previous-view)
+        ("view.next_view" . office-reader-pdf-next-view)
+        ("view.marquee_zoom" . office-reader-pdf-marquee-zoom)
+        ("view.select_tool" . office-reader-pdf-select-tool)
+        ("view.hand_tool" . office-reader-pdf-hand-tool)
+        ("view.split" . office-reader-pdf-split)
+        ("view.toggle_interface" . office-reader-pdf-toggle-interface)
+        ("view.read_mode" . office-reader-pdf-read-mode)
+        ("edit.advanced_search" . office-reader-pdf-advanced-search)
+        ("edit.snapshot" . office-reader-pdf-snapshot)
+        ("app.preferences" . office-reader-pdf-preferences)
+        ("protect.unlock" . office-reader-pdf-unlock)
+        ("protect.properties" . office-reader-pdf-security-properties)
+        ("page.properties" . office-reader-pdf-page-properties)
+        ("redact.properties" . office-reader-pdf-redact-properties)
+        ("comment.eraser" . office-reader-pdf-erase-drawings)
+        ("sign.fill.signature.change" . office-reader-pdf-change-signature)
+        ("sign.fill.signature.remove" . office-reader-pdf-remove-signature)
+        ("sign.fill.initials.change" . office-reader-pdf-change-initials)
+        ("sign.fill.initials.remove" . office-reader-pdf-remove-initials)
         ("file.save" . office-reader-save)
         ("file.save_as" . office-reader-write-file)
         ("file.revert" . office-reader-revert)
@@ -950,6 +2047,7 @@ bindings that win over them."
   ;; A PDF visits with `no-conversion', leaving a unibyte buffer; the text view needs
   ;; a multibyte one.
   (set-buffer-multibyte t)
+  (setq-local office-reader-context-target-function #'office-reader-pdf--context-target)
   (pcase-let ((`(,view . ,edit) (office-reader-commands-setup-buffer 'pdf)))
     (office-reader-setup 'pdf
                          (make-composed-keymap office-reader-pdf-mode-map view)
