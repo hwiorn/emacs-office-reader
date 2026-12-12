@@ -573,5 +573,173 @@ Some *bold* words and /slanted/ ones.
       (should (equal (mapcar #'file-name-nondirectory files) '("a.hwpx" "b.hwpx" "c.hwpx")))
       (should (string-prefix-p "b: 2" (ort-test--hwp-text (nth 1 files)))))))
 
+;;;; Automation
+
+(ert-deftest ort-report-shows-the-source-of-each-placeholder ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "{{title}} {{nobody}}" "{{#items}}{{n}}{{wrong}}{{/items}}" '(:fields "city"))
+    (let* ((org (ort-test--org "t.org" (concat "#+TEMPLATE: tpl.docx\n#+VAR: city Rome\n" ort-test--people-org)))
+           (report (with-current-buffer (find-file-noselect org)
+                     (unwind-protect (office-reader-org-template-validate) (kill-buffer))))
+           (entries (plist-get (car report) :entries))
+           (status (lambda (name) (plist-get (cl-find name entries :key (lambda (e) (plist-get e :placeholder)) :test #'equal) :status))))
+      (should (equal (plist-get (car report) :outputs) (list (ort-test--file "t.docx"))))
+      (should (eq (funcall status "title") 'ok))
+      (should (eq (funcall status "items") 'ok))
+      (should (eq (funcall status "n") 'ok))
+      (should (eq (funcall status "nobody") 'missing))
+      (should (eq (funcall status "wrong") 'missing))
+      (should (eq (funcall status "city") 'ok))
+      (should (string-match-p "#\\+TITLE" (plist-get (cl-find "title" entries :key (lambda (e) (plist-get e :placeholder)) :test #'equal) :source)))
+      (should (= 2 (office-reader-org-template--problems report)))
+      (let ((text (office-reader-org-template--format-report report)))
+        (should (string-match-p "missing +{{nobody}}" text))
+        (should (string-match-p "ok +«city» +#\\+VAR:" text))))))
+
+(ert-deftest ort-report-marks-what-hangul-cannot-fill ()
+  (ort-test--with-dir
+    (ort-test--make-hwpx (ort-test--file "tpl.hwpx") "{{#items}}" "{{n}}" "{{/items}}")
+    (let* ((org (ort-test--org "t.org" (concat "#+TEMPLATE: tpl.hwpx\n" ort-test--people-org)))
+           (report (with-current-buffer (find-file-noselect org)
+                     (unwind-protect (office-reader-org-template-validate) (kill-buffer))))
+           (entries (plist-get (car report) :entries)))
+      (should (eq (plist-get (car entries) :status) 'unsupported)))))
+
+(ert-deftest ort-batch-writes-skips-current-and-exits-nonzero-on-errors ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Hello {{name}}")
+    (let* ((org (ort-test--org "t.org" "#+TEMPLATE: tpl.docx\n#+VAR: name Ada\n"))
+           (out (ort-test--file "t.docx"))
+           (first (ort-test--run-batch org)))
+      (should (= 0 (car first)))
+      (should (string-match-p "written .*t\\.docx" (cdr first)))
+      (should (string-match-p "Hello Ada" (ort-test--word-text out)))
+      (let ((second (ort-test--run-batch org)))
+        (should (= 0 (car second)))
+        (should (string-match-p "up to date .*t\\.docx" (cdr second))))
+      (set-file-times out (time-subtract (current-time) 100))
+      (set-file-times org (time-subtract (current-time) 50))
+      (should (string-match-p "written" (cdr (ort-test--run-batch org))))
+      (set-file-times out (current-time))
+      (set-file-times (ort-test--file "tpl.docx") (time-add (current-time) 10))
+      (should (string-match-p "written" (cdr (ort-test--run-batch org))))
+      (set-file-times out (time-add (current-time) 20))
+      (should (string-match-p "up to date" (cdr (ort-test--run-batch org))))
+      (should (string-match-p "written" (cdr (ort-test--run-batch org "--force"))))
+      (let ((dry (ort-test--run-batch org "--dry-run")))
+        (should (= 0 (car dry)))
+        (should (string-match-p "ok +{{name}} +#\\+VAR:" (cdr dry))))
+      (let ((bad (ort-test--org "bad.org" "#+TEMPLATE: tpl.docx\n")))
+        (let ((result (ort-test--run-batch bad)))
+          (should (= 1 (car result)))
+          (should (string-match-p "{{name}}" (cdr result))))
+        (let ((result (ort-test--run-batch bad "--dry-run")))
+          (should (= 1 (car result)))
+          (should (string-match-p "missing +{{name}}" (cdr result)))))
+      (let ((result (ort-test--run-batch (ort-test--org "none.org" "#+TITLE: x\n"))))
+        (should (= 1 (car result)))
+        (should (string-match-p "no #\\+TEMPLATE" (cdr result))))
+      (should (= 1 (car (ort-test--run-batch org "--bogus")))))))
+
+(ert-deftest ort-script-and-make-pattern-regenerate-only-stale-outputs ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Hello {{name}}")
+    (let* ((org (ort-test--org "t.org" "#+TEMPLATE: tpl.docx\n#+VAR: name Ada\n"))
+           (plain (ort-test--org "plain.org" "#+TITLE: no template\n"))
+           (result (ort-test--run-script org plain)))
+      (should (= 0 (car result)))
+      (should (string-match-p "written" (cdr result)))
+      (should (string-match-p "plain.org: no #\\+TEMPLATE:, skipped" (cdr result)))
+      (should (string-match-p "up to date" (cdr (ort-test--run-script org))))
+      (should (string-match-p "written" (cdr (ort-test--run-script "-f" org))))
+      (should (string-match-p "ok +{{name}}" (cdr (ort-test--run-script "-n" org))))
+      (should (string-match-p "t\\.docx" (cdr (ort-test--run-script "-r" ort-test--dir))))
+      (let* ((mk (expand-file-name "../tools/org2office-merge.mk"
+                                   (file-name-directory (locate-library "office-reader-org-template"))))
+             (run (lambda () (with-temp-buffer
+                               (call-process "make" nil t nil "-C" ort-test--dir "-f" mk "t.merged")
+                               (buffer-string)))))
+        (should (string-match-p "org2office-merge" (funcall run)))
+        (should-not (string-match-p "org2office-merge" (funcall run)))
+        (set-file-times org (time-add (current-time) 5))
+        (should (string-match-p "org2office-merge" (funcall run)))))))
+
+(ert-deftest ort-auto-mode-regenerates-on-save ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Hello {{name}}")
+    (let ((org (ort-test--org "t.org" "#+TEMPLATE: tpl.docx\n#+VAR: name Ada\n"))
+          (out (ort-test--file "t.docx")))
+      (with-current-buffer (find-file-noselect org)
+        (unwind-protect
+            (progn
+              (office-reader-org-template-auto-mode 1)
+              (should-not (file-exists-p out))
+              (set-buffer-modified-p t)
+              (save-buffer)
+              (should (string-match-p "Hello Ada" (ort-test--word-text out)))
+              (goto-char (point-min))
+              (re-search-forward "Ada")
+              (replace-match "Bo")
+              (save-buffer)
+              (should (string-match-p "Hello Bo" (ort-test--word-text out)))
+              (office-reader-org-template-auto-mode -1)
+              (goto-char (point-min))
+              (re-search-forward "Bo")
+              (replace-match "Cy")
+              (save-buffer)
+              (should (string-match-p "Hello Bo" (ort-test--word-text out)))
+              (office-reader-org-template-auto-mode 1)
+              (goto-char (point-min))
+              (re-search-forward "^#\\+VAR:.*\n")
+              (replace-match "")
+              (let ((messages (with-temp-buffer
+                                (cl-letf (((symbol-function 'message)
+                                           (lambda (fmt &rest args) (insert (apply #'format fmt args) "\n"))))
+                                  (save-buffer))
+                                (buffer-string))))
+                (should (string-match-p "Org template:" messages))))
+          (set-buffer-modified-p nil)
+          (kill-buffer))))))
+
+(ert-deftest ort-babel-results-feed-the-template ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Total {{total}}" "{{#squares}}{{n}}={{sq}}" "{{/squares}}")
+    (let* ((org "#+TEMPLATE: tpl.docx
+#+TEMPLATE_BABEL: t
+
+#+NAME: total
+#+begin_src emacs-lisp :results value
+(* 6 7)
+#+end_src
+
+#+NAME: squares
+#+begin_src emacs-lisp :results value
+(cons '(n sq) (cons 'hline (mapcar (lambda (i) (list i (* i i))) '(1 2 3))))
+#+end_src
+")
+           (text (let ((org-confirm-babel-evaluate nil))
+                   (ort-test--word-text (car (ort-test--generate org))))))
+      (should (string-prefix-p "Total 42\n1=1\n2=4\n3=9\n" text))
+      (should-not (string-match-p "#\\+RESULTS" (with-temp-buffer (insert-file-contents (ort-test--file "t.org")) (buffer-string)))))
+    (let ((err (should-error (let ((org-confirm-babel-evaluate t))
+                               (ort-test--generate "#+TEMPLATE: tpl.docx\n#+TEMPLATE_BABEL: t\n#+NAME: x\n#+begin_src emacs-lisp\n1\n#+end_src\n" "c.org"))
+                             :type 'office-reader-org-template-error)))
+      (should (string-match-p "org-confirm-babel-evaluate" (error-message-string err))))))
+
+(ert-deftest ort-interactive-generate-asks-for-what-the-buffer-lacks ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Dear {{name}}")
+    (let ((org (ort-test--org "t.org" "#+NAME: people\n| name |\n|------|\n| Ann |\n| Bo |\n"))
+          (answers (list "people" "out/{{name}}.docx")))
+      (with-current-buffer (find-file-noselect org)
+        (unwind-protect
+            (let ((files (cl-letf (((symbol-function 'read-file-name) (lambda (&rest _) (ort-test--file "tpl.docx")))
+                                   ((symbol-function 'completing-read) (lambda (&rest _) (pop answers)))
+                                   ((symbol-function 'read-string) (lambda (&rest _) (pop answers))))
+                           (office-reader-org-template-generate))))
+              (should (equal files (mapcar #'ort-test--file '("out/Ann.docx" "out/Bo.docx"))))
+              (should (string-prefix-p "Dear Bo" (ort-test--word-text (cadr files)))))
+          (kill-buffer))))))
+
 (provide 'office-reader-org-template-test)
 ;;; office-reader-org-template-test.el ends here

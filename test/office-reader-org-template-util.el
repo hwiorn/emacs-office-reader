@@ -238,5 +238,23 @@ A slide is a plist with :title, :body, :notes and :table (rows of cell texts)."
   (ort-test--module 'hwp)
   (office-reader-hwp-dyn-text (office-reader-hwp-dyn-open file nil)))
 
+(defun ort-test--run-batch (org &rest args)
+  "Run the batch entry on ORG with ARGS in a fresh Emacs; return (STATUS . OUTPUT)."
+  (let ((lisp (file-name-directory (locate-library "office-reader-org-template"))))
+    (with-temp-buffer
+      (let ((status (apply #'call-process (expand-file-name invocation-name invocation-directory)
+                           nil t nil "--batch" "-Q" "-L" lisp
+                           "-l" "office-reader-org-template" org
+                           "-f" "office-reader-org-template-batch" args)))
+        (cons status (buffer-string))))))
+
+(defun ort-test--run-script (&rest args)
+  "Run tools/org2office-merge with ARGS; return (STATUS . OUTPUT)."
+  (let ((script (expand-file-name "../tools/org2office-merge"
+                                  (file-name-directory (locate-library "office-reader-org-template")))))
+    (with-temp-buffer
+      (let ((status (apply #'call-process script nil t nil args)))
+        (cons status (buffer-string))))))
+
 (provide 'office-reader-org-template-util)
 ;;; office-reader-org-template-util.el ends here

@@ -1557,10 +1557,13 @@ Return (KIND NAME OPEN-RAW CLOSE-RAW) with KIND `section', `if' or `unless'."
 (declare-function office-reader-hwp-dyn-text "office-reader-hwp-dyn")
 (declare-function office-reader-hwp-dyn-save "office-reader-hwp-dyn")
 
+(defvar office-reader-org-template--lenient nil
+  "Non-nil while reporting: a template the engine cannot fill is described, not refused.")
+
 (defun office-reader-org-template--hwp-check (tree template)
   "Signal when the parse TREE of the Hangul TEMPLATE uses what the engine cannot fill."
   (dolist (node tree)
-    (when (memq (car node) '(section if img))
+    (when (and (not office-reader-org-template--lenient) (memq (car node) '(section if img)))
       (office-reader-org-template--error
        "%s: %s cannot be filled in a Hangul document (the engine replaces text only; repeat, condition and picture need Word, PowerPoint or Excel templates)"
        (file-name-nondirectory template) (nth 1 node)))))
@@ -1731,17 +1734,219 @@ Nothing is checked under the `leave' and `empty' policies."
       ('grid (office-reader-org-template--fill-grid template output ctx (plist-get item :scopes)))
       ('hwp (office-reader-org-template--fill-hwp template output ctx (plist-get item :scopes))))))
 
+(defun office-reader-org-template--run-plan (ctx plan only-stale)
+  "Generate the documents of PLAN under CTX; return an alist (FILE . `written' or `current').
+With ONLY-STALE, an output newer than the Org file and the template stays."
+  (let ((todo (if only-stale
+                  (cl-remove-if-not (lambda (item) (office-reader-org-template--stale-p ctx item)) plan)
+                plan)))
+    (office-reader-org-template--check-plan ctx todo)
+    (mapcar (lambda (item)
+              (cons (plist-get item :output)
+                    (if (memq item todo)
+                        (progn (office-reader-org-template--fill item ctx) 'written)
+                      'current)))
+            plan)))
+
+(defun office-reader-org-template--written (results)
+  "The files of RESULTS (from `office-reader-org-template--run-plan') that were written."
+  (mapcar #'car (cl-remove-if-not (lambda (r) (eq (cdr r) 'written)) results)))
+
 (defun office-reader-org-template-generate-buffer (&optional only-stale)
   "Generate the documents the #+TEMPLATE: keywords of the current Org buffer ask for.
 With ONLY-STALE, skip those whose output is newer than the Org file and the
 template.  Return the files written."
-  (let* ((ctx (office-reader-org-template-collect))
+  (let ((ctx (office-reader-org-template-collect)))
+    (office-reader-org-template--written
+     (office-reader-org-template--run-plan ctx (office-reader-org-template--plan ctx) only-stale))))
+
+;;;; Dry run
+
+(defun office-reader-org-template--word-merge-field-names (template)
+  "Names of the «field» marks of the Word TEMPLATE."
+  (office-reader-require-module 'word)
+  (let ((text (office-reader-word-dyn-text (office-reader-word-dyn-open template))) (pos 0) found)
+    (while (string-match "«\\([^»]+\\)»" text pos)
+      (cl-pushnew (match-string 1 text) found :test #'equal)
+      (setq pos (match-end 0)))
+    (nreverse found)))
+
+(defun office-reader-org-template--report-entries (ctx template scope)
+  "Validation entries of the TEMPLATE under SCOPE: the report of what fills each placeholder."
+  (let* ((format (office-reader-org-template--format template))
+         (trees (let ((office-reader-org-template--lenient t))
+                  (office-reader-org-template--template-trees template)))
+         (entries (cl-loop for tree in trees
+                           append (office-reader-org-template--validate-tree tree ctx scope))))
+    (when (eq format 'word)
+      (dolist (name (office-reader-org-template--word-merge-field-names template))
+        (let ((found (office-reader-org-template--resolve scope name)))
+          (push (list :placeholder name :kind 'merge-field :status (if found 'ok 'missing)
+                      :source (if found (office-reader-org-template--source-of (car found) name ctx) ""))
+                entries))))
+    (setq entries (nreverse (cl-remove-duplicates (nreverse entries) :test #'equal)))
+    (if (eq format 'hwp)
+        (mapcar (lambda (entry)
+                  (if (memq (plist-get entry :kind) '(section if img))
+                      (plist-put (copy-sequence entry) :status 'unsupported)
+                    entry))
+                entries)
+      entries)))
+
+(defun office-reader-org-template-validate (&optional buffer)
+  "Report on the placeholders of the templates of the Org BUFFER (default: current).
+Return a list of plists, one per template: :template, :outputs and :entries,
+each entry having :placeholder, :kind, :status (`ok', `missing' or
+`unsupported') and :source."
+  (let* ((ctx (with-current-buffer (or buffer (current-buffer)) (office-reader-org-template-collect)))
          (plan (office-reader-org-template--plan ctx))
-         (todo (if only-stale
-                   (cl-remove-if-not (lambda (item) (office-reader-org-template--stale-p ctx item)) plan)
-                 plan)))
-    (office-reader-org-template--check-plan ctx todo)
-    (mapcar (lambda (item) (office-reader-org-template--fill item ctx)) todo)))
+         result)
+    (dolist (template (delete-dups (mapcar (lambda (item) (plist-get item :template)) plan)))
+      (let ((items (cl-remove-if-not (lambda (item) (equal (plist-get item :template) template)) plan)))
+        (push (list :template template
+                    :outputs (mapcar (lambda (item) (plist-get item :output)) items)
+                    :entries (office-reader-org-template--report-entries
+                              ctx template (car (plist-get (car items) :scopes))))
+              result)))
+    (nreverse result)))
+
+(defun office-reader-org-template--format-report (report)
+  "REPORT (from `office-reader-org-template-validate') as text."
+  (mapconcat
+   (lambda (template)
+     (concat
+      (format "%s -> %s\n" (abbreviate-file-name (plist-get template :template))
+              (mapconcat #'abbreviate-file-name (plist-get template :outputs) ", "))
+      (mapconcat
+       (lambda (entry)
+         (format "  %-11s %-26s %s\n" (plist-get entry :status)
+                 (format (pcase (plist-get entry :kind)
+                           ('merge-field "«%s»") ('section "{{#%s}}") ('if "{{#if %s}}")
+                           (_ "{{%s}}"))
+                         (plist-get entry :placeholder))
+                 (plist-get entry :source)))
+       (plist-get template :entries) "")))
+   report "\n"))
+
+(defun office-reader-org-template--problems (report)
+  "Number of entries of REPORT that are not `ok'."
+  (cl-loop for template in report
+           sum (cl-count-if-not (lambda (entry) (eq (plist-get entry :status) 'ok))
+                                (plist-get template :entries))))
+
+;;;###autoload
+(defun office-reader-org-template-report ()
+  "Show which Org source fills each placeholder of the templates of this buffer."
+  (interactive)
+  (let ((report (office-reader-org-template-validate)))
+    (with-current-buffer (get-buffer-create "*Org Template Report*")
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (insert (office-reader-org-template--format-report report))
+        (goto-char (point-min))
+        (special-mode))
+      (pop-to-buffer (current-buffer)))
+    report))
+
+;;;; Interactive, batch, save hook
+
+(defun office-reader-org-template--source-candidates (ctx)
+  "Names of the record sources of CTX a merge can run over."
+  (let (names)
+    (maphash (lambda (key value)
+               (when (or (eq (car-safe value) :records)
+                         (and (eq (car-safe value) :record) (assoc "children" (cadr value))))
+                 (push key names)))
+             (office-reader-org-template-ctx-vars ctx))
+    (maphash (lambda (key _) (push key names)) (office-reader-org-template-ctx-groups ctx))
+    (sort (delete-dups names) #'string<)))
+
+;;;###autoload
+(defun office-reader-org-template-generate (&optional prompt)
+  "Generate documents from the Org buffer and its templates.
+The #+TEMPLATE: keywords decide; without them, or with a prefix argument
+PROMPT, ask for a template and for a source of records (a merge)."
+  (interactive "P")
+  (let ((ctx (office-reader-org-template-collect)))
+    (when (or prompt (null (office-reader-org-template-ctx-jobs ctx)))
+      (let* ((template (read-file-name "Template: " nil nil t nil
+                                       (lambda (name)
+                                         (or (file-directory-p name)
+                                             (assoc (downcase (or (file-name-extension name) ""))
+                                                    office-reader-org-template--formats)))))
+             (candidates (office-reader-org-template--source-candidates ctx))
+             (source (and candidates (completing-read "Merge over (empty: one document): " candidates nil t)))
+             (output (and source (not (string-empty-p source))
+                          (read-string "Output of each record (empty: one combined document): "
+                                       (concat "out/{{@index}}." (file-name-extension template))))))
+        (setf (office-reader-org-template-ctx-jobs ctx)
+              (list (list :template (file-relative-name (expand-file-name template)
+                                                        (office-reader-org-template-ctx-directory ctx))))
+              (office-reader-org-template-ctx-merge ctx)
+              (and source (not (string-empty-p source))
+                   (append (list :source source)
+                           (if (string-empty-p output) (list :combine t) (list :output output)))))))
+    (let ((files (office-reader-org-template--written
+                  (office-reader-org-template--run-plan ctx (office-reader-org-template--plan ctx) nil))))
+      (message "Generated %s" (mapconcat #'abbreviate-file-name files ", "))
+      files)))
+
+(defun office-reader-org-template--batch-options ()
+  "Pop the options of `office-reader-org-template-batch' off the command line."
+  (let (options)
+    (while (and command-line-args-left (string-prefix-p "--" (car command-line-args-left)))
+      (let ((option (pop command-line-args-left)))
+        (unless (member option '("--force" "--dry-run" "--babel"))
+          (office-reader-org-template--error "unknown option %s (--force, --dry-run, --babel)" option))
+        (push option options)))
+    options))
+
+;;;###autoload
+(defun office-reader-org-template-batch ()
+  "Generate the documents of the Org file of the current buffer in batch mode.
+Use as
+  emacs --batch -l office-reader-org-template FILE.org \\
+        -f office-reader-org-template-batch [--force] [--dry-run] [--babel]
+Outputs newer than the Org file and the templates stay unless --force.
+--dry-run prints what fills each placeholder and writes nothing.  The status
+is 1 when anything failed or, with --dry-run, when a placeholder is unfilled."
+  (unless (derived-mode-p 'org-mode)
+    (let ((org-inhibit-startup t)) (org-mode)))
+  (condition-case err
+      (let* ((options (office-reader-org-template--batch-options))
+             (office-reader-org-template-babel (or office-reader-org-template-babel
+                                                   (and (member "--babel" options) t))))
+        (if (member "--dry-run" options)
+            (let ((report (office-reader-org-template-validate)))
+              (princ (office-reader-org-template--format-report report))
+              (when (> (office-reader-org-template--problems report) 0)
+                (kill-emacs 1)))
+          (let ((ctx (office-reader-org-template-collect)))
+            (dolist (result (office-reader-org-template--run-plan
+                             ctx (office-reader-org-template--plan ctx)
+                             (not (member "--force" options))))
+              (princ (format "%s %s\n" (if (eq (cdr result) 'written) "written" "up to date") (car result)))))))
+    (error
+     (message "org-template: %s" (error-message-string err))
+     (kill-emacs 1))))
+
+(defun office-reader-org-template--auto-generate ()
+  "Regenerate after a save when the buffer asks for templates; report, never signal."
+  (when (and (derived-mode-p 'org-mode)
+             (save-excursion (goto-char (point-min))
+                             (re-search-forward "^#\\+TEMPLATE:" nil t)))
+    (condition-case err
+        (let ((files (office-reader-org-template-generate-buffer)))
+          (message "Org template: wrote %s" (mapconcat #'abbreviate-file-name files ", ")))
+      (error (message "Org template: %s" (error-message-string err))))))
+
+;;;###autoload
+(define-minor-mode office-reader-org-template-auto-mode
+  "Regenerate the documents of #+TEMPLATE: each time the Org buffer is saved."
+  :lighter " OrgTpl"
+  (if office-reader-org-template-auto-mode
+      (add-hook 'after-save-hook #'office-reader-org-template--auto-generate nil t)
+    (remove-hook 'after-save-hook #'office-reader-org-template--auto-generate t)))
 
 (provide 'office-reader-org-template)
 ;;; office-reader-org-template.el ends here
