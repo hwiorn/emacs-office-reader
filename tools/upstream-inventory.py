@@ -174,6 +174,10 @@ def main():
         for module, rep in data.items():
             rep["out"] = "%s/%s.rs" % (out_dir, module)
         reports[key] = data
+    known = {(rel, name) for root in (grid_root, deck_root) for rel, _, name in enumerate_tests(root)}
+    unknown = sorted(k for k in markers if k not in known)
+    if unknown:
+        sys.exit("upstream: markers naming no upstream test:\n" + "\n".join("  %s::%s -> %s" % (k + (markers[k],)) for k in unknown))
     cases = json.loads((repo / "test/fixtures/grid/upstream-formulas.json").read_text())
     formula_stats = {(t["file"], t["test"]): t for t in cases["tests"]}
     out = ["# Upstream test port: gridcraft and deckcraft\n",
