@@ -17,11 +17,13 @@
 ;; as refused, not failed.  Every visible `ui.*' row must resolve to a real
 ;; command.
 ;;
-;; `office-reader-executability-formats' lists the formats that must pass;
-;; the others run too and only report their failing list (messages and, when
+;; `office-reader-executability-formats' lists the formats that must pass
+;; (grid, deck, word, epub).  The others (hwp, pdf: their rows are being
+;; fixed) are skipped unless OFFICE_READER_SWEEP_LIST_ALL is set; then they
+;; run and only report their failing list (messages and, when
 ;; OFFICE_READER_SWEEP_REPORT names a directory, FORMAT.txt there), so they
 ;; can be enabled when their rows are fixed.  OFFICE_READER_SWEEP_FORMATS
-;; (e.g. "hwp pdf") overrides the list.
+;; (e.g. "hwp pdf") overrides the list of formats that must pass.
 
 ;;; Code:
 
@@ -207,6 +209,7 @@ it cannot act in is a refusal, not a failure.")
           (office-reader-places-file (expand-file-name "places.eld" dir))
           (office-reader--places nil)
           (existing (buffer-list))
+          (timers (append timer-list timer-idle-list))
           buf)
      (copy-file (expand-file-name name oex--fixtures) file)
      (setq buf (find-file file))
@@ -220,6 +223,9 @@ it cannot act in is a refusal, not a failure.")
          (kill-buffer buf))
        (dolist (b (buffer-list))
          (unless (memq b existing) (kill-buffer b)))
+       (dolist (timer (append timer-list timer-idle-list))
+         (unless (memq timer timers) (cancel-timer timer)))
+       (setq unread-command-events nil)
        (delete-other-windows)
        (switch-to-buffer "*scratch*")
        (delete-directory dir t))))
@@ -288,6 +294,10 @@ it cannot act in is a refusal, not a failure.")
 (defmacro oex--define-sweep (format)
   "Define the sweep test of FORMAT."
   `(ert-deftest ,(intern (format "oex-%s-every-visible-row-runs" format)) ()
+     (unless (or (memq ',format office-reader-executability-formats)
+                 (getenv "OFFICE_READER_SWEEP_LIST_ALL"))
+       (ert-skip (format "%s is not enabled yet; set OFFICE_READER_SWEEP_LIST_ALL=1 to list its failing rows"
+                         ',format)))
      (oex--module-ready-p ',format)
      (let ((lines (oex--report ',format (oex--sweep ',format))))
        (if (memq ',format office-reader-executability-formats)
