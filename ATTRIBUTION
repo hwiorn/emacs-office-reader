@@ -33,3 +33,7 @@ Test fixtures
 - test/fixtures/hwp/sample.hwpx -- from emacs-hwp-reader's test suite.
 - test/fixtures/hwp/blank2010.hwp -- the blank HWP 2010 document from the
   rhwp repository (MIT).
+- test/fixtures/hwp/upstream/ -- documents from the rhwp repository (MIT; one HML
+  from osk_filter, Unlicense); origin of every file in test/fixtures/hwp/SOURCES.md.
+- test/fixtures/word/upstream/ -- the validator calibration corpus of wordcraft
+  (MIT OR Apache-2.0); see test/fixtures/word/SOURCES.md.
