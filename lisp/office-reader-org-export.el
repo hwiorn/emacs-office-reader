@@ -43,6 +43,7 @@
 (require 'org-element)
 (require 'ox)
 (require 'ox-html)
+(require 'org-id)
 (require 'office-reader)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
@@ -304,7 +305,7 @@ EXT-PLIST are as for `org-export-as'."
     (office-reader-org-export--image-media-type file)
     (if (eq office-reader-org-export--target 'epub)
         (let ((href (or (cdr (assoc file office-reader-org-export--images))
-                        (let ((new (format "../images/%s" (file-name-nondirectory file))))
+                        (let ((new (office-reader-org-export--epub-image-href file)))
                           (push (cons file new) office-reader-org-export--images)
                           new))))
           (format "<img src=\"%s\" alt=\"%s\"/>" href (org-html-encode-plain-text alt)))
@@ -327,12 +328,16 @@ EXT-PLIST are as for `org-export-as'."
        'caption label (office-reader-org-export--plain caption) standalone))))
 
 (defun office-reader-org-export--html-paragraph (paragraph contents info)
-  "PARAGRAPH as HTML; a standalone picture carries its caption token."
-  (if (org-html-standalone-image-p paragraph info)
-      (format "<p>%s%s</p>\n" contents
-              (let ((caption (office-reader-org-export--caption-marker paragraph "Figure")))
-                (if (and caption (eq office-reader-org-export--target 'docx)) caption "")))
-    (org-html-paragraph paragraph contents info)))
+  "PARAGRAPH as HTML; a standalone picture carries its caption."
+  (cond
+   ((not (org-html-standalone-image-p paragraph info))
+    (org-html-paragraph paragraph contents info))
+   ((eq office-reader-org-export--target 'epub)
+    (let ((caption (org-export-get-caption paragraph)))
+      (format "<figure>%s%s</figure>\n" contents
+              (if caption (format "<figcaption>%s</figcaption>" (org-export-data caption info)) ""))))
+   (t (format "<p>%s%s</p>\n" contents
+              (or (office-reader-org-export--caption-marker paragraph "Figure") "")))))
 
 (defun office-reader-org-export--table-grid (table info span)
   "Rows of TABLE as lists of cells (TEXT ALIGN HEADER COLSPAN ROWSPAN), merged cells nil.
@@ -373,14 +378,16 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
   "TABLE as an HTML grid; the caption becomes a token ahead of it."
   (let* ((attrs (office-reader-org-export--attributes table (office-reader-org-export--attr-key)))
          (span (plist-get attrs :span))
-         (caption (and (eq office-reader-org-export--target 'docx)
-                       (office-reader-org-export--caption-marker table "Table" t)))
+         (epub (eq office-reader-org-export--target 'epub))
+         (caption (and (not epub) (office-reader-org-export--caption-marker table "Table" t)))
          (grid (office-reader-org-export--table-grid table info span)))
     (office-reader-org-export--check-attributes
      attrs '(:span :style :widths :rel-width :width) "table")
     (concat
      (and caption (format "<p>%s</p>\n" caption))
      "<table border=\"1\">\n"
+     (and epub (org-export-get-caption table)
+          (format "<caption>%s</caption>\n" (org-export-data (org-export-get-caption table) info)))
      (mapconcat
       (lambda (row)
         (concat "<tr>"
@@ -392,7 +399,9 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
                                (if header "th" "td")
                                (if (> colspan 1) (format " colspan=\"%d\"" colspan) "")
                                (if (> rowspan 1) (format " rowspan=\"%d\"" rowspan) "")
-                               (format " align=\"%s\"" align)
+                               (if epub
+                                   (format " style=\"text-align: %s\"" align)
+                                 (format " align=\"%s\"" align))
                                text (if header "th" "td")))))
                  row "")
                 "</tr>\n"))
@@ -537,9 +546,11 @@ is reset, which would also drop the emphasis; the pair puts it back."
                           (format "<p>%s%s</p>\n"
                                   (office-reader-org-export--marker 'style "Title")
                                   (org-html-encode-plain-text title)))))
+    (if (eq office-reader-org-export--target 'epub)
+        (concat (office-reader-org-export--epub-title-page info) contents)
     (format "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"/></head><body>\n%s%s</body></html>\n"
-            (or (and (eq office-reader-org-export--target 'docx) title-html) "")
-            contents)))
+            (or title-html "")
+            contents))))
 
 (org-export-define-derived-backend 'office-reader-org-export-html 'html
   :translate-alist
@@ -778,6 +789,7 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
                (office-reader-org-export--to-word format file subtreep visible-only ext-plist))
               ('pptx (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
               ('xlsx (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
+              ('epub (office-reader-org-export--to-epub file subtreep visible-only ext-plist))
               (_ (office-reader-org-export--error "no exporter for %s" format))))
         (when copy (kill-buffer copy)))
       file)))
@@ -1364,6 +1376,174 @@ HEADER is the number of rows above the first rule; a column formula skips them."
     (office-reader-org-export--grid doc "sheet.activate" :sheet 0)
     (condition-case err
         (office-reader-grid-dyn-save doc file "xlsx")
+      (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
+    file))
+
+;;;; EPUB
+
+(defconst office-reader-org-export--epub-css
+  "body { font-family: serif; line-height: 1.5; margin: 1em; }
+h1, h2, h3, h4, h5, h6 { font-family: sans-serif; line-height: 1.2; }
+pre, code { font-family: monospace; }
+pre { white-space: pre-wrap; padding: 0.5em; background: #f4f4f4; }
+blockquote { margin: 1em 2em; font-style: italic; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid #888; padding: 0.2em 0.6em; }
+caption, figcaption { font-style: italic; margin: 0.3em 0; }
+figure { margin: 1em 0; text-align: center; }
+img { max-width: 100%; }
+.titlepage { text-align: center; margin-top: 30%; }
+.footnotes { font-size: 0.9em; margin-top: 2em; }
+"
+  "Style sheet of an exported EPUB.")
+
+(defun office-reader-org-export--epub-image-href (file)
+  "Chapter-relative href of the picture FILE, unique among the pictures so far."
+  (let* ((base (file-name-nondirectory file))
+         (name base) (n 1))
+    (while (rassoc (concat "../images/" name) office-reader-org-export--images)
+      (setq n (1+ n)
+            name (format "%s-%d.%s" (file-name-sans-extension base) n (file-name-extension base))))
+    (concat "../images/" name)))
+
+(defun office-reader-org-export--epub-title-page (info)
+  "HTML of the title page of the export INFO, or nothing without a title."
+  (let ((title (office-reader-org-export--title info))
+        (author (let ((a (plist-get info :author))) (and a (office-reader-org-export--plain a))))
+        (date (let ((d (org-export-get-date info))) (and d (office-reader-org-export--plain d)))))
+    (if (not (and title (plist-get info :with-title)))
+        ""
+      (format "<div class=\"titlepage\">\n<h1 class=\"title\">%s</h1>\n%s%s</div>\n"
+              (org-html-encode-plain-text title)
+              (if (and author (not (string-empty-p author)))
+                  (format "<p class=\"author\">%s</p>\n" (org-html-encode-plain-text author)) "")
+              (if (and date (not (string-empty-p date)))
+                  (format "<p class=\"date\">%s</p>\n" (org-html-encode-plain-text date)) "")))))
+
+(defun office-reader-org-export--epub-nav-entries (info front)
+  "Navigation entries (LEVEL LABEL ID CHAPTER) of the headlines of INFO.
+CHAPTER is the 0-based chapter index; FRONT is non-nil when chapter 0 is the
+front matter ahead of the first top-level headline."
+  (let ((top 0))
+    (org-element-map (plist-get info :parse-tree) 'headline
+      (lambda (headline)
+        (unless (org-export-low-level-p headline info)
+          (let ((level (org-export-get-relative-level headline info)))
+            (when (= level 1) (cl-incf top))
+            (list level
+                  (office-reader-org-export--plain (org-element-property :title headline))
+                  (org-export-get-reference headline info)
+                  (if front top (1- top))))))
+      info)))
+
+(defun office-reader-org-export--epub-nav-list (entries)
+  "The nested <ol> of the navigation ENTRIES (LEVEL LABEL ID CHAPTER)."
+  (let ((entries entries))
+    (cl-labels
+        ((items (level)
+           (let (out)
+             (while (and entries (>= (car (car entries)) level))
+               (pcase-let ((`(,l ,label ,id ,chapter) (pop entries)))
+                 (ignore l)
+                 (let ((children (and entries (> (car (car entries)) level)
+                                      (items (1+ level)))))
+                   (push (format "<li><a href=\"text/chapter-%d.xhtml%s\">%s</a>%s</li>"
+                                 (1+ chapter) (if id (concat "#" id) "") (org-html-encode-plain-text label)
+                                 (if children (concat "\n" children "\n") ""))
+                         out))))
+             (and out (concat "<ol>\n" (mapconcat #'identity (nreverse out) "\n") "\n</ol>")))))
+      (or (items 1) "<ol></ol>"))))
+
+(defun office-reader-org-export--epub-split (html)
+  "Chapter bodies of HTML: the text before the first top-level heading, then one per heading."
+  (let* ((parts (split-string html "<!--ORX-CHAPTER-->"))
+         (front (car parts)))
+    (cons (and (not (string-empty-p (string-trim (replace-regexp-in-string "<[^>]*>" "" front))))
+               front)
+          (cdr parts))))
+
+(defun office-reader-org-export--epub-chapter (title body language footnotes)
+  "A complete XHTML document titled TITLE holding BODY and the FOOTNOTES it refers to."
+  (let ((notes (cl-loop for (number . html) in (sort (copy-sequence footnotes)
+                                                     (lambda (a b) (< (car a) (car b))))
+                        when (string-match-p (format "href=\"#fn\\.%d\"" number) body)
+                        collect (format "<div class=\"footdef\" id=\"fn.%d\"><sup><a href=\"#fnr.%d\">%d</a></sup> %s</div>"
+                                        number number number html))))
+    (format "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" lang=\"%s\" xml:lang=\"%s\">\n<head><meta charset=\"utf-8\"/><title>%s</title><link rel=\"stylesheet\" type=\"text/css\" href=\"../style.css\"/></head>\n<body>\n%s%s</body>\n</html>\n"
+            language language (org-html-encode-plain-text title) body
+            (if notes (format "<div class=\"footnotes\"><hr/>\n%s\n</div>\n" (mapconcat #'identity notes "\n")) ""))))
+
+(defun office-reader-org-export--epub-relink (bodies)
+  "BODIES (chapter HTML strings) with in-document links across chapters pointing at the chapter file."
+  (let ((owner (make-hash-table :test #'equal)))
+    (cl-loop for body in bodies for index from 1
+             do (let ((start 0))
+                  (while (string-match "\\bid=\"\\([^\"]+\\)\"" body start)
+                    (puthash (match-string 1 body) index owner)
+                    (setq start (match-end 0)))))
+    (cl-loop for body in bodies for index from 1
+             collect (replace-regexp-in-string
+                      "href=\"#\\([^\"]+\\)\""
+                      (lambda (match)
+                        (let* ((id (progn (string-match "href=\"#\\([^\"]+\\)\"" match) (match-string 1 match)))
+                               (chapter (gethash id owner)))
+                          (if (and chapter (/= chapter index))
+                              (format "href=\"chapter-%d.xhtml#%s\"" chapter id)
+                            match)))
+                      body t t))))
+
+(defun office-reader-org-export--epub-picture (file)
+  "Bytes of the picture FILE as a unibyte string."
+  (with-temp-buffer
+    (set-buffer-multibyte nil)
+    (insert-file-contents-literally file)
+    (buffer-string)))
+
+(defun office-reader-org-export--to-epub (file subtreep visible-only ext-plist)
+  "Write the current Org buffer to FILE as an EPUB with a chapter per top-level headline."
+  (office-reader-require-module 'epub)
+  (let* ((office-reader-org-export--markers nil)
+         (office-reader-org-export--target 'epub)
+         (office-reader-org-export--images nil)
+         (office-reader-org-export--footnote-html nil)
+         (html (office-reader-org-export--html subtreep visible-only ext-plist))
+         (info office-reader-org-export--info)
+         (split (office-reader-org-export--epub-split html))
+         (front (car split))
+         (bodies (office-reader-org-export--epub-relink (delq nil (cons front (cdr split)))))
+         (title (or (office-reader-org-export--title info) "Untitled"))
+         (language (let ((l (plist-get info :language))) (if (and l (not (string-empty-p l))) l "en")))
+         (author (let ((a (plist-get info :author))) (and a (office-reader-org-export--plain a))))
+         (entries (append (and front (list (list 1 title nil 0)))
+                          (office-reader-org-export--epub-nav-entries info front)))
+         (top-titles (cl-loop for e in (if front (cdr entries) entries)
+                              when (= (car e) 1) collect (nth 1 e)))
+         (chapters
+          (cl-loop for body in bodies for index from 0
+                   collect (office-reader-org-export--epub-chapter
+                            (or (nth (if front (1- index) index) top-titles) title)
+                            body language office-reader-org-export--footnote-html)))
+         (book (condition-case err
+                   (office-reader-epub-dyn-new
+                    title language (format "urn:uuid:%s" (org-id-uuid))
+                    (and author (not (string-empty-p author)) (list author))
+                    chapters (office-reader-org-export--epub-nav-list
+                              entries)
+                    office-reader-org-export--epub-css)
+                 (rust-error (office-reader-org-export--error "cannot build the EPUB: %s"
+                                                              (error-message-string err))))))
+    (dolist (image (reverse office-reader-org-export--images))
+      (office-reader-epub-dyn-add-resource
+       book (concat "EPUB/" (substring (cdr image) 3))
+       (office-reader-org-export--image-media-type (car image))
+       (office-reader-org-export--epub-picture (car image)) nil))
+    (let ((errors (cl-remove-if-not (lambda (f) (eq (plist-get f :severity) 'error))
+                                    (office-reader-epub-dyn-validate book))))
+      (when errors
+        (office-reader-org-export--error "the EPUB does not validate: %s %s"
+                                         (plist-get (car errors) :file) (plist-get (car errors) :message))))
+    (condition-case err
+        (office-reader-epub-dyn-save book file)
       (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
     file))
 

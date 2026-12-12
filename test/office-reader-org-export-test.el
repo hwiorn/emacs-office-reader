@@ -270,5 +270,42 @@
         (set-buffer-modified-p nil)
         (kill-buffer)))))
 
+;;;; EPUB
+
+(ert-deftest ore-epub-chapters-metadata-and-navigation ()
+  (ore-test--module 'epub)
+  (let* ((doc (office-reader-epub-dyn-open (ore-test--export 'epub)))
+         (metadata (office-reader-epub-dyn-metadata doc))
+         (toc (office-reader-epub-dyn-toc doc)))
+    (should (= 5 (length (office-reader-epub-dyn-spine doc))))
+    (should (equal (plist-get metadata :title) '("오피스 내보내기 Export Sample")))
+    (should (equal (plist-get metadata :creator) '("홍길동")))
+    (should (equal (plist-get metadata :language) '("ko")))
+    (should (equal (mapcar (lambda (n) (plist-get n :label)) toc)
+                   '("오피스 내보내기 Export Sample" "소개 Introduction" "표와 그림 Tables and Figures"
+                     "코드와 인용 Code and Quotes" "Footnote section")))
+    (let ((intro (nth 1 toc)))
+      (should (equal (mapcar (lambda (n) (plist-get n :label)) (plist-get intro :children))
+                     '("목록 Lists")))
+      (should (= 1 (plist-get intro :spine))))))
+
+(ert-deftest ore-epub-validates-and-keeps-footnotes-tables-and-pictures ()
+  (ore-test--module 'epub)
+  (let* ((doc (office-reader-epub-dyn-open (ore-test--export 'epub)))
+         (errors (cl-remove-if-not (lambda (f) (eq (plist-get f :severity) 'error))
+                                   (office-reader-epub-dyn-validate doc)))
+         (intro (office-reader-epub-dyn-chapter-xhtml doc 1))
+         (figures (office-reader-epub-dyn-chapter-xhtml doc 2)))
+    (should (null errors))
+    (should (string-match-p "<a [^>]*href=\"#fn\\.1\"" intro))
+    (should (string-match-p "첫 번째 각주 본문입니다" intro))
+    (should (string-match-p "이름 있는 각주 본문입니다" intro))
+    (should (string-match-p "<caption>[^<]*과일 가격표" figures))
+    (should (string-match-p "<td[^>]*>사과</td>" figures))
+    (should (string-match-p "<figcaption>[^<]*파란 그림" figures))
+    (should (string-match-p "<img src=\"../images/figure.png\"" figures))
+    (should (string-prefix-p "\211PNG" (office-reader-epub-dyn-resource doc "../images/figure.png"
+                                                                         "EPUB/text/chapter-3.xhtml")))))
+
 (provide 'office-reader-org-export-test)
 ;;; office-reader-org-export-test.el ends here
