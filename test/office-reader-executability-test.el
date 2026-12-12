@@ -229,10 +229,12 @@ it cannot act in is a refusal, not a failure.")
        (dolist (timer (append timer-list timer-idle-list))
          (unless (memq timer timers) (cancel-timer timer)))
        (setq unread-command-events nil)
-       ;; A row that opens a ribbon or menu prefix must not leave it active for
-       ;; the tests that run after the sweep.
+       ;; A row that opens a ribbon prefix must not leave it active for the
+       ;; tests that run after the sweep.  `transient-quit-all' only marks the
+       ;; exit, which `post-command-hook' finishes; batch Emacs runs no command
+       ;; loop, so exit the way transient does after an error.
        (when (and (featurep 'transient) (bound-and-true-p transient--prefix))
-         (transient-quit-all))
+         (transient--emergency-exit))
        (delete-other-windows)
        (switch-to-buffer "*scratch*")
        (delete-directory dir t))))
