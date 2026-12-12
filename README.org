@@ -191,6 +191,61 @@ tools/org2office -r docs/            # formats from each file's #+EXPORT_FORMAT:
 make -f tools/org2office.mk report.docx slides.pptx
 #+end_src
 
+** Org templates (documents from templates)
+
+The other direction of Org export: a template document holds
+={{placeholders}}=, the Org buffer holds the data, and the engines fill the
+template, once or once per record (mail merge).  Templates: DOCX, DOTX, ODT,
+OTT (Word), PPTX, POTX, XLSX, XLTX, HWPX, HWP; outputs by extension, PDF
+included ([[file:docs/specs/2026-12-12-org-template-design.md][design, syntax and per-format reach]]).
+
+#+begin_src org
+,#+TEMPLATE: letter.docx
+,#+TEMPLATE_OUTPUT: out/letters.docx
+,#+MERGE_SOURCE: clients
+,#+MERGE_OUTPUT: out/{{name}}-{{@index}}.docx
+,#+MERGE_COMBINE: t
+,#+VAR: sender Ada
+,#+NAME: clients
+| name | city |
+|------+------|
+| Ann  | Oslo |
+#+end_src
+
+A template line reads =Dear {{name}} of {{city}}, from {{sender}}=;
+=\{{x}}= stays literal.  Values come from keywords (=#+TITLE:= ...),
+=#+VAR:=, properties, named tables and lists, =#+RESULTS:= of Babel blocks and
+headlines bound with =:TEMPLATE_FIELD: name= (=name.title=, =name.body=,
+=name.prop=, =name.children=).  =\{{#items}}...{{/items}}= repeats a
+paragraph block, an inline run, a table row, a slide, a sheet row;
+=\{{#if x}}...{{else}}...{{/if}}= and =\{{#unless x}}= choose;
+=\{{img:logo}}= places a picture from an Org file link; a formatted
+subtree (=\{{summary}}=) lands in Word as formatted content, as plain text
+elsewhere.  Unknown placeholders are listed together before any file is
+written (=#+TEMPLATE_MISSING: leave= or =empty= relaxes that).
+
+#+begin_src elisp
+(require 'office-reader-org-template)
+;; M-x office-reader-org-template-generate   (C-u: choose template and source)
+;; M-x office-reader-org-template-report     which Org source fills each placeholder
+(add-hook 'org-mode-hook #'office-reader-org-template-auto-mode)  ; regenerate on save
+#+end_src
+
+#+begin_src sh
+emacs --batch -l office-reader-org-template report.org -f office-reader-org-template-batch   # [--force] [--dry-run] [--babel]
+tools/org2office-merge -r docs/        # only stale outputs; -n lists placeholders and sources, -b runs Babel
+make -f tools/org2office-merge.mk letters.merged
+#+end_src
+
+What each format fills:
+
+| Format      | Scalars                                  | Formatted Org | Picture | Condition       | Repeat                       |
+|-------------+------------------------------------------+---------------+---------+-----------------+------------------------------|
+| DOCX, ODT   | body, headers, footers, notes, controls, MERGEFIELD | pasted, formatted | yes | paragraphs, inline, rows | paragraphs, inline, rows |
+| PPTX        | frames, tables, notes (run format kept)  | plain text    | yes (frame) | slide, inline | slide, table row, inline |
+| XLSX        | cells (numbers stay numbers)             | plain text    | yes     | row             | row (format copied), sheet per record |
+| HWPX, HWP   | text (replace all)                       | plain text    | no      | no              | no                           |
+
 ** Saving, exporting and printing
 
 =M-x office-reader-save-as= lists every document format the engine of the
