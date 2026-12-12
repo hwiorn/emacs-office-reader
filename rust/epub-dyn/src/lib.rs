@@ -338,7 +338,7 @@ fn cover<'e>(env: &'e Env, doc: Value<'_>) -> Result<Value<'e>> {
 
 /// Make the image at archive path PATH the cover of DOC; nil removes the cover.
 #[defun]
-fn set_cover(env: &Env, doc: Value<'_>, path: Value<'_>) -> Result<()> {
+fn set_cover(doc: Value<'_>, path: Value<'_>) -> Result<()> {
     let path: Option<String> = if path.is_not_nil() { Some(path.into_rust()?) } else { None };
     with_mut(handle(doc)?, |b| b.set_cover(path.as_deref()))
 }
