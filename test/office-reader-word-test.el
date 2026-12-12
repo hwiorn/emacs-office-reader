@@ -402,3 +402,18 @@ Return a function that stops recording and returns them in order."
             (should (member "é" drawn))
             (should (string-match-p "é Summarise" (orw-test--text))))
         (deactivate-input-method)))))
+
+(defun orw-test--edit-binding (key)
+  "The command KEY runs in the Word edit keymap built with the Windows Office keys."
+  (let* ((office-reader-cua-keys t)
+         (table (office-reader-commands-build 'word)))
+    (keymap-lookup (plist-get table :edit) key)))
+
+(ert-deftest orw-office-keys-cover-the-engine-shortcuts ()
+  (dolist (case '(("M-<f7>" . "review.spelling") ("<f7>" . "review.spelling")
+                  ("M-s-l" . "review.spelling") ("s-h" . "edit.findReplace")
+                  ("M-<backspace>" . "text.deleteWordBack")
+                  ("M-<delete>" . "text.deleteWordForward")))
+    (let ((cmd (orw-test--edit-binding (car case))))
+      (should (commandp cmd))
+      (should (string-match-p (regexp-quote (cdr case)) (format "%S" (symbol-function cmd)))))))

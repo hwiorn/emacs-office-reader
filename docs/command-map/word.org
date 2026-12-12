@@ -102,9 +102,9 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 탭 문자 삽입 | Tab Character | | | | =C-c TAB= | | | | | | =text.insertTab= |
 | 앞 문자 삭제 | Backspace | | | =<backspace>= | =DEL= | | | normal: =X= | | | =text.backspace= |
 | 뒤 문자 삭제 | Delete | | | =<delete>= | =C-d= | | | normal: =x= | | | =text.delete= |
-| 앞 단어 삭제 | Delete Previous Word | | =C-<backspace>= | | =M-DEL= | | | | | | =text.deleteWordBack= |
+| 앞 단어 삭제 | Delete Previous Word | =M-<backspace>= | =C-<backspace>= | | =M-DEL= | | | | | | =text.deleteWordBack= |
 | 앞 문장 삭제 | Delete Previous Sentence | =S-s-<backspace>= | =C-S-<backspace>= | | | | | | | | =text.deleteSentenceBack= |
-| 다음 단어 삭제 | Delete Next Word | | | =C-<delete>= | =M-d= | | | | | | =text.deleteWordForward= |
+| 다음 단어 삭제 | Delete Next Word | =M-<delete>= | | =C-<delete>= | =M-d= | | | | | | =text.deleteWordForward= |
 | 유니코드 문자 전환 | Toggle Unicode Character | | | | | | | | | | =text.toggleUnicode= |
 | 문자 코드 입력 | Type Character Code | | | | | | | | | | =text.typeCode= |
 | 스파이크로 잘라내기 | Spike | =s-<f3>= | =C-<f3>= | | | | | | | | =edit.spike= |
@@ -286,7 +286,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 |-
 | 찾기 | Find | =s-f= | =C-f= | | | | | normal: =/=, motion: =/= | | | =edit.find= |
 | 바꾸기 | Replace | | | | | | | | | | =edit.replace= |
-| 찾기 및 바꾸기 | Find and Replace | | =C-h= | | =M-%= | | | | | | =edit.findReplace= |
+| 찾기 및 바꾸기 | Find and Replace | =s-h= | =C-h= | | =M-%= | | | | | | =edit.findReplace= |
 
 ** Home › Editing › Find
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -944,7 +944,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 단어 개수 | Word Count | | | | | | | | | | =review.wordCount= |
-| 맞춤법 및 문법 검사 | Spelling & Grammar | | | =<f7>= | =M-$= | | | | spelling-error | | =review.spelling= |
+| 맞춤법 및 문법 검사 | Spelling & Grammar | =M-s-l= | | =<f7>= =M-<f7>= | =M-$= | | | | spelling-error | | =review.spelling= |
 | 사전에 추가 | Add to Dictionary | | | | | | | | spelling-error | | =review.addToDictionary= |
 | 모두 무시 | Ignore All | | | | | | | | spelling-error | | =review.ignoreAll= |
 | 추천 단어로 바꾸기 | Change | | | | | | | | spelling-error | | =review.applySuggestion= |
