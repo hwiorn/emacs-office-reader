@@ -1164,6 +1164,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "odf-writer"
+version = "0.1.0"
+dependencies = [
+ "zip",
+]
+
+[[package]]
 name = "office-reader-grid-dyn"
 version = "0.1.0"
 dependencies = [
@@ -1171,6 +1178,7 @@ dependencies = [
  "gridcraft-chart",
  "gridcraft-engine",
  "gridcraft-pdf",
+ "odf-writer",
  "serde_json",
 ]
 

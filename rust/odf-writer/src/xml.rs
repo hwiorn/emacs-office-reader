@@ -62,6 +62,11 @@ impl Xml {
         Xml { out: String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"), stack: Vec::new(), tag_open: false, error: None }
     }
 
+    /// An empty fragment without the XML declaration, for markup spliced into another part.
+    pub fn fragment() -> Xml {
+        Xml { out: String::new(), stack: Vec::new(), tag_open: false, error: None }
+    }
+
     fn fail(&mut self, message: String) {
         self.error.get_or_insert(message);
     }
@@ -208,5 +213,18 @@ mod tests {
         x.open("a").attr("n", "한글 ©").text("日本 \u{1F600}");
         x.close();
         assert!(x.finish().unwrap().contains("한글 ©"));
+    }
+}
+
+#[cfg(test)]
+mod fragment_tests {
+    use super::*;
+
+    #[test]
+    fn fragments_have_no_declaration() {
+        let mut x = Xml::fragment();
+        x.open("a");
+        x.close();
+        assert_eq!(x.finish().unwrap(), "<a/>");
     }
 }

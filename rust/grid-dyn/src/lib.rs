@@ -7,6 +7,7 @@
 //! argument is passed, and nil stands for the documented default.
 
 pub mod doc;
+pub mod ods;
 mod lisp;
 mod svg;
 
