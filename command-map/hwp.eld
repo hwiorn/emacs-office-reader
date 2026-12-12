@@ -18,7 +18,7 @@
  (:id "file:page-setup" :hidden "duplicate of page:setup (same dialog, same F7 key)")
  (:id "file:print-to-pdf" :ko "PDF로 저장하기" :mode both)
  (:id "file:export-html" :ko "HTML로 내보내기" :mode both)
- (:id "file:export-doc" :ko "Word 문서(.doc)로 내보내기" :mode both)
+ (:id "file:export-doc" :hidden "rhwp writes HWP, HWPX, HML, HTML and PDF but has no Word .doc writer; the studio's .doc entry is not backed by the engine")
  (:id "file:print" :ko "인쇄" :mode both
   :keys (:mac "s-p" :cua "C-p" :hancom "C-p"))
  (:id "file:about" :hidden "web app about dialog; Emacs package info covers it")
@@ -265,9 +265,7 @@
   :context (text))
  (:id "insert:endnote-shape" :ko "주석 모양" :mode edit
   :context (footnote endnote))
- (:id "insert:note-close" :ko "주석 닫기" :mode edit :menu ("Insert")
-  :keys (:hancom "S-<escape>")
-  :context (footnote endnote))
+ (:id "insert:note-close" :hidden "footnote and endnote text is typed when the note is inserted (rhwp's native editor cannot place a caret in a note body), so there is no note editing session to close")
  (:id "insert:comment" :ko "메모 넣기" :mode edit
   :keys (:emacs "C-c C-x m" :mac "M-s-a" :cua "C-M-m" :hancom "C-n m")
   :context (text selection memo))
@@ -303,8 +301,8 @@
  (:id "page:col-1" :ko "단 - 하나" :mode edit)
  (:id "page:col-2" :ko "단 - 둘" :mode edit)
  (:id "page:col-3" :ko "단 - 셋" :mode edit)
- (:id "page:col-left" :ko "단 - 왼쪽" :mode edit)
- (:id "page:col-right" :ko "단 - 오른쪽" :mode edit)
+ (:id "page:col-left" :hidden "rhwp sets column count, type and spacing only; it has no call for unequal column widths, so the left/right layouts render the same as two equal columns")
+ (:id "page:col-right" :hidden "rhwp sets column count, type and spacing only; it has no call for unequal column widths, so the left/right layouts render the same as two equal columns")
  (:id "page:col-settings" :ko "다단 설정" :mode edit
   :keys (:hancom "C-M-<return>")
   :context (column-break section))
@@ -327,14 +325,11 @@
   :context (page header-footer))
  (:id "page:apply-hf-template" :ko "머리말/꼬리말 마당" :mode edit
   :context (header-footer))
- (:id "page:headerfooter-close" :ko "머리말/꼬리말 닫기" :mode edit :menu ("Page" "Header")
-  :context (header-footer))
+ (:id "page:headerfooter-close" :hidden "header and footer text is typed when it is created (rhwp's native editor cannot place a caret in a header or footer), so there is no header/footer editing session to close")
  (:id "page:headerfooter-delete" :ko "머리말/꼬리말 지우기" :mode edit :menu ("Page" "Header")
   :context (header-footer))
- (:id "page:headerfooter-prev" :ko "이전 머리말/꼬리말" :mode edit :menu ("Page" "Header")
-  :context (header-footer))
- (:id "page:headerfooter-next" :ko "다음 머리말/꼬리말" :mode edit :menu ("Page" "Header")
-  :context (header-footer))
+ (:id "page:headerfooter-prev" :hidden "there is no header/footer editing session to step through; rhwp's native editor cannot place a caret in a header or footer")
+ (:id "page:headerfooter-next" :hidden "there is no header/footer editing session to step through; rhwp's native editor cannot place a caret in a header or footer")
  (:id "page:hide-headerfooter" :ko "머리말/꼬리말 현재 쪽 감추기" :mode edit :menu ("Page" "Header")
   :context (header-footer))
  (:id "page:insert-field-pagenum" :ko "쪽 번호 넣기" :mode edit :menu ("Page" "Header")
@@ -475,11 +470,9 @@
   :keys (:emacs "C-c C-v b" :hancom "M-v t")
   :context (table))
  (:id "view:toggle-clip" :ko "잘림 보기" :mode both)
- (:id "view:form-mode" :ko "양식 모드" :mode both :menu ("View"))
- (:id "view:memo-visibility" :ko "메모 보이기/숨기기" :mode both
-  :context (memo))
- (:id "view:memo-guides" :ko "메모 안내선 표시" :mode both
-  :context (memo))
+ (:id "view:form-mode" :hidden "rhwp has no form-mode state; the studio keeps this flag in the web UI only")
+ (:id "view:memo-visibility" :hidden "memo side panel visibility is a web-UI layer; rhwp's page renderer draws no memos to show or hide (Memo List shows them)")
+ (:id "view:memo-guides" :hidden "memo leader lines belong to the web-UI memo panel; rhwp's page renderer draws none")
  (:id "view:memo-list" :ko "메모 내용 보기" :mode both
   :context (memo))
  (:id "view:toggle-grid" :ko "격자 보기" :mode both)

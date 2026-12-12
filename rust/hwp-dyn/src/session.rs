@@ -16,7 +16,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use rhwp::document_core::native_interaction::{
-    NativeCaretRect, NativeCellPathEntry, NativeSelectionRect, NativeTextPosition,
+    NativeCaretRect, NativeSelectionRect, NativeTextPosition,
     NativeTextSelection,
 };
 use rhwp::model::control::Control;
@@ -36,8 +36,18 @@ use office_common::json::{param_str, param_u64, parse_params};
 
 use crate::html::{self, OutlineEntry};
 
+mod format;
+mod insert;
+mod ops;
+mod page;
+mod tables;
+mod view;
+
+pub use insert::ObjectRef;
+use ops::CellBlock;
+
 const HISTORY_CAPACITY: usize = 40;
-const MAX_EPOCHS: usize = 8;
+const MAX_EPOCHS: usize = 16;
 const TYPING_PAUSE: Duration = Duration::from_secs(1);
 const MAX_FRAME_PIXELS: f64 = 16.0 * 1024.0 * 1024.0;
 
@@ -73,6 +83,114 @@ const SUPPORTED_COMMANDS: &[&str] = &[
     "table:delete",
     "insert:equation",
     "insert:shape",
+    "edit:format-copy",
+    "edit:format-paste",
+    "edit:find-replace",
+    "edit:compare-documents",
+    "field:edit",
+    "field:remove",
+    "file:print-to-pdf",
+    "file:export-html",
+    "format:emboss",
+    "format:engrave",
+    "format:outline",
+    "format:superscript",
+    "format:subscript",
+    "format:line-spacing",
+    "format:line-spacing-decrease",
+    "format:line-spacing-increase",
+    "format:char-ratio-decrease",
+    "format:char-ratio-increase",
+    "format:char-spacing-decrease",
+    "format:char-spacing-increase",
+    "format:char-shape",
+    "format:para-shape",
+    "format:toggle-numbering",
+    "format:toggle-bullet",
+    "format:apply-bullet",
+    "format:para-num-shape",
+    "format:bullet-shape",
+    "format:level-increase",
+    "format:level-decrease",
+    "format:style-dialog",
+    "format:object-properties",
+    "insert:hyperlink",
+    "hyperlink:edit",
+    "hyperlink:remove",
+    "insert:image",
+    "insert:textbox",
+    "insert:field",
+    "insert:footnote",
+    "insert:endnote",
+    "insert:endnote-shape",
+    "insert:symbols",
+    "insert:bookmark",
+    "insert:picture-props",
+    "insert:chart-data-edit",
+    "insert:equation-edit",
+    "insert:caption-toggle",
+    "insert:arrange-front",
+    "insert:arrange-forward",
+    "insert:arrange-backward",
+    "insert:arrange-back",
+    "insert:picture-delete",
+    "insert:group-shapes",
+    "insert:ungroup-shapes",
+    "insert:rotate-cw",
+    "insert:rotate-ccw",
+    "insert:flip-horz",
+    "insert:flip-vert",
+    "insert:comment",
+    "insert:memo-here",
+    "page:setup",
+    "page:page-border",
+    "page:header-create",
+    "page:footer-create",
+    "page:headerfooter-delete",
+    "page:new-page-num",
+    "page:hide-headerfooter",
+    "page:hide-current",
+    "page:insert-field-pagenum",
+    "page:insert-field-totalpage",
+    "page:insert-field-filename",
+    "page:apply-hf-template",
+    "page:break",
+    "page:hide",
+    "page:column-break",
+    "page:col-1",
+    "page:col-2",
+    "page:col-3",
+    "page:col-settings",
+    "page:section-settings",
+    "table:cell-props",
+    "table:border-each",
+    "table:border-one",
+    "table:insert-row-col",
+    "table:delete-row-col",
+    "table:cell-split",
+    "table:cell-merge",
+    "table:transpose-copy",
+    "table:transpose-paste",
+    "table:split",
+    "table:attach",
+    "table:caption-toggle",
+    "table:cell-height-equal",
+    "table:cell-width-equal",
+    "table:formula",
+    "table:block-formula",
+    "table:block-sum",
+    "table:block-avg",
+    "table:block-product",
+    "table:thousand-sep",
+    "table:decimal-add",
+    "table:decimal-remove",
+    "view:ctrl-mark",
+    "view:para-mark",
+    "view:border-transparent",
+    "view:toggle-clip",
+    "view:memo-list",
+    "view:toggle-grid",
+    "view:grid-settings",
 ];
 
 #[derive(Debug)]
@@ -185,13 +303,6 @@ enum Label {
     Named(String),
 }
 
-enum TableOp {
-    InsertRow { below: bool },
-    InsertColumn { right: bool },
-    DeleteRow,
-    DeleteColumn,
-}
-
 pub struct HwpSession {
     engine: Engine,
     format: SaveFormat,
@@ -205,6 +316,15 @@ pub struct HwpSession {
     typing_open: bool,
     last_typing: Option<Instant>,
     preferred_x: Option<f64>,
+    /// The active table cell block, if any.
+    block: Option<CellBlock>,
+    /// Source block of Copy Transposed: section, host paragraph, table control, range.
+    transpose_source: Option<(usize, usize, usize, (u16, u16, u16, u16))>,
+    /// Character and paragraph properties copied by Format Painter.
+    object: Option<ObjectRef>,
+    view: view::ViewState,
+    marked: std::cell::RefCell<Option<(u64, NativeDocumentSession)>>,
+    painter: Option<(serde_json::Map<String, serde_json::Value>, serde_json::Map<String, serde_json::Value>)>,
 }
 
 fn host_err(err: NativeHostError) -> String {
@@ -320,6 +440,12 @@ impl HwpSession {
             typing_open: false,
             last_typing: None,
             preferred_x: None,
+            block: None,
+            transpose_source: None,
+            painter: None,
+            object: None,
+            view: view::ViewState::default(),
+            marked: std::cell::RefCell::new(None),
         })
     }
 
@@ -399,8 +525,18 @@ impl HwpSession {
         rotation: i64,
         invert: bool,
     ) -> Result<RenderedPage, String> {
-        let frame = self.session().render_page(page, scale).map_err(host_err)?;
-        let rgba = frame.pixels.opaque_rgba_on_white().map_err(|err| err.to_string())?;
+        let frame = self.with_render_session(|session| session.render_page(page, scale).map_err(host_err))?;
+        let mut rgba = frame.pixels.opaque_rgba_on_white().map_err(|err| err.to_string())?;
+        if self.view.grid {
+            let (mm_x, mm_y) = self.view.grid_mm;
+            view::draw_grid(
+                &mut rgba,
+                frame.pixels.width as usize,
+                frame.pixels.height as usize,
+                mm_x * view::PIXELS_PER_MM * scale,
+                mm_y * view::PIXELS_PER_MM * scale,
+            );
+        }
         let raster = Rgba::new(frame.pixels.width as u32, frame.pixels.height as u32, rgba)?;
         let bytes = image::encode_png(&image::transform(raster, rotation, invert))?;
         Ok(RenderedPage { kind: "png", bytes })
@@ -463,12 +599,19 @@ impl HwpSession {
 
     pub fn caret_rect(&self) -> Result<Option<NativeCaretRect>, String> {
         match &self.engine {
-            Engine::Edit(editor) => Ok(self.core().native_caret_rect(&editor.selection().focus).ok()),
+            Engine::Edit(editor) => self
+                .core()
+                .native_caret_rect(&editor.selection().focus)
+                .map(Some)
+                .map_err(|err| format!("caret position: {err}")),
             Engine::View(_) => Ok(None),
         }
     }
 
     pub fn selection_rects(&self) -> Result<Vec<NativeSelectionRect>, String> {
+        if self.block.is_some() {
+            return Ok(self.block_rects());
+        }
         match &self.engine {
             Engine::Edit(editor) => self
                 .core()
@@ -489,23 +632,23 @@ impl HwpSession {
         }
     }
 
-    fn result(&self, changed: bool, changed_pages: Vec<u32>) -> EditResult {
+    fn result(&self, changed: bool, changed_pages: Vec<u32>) -> Result<EditResult, String> {
         let selection = self.selection();
-        EditResult {
+        Ok(EditResult {
             changed,
             changed_pages,
             page_count: self.page_count(),
-            caret: self.caret_rect().ok().flatten(),
-            collapsed: selection.anchor == selection.focus,
+            caret: self.caret_rect()?,
+            collapsed: selection.anchor == selection.focus && self.block.is_none(),
             can_undo: self.can_undo(),
             can_redo: self.can_redo(),
             modified: self.modified(),
             text: None,
             result: None,
-        }
+        })
     }
 
-    pub fn state(&self) -> EditResult {
+    pub fn state(&self) -> Result<EditResult, String> {
         self.result(false, Vec::new())
     }
 
@@ -639,7 +782,7 @@ impl HwpSession {
     pub fn undo(&mut self) -> Result<EditResult, String> {
         self.typing_open = false;
         let Some(mut step) = self.undo.pop() else {
-            return Ok(self.result(false, Vec::new()));
+            return self.result(false, Vec::new());
         };
         if let Err(err) = self.apply_step(&mut step, true) {
             self.undo.push(step);
@@ -647,13 +790,13 @@ impl HwpSession {
         }
         self.state = step.before;
         self.redo.push(step);
-        Ok(self.result(true, self.all_pages()))
+        self.result(true, self.all_pages())
     }
 
     pub fn redo(&mut self) -> Result<EditResult, String> {
         self.typing_open = false;
         let Some(mut step) = self.redo.pop() else {
-            return Ok(self.result(false, Vec::new()));
+            return self.result(false, Vec::new());
         };
         if let Err(err) = self.apply_step(&mut step, false) {
             self.redo.push(step);
@@ -661,7 +804,7 @@ impl HwpSession {
         }
         self.state = step.after;
         self.undo.push(step);
-        Ok(self.result(true, self.all_pages()))
+        self.result(true, self.all_pages())
     }
 
     fn apply_step(&mut self, step: &mut Step, undo: bool) -> Result<(), String> {
@@ -692,8 +835,8 @@ impl HwpSession {
 
     // ------------------------------------------------------------------ editing
 
-    fn caret_page(&self) -> u32 {
-        self.caret_rect().ok().flatten().map_or(0, |caret| caret.page)
+    fn caret_page(&self) -> Result<u32, String> {
+        Ok(self.caret_rect()?.map_or(0, |caret| caret.page))
     }
 
     /// Run one editor operation and record it. Changed pages are a superset:
@@ -703,7 +846,7 @@ impl HwpSession {
         label: Label,
         op: impl FnOnce(&mut NativeEditor, u64) -> Result<(NativeEditOutcome, X), NativeHostError>,
     ) -> Result<(EditResult, X), String> {
-        let page_before = self.caret_page();
+        let page_before = self.caret_page()?;
         let editor = self.editor_slot()?;
         let revision = editor.session().revision();
         let (outcome, extra) = op(editor, revision).map_err(host_err)?;
@@ -714,16 +857,17 @@ impl HwpSession {
             self.typing_open = false;
         }
         let pages = if changed {
-            let from = page_before.min(self.caret_page());
+            let from = page_before.min(self.caret_page()?);
             (from..self.page_count()).collect()
         } else {
             Vec::new()
         };
-        Ok((self.result(changed, pages), extra))
+        Ok((self.result(changed, pages)?, extra))
     }
 
     pub fn insert_text(&mut self, text: &str) -> Result<EditResult, String> {
         self.preferred_x = None;
+        self.block = None;
         self.run_edit(Label::Typing(text.to_string()), |editor, revision| {
             editor.replace_selection(revision, text).map(|o| (o, ()))
         })
@@ -731,6 +875,9 @@ impl HwpSession {
     }
 
     fn native(&mut self, label: &str, command: NativeEditCommand) -> Result<EditResult, String> {
+        if !matches!(command, NativeEditCommand::FormatTableCells { .. }) {
+            self.block = None;
+        }
         let command = match command {
             NativeEditCommand::MoveUp { extend_selection, preferred_x: None } => {
                 NativeEditCommand::MoveUp { extend_selection, preferred_x: self.preferred_x }
@@ -750,6 +897,7 @@ impl HwpSession {
 
     fn set_focus(&mut self, target: NativeTextPosition, extend: bool) -> Result<EditResult, String> {
         self.preferred_x = None;
+        self.block = None;
         let anchor = if extend { self.selection().anchor } else { target.clone() };
         self.run_edit(Label::Named("Move".into()), |editor, revision| {
             editor
@@ -764,6 +912,13 @@ impl HwpSession {
         self.check_page(page)?;
         self.editor_slot()?;
         let hit = self.core().native_hit_test(page, x, y).map_err(|err| err.to_string())?;
+        if extend {
+            let anchor = self.selection().anchor;
+            if ops::different_cells_of_one_table(&anchor, &hit.position) {
+                self.block_between(anchor, hit.position)?;
+                return self.result(false, Vec::new());
+            }
+        }
         self.set_focus(hit.position, extend)
     }
 
@@ -773,18 +928,33 @@ impl HwpSession {
         Ok((focus, caret))
     }
 
+    /// Home/End: the first/last caret position on the caret's visual line.
+    /// The line is found by walking the paragraph's offsets while the caret
+    /// rectangle stays on the same page and line, so a multi-column page
+    /// keeps the caret in its own column.
     fn line_edge(&mut self, end: bool, extend: bool) -> Result<EditResult, String> {
-        let (_, caret) = self.focus_caret()?;
-        let (left, right) = match caret.cell_bounds {
-            Some(bounds) => (bounds.x + 1.0, bounds.x + bounds.width - 1.0),
-            None => (1.0, self.page_size(caret.page)?.0 - 1.0),
+        let (focus, caret) = self.focus_caret()?;
+        let length = paragraph_at(self.core(), &focus)
+            .map(|paragraph| paragraph.text.chars().count())
+            .ok_or("the caret's paragraph was not found")?;
+        let on_line = |this: &Self, offset: usize| -> bool {
+            let probe = NativeTextPosition { scalar_offset: offset as u32, ..focus.clone() };
+            // An offset the engine cannot place a caret at is not on the line.
+            this.core()
+                .native_caret_rect(&probe)
+                .is_ok_and(|rect| rect.page == caret.page && (rect.y - caret.y).abs() < 0.5)
         };
-        let x = if end { right } else { left };
-        let hit = self
-            .core()
-            .native_hit_test(caret.page, x, caret.y + caret.height / 2.0)
-            .map_err(|err| err.to_string())?;
-        self.set_focus(hit.position, extend)
+        let mut edge = focus.scalar_offset as usize;
+        if end {
+            while edge < length && on_line(self, edge + 1) {
+                edge += 1;
+            }
+        } else {
+            while edge > 0 && on_line(self, edge - 1) {
+                edge -= 1;
+            }
+        }
+        self.set_focus(NativeTextPosition { scalar_offset: edge as u32, ..focus }, extend)
     }
 
     fn word_motion(&mut self, kind: &str, extend: bool) -> Result<EditResult, String> {
@@ -873,6 +1043,9 @@ impl HwpSession {
             .to_string();
         let extend = value.get("extendSelection").and_then(serde_json::Value::as_bool).unwrap_or(false);
         self.editor_slot()?;
+        if let Some(result) = self.table_motion(&name, extend, &value)? {
+            return Ok(result);
+        }
         match name.as_str() {
             "lineStart" => self.line_edge(false, extend),
             "lineEnd" => self.line_edge(true, extend),
@@ -894,6 +1067,12 @@ impl HwpSession {
                     self.native("Move", NativeEditCommand::MoveLeft { extend_selection: extend })?;
                 }
                 self.native("Move", NativeEditCommand::Home { extend_selection: extend })
+            }
+            "setCaret" => {
+                let position = value.get("position").cloned().ok_or("setCaret needs a `position`")?;
+                let position: NativeTextPosition =
+                    serde_json::from_value(position).map_err(|err| format!("setCaret position: {err}"))?;
+                self.set_focus(position, false)
             }
             "collapse" => {
                 let focus = self.selection().focus;
@@ -965,76 +1144,6 @@ impl HwpSession {
         self.native("Font Size", NativeEditCommand::FormatCharacters(change))
     }
 
-    fn table_structure(&mut self, label: &str, op: TableOp) -> Result<EditResult, String> {
-        let format = self.format.native();
-        let editor = self.editor_slot()?;
-        let focus = editor.selection().focus.clone();
-        let entry = match focus.cell_path.as_slice() {
-            [] => return Err("the caret is not in a table cell".into()),
-            [entry] => entry.clone(),
-            _ => return Err("row/column edits inside nested tables are not supported".into()),
-        };
-        let (row, column) = {
-            let core = editor.session().document();
-            let host = paragraph_at(core, &body(focus.section, focus.paragraph, 0))
-                .ok_or("table host paragraph not found")?;
-            let Some(Control::Table(table)) = host.controls.get(entry.control as usize) else {
-                return Err("the caret's table control was not found".into());
-            };
-            let cell = table.cells.get(entry.cell as usize).ok_or("table cell not found")?;
-            (cell.row, cell.col)
-        };
-        let prepared = editor.prepare_save(format).map_err(host_err)?;
-        let bytes = prepared.bytes().to_vec();
-        editor.cancel_save(prepared.token()).map_err(host_err)?;
-
-        let mut core = DocumentCore::new_empty();
-        core.load_bytes(&bytes, None).map_err(|err| err.to_string())?;
-        let (s, p, c) = (focus.section as usize, focus.paragraph as usize, entry.control as usize);
-        let json = match op {
-            TableOp::InsertRow { below } => core.insert_table_row_native(s, p, c, row, below),
-            TableOp::InsertColumn { right } => core.insert_table_column_native(s, p, c, column, right),
-            TableOp::DeleteRow => core.delete_table_row_native(s, p, c, row),
-            TableOp::DeleteColumn => core.delete_table_column_native(s, p, c, column),
-        }
-        .map_err(|err| err.to_string())?;
-        let changed_pages = core
-            .pages_covering_paragraphs(&[(s, p)])
-            .unwrap_or_else(|| (0..core.page_count()).collect());
-
-        let first_cell = NativeTextPosition {
-            scalar_offset: 0,
-            cell_path: vec![NativeCellPathEntry { control: entry.control, cell: 0, paragraph: 0 }],
-            ..focus.clone()
-        };
-        let engine = build_engine(NativeDocumentSession::from_core(core), vec![focus, first_cell])?;
-        let Engine::Edit(new_editor) = engine else {
-            return Err("the table edit left no editable text position".into());
-        };
-        let old = std::mem::replace(self.editor_slot()?, new_editor);
-
-        self.redo.clear();
-        let after = self.fresh_state();
-        let new_epoch = self.next_epoch;
-        self.next_epoch += 1;
-        self.undo.push(Step {
-            label: label.to_string(),
-            kind: StepKind::Structural { other: old, other_epoch: self.epoch },
-            before: self.state,
-            after,
-            epoch: new_epoch,
-        });
-        self.epoch = new_epoch;
-        self.state = after;
-        self.typing_open = false;
-        self.preferred_x = None;
-        self.trim_history();
-
-        let mut result = self.result(true, changed_pages);
-        result.result = serde_json::from_str(&json).ok();
-        Ok(result)
-    }
-
     /// Run an engine catalog command (`command-map/engines/hwp.json` id).
     pub fn execute(&mut self, id: &str, params: &str) -> Result<EditResult, String> {
         let params = parse_params(params)?;
@@ -1047,7 +1156,7 @@ impl HwpSession {
             "edit:copy" => {
                 let editor = self.editor_slot()?;
                 let payload = editor.copy_selection(editor.session().revision()).map_err(host_err)?;
-                let mut result = self.result(false, Vec::new());
+                let mut result = self.result(false, Vec::new())?;
                 result.text = Some(payload.plain_text);
                 Ok(result)
             }
@@ -1096,19 +1205,19 @@ impl HwpSession {
                 self.native("Insert Table", NativeEditCommand::CreateTable { rows, columns })
             }
             "table:insert-row-above" => {
-                self.table_structure("Insert Row Above", TableOp::InsertRow { below: false })
+                self.insert_row_at_caret("Insert Row Above", false)
             }
             "table:insert-row-below" => {
-                self.table_structure("Insert Row Below", TableOp::InsertRow { below: true })
+                self.insert_row_at_caret("Insert Row Below", true)
             }
             "table:insert-col-left" => {
-                self.table_structure("Insert Column Left", TableOp::InsertColumn { right: false })
+                self.insert_column_at_caret("Insert Column Left", false)
             }
             "table:insert-col-right" => {
-                self.table_structure("Insert Column Right", TableOp::InsertColumn { right: true })
+                self.insert_column_at_caret("Insert Column Right", true)
             }
-            "table:delete-row" => self.table_structure("Delete Row", TableOp::DeleteRow),
-            "table:delete-col" => self.table_structure("Delete Column", TableOp::DeleteColumn),
+            "table:delete-row" => self.delete_rows_at_caret("Delete Row"),
+            "table:delete-col" => self.delete_columns_at_caret("Delete Column"),
             "table:delete" => {
                 let position = self.selection().focus;
                 self.native("Delete Table", NativeEditCommand::DeleteTableObject { position })
@@ -1135,9 +1244,24 @@ impl HwpSession {
                 let height = param_u64(&params, "height", 8_504)? as u32;
                 self.native("Insert Shape", NativeEditCommand::InsertShape { shape, width, height })
             }
-            _ => Err(format!(
-                "engine command \"{id}\" is not implemented by the hwp (rhwp) adapter"
-            )),
+            _ => {
+                if let Some(result) = self.execute_table(id, &params) {
+                    return result;
+                }
+                if let Some(result) = self.execute_format(id, &params) {
+                    return result;
+                }
+                if let Some(result) = self.execute_insert(id, &params) {
+                    return result;
+                }
+                if let Some(result) = self.execute_page(id, &params) {
+                    return result;
+                }
+                if let Some(result) = self.execute_view(id, &params) {
+                    return result;
+                }
+                Err(format!("`{id}` is not an engine command of the hwp catalog"))
+            }
         }
     }
 
