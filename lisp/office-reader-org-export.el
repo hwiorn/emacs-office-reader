@@ -37,6 +37,7 @@
 ;;; Code:
 
 (require 'cl-lib)
+(require 'map)
 (require 'subr-x)
 (require 'json)
 (require 'org)
@@ -296,7 +297,7 @@ EXT-PLIST are as for `org-export-as'."
                title level)
        contents))))
 
-(defun office-reader-org-export--html-image (link info)
+(defun office-reader-org-export--html-image (link)
   "HTML for the picture LINK: a token (DOCX) or an <img> (EPUB)."
   (let* ((path (org-element-property :path link))
          (file (office-reader-org-export--existing-file path "image"))
@@ -321,7 +322,7 @@ EXT-PLIST are as for `org-export-as'."
    ((not (org-export-inline-image-p link org-html-inline-image-rules))
     (org-html-link link desc info))
    ((equal (org-element-property :type link) "file")
-    (office-reader-org-export--html-image link info))
+    (office-reader-org-export--html-image link))
    (t (office-reader-org-export--error "the picture %s is not a local file; download it first"
                                        (org-element-property :raw-link link)))))
 
@@ -780,8 +781,8 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
     (when params
       (apply #'office-reader-org-export--word doc "file.properties" params))))
 
-(defun office-reader-org-export--to-word (format file subtreep visible-only ext-plist)
-  "Write the current Org buffer to FILE, a DOCX or PDF per FORMAT."
+(defun office-reader-org-export--to-word (file subtreep visible-only ext-plist)
+  "Write the current Org buffer to FILE; the extension makes it a DOCX or a PDF."
   (office-reader-require-module 'word)
   (let* ((office-reader-org-export--markers nil)
          (office-reader-org-export--target 'docx)
@@ -794,13 +795,12 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
     (condition-case err
         (office-reader-word-dyn-save doc file)
       (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
-    (ignore format)
     file))
 
 ;;;; Entry points
 
 (defun office-reader-org-export--update-copy ()
-  "Run FUNCTION in a copy of the current Org buffer after updating tables and blocks."
+  "A copy of the current Org buffer with its tables and dynamic blocks updated."
   (let ((text (buffer-substring-no-properties (point-min) (point-max)))
         (dir default-directory))
     (with-current-buffer (generate-new-buffer " *office-reader-org-export*")
@@ -832,7 +832,7 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
           (with-current-buffer (or copy source)
             (pcase format
               ((or 'docx 'pdf)
-               (office-reader-org-export--to-word format file subtreep visible-only ext-plist))
+               (office-reader-org-export--to-word file subtreep visible-only ext-plist))
               ('pptx (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
               ('xlsx (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
               ('epub (office-reader-org-export--to-epub file subtreep visible-only ext-plist))
