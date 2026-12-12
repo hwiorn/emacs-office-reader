@@ -33,3 +33,10 @@ Test fixtures
 - test/fixtures/hwp/sample.hwpx -- from emacs-hwp-reader's test suite.
 - test/fixtures/hwp/blank2010.hwp -- the blank HWP 2010 document from the
   rhwp repository (MIT).
+
+Syntax reference
+----------------
+- org-mode-ox-odt (https://github.com/kjambunathan/org-mode-ox-odt) -- GPL-3.0-or-later.
+  The `#+ODT_*` keywords and `#+ATTR_ODT:` attributes the Org export accepts follow
+  its manual.  No code or sample file was copied; test/fixtures/org/SOURCES.md
+  records the origin of the fixtures.

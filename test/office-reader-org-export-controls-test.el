@@ -97,7 +97,8 @@
   (let ((file (ore-test--export-text
                'docx "#+DOCX_TOC_LEVELS: 1\n#+PAGE_SIZE: Legal\n#+DOCX_PAGE_SIZE: A5\n#+OPTIONS: toc:nil\n\n#+TOC: headlines\n\n* A\n** B\n")))
     (should (string-match-p "TOC \\\\o &quot;1-1&quot;" (ore-test--unzip file "word/document.xml")))
-    (should (< (abs (- (plist-get (ore-test--section file) :pageW) 419.53)) 0.1)))
+    (should (< (abs (- (plist-get (ore-test--section file) :pageW) 419.53)) 0.1))
+    (should (< (abs (- (plist-get (ore-test--section file) :pageH) 595.28)) 0.1)))
   (let ((file (ore-test--export-text 'docx "#+PAGE_SIZE: Legal\n#+PAGE_ORIENTATION: landscape\n\n* A\ntext\n")))
     (should (< (abs (- (plist-get (ore-test--section file) :pageW) 1008)) 0.1))
     (should (eq t (plist-get (ore-test--section file) :landscape)))))
