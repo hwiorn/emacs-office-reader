@@ -113,21 +113,23 @@ A subtree export is not updated."
   "Signal a `user-error' about the export, from FORMAT-STRING and ARGS."
   (user-error "org-export: %s" (apply #'format format-string args)))
 
+(defun office-reader-org-export--plain-text (data)
+  "Text of the Org DATA (node, string or list of them), blanks after objects included."
+  (cond
+   ((null data) "")
+   ((stringp data) (substring-no-properties data))
+   ((and (consp data) (symbolp (car data)))
+    (concat (pcase (org-element-type data)
+              ((or 'code 'verbatim 'latex-fragment) (org-element-property :value data))
+              ('entity (org-element-property :utf-8 data))
+              ('line-break " ")
+              (_ (office-reader-org-export--plain-text (org-element-contents data))))
+            (make-string (or (org-element-property :post-blank data) 0) ?\s)))
+   (t (mapconcat #'office-reader-org-export--plain-text data ""))))
+
 (defun office-reader-org-export--plain (data)
   "Plain text of the Org DATA (element, object or list of them)."
-  (string-trim
-   (mapconcat
-    #'identity
-    (org-element-map data '(plain-text code verbatim entity latex-fragment line-break)
-      (lambda (node)
-        (pcase (org-element-type node)
-          ('plain-text (substring-no-properties node))
-          ((or 'code 'verbatim) (org-element-property :value node))
-          ('entity (org-element-property :utf-8 node))
-          ('latex-fragment (org-element-property :value node))
-          (_ " ")))
-      nil nil nil t)
-    "")))
+  (string-trim (office-reader-org-export--plain-text data)))
 
 (defun office-reader-org-export--title (info)
   "Plain title of the export INFO, or nil."
@@ -790,6 +792,7 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
               ('pptx (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
               ('xlsx (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
               ('epub (office-reader-org-export--to-epub file subtreep visible-only ext-plist))
+              ((or 'hwpx 'hwp) (office-reader-org-export--to-hwp format file subtreep visible-only ext-plist))
               (_ (office-reader-org-export--error "no exporter for %s" format))))
         (when copy (kill-buffer copy)))
       file)))
@@ -810,9 +813,13 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
   (plist-put (copy-sequence props) key (or value t)))
 
 (defun office-reader-org-export--runs (objects info &optional props)
-  "Runs for the Org OBJECTS (a list) under the run properties PROPS."
+  "Runs for the Org OBJECTS (a list) under the run properties PROPS.
+The blanks after an object belong to it, not to the text that follows."
   (cl-loop for object in objects
-           append (office-reader-org-export--run object info props)))
+           append (office-reader-org-export--run object info props)
+           when (and (not (stringp object)) (org-element-property :post-blank object)
+                     (> (org-element-property :post-blank object) 0))
+           collect (cons (make-string (org-element-property :post-blank object) ?\s) props)))
 
 (defun office-reader-org-export--run (object info props)
   "Runs for the single Org OBJECT."
@@ -1546,6 +1553,302 @@ front matter ahead of the first top-level headline."
         (office-reader-epub-dyn-save book file)
       (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
     file))
+
+;;;; HWPX and HWP
+
+(defvar office-reader-org-export--hwp-ops nil
+  "Edits to apply once the text is typed, newest first: (KIND PARAGRAPH OFFSET . DATA).")
+
+(defvar office-reader-org-export--hwp-fresh t
+  "Non-nil while the caret is in an empty paragraph nothing has used yet.")
+
+(defun office-reader-org-export--hwp-edit (doc command &rest props)
+  "Run the caret or edit COMMAND with PROPS on DOC."
+  (condition-case err
+      (office-reader-hwp-dyn-edit-command
+       doc (json-serialize (append (list :command command) props) :false-object :false))
+    (rust-error (office-reader-org-export--error "%s failed: %s" command (error-message-string err)))))
+
+(defun office-reader-org-export--hwp-exec (doc id &rest params)
+  "Run catalog command ID with PARAMS on DOC."
+  (condition-case err
+      (office-reader-hwp-dyn-execute doc id (and params (apply #'office-reader-org-export--json params)))
+    (rust-error (office-reader-org-export--error "%s failed: %s" id (error-message-string err)))))
+
+(defun office-reader-org-export--hwp-position (doc)
+  "Caret position of DOC as a plist."
+  (json-parse-string (office-reader-hwp-dyn-query doc "caret") :object-type 'plist :array-type 'array))
+
+(defun office-reader-org-export--hwp-caret (doc paragraph offset)
+  "Put the caret of DOC at OFFSET of body PARAGRAPH."
+  (office-reader-org-export--hwp-edit
+   doc "setCaret" :position (list :section 0 :paragraph paragraph :scalarOffset offset :cellPath [])))
+
+(defun office-reader-org-export--hwp-begin (doc)
+  "Move to a new empty paragraph unless the caret is in one; return its index."
+  (unless office-reader-org-export--hwp-fresh
+    (office-reader-org-export--hwp-edit doc "splitParagraph"))
+  (setq office-reader-org-export--hwp-fresh nil)
+  (plist-get (office-reader-org-export--hwp-position doc) :paragraph))
+
+(defun office-reader-org-export--hwp-op (kind paragraph offset &rest data)
+  "Record the edit KIND at OFFSET of PARAGRAPH."
+  (push (cons kind (cons paragraph (cons offset data))) office-reader-org-export--hwp-ops))
+
+(defconst office-reader-org-export--hwp-greek
+  '("alpha" "beta" "gamma" "delta" "epsilon" "zeta" "eta" "theta" "iota" "kappa" "lambda" "mu"
+    "nu" "xi" "pi" "rho" "sigma" "tau" "upsilon" "phi" "chi" "psi" "omega"
+    "Gamma" "Delta" "Theta" "Lambda" "Xi" "Pi" "Sigma" "Phi" "Psi" "Omega")
+  "LaTeX Greek letter names the HWP equation editor spells the same.")
+
+(defun office-reader-org-export--hwp-equation (latex)
+  "HWP equation-editor script for the LaTeX math LATEX."
+  (let ((script latex))
+    (dolist (pair '(("\\\\left" . "") ("\\\\right" . "") ("\\\\cdot" . "cdot") ("\\\\times" . "times")
+                    ("\\\\leq" . "<=") ("\\\\geq" . ">=") ("\\\\neq" . "!=") ("\\\\infty" . "inf")
+                    ("\\\\sum" . "sum") ("\\\\int" . "int") ("\\\\pm" . "+-")))
+      (setq script (replace-regexp-in-string (car pair) (cdr pair) script t t)))
+    (while (string-match "\\\\frac{\\([^{}]*\\)}{\\([^{}]*\\)}" script)
+      (setq script (replace-match "{\\1} over {\\2}" t nil script)))
+    (setq script (replace-regexp-in-string "\\\\sqrt{\\([^{}]*\\)}" "sqrt {\\1}" script))
+    (setq script (replace-regexp-in-string
+                  (concat "\\\\\\(" (regexp-opt office-reader-org-export--hwp-greek) "\\)\\b") "\\1" script))
+    (string-trim (replace-regexp-in-string "\\\\[a-zA-Z]+" "" script))))
+
+(defun office-reader-org-export--hwp-write-runs (doc runs prefix)
+  "Type PREFIX and RUNS into new paragraphs of DOC; record the edits their marks need.
+The engine cannot put the caret back into a paragraph that holds a note
+mark, so a paragraph continues in a new one after each footnote.
+Return the pictures RUNS refer to."
+  (let ((paragraph (office-reader-org-export--hwp-begin doc))
+        (text prefix) (offset (length prefix)) (split nil) pictures)
+    (cl-flet ((flush ()
+                (unless (string-empty-p text)
+                  (office-reader-hwp-dyn-insert-text doc text))
+                (setq text "")))
+      (dolist (run runs)
+        (let ((string (car run)) (props (cdr run)))
+          (when-let* ((file (plist-get props :image)))
+            (push file pictures))
+          (when-let* ((note (plist-get props :footnote)))
+            (flush)
+            (office-reader-org-export--hwp-op 'footnote paragraph offset note)
+            (setq split t))
+          (unless (string-empty-p string)
+            (when split
+              (office-reader-org-export--hwp-edit doc "splitParagraph")
+              (setq paragraph (plist-get (office-reader-org-export--hwp-position doc) :paragraph)
+                    offset 0 split nil
+                    string (string-trim-left string)))
+            (let ((length (length string)))
+              (cl-loop for (key command) in '((:bold "format:bold") (:italic "format:italic")
+                                              (:underline "format:underline") (:strike "format:strikethrough")
+                                              (:sub "format:subscript") (:sup "format:superscript"))
+                       when (plist-get props key)
+                       do (office-reader-org-export--hwp-op 'format paragraph offset length command))
+              (when-let* ((uri (plist-get props :link)))
+                (office-reader-org-export--hwp-op 'link paragraph offset length uri))
+              (setq text (concat text string) offset (+ offset length))))))
+      (setq text (string-trim-right text))
+      (flush))
+    (nreverse pictures)))
+
+(defun office-reader-org-export--hwp-picture (doc file)
+  "Insert the picture FILE as a paragraph of its own."
+  (office-reader-org-export--image-media-type file)
+  (office-reader-org-export--hwp-begin doc)
+  (office-reader-org-export--hwp-exec doc "insert:image" :path file)
+  (office-reader-org-export--hwp-edit doc "documentEnd")
+  (setq office-reader-org-export--hwp-fresh t))
+
+(defun office-reader-org-export--hwp-text (doc text &optional style)
+  "Type TEXT as a paragraph of DOC; STYLE is a symbol for an op after typing."
+  (let ((paragraph (office-reader-org-export--hwp-begin doc)))
+    (unless (string-empty-p text)
+      (office-reader-hwp-dyn-insert-text doc text))
+    (when style
+      (office-reader-org-export--hwp-op style paragraph 0 (length text)))
+    paragraph))
+
+(defun office-reader-org-export--hwp-label (language label)
+  "Caption word for LABEL (\"Table\", \"Figure\", \"Listing\") in LANGUAGE."
+  (if (equal language "ko")
+      (pcase label ("Table" "표") ("Figure" "그림") (_ "목록"))
+    label))
+
+(defun office-reader-org-export--hwp-table (doc block)
+  "Create BLOCK, a table, at the end of DOC and fill its cells."
+  (let* ((rows (let ((grid (office-reader-org-export--span-grid
+                            (plist-get block :rows) (plist-get (plist-get block :attrs) :span))))
+                 (cl-loop for row in grid
+                          collect (cl-loop for cell in row
+                                           collect (and cell (car cell))))))
+         (columns (apply #'max 1 (mapcar #'length rows)))
+         (header (and (plist-get block :header) (plist-get block :first-rule))))
+    (office-reader-org-export--hwp-begin doc)
+    (office-reader-org-export--hwp-exec doc "table:create" :rows (length rows) :columns columns)
+    (cl-loop for row in rows for r from 1
+             do (cl-loop for c from 1 to columns
+                         for cell = (nth (1- c) row)
+                         for text = (and cell (office-reader-org-export--runs-text (plist-get cell :runs)))
+                         do (when (and text (not (string-empty-p text)))
+                              (office-reader-hwp-dyn-insert-text doc text)
+                              (when (and header (<= r header))
+                                (office-reader-org-export--hwp-edit doc "selectParagraph")
+                                (office-reader-org-export--hwp-exec doc "format:bold")
+                                (office-reader-org-export--hwp-edit doc "end"))
+                              (pcase (plist-get cell :align)
+                                ('right (office-reader-org-export--hwp-exec doc "format:align-right"))
+                                ('center (office-reader-org-export--hwp-exec doc "format:align-center"))))
+                         (unless (and (= r (length rows)) (= c columns))
+                           (office-reader-org-export--hwp-edit doc "navigateTableCell" :direction "next"))))
+    (office-reader-org-export--hwp-edit doc "documentEnd")
+    (setq office-reader-org-export--hwp-fresh t)))
+
+(defun office-reader-org-export--hwp-blocks (doc blocks language counters)
+  "Write BLOCKS into DOC; COUNTERS is a hash of caption numbers per label."
+  (cl-flet ((caption (label text)
+              (when text
+                (let ((n (puthash label (1+ (gethash label counters 0)) counters)))
+                  (office-reader-org-export--hwp-text
+                   doc (format "%s %d: %s" (office-reader-org-export--hwp-label language label) n text))))))
+    (dolist (block blocks)
+      (pcase (plist-get block :type)
+        ('heading
+         (let ((level (min 9 (plist-get block :level))))
+           (let ((paragraph (office-reader-org-export--hwp-text
+                             doc (concat (and (plist-get block :todo) (concat (plist-get block :todo) " "))
+                                         (office-reader-org-export--runs-text (plist-get block :runs))))))
+             (office-reader-org-export--hwp-op 'style paragraph 0 (1+ level)))))
+        ('paragraph
+         (dolist (file (office-reader-org-export--hwp-write-runs doc (plist-get block :runs) ""))
+           (office-reader-org-export--hwp-picture doc file)))
+        ('list (office-reader-org-export--hwp-list doc block 0))
+        ('table
+         (caption "Table" (plist-get block :caption))
+         (office-reader-org-export--hwp-table doc block))
+        ('image
+         (office-reader-org-export--hwp-picture doc (plist-get block :file))
+         (caption "Figure" (plist-get block :caption)))
+        ('code
+         (caption "Listing" (plist-get block :caption))
+         (dolist (line (split-string (plist-get block :text) "\n"))
+           (office-reader-org-export--hwp-text doc line)))
+        ('quote
+         (office-reader-org-export--hwp-blocks
+          doc (plist-get block :blocks) language counters)
+         (let ((last (plist-get (office-reader-org-export--hwp-position doc) :paragraph)))
+           (office-reader-org-export--hwp-op 'italic last 0 0)))
+        ('math
+         (office-reader-org-export--hwp-begin doc)
+         (office-reader-org-export--hwp-exec
+          doc "insert:equation" :script (office-reader-org-export--hwp-equation (plist-get block :latex)))
+         (office-reader-org-export--hwp-edit doc "documentEnd")
+         (setq office-reader-org-export--hwp-fresh t))
+        ('rule (office-reader-org-export--hwp-text doc (make-string 24 ?─)))
+        ('pagebreak
+         (office-reader-org-export--hwp-begin doc)
+         (office-reader-org-export--hwp-exec doc "page:break")
+         (setq office-reader-org-export--hwp-fresh t))
+        (_ nil)))))
+
+(defun office-reader-org-export--hwp-list (doc block depth)
+  "Write the list BLOCK into DOC, DEPTH levels deep, with typed markers."
+  (let ((n 0))
+    (dolist (item (plist-get block :items))
+      (cl-incf n)
+      (let* ((blocks (plist-get item :blocks))
+             (lead (and (eq (plist-get (car blocks) :type) 'paragraph) (car blocks)))
+             (term (plist-get item :term))
+             (marker (concat (make-string (* 2 depth) ?\s)
+                             (cond ((plist-get block :descriptive) "")
+                                   ((plist-get block :ordered) (format "%d. " n))
+                                   (t "• ")))))
+        (let* ((runs (append (and term (append (mapcar (lambda (r) (cons (car r) (plist-put (copy-sequence (cdr r)) :bold t))) term)
+                                               (list (cons ": " nil))))
+                             (and lead (plist-get lead :runs))))
+               (pictures (office-reader-org-export--hwp-write-runs doc runs marker)))
+          (dolist (file pictures) (office-reader-org-export--hwp-picture doc file)))
+        (dolist (rest (if lead (cdr blocks) blocks))
+          (if (eq (plist-get rest :type) 'list)
+              (office-reader-org-export--hwp-list doc rest (1+ depth))
+            (office-reader-org-export--hwp-blocks doc (list rest) nil (make-hash-table :test #'equal))))))))
+
+(defun office-reader-org-export--hwp-apply (doc op)
+  "Apply the recorded edit OP to DOC."
+  (pcase-let ((`(,kind ,paragraph ,offset . ,data) op))
+    (pcase kind
+      ('style
+       (office-reader-org-export--hwp-caret doc paragraph 0)
+       (office-reader-org-export--hwp-exec doc "format:apply-style" :style_id (car data)))
+      ('center
+       (office-reader-org-export--hwp-caret doc paragraph 0)
+       (office-reader-org-export--hwp-exec doc "format:align-center"))
+      ((or 'italic 'title)
+       (office-reader-org-export--hwp-caret doc paragraph 0)
+       (office-reader-org-export--hwp-edit doc "selectParagraph")
+       (office-reader-org-export--hwp-exec doc (if (eq kind 'italic) "format:italic" "format:bold"))
+       (when (eq kind 'title)
+         (dotimes (_ 6) (office-reader-org-export--hwp-exec doc "format:font-size-increase"))))
+      ('format
+       (office-reader-org-export--hwp-select doc paragraph offset (car data))
+       (office-reader-org-export--hwp-exec doc (cadr data)))
+      ('link
+       (office-reader-org-export--hwp-select doc paragraph offset (car data))
+       (office-reader-org-export--hwp-exec doc "insert:hyperlink" :uri (cadr data)))
+      ('footnote
+       (office-reader-org-export--hwp-caret doc paragraph offset)
+       (office-reader-org-export--hwp-exec doc "insert:footnote" :text (car data))))))
+
+(defun office-reader-org-export--hwp-select (doc paragraph offset length)
+  "Select LENGTH characters of PARAGRAPH from OFFSET."
+  (office-reader-org-export--hwp-caret doc paragraph offset)
+  (dotimes (_ length)
+    (office-reader-org-export--hwp-edit doc "moveRight" :extendSelection t)))
+
+(defun office-reader-org-export--hwp-apply-all (doc)
+  "Apply the recorded edits, note marks last: a paragraph with a note mark cannot be revisited."
+  (let ((ops (reverse office-reader-org-export--hwp-ops)))
+    (dolist (op (cl-remove 'footnote ops :key #'car)) (office-reader-org-export--hwp-apply doc op))
+    (dolist (op (cl-remove-if-not (lambda (op) (eq (car op) 'footnote)) ops))
+      (office-reader-org-export--hwp-apply doc op))))
+
+(defun office-reader-org-export--to-hwp (format file subtreep visible-only ext-plist)
+  "Write the current Org buffer to FILE, an HWPX or HWP per FORMAT."
+  (office-reader-require-module 'hwp)
+  (let* ((document (office-reader-org-export--read-document subtreep visible-only ext-plist))
+         (info (plist-get document :info))
+         (template (plist-get info :hwp-template))
+         (scratch (make-temp-file "office-reader-org" nil ".hwpx"))
+         (office-reader-org-export--hwp-ops nil)
+         (office-reader-org-export--hwp-fresh t)
+         (counters (make-hash-table :test #'equal))
+         (language (plist-get document :language)))
+    (unwind-protect
+        (let ((doc (if template
+                       (office-reader-hwp-dyn-open
+                        (office-reader-org-export--existing-file template "HWP template") nil)
+                     (office-reader-hwp-dyn-write-blank scratch)
+                     (office-reader-hwp-dyn-open scratch nil))))
+          (when template
+            (office-reader-org-export--hwp-edit doc "documentStart")
+            (office-reader-org-export--hwp-exec doc "edit:select-all")
+            (office-reader-org-export--hwp-exec doc "edit:delete"))
+          (when-let* ((title (plist-get document :title)))
+            (let ((paragraph (office-reader-org-export--hwp-text doc title)))
+              (office-reader-org-export--hwp-op 'title paragraph 0 0)
+              (office-reader-org-export--hwp-op 'center paragraph 0 0))
+            (dolist (line (delq nil (list (plist-get document :author) (plist-get document :date))))
+              (office-reader-org-export--hwp-op
+               'center (office-reader-org-export--hwp-text doc line) 0 0)))
+          (office-reader-org-export--hwp-blocks doc (plist-get document :blocks) language counters)
+          (office-reader-org-export--hwp-apply-all doc)
+          (condition-case err
+              (office-reader-hwp-dyn-save doc file (symbol-name format))
+            (rust-error (office-reader-org-export--error "cannot write %s: %s" file
+                                                         (error-message-string err))))
+          file)
+      (delete-file scratch))))
 
 (provide 'office-reader-org-export)
 ;;; office-reader-org-export.el ends here
