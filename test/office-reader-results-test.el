@@ -324,5 +324,30 @@
       (office-reader-dialog-ok form))
     (should (buffer-modified-p))))
 
+(ert-deftest orr-word-font-dialog-sets-the-size-and-bold ()
+  (orr-test--visiting word "sample.docx"
+    (office-reader-run-command "caret.docStart")
+    (office-reader-select-word)
+    (office-reader-run-engine-command 'word "format.fontDialog")
+    (let ((form (orr-test--form)))
+      (should form)
+      (office-reader-dialog-set form "size" "20")
+      (office-reader-dialog-set form "bold" "true")
+      (office-reader-dialog-ok form))
+    (let ((state (office-reader-word--call office-reader--doc "format.state")))
+      (should (= 20 (plist-get state :size)))
+      (should (eq t (plist-get state :bold))))))
+
+(ert-deftest orr-word-paragraph-dialog-sets-the-alignment ()
+  (orr-test--visiting word "sample.docx"
+    (office-reader-run-command "caret.docStart")
+    (office-reader-run-engine-command 'word "para.dialog")
+    (let ((form (orr-test--form)))
+      (should form)
+      (office-reader-dialog-set form "align" "center")
+      (office-reader-dialog-ok form))
+    (should (string-match-p "align\\|Align\\|center\\|Center"
+                            (car (office-reader-backend-undo-history 'word office-reader--doc))))))
+
 (provide 'office-reader-results-test)
 ;;; office-reader-results-test.el ends here

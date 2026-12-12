@@ -117,7 +117,8 @@ that edits the document previews live."
     ("openUrl" (browse-url (plist-get request :url)))
     ("editCell" (office-reader-results--edit-cell request))
     ("insertName" (office-reader-results--insert-name request))
-    ((or "pane" "media" "windows" "toggle")
+    ("scrollTo" (office-reader--redisplay))
+    ((or "pane" "media" "windows" "toggle" "interfaceTheme" "focus")
      (message "office-reader: %s asks for the %s of the desktop app, which Emacs does not have"
               id (plist-get request :kind)))
     ("startShow" (office-reader-results--start-show id))

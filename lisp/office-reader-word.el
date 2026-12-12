@@ -19,6 +19,7 @@
 (require 'office-reader)
 (require 'office-reader-core)
 (require 'office-reader-commands)
+(require 'office-reader-word-dialogs)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
@@ -287,7 +288,11 @@ It holds the changed pages, the page count and the edit state."
            (and (member id '("edit.copy" "edit.cut")) (list :text (plist-get result :text))))))
 (cl-defmethod office-reader-backend-ui-requests ((_ (eql word)) doc)
   (mapcar (lambda (request)
-            (cl-list* :kind (substring (symbol-name (car request)) 1) request))
+            (if (plist-member request :open)
+                (list :kind "dialog" :id (plist-get request :open)
+                      :params (cl-loop for (key value) on request by #'cddr
+                                       unless (eq key :open) append (list key value)))
+              (cl-list* :kind (substring (symbol-name (car request)) 1) request)))
           (office-reader-word--json (office-reader-word-dyn-take-ui-requests doc))))
 (cl-defmethod office-reader-backend-toggle-source ((_ (eql word)) doc)
   (office-reader-word--call doc "format.state"))

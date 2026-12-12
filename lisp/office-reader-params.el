@@ -273,16 +273,26 @@ member has a type and the segment is a bare word."
                            (* (any ", ")) (? "or" (* space)))))
   "Matches the engine's message naming the parameters a call lacked.")
 
+(defconst office-reader-params--required-regexp
+  (rx (group (+ (seq ?` (+ (any alnum ?_)) ?`) (* (any ", ")) (? "or" (* space))))
+      (* (not (any ?`))) "is required")
+  "Matches the engine's message `\\=`a\\=` or \\=`b\\=` (type) is required'.")
+
+(defun office-reader-params--missing-names (message)
+  "The parameter names the engine's error MESSAGE says are missing or required."
+  (when (or (string-match office-reader-params--missing-regexp message)
+            (string-match office-reader-params--required-regexp message))
+    (mapcar (lambda (m) (string-trim m "`" "`"))
+            (seq-filter (lambda (s) (string-prefix-p "`" s))
+                        (split-string (match-string 1 message) (rx (any ", ")) t)))))
+
 (defun office-reader-params-require-missing (schema message)
   "SCHEMA with the parameters the engine's error MESSAGE says are missing required.
 One missing parameter becomes a required field (added as an untyped one when
 SCHEMA does not list it); several become a one-of group.  Nil when MESSAGE names
 none."
-  (when (string-match office-reader-params--missing-regexp message)
-    (let ((names (mapcar (lambda (m) (string-trim m "`" "`"))
-                         (seq-filter (lambda (s) (string-prefix-p "`" s))
-                                     (split-string (match-string 1 message) (rx (any ", ")) t))))
-          (schema (copy-sequence schema)))
+  (when-let* ((names (office-reader-params--missing-names message)))
+    (let ((schema (copy-sequence schema)))
       (dolist (name names)
         (unless (cl-find name (plist-get schema :fields)
                          :key (lambda (f) (plist-get f :name)) :test #'equal)
