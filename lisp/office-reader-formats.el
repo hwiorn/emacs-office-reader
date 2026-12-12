@@ -350,7 +350,9 @@ An entry that visits leaves the buffer visiting FILE.  Return the files written.
                 (lambda (s) (when-let* ((e (cdr (assoc s cands)))
                                         (d (office-reader-save-format-description e)))
                               (concat "  " (office-reader-formats--pick d)))))))
-    (cdr (assoc (completing-read prompt cands nil t) cands))))
+    (let ((pick (completing-read prompt cands nil t)))
+      (or (cdr (assoc pick cands))
+          (user-error "No %s format named %S for %s documents" kind pick office-reader-format)))))
 
 (defun office-reader-formats--default-file (entry)
   "A file name for ENTRY next to the buffer's file."
@@ -1064,6 +1066,38 @@ Printing, changes and copying limits apply when a permissions password is given.
  :options (list office-reader-formats--pages-option
                 '(:key :scale :type number :default 2.0 :label ("배율 (pt당 픽셀)" . "Scale (pixels per point)")))
  :writer #'office-reader-formats--word-png)
+
+(defun office-reader-formats-export-hwp-html ()
+  "Export a copy of the HWP document as HTML (asks for the file name)."
+  (interactive)
+  (office-reader-formats--command 'export 'hwp-html nil nil))
+
+(defun office-reader-formats-export-hwp-pdf ()
+  "Export a copy of the HWP document as PDF (asks for the file name)."
+  (interactive)
+  (office-reader-formats--command 'export 'hwp-pdf nil nil))
+
+;; The formats' own Save As and Export rows run the format picker.
+(defconst office-reader-formats--menu-ids
+  '((hwp ("file:save-as" . office-reader-save-as)
+         ("file:export-html" . office-reader-formats-export-hwp-html)
+         ("file:print-to-pdf" . office-reader-formats-export-hwp-pdf))
+    (pdf ("file.save_as" . office-reader-save-as))
+    (word ("file.saveAs" . office-reader-save-as) ("file.exportPng" . office-reader-export))
+    (grid ("file.saveAs" . office-reader-save-as) ("file.exportCsv" . office-reader-export)
+          ("file.exportHtml" . office-reader-export) ("file.exportPdf" . office-reader-export))
+    (deck ("file.saveAs" . office-reader-save-as) ("file.export" . office-reader-export)))
+  "Engine command ids of each format that run the format picker instead.")
+
+(defun office-reader-formats--install (format)
+  "Make FORMAT's Save As and Export rows run `office-reader-save-as' / `office-reader-export'."
+  (pcase-dolist (`(,id . ,command) (cdr (assq format office-reader-formats--menu-ids)))
+    (setf (alist-get id (alist-get format office-reader-engine-overrides) nil nil #'equal)
+          command)))
+
+(dolist (format '(hwp pdf word grid deck))
+  (with-eval-after-load (intern (format "office-reader-%s" format))
+    (office-reader-formats--install format)))
 
 (provide 'office-reader-formats)
 ;;; office-reader-formats.el ends here

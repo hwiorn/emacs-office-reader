@@ -473,7 +473,12 @@
                           (when (member id '("file:save-as" "file:save-as-hwp" "file:save-as-hwpx"))
                             (setq own (list (expand-file-name
                                              (concat "saved." (if (equal id "file:save-as-hwp") "hwp" "hwpx"))
-                                             (make-temp-file "orh-save" t)))))
+                                             (make-temp-file "orh-save" t))))
+                            ;; Save As first picks the format (HWPX), then the file.
+                            (when (equal id "file:save-as")
+                              (push (car (rassq (office-reader-save-format-get 'hwp-hwpx)
+                                                (office-reader-formats--candidates 'save)))
+                                    own)))
                           (if (equal id "file:new-doc")
                               (list (expand-file-name (format "new-%d.hwpx" (random 100000))
                                                       (make-temp-file "orh-new" t)))

@@ -6,6 +6,9 @@
 ;; so the bare "]"/"[" page keys of the Evil conventions are not used for EPUB.
 (
  ;; ---------------------------------------------------------------- Reading: pages and chapters
+ (:id "ui.export" :ko "내보내기" :en "Export…" :menu ("File") :mode both)
+ (:id "ui.save-as" :ko "다른 이름으로 저장" :en "Save As…" :menu ("File") :keys (:mac "s-S") :mode both)
+ (:id "ui.print" :ko "인쇄" :en "Print…" :menu ("File") :keys (:mac "s-p") :mode both)
  (:id "ui.next-page" :ko "다음 페이지" :en "Next page" :menu ("View" "Navigation")
   :keys (:emacs "n" :office "<next>") :evil (:motion "J") :mode view)
  (:id "ui.previous-page" :ko "이전 페이지" :en "Previous page" :menu ("View" "Navigation")

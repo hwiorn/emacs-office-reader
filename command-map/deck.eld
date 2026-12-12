@@ -30,6 +30,8 @@
  (:id "file.export"
   :ko "내보내기"
   :mode both)
+ (:id "ui.print" :ko "인쇄" :en "Print…" :menu ("File") :keys (:mac "s-p") :mode both)
+ (:id "ui.print-preview" :ko "인쇄 미리 보기" :en "Print Preview" :menu ("File") :mode both)
  (:id "file.info"
   :ko "정보"
   :mode both)

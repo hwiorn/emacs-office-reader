@@ -1,7 +1,7 @@
 #+TITLE: Command map — deck
 #+SUBTITLE: engine storytold/deckcraft @ 463487f03a420816f4add2f60741a9f4be4a2a9d
 
-Summary: visible 316, hidden 55, tool strip 23, with context menu 116
+Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 
 * Commands
 ** (no menu)
@@ -192,6 +192,8 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 다른 이름으로 저장 | Save As… | =S-s-s= | =<f12>= | | =C-x C-w= | | | | | | =file.saveAs= |
 | 서식 파일로 저장 | Save as Template… | | | | | | | | | | =file.saveTemplate= |
 | 내보내기 | Export… | | | | | | | | | | =file.export= |
+| 인쇄 | Print… | =s-p= | | | | | | | | | =ui.print= |
+| 인쇄 미리 보기 | Print Preview | | | | | | | | | | =ui.print-preview= |
 | 정보 | Info | | | | | | | | | | =file.info= |
 | 닫기 | Close | =s-w= | =C-w= | | | | | | | | =file.close= |
 | 속성 | Properties | | | | | | | | | | =file.properties= |

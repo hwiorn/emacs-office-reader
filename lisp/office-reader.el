@@ -354,5 +354,14 @@ and addr2line).  The module itself is unchanged.  Return the folder."
   (require 'office-reader-grid-import)
   (require 'office-reader-print))
 
+;;;###autoload
+(autoload 'office-reader-save-as "office-reader-formats" "Save the document in another format." t)
+;;;###autoload
+(autoload 'office-reader-export "office-reader-formats" "Export a copy of the document." t)
+;;;###autoload
+(autoload 'office-reader-print "office-reader-print" "Print the document." t)
+;;;###autoload
+(autoload 'office-reader-grid-import-text "office-reader-grid-import" "Import a CSV/TSV file." t)
+
 (provide 'office-reader)
 ;;; office-reader.el ends here
