@@ -1864,13 +1864,26 @@ Return the pictures RUNS refer to."
       (pcase (plist-get block :type)
         ('heading
          (let ((level (min 9 (plist-get block :level))))
+           (when (cdr (assoc "HWP_PAGE_BREAK_BEFORE" (plist-get block :props)))
+             (office-reader-org-export--hwp-begin doc)
+             (office-reader-org-export--hwp-exec doc "page:break")
+             (setq office-reader-org-export--hwp-fresh t))
            (let ((paragraph (office-reader-org-export--hwp-text
                              doc (concat (and (plist-get block :todo) (concat (plist-get block :todo) " "))
                                          (office-reader-org-export--runs-text (plist-get block :runs))))))
-             (office-reader-org-export--hwp-op 'style paragraph 0 (1+ level)))))
+             (office-reader-org-export--hwp-op
+              'style paragraph 0
+              (office-reader-org-export--hwp-style-id (cdr (assoc "HWP_STYLE" (plist-get block :props)))
+                                                      (1+ level))))))
         ('paragraph
-         (dolist (file (office-reader-org-export--hwp-write-runs doc (plist-get block :runs) ""))
-           (office-reader-org-export--hwp-picture doc file)))
+         (let ((attrs (plist-get block :attrs))
+               (before (plist-get (office-reader-org-export--hwp-position doc) :paragraph)))
+           (dolist (file (office-reader-org-export--hwp-write-runs doc (plist-get block :runs) ""))
+             (office-reader-org-export--hwp-picture doc file))
+           (when attrs
+             (office-reader-org-export--hwp-paragraph-attributes
+              doc attrs (if office-reader-org-export--hwp-fresh before
+                          (plist-get (office-reader-org-export--hwp-position doc) :paragraph))))))
         ('list (office-reader-org-export--hwp-list doc block 0))
         ('table
          (caption "Table" (plist-get block :caption))
@@ -1922,6 +1935,27 @@ Return the pictures RUNS refer to."
               (office-reader-org-export--hwp-list doc rest (1+ depth))
             (office-reader-org-export--hwp-blocks doc (list rest) nil (make-hash-table :test #'equal))))))))
 
+(defun office-reader-org-export--hwp-style-id (property default)
+  "The HWP style id of the :HWP_STYLE: PROPERTY (a number), or DEFAULT without one."
+  (cond ((null property) default)
+        ((string-match-p "\\`[0-9]+\\'" property) (string-to-number property))
+        (t (office-reader-org-export--error
+            ":HWP_STYLE: needs the style id (a number) of the template's style, got `%s'" property))))
+
+(defun office-reader-org-export--hwp-paragraph-attributes (doc attrs paragraph)
+  "Record the ATTRS (:align :style) of the PARAGRAPH of DOC."
+  (ignore doc)
+  (when-let* ((style (plist-get attrs :style)))
+    (office-reader-org-export--hwp-op
+     'style paragraph 0 (office-reader-org-export--hwp-style-id (format "%s" (org-strip-quotes style)) nil)))
+  (when-let* ((align (plist-get attrs :align)))
+    (office-reader-org-export--hwp-op
+     'align paragraph 0
+     (pcase (org-strip-quotes (format "%s" align))
+       ("left" "format:align-left") ("center" "format:align-center") ("right" "format:align-right")
+       ("justify" "format:align-justify")
+       (other (office-reader-org-export--error "paragraph :align %s is not left, center, right or justify" other))))))
+
 (defun office-reader-org-export--hwp-apply (doc op)
   "Apply the recorded edit OP to DOC."
   (pcase-let ((`(,kind ,paragraph ,offset . ,data) op))
@@ -1932,6 +1966,9 @@ Return the pictures RUNS refer to."
       ('center
        (office-reader-org-export--hwp-caret doc paragraph 0)
        (office-reader-org-export--hwp-exec doc "format:align-center"))
+      ('align
+       (office-reader-org-export--hwp-caret doc paragraph 0)
+       (office-reader-org-export--hwp-exec doc (car data)))
       ((or 'italic 'title)
        (office-reader-org-export--hwp-caret doc paragraph 0)
        (office-reader-org-export--hwp-edit doc "selectParagraph")
@@ -1982,6 +2019,7 @@ Return the pictures RUNS refer to."
             (office-reader-org-export--hwp-edit doc "documentStart")
             (office-reader-org-export--hwp-exec doc "edit:select-all")
             (office-reader-org-export--hwp-exec doc "edit:delete"))
+          (office-reader-org-export--apply-hwp-page-controls doc)
           (when-let* ((title (plist-get document :title)))
             (let ((paragraph (office-reader-org-export--hwp-text doc title)))
               (office-reader-org-export--hwp-op 'title paragraph 0 0)
@@ -1991,6 +2029,7 @@ Return the pictures RUNS refer to."
                'center (office-reader-org-export--hwp-text doc line) 0 0)))
           (office-reader-org-export--hwp-blocks doc (plist-get document :blocks) language counters)
           (office-reader-org-export--hwp-apply-all doc)
+          (office-reader-org-export--apply-hwp-font-controls doc)
           (office-reader-org-export--write-hwp doc file))
       (delete-file scratch))))
 

@@ -704,6 +704,54 @@ PARSER is the control kind of the attribute's text."
 (declare-function office-reader-org-export--grid "office-reader-org-export")
 (declare-function office-reader-org-export--xlsx-column "office-reader-org-export")
 
+;;;; HWP
+
+(declare-function office-reader-org-export--hwp-exec "office-reader-org-export")
+(declare-function office-reader-hwp-dyn-query "office-reader-hwp-dyn")
+
+(defun office-reader-org-export--hwp-units (points)
+  "HWPUNIT (1/7200 inch) of POINTS."
+  (round (* points 100)))
+
+(defun office-reader-org-export--apply-hwp-page-controls (doc)
+  "Apply the page size, orientation and margins controls to the HWP DOC."
+  (let ((size (office-reader-org-export--control "PAGE_SIZE" 'hwp))
+        (orientation (office-reader-org-export--control "PAGE_ORIENTATION" 'hwp))
+        (margins (office-reader-org-export--control "PAGE_MARGINS" 'hwp))
+        settings)
+    (when (plist-get margins :preset)
+      (office-reader-org-export--control-error
+       (if (assoc "HWP_PAGE_MARGINS" office-reader-org-export--controls) "HWP_PAGE_MARGINS" "PAGE_MARGINS")
+       "the preset %s is not supported for HWP; give lengths" (plist-get margins :preset)))
+    (when (or size orientation)
+      (let* ((current (json-parse-string (office-reader-hwp-dyn-query doc "page-setup")
+                                         :object-type 'plist :false-object nil))
+             (short (if size (min (car size) (cdr size)) (/ (min (plist-get current :width) (plist-get current :height)) 100.0)))
+             (long (if size (max (car size) (cdr size)) (/ (max (plist-get current :width) (plist-get current :height)) 100.0)))
+             (landscape (if orientation (eq orientation 'landscape) (plist-get current :landscape))))
+        (setq settings (list :width (office-reader-org-export--hwp-units (if landscape long short))
+                             :height (office-reader-org-export--hwp-units (if landscape short long))
+                             :landscape (if landscape t :false)))))
+    (when margins
+      (setq settings (append settings
+                             (list :marginTop (office-reader-org-export--hwp-units (plist-get margins :top))
+                                   :marginRight (office-reader-org-export--hwp-units (plist-get margins :right))
+                                   :marginBottom (office-reader-org-export--hwp-units (plist-get margins :bottom))
+                                   :marginLeft (office-reader-org-export--hwp-units (plist-get margins :left))))))
+    (when settings
+      (office-reader-org-export--hwp-exec doc "page:setup" :settings settings))))
+
+(defun office-reader-org-export--apply-hwp-font-controls (doc)
+  "Apply the font and font size controls to the whole HWP DOC."
+  (let ((font (office-reader-org-export--control "FONT" 'hwp))
+        (size (office-reader-org-export--control "FONT_SIZE" 'hwp)))
+    (when (or font size)
+      (office-reader-org-export--hwp-exec doc "edit:select-all")
+      (office-reader-org-export--hwp-exec
+       doc "format:char-shape"
+       :properties (append (and font (list :fontName (plist-get font :font)))
+                           (and size (list :fontSize (round (* size 100)))))))))
+
 ;;;; PDF
 
 (declare-function office-reader-pdf-dyn-open "office-reader-pdf-dyn")
@@ -785,7 +833,6 @@ PARSER is the control kind of the attribute's text."
     ((epub . image) :width :height :rel-width :align)
     ((epub . table) :align :font :size :color :bold :background :border :style)
     ((epub . paragraph) :align :font :size :color :bold :background :border :style)
-    ((hwp . image) :width :height)
     ((hwp . table) :span)
     ((hwp . paragraph) :align :style))
   "The attributes each engine honours on each kind of element.")
