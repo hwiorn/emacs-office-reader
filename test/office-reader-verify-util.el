@@ -92,6 +92,11 @@
 ;; what the modules emit), so the dark-mode checks measure real pixels.
 (defun orv-png-mean-luminance (png)
   "Mean relative luminance 0.0-1.0 of PNG, a unibyte byte string."
+  (plist-get (orv-png-luminance-stats png) :mean))
+
+(defun orv-png-luminance-stats (png)
+  "Plist (:mean :max :light) of PNG's luminance in 0.0-1.0.
+:max is the brightest sampled pixel, :light the share of samples above 0.6."
   (unless (zlib-available-p) (ert-skip "Emacs built without zlib"))
   (let ((p 8) (idat nil) w h ct)
     (while (< p (length png))
@@ -115,7 +120,7 @@
            (ch (pcase ct (0 1) (2 3) (4 2) (6 4) (_ (error "PNG colour type %s" ct))))
            (stride (* w ch))
            (prev (make-vector stride 0))
-           (sum 0.0) (count 0) (o 0))
+           (sum 0.0) (count 0) (o 0) (mx 0.0) (light 0))
       (dotimes (_y h)
         (let ((f (aref raw o)) (row (make-vector stride 0)))
           (setq o (1+ o))
@@ -134,18 +139,104 @@
                                               ((<= pb pc) b) (t c))))))))))
           (setq o (+ o stride) prev row)
           (cl-loop for x from 0 below w by 2
-                   do (setq sum (+ sum (if (>= ch 3)
-                                           (+ (* 0.2126 (aref row (* x ch)))
-                                              (* 0.7152 (aref row (+ 1 (* x ch))))
-                                              (* 0.0722 (aref row (+ 2 (* x ch)))))
-                                         (aref row (* x ch))))
-                            count (1+ count)))))
-      (/ sum count 255.0))))
+                   do (let ((l (if (>= ch 3)
+                                   (+ (* 0.2126 (aref row (* x ch)))
+                                      (* 0.7152 (aref row (+ 1 (* x ch))))
+                                      (* 0.0722 (aref row (+ 2 (* x ch)))))
+                                 (aref row (* x ch)))))
+                        (setq sum (+ sum l) count (1+ count) mx (max mx l))
+                        (when (> l 153) (setq light (1+ light)))))))
+      (list :mean (/ sum count 255.0) :max (/ mx 255.0) :light (/ (float light) count)))))
+
+(defun orv-displayed-png ()
+  "PNG data of the page or slide image shown in the selected window, or nil."
+  (let* ((ov (window-parameter (selected-window) 'office-reader-overlay))
+         (disp (or (and ov (overlay-get ov 'display))
+                   (get-text-property (point-min) 'display)))
+         (data (and (consp disp) (plist-get (cdr disp) :data))))
+    (and data (eq (plist-get (cdr disp) :type) 'png) (orv-png-p data) data)))
+
+(defun orv-displayed-luminance ()
+  "Mean luminance of the image shown in the selected window."
+  (orv-png-mean-luminance (or (orv-displayed-png) (error "No PNG shown"))))
+
+(defmacro orv-with-emacs-background (mode &rest body)
+  "Run BODY as if Emacs used a MODE (`dark' or `light') theme.
+Sets `frame-background-mode' and the default face colours (black on white,
+or white on black), which stand in for a loaded theme in batch Emacs."
+  (declare (indent 1))
+  `(let ((old-mode frame-background-mode)
+         (_ (when (and custom-enabled-themes
+                       (not (eq ,mode (frame-parameter nil 'background-mode))))
+              (ert-skip (format "a %s theme is loaded; this case needs a %s one"
+                                (frame-parameter nil 'background-mode) ,mode))))
+         (old-bg (face-attribute 'default :background))
+         (old-fg (face-attribute 'default :foreground)))
+     (unwind-protect
+         (progn
+           (setq frame-background-mode ,mode)
+           (frame-set-background-mode (selected-frame))
+           (set-face-attribute 'default nil
+                               :background (if (eq ,mode 'dark) "#000000" "#ffffff")
+                               :foreground (if (eq ,mode 'dark) "#ffffff" "#000000"))
+           ,@body)
+       (setq frame-background-mode old-mode)
+       (set-face-attribute 'default nil :background old-bg :foreground old-fg)
+       (frame-set-background-mode (selected-frame)))))
+
+(defun orv-face-colour (faces attr)
+  "Colour ATTR (:foreground or :background) of FACES (a `face' property value).
+The first face in FACES that specifies ATTR wins, as in redisplay; the
+default face is the fallback."
+  (let ((value nil))
+    (cl-labels ((walk (f)
+                  (cond (value)
+                        ((null f))
+                        ((and (consp f) (keywordp (car f)))
+                         (let ((v (plist-get f attr)))
+                           (when (and (stringp v) (not (string-prefix-p "unspecified" v)))
+                             (setq value v))))
+                        ((consp f) (dolist (x f) (walk x)))
+                        ((facep f)
+                         (let ((v (face-attribute f attr nil t)))
+                           (when (and (stringp v) (not (string-prefix-p "unspecified" v)))
+                             (setq value v)))))))
+      (walk faces))
+    (or value (face-attribute 'default attr nil t))))
+
+(defvar orv-ignore-faces nil
+  "Faces `orv-text-contrasts' skips (decorations that hide text on purpose).")
+
+(defun orv-text-contrasts (&optional beg end regexp)
+  "Contrast of every run of text matching REGEXP between BEG and END.
+Return a list of (CONTRAST TEXT FG BG), lowest first.  Runs share one
+`face' property value; a run counts when REGEXP (default word characters)
+matches it."
+  (let ((p (or beg (point-min))) (end (or end (point-max))) out)
+    (while (< p end)
+      (let* ((next (min end (next-single-char-property-change p 'face nil end)))
+             (text (buffer-substring-no-properties p next)))
+        (when (and (string-match-p (or regexp "[[:alnum:]]") text)
+                   (not (memq (get-char-property p 'face) orv-ignore-faces)))
+          (let* ((faces (get-char-property p 'face))
+                 (fg (orv-face-colour faces :foreground))
+                 (bg (orv-face-colour faces :background)))
+            (push (list (orv-contrast fg bg) (string-trim text) fg bg) out)))
+        (setq p next)))
+    (sort out (lambda (a b) (< (car a) (car b))))))
+
+(defun orv-rgb (colour)
+  "RGB list (0.0-1.0 each) of COLOUR.
+Hex colours are parsed here: in batch Emacs `color-name-to-rgb' snaps them
+to the terminal's eight colours."
+  (if (string-match "\\`#\\([[:xdigit:]]\\{2\\}\\)\\([[:xdigit:]]\\{2\\}\\)\\([[:xdigit:]]\\{2\\}\\)\\'" colour)
+      (mapcar (lambda (i) (/ (string-to-number (match-string i colour) 16) 255.0)) '(1 2 3))
+    (color-name-to-rgb colour)))
 
 (defun orv-contrast (fg bg)
-  "WCAG contrast ratio between colour names FG and BG."
+  "WCAG contrast ratio between colours FG and BG."
   (cl-flet ((lum (c)
-              (let ((rgb (color-name-to-rgb c)))
+              (let ((rgb (orv-rgb c)))
                 (unless rgb (error "Unresolvable colour %S" c))
                 (cl-destructuring-bind (r g b)
                     (mapcar (lambda (v) (if (<= v 0.03928) (/ v 12.92)
