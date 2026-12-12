@@ -89,9 +89,13 @@
 (cl-defmethod office-reader-backend-save ((_ (eql hwp)) doc file save-format)
   (office-reader-hwp-dyn-save doc (expand-file-name file) save-format))
 (cl-defmethod office-reader-backend-save-format ((_ (eql hwp)) file)
+  ;; rhwp writes HWP and HWPX only; any other name (an .hml it read, say)
+  ;; must not receive HWPX bytes under the wrong extension.
   (pcase (downcase (or (file-name-extension file) ""))
     ("hwpx" "hwpx")
-    ("hwp" "hwp")))
+    ("hwp" "hwp")
+    (ext (user-error "office-reader: cannot write .%s; save as HWP or HWPX with C-x C-w"
+                     ext))))
 
 ;;;; Commands the engine id table maps to Emacs
 

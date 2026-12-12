@@ -99,6 +99,14 @@ FILE is the file the export returned and FILES all it wrote."
 (ore-test--deftarget ppsx deck "A slide show."
   (should (ore-test--content-type file "slideshow\\.main")))
 
+(ore-test--deftarget odp deck "An OpenDocument presentation from our own writer."
+  (should (equal "PK" (ore-test--head file 2)))
+  (let ((content (ore-test--unzip file "content.xml")))
+    (should (string-search "mimetypeapplication/vnd.oasis.opendocument.presentation"
+                           (ore-test--head file 120)))
+    (should (string-search "<draw:page" content))
+    (should (string-search "Introduction" content))))
+
 (ore-test--deftarget potx deck "A presentation template."
   (should (ore-test--content-type file "presentationml\\.template\\.main")))
 
@@ -141,6 +149,12 @@ FILE is the file the export returned and FILES all it wrote."
 
 (ore-test--deftarget xlsm grid "A macro-enabled workbook."
   (should (ore-test--content-type file "ms-excel\\.sheet\\.macroEnabled\\.main")))
+
+(ore-test--deftarget ods grid "An OpenDocument spreadsheet that the grid module reopens."
+  (should (string-search "mimetypeapplication/vnd.oasis.opendocument.spreadsheet"
+                         (ore-test--head file 120)))
+  (let ((doc (office-reader-grid-dyn-open file)))
+    (should (> (length (office-reader-grid-dyn-sheets doc)) 0))))
 
 (ore-test--deftarget xltx grid "A workbook template."
   (should (ore-test--content-type file "spreadsheetml\\.template\\.main")))
@@ -220,8 +234,8 @@ FILE is the file the export returned and FILES all it wrote."
     (should (assq old office-reader-org-export-formats))))
 
 (ert-deftest ore-unknown-target-lists-the-known-ones ()
-  (let ((err (should-error (office-reader-org-export-to-file 'ods) :type 'user-error)))
-    (should (string-match-p "unknown format ods" (cadr err)))
+  (let ((err (should-error (office-reader-org-export-to-file 'sxw) :type 'user-error)))
+    (should (string-match-p "unknown format sxw" (cadr err)))
     (should (string-match-p "slides-pdf" (cadr err)))))
 
 (ert-deftest ore-dispatcher-offers-the-single-key-entries-and-more-formats ()

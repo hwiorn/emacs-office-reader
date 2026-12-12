@@ -99,6 +99,9 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
 
 ;;;###autoload
 (add-to-list 'auto-mode-alist '("\\.[hH][wW][pP][xX]?\\'" . office-reader-hwp-mode))
+;; HML (Hancom's XML format) is read only: saving it asks for HWP or HWPX.
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[hH][mM][lL]\\'" . office-reader-hwp-mode))
 ;;;###autoload
 (autoload 'office-reader-hwp-mode "office-reader-hwp" "Major mode for HWP/HWPX documents." t)
 

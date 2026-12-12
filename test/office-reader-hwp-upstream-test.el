@@ -133,6 +133,28 @@ A failing mode function does not abort `find-file'; Emacs reports it with a mess
       (let ((doc (office-reader-hwp-dyn-open file nil)))
         (should (string-match-p "안녕 HML 123" (office-reader-hwp-dyn-text doc)))))))
 
+(ert-deftest orhu-hml-opens-with-find-file-and-saving-it-is-refused ()
+  "HML opens in the HWP mode; rhwp cannot write HML, so a save names the formats
+it can write and leaves the file as it was."
+  (orh-test--require-module)
+  (let* ((file (expand-file-name "doc.hml" (make-temp-file "orhu-test" t)))
+         (large-file-warning-threshold nil))
+    (let ((coding-system-for-write 'utf-8-unix)) (write-region orhu-test--hml nil file))
+    (let ((before (with-temp-buffer (insert-file-contents-literally file) (buffer-string)))
+          (buf (find-file-noselect file)))
+      (unwind-protect
+          (with-current-buffer buf
+            (should (eq major-mode 'office-reader-hwp-mode))
+            (should (string-match-p "안녕 HML 123" (office-reader-backend-text 'hwp office-reader--doc)))
+            (office-reader-toggle-read-only)
+            (set-buffer-modified-p t)
+            (let ((err (should-error (save-buffer) :type 'user-error)))
+              (should (string-match-p "HWP\\|HWPX" (cadr err))))
+            (should (equal before (with-temp-buffer (insert-file-contents-literally file)
+                                                    (buffer-string)))))
+        (with-current-buffer buf (set-buffer-modified-p nil))
+        (kill-buffer buf)))))
+
 (ert-deftest orhu-hml-with-a-table-and-a-text-box-is-searchable ()
   (orh-test--require-module)
   (let* ((table "<HWPML Version=\"2.91\"><HEAD/><BODY><SECTION>

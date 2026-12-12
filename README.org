@@ -186,8 +186,8 @@ no LibreOffice).  Every extension an engine really writes is a target
 | Engine | Targets (ids for =office-reader-org-export-to-file=, =#+EXPORT_FORMAT:=, =tools/org2office=) |
 |-
 | Word | =docx= =docm= =dotx= =dotm= =odt= =ott= =fodt= =rtf= =html= =md= =txt= =tex= =xml= =wordml2003= =pdf= =png= (a file per page) |
-| Deck | =pptx= =ppsx= =potx= =slides-pdf= =notes-pdf= =handouts-pdf= =slides-png= =slides-jpg= =slides-gif= =outline-md= =outline-rtf= =outline-txt= |
-| Grid | =xlsx= =xlsm= =xltx= =xltm= =csv= =tsv= (a file per table) =xlsx-json= =xlsx-html= =xlsx-pdf= |
+| Deck | =pptx= =ppsx= =potx= =odp= =slides-pdf= =notes-pdf= =handouts-pdf= =slides-png= =slides-jpg= =slides-gif= =outline-md= =outline-rtf= =outline-txt= |
+| Grid | =xlsx= =xlsm= =xltx= =xltm= =ods= =csv= =tsv= (a file per table) =xlsx-json= =xlsx-html= =xlsx-pdf= |
 | EPUB | =epub= =epub3= =epub2= |
 | HWP | =hwpx= =hwp= =hwp-pdf= =hwp-html= =hwp-txt= |
 

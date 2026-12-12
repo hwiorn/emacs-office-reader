@@ -4,9 +4,8 @@
 ;; the document for a target and how that engine writes the file; the writers
 ;; run the engine's own save and export commands on the finished document.
 ;;
-;; ods and odp are not targets yet: the engines that write them are not in
-;; this checkout.  Add (ods "ods" grid saveas) and (odp "odp" deck export) here
-;; when they are; the dispatcher, batch and completion lists derive from the table.
+;; ods and odp are written by this package's own OpenDocument writers
+;; (rust/odf-writer through the grid and deck modules), not by the engines.
 
 ;;; Code:
 
@@ -23,6 +22,8 @@
 (declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
 (declare-function office-reader-grid-dyn-save "office-reader-grid-dyn")
 (declare-function office-reader-hwp-dyn-save "office-reader-hwp-dyn")
+(declare-function office-reader-grid-dyn-save-ods "office-reader-grid-dyn")
+(declare-function office-reader-deck-dyn-save-odp "office-reader-deck-dyn")
 (declare-function office-reader-hwp-dyn-text "office-reader-hwp-dyn")
 
 (defconst office-reader-org-export-targets
@@ -40,9 +41,11 @@
     (handouts-pdf "pdf" deck pdf "handouts")
     (slides-png "png" deck images "png") (slides-jpg "jpg" deck images "jpeg")
     (slides-gif "gif" deck gif)
+    (odp "odp" deck odp)
     (outline-md "md" deck export) (outline-rtf "rtf" deck export) (outline-txt "txt" deck export)
     (xlsx "xlsx" grid save)
     (xlsm "xlsm" grid saveas) (xltx "xltx" grid saveas) (xltm "xltm" grid saveas)
+    (ods "ods" grid ods)
     (csv "csv" grid text) (tsv "tsv" grid text)
     (xlsx-json "json" grid saveas) (xlsx-html "html" grid saveas) (xlsx-pdf "pdf" grid pdf)
     (epub "epub" epub save "3.0") (epub2 "epub" epub save "2.0") (epub3 "epub" epub save "3.0")
@@ -119,6 +122,7 @@ md, rtf); their ids say which engine writes them.")
         (pcase writer
           ('save (office-reader-deck-dyn-save deck file) (list file))
           ('export (office-reader-org-export--deck deck "file.export" :path file) (list file))
+          ('odp (office-reader-deck-dyn-save-odp deck file) (list file))
           ('pdf (office-reader-org-export--deck deck "file.export" :path file :format "pdf"
                                                 :layout (car args))
                 (list file))
@@ -145,6 +149,7 @@ md, rtf); their ids say which engine writes them.")
         (pcase writer
           ('save (office-reader-grid-dyn-save doc file "xlsx") (list file))
           ('saveas (office-reader-org-export--grid doc "file.saveAs" :path file) (list file))
+          ('ods (office-reader-grid-dyn-save-ods doc file) (list file))
           ('pdf (office-reader-org-export--grid doc "file.exportPdf" :path file :sheets "all")
                 (list file))
           ('text
