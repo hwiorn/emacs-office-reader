@@ -465,5 +465,52 @@ Some *bold* words and /slanted/ ones.
       (should (string-prefix-p "%PDF" (with-temp-buffer (insert-file-contents-literally (nth 1 files) nil 0 8) (buffer-string))))
       (should (string-match-p "Hello Ada" (ort-test--word-text (nth 2 files)))))))
 
+;;;; PowerPoint
+
+(ert-deftest ort-deck-fills-text-notes-and-tables ()
+  (ort-test--with-dir
+    (ort-test--make-pptx (ort-test--file "tpl.pptx")
+                         '(:title "Report {{title}}" :body "By {{author}}\nOn {{today}}" :notes "Note for {{name}}"
+                           :table (("k" "{{name}}") ("a\\{{lit}}" "{{!c}}z"))))
+    (let* ((out (car (ort-test--generate "#+TEMPLATE: tpl.pptx\n#+TITLE: Q4\n#+AUTHOR: Ada\n#+VAR: name Bo\n")))
+           (slide (car (ort-test--deck-slides out))))
+      (should (member "Report Q4" (plist-get slide :texts)))
+      (should (member (format "By Ada\nOn %s" (format-time-string "%Y-%m-%d")) (plist-get slide :texts)))
+      (should (equal (plist-get slide :notes) "Note for Bo"))
+      (should (member "Bo" (plist-get slide :texts)))
+      (should (member "a{{lit}}" (plist-get slide :texts)))
+      (should (member "z" (plist-get slide :texts)))
+      (should-not (cl-some (lambda (text) (and (not (equal text "a{{lit}}")) (string-match-p "{{" text))) (plist-get slide :texts))))))
+
+(ert-deftest ort-deck-repeats-slides-and-table-rows-and-drops-slides ()
+  (ort-test--with-dir
+    (ort-test--make-pptx (ort-test--file "tpl.pptx")
+                         '(:title "Intro {{title}}")
+                         '(:title "Item {{n}}" :body "costs {{p}}" :notes "{{#items}}{{/items}}")
+                         '(:title "Table" :table (("N" "P") ("{{#items}}{{n}}" "{{p}}{{/items}}")))
+                         '(:title "Secret" :notes "{{#if secret}}{{/if}}")
+                         '(:title "Open" :notes "{{#unless secret}}{{/unless}}")
+                         '(:title "End"))
+    (let* ((out (car (ort-test--generate (concat "#+TEMPLATE: tpl.pptx\n#+VAR: secret\n" ort-test--people-org))))
+           (slides (ort-test--deck-slides out)))
+      (should (equal (mapcar (lambda (s) (car (plist-get s :texts))) slides)
+                     '("Intro Quarterly" "Item a" "Item b" "Item c" "Table" "Open" "End")))
+      (should (member "costs 2" (plist-get (nth 2 slides) :texts)))
+      (should (equal (plist-get (nth 1 slides) :notes) ""))
+      (let ((table (cdr (plist-get (nth 4 slides) :texts))))
+        (should (equal table '("N" "P" "a" "1" "b" "2" "c" "3")))))))
+
+(ert-deftest ort-deck-pictures-and-combined-merge ()
+  (ort-test--with-dir
+    (ort-test--fixture "logo.png")
+    (ort-test--make-pptx (ort-test--file "tpl.pptx") '(:title "Hi {{name}}" :picture t) '(:title "Last"))
+    (let* ((out (car (ort-test--generate (concat "#+TEMPLATE: tpl.pptx\n#+TEMPLATE_OUTPUT: all.pptx\n#+MERGE_SOURCE: clients\n#+MERGE_COMBINE: t\n#+NAME: logo\n[[file:logo.png]]\n"
+                                                 "#+NAME: clients\n| name |\n|------|\n| Ann |\n| Bo |\n"))))
+           (slides (ort-test--deck-slides out)))
+      (should (equal (mapcar (lambda (s) (car (plist-get s :texts))) slides) '("Hi Ann" "Last" "Hi Bo" "Last")))
+      (should (member "picture" (plist-get (car slides) :kinds)))
+      (should (member "picture" (plist-get (nth 2 slides) :kinds)))
+      (should-not (cl-some (lambda (s) (cl-some (lambda (text) (string-match-p "{{" text)) (plist-get s :texts))) slides)))))
+
 (provide 'office-reader-org-template-test)
 ;;; office-reader-org-template-test.el ends here

@@ -1145,6 +1145,234 @@ The merged document replaces W's document."
       (rust-error (office-reader-org-template--error "cannot write %s: %s" output (error-message-string err))))
     output))
 
+;;;; PowerPoint
+
+(declare-function office-reader-deck-dyn-open "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-execute "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-save "office-reader-deck-dyn")
+
+(cl-defstruct (office-reader-org-template--d (:constructor office-reader-org-template--make-d)
+                                             (:copier nil))
+  "A presentation being filled."
+  doc ctx missing)
+
+(defun office-reader-org-template--d-exec (d id &rest params)
+  "Run deck command ID with PARAMS on D's presentation; return the parsed answer."
+  (office-reader-org-template--run "Deck" #'office-reader-deck-dyn-execute
+                                   (office-reader-org-template--d-doc d) id params))
+
+(defun office-reader-org-template--d-slide (d index)
+  "Slide INDEX of D made current, and what it holds: a plist of its inspection."
+  (office-reader-org-template--d-exec d "slide.go" :index index)
+  (office-reader-org-template--d-exec d "slide.inspect" :index index))
+
+(defun office-reader-org-template--d-containers (slide)
+  "Text containers of the inspected SLIDE: plists with :text and :id/:cell or :notes."
+  (let (found)
+    (dolist (shape (append (plist-get slide :shapes) nil))
+      (let ((text (plist-get shape :text)) (table (plist-get shape :table)))
+        (when (and (stringp text) (not (string-empty-p text)))
+          (push (list :id (plist-get shape :id) :text text :box (plist-get shape :box)) found))
+        (when table
+          (cl-loop for row across (plist-get table :cells) for r from 0
+                   do (cl-loop for cell across row for c from 0
+                               do (unless (string-empty-p cell)
+                                    (push (list :id (plist-get shape :id) :cell (list r c) :text cell) found)))))))
+    (let ((notes (plist-get slide :notes)))
+      (when (and (stringp notes) (not (string-empty-p notes)))
+        (push (list :notes t :text notes) found)))
+    (nreverse found)))
+
+(defun office-reader-org-template--d-matches (d slide-index raw)
+  "Matches of the text RAW on slide SLIDE-INDEX of D, last in the text first."
+  (let ((all (append (office-reader-org-template--d-exec d "text.find" :text raw :matchCase t) nil)))
+    (sort (cl-remove-if-not (lambda (m) (eql (plist-get m :slide) slide-index)) all)
+          (lambda (a b)
+            (or (> (or (plist-get a :para) 0) (or (plist-get b :para) 0))
+                (and (eql (plist-get a :para) (plist-get b :para))
+                     (> (plist-get a :start) (plist-get b :start))))))))
+
+(defun office-reader-org-template--d-replace (d slide-index raw with)
+  "Replace every RAW on slide SLIDE-INDEX of D by WITH, keeping run formatting."
+  (dolist (match (office-reader-org-template--d-matches d slide-index raw))
+    (office-reader-org-template--d-exec d "text.replace" :text raw :with with :matchCase t :at match)))
+
+(defun office-reader-org-template--d-structure-p (tree)
+  "Whether the parse TREE has a section or a condition."
+  (cl-some (lambda (node) (memq (car node) '(section if))) tree))
+
+(defun office-reader-org-template--d-blank-p (nodes)
+  "Whether NODES hold no text but blanks."
+  (cl-every (lambda (node) (and (eq (car node) 'text) (string-blank-p (nth 1 node)))) nodes))
+
+(defun office-reader-org-template--d-set-text (d container text)
+  "Replace the whole text of CONTAINER of D's current slide by TEXT."
+  (cond ((plist-get container :notes)
+         (office-reader-org-template--d-exec d "slide.notes" :text text))
+        ((plist-get container :cell)
+         (office-reader-org-template--d-exec d "text.set" :id (plist-get container :id)
+                                             :cell (vconcat (plist-get container :cell)) :text text))
+        (t (office-reader-org-template--d-exec d "text.set" :id (plist-get container :id) :text text))))
+
+(defun office-reader-org-template--d-picture (d container name scope)
+  "Put the picture of {{img:NAME}} where the shape CONTAINER is, and delete the shape."
+  (let ((file (office-reader-org-template--image-file scope name (office-reader-org-template--d-ctx d))))
+    (unless file
+      (office-reader-org-template--error "no picture for {{img:%s}}" name))
+    (pcase-let* ((`(,x ,y ,w ,h) (append (plist-get container :box) nil))
+                 (`(,pw . ,ph) (office-reader-org-export--image-size file))
+                 (scale (min (/ w (float pw)) (/ h (float ph))))
+                 (iw (* pw scale)) (ih (* ph scale)))
+      (office-reader-org-template--d-exec
+       d "insert.picture" :path file
+       :rect (vector (+ x (/ (- w iw) 2)) (+ y (/ (- h ih) 2)) iw ih))
+      (office-reader-org-template--d-exec d "edit.delete" :ids (vector (plist-get container :id))))))
+
+(defun office-reader-org-template--d-fill-containers (d index scope)
+  "Fill the placeholders of every text container of slide INDEX of D in SCOPE."
+  (let ((ctx (office-reader-org-template--d-ctx d))
+        (missing (office-reader-org-template--d-missing d)))
+    (dolist (container (office-reader-org-template--d-containers
+                        (office-reader-org-template--d-slide d index)))
+      (let* ((text (plist-get container :text))
+             (tree (and (string-match-p "{{" text) (office-reader-org-template--parse text))))
+        (cond
+         ((null tree))
+         ((and (not (plist-get container :cell)) (not (plist-get container :notes))
+               (cl-every (lambda (n) (or (eq (car n) 'img) (and (eq (car n) 'text) (string-blank-p (nth 1 n)))))
+                         tree)
+               (assq 'img tree))
+          (office-reader-org-template--d-picture d container (nth 2 (assq 'img tree)) scope))
+         ((office-reader-org-template--d-structure-p tree)
+          (office-reader-org-template--d-set-text
+           d container (office-reader-org-template--render-nodes tree scope ctx missing)))
+         (t
+          (dolist (node tree)
+            (when (memq (car node) '(var escape comment))
+              (let ((with (office-reader-org-template--render-nodes (list node) scope ctx missing)))
+                (unless (equal with (nth 1 node))
+                  (office-reader-org-template--d-replace d index (nth 1 node) with)))))))))))
+
+(defun office-reader-org-template--d-row-loop (rows)
+  "The row loop in ROWS (lists of cell texts): (ROW OPEN-RAW CLOSE-RAW NAME) or nil.
+A loop is a row whose cells hold `{{#name}}' and, in this or a later cell, `{{/name}}'."
+  (cl-loop for cells in rows for r from 0
+           thereis (let ((tokens (cl-loop for cell in cells append (office-reader-org-template--scan cell))))
+                     (when-let* ((open (cl-find 'section-open tokens :key #'car))
+                                 (close (cl-find-if (lambda (n) (and (eq (car n) 'section-close)
+                                                                     (equal (nth 2 n) (nth 2 open))))
+                                                    tokens)))
+                       (list r (nth 1 open) (nth 1 close) (nth 2 open))))))
+
+(defun office-reader-org-template--d-fill-table-rows (d index scope)
+  "Repeat the table rows of slide INDEX of D that hold a `{{#name}}' ... `{{/name}}' loop."
+  (let ((ctx (office-reader-org-template--d-ctx d))
+        (missing (office-reader-org-template--d-missing d)))
+    (dolist (shape (append (plist-get (office-reader-org-template--d-slide d index) :shapes) nil))
+      (when-let* ((table (plist-get shape :table)))
+        (let ((id (plist-get shape :id)))
+          (while-let ((rows (mapcar (lambda (row) (append row nil)) (append (plist-get table :cells) nil)))
+                      (loop (office-reader-org-template--d-row-loop rows)))
+            (pcase-let* ((`(,r ,open ,close ,name) loop)
+                         (`(,value . ,origin) (office-reader-org-template--section-value scope name ctx missing))
+                         (frames (office-reader-org-template--frames value name origin))
+                         (cells (nth r rows)))
+              (if (null frames)
+                  (office-reader-org-template--d-exec d "table.deleteRow" :row r :id id)
+                (dotimes (_ (1- (length frames)))
+                  (office-reader-org-template--d-exec d "table.insertRowBelow" :row r :id id))
+                (cl-loop for frame in frames for row from r
+                         do (cl-loop for cell in cells for c from 0
+                                     do (office-reader-org-template--d-exec
+                                         d "text.set" :id id :cell (vector row c)
+                                         :text (office-reader-org-template--render-string
+                                                (string-replace close "" (string-replace open "" cell))
+                                                (cons frame scope) ctx missing)))))
+              (setq table (plist-get (cl-find id (append (plist-get (office-reader-org-template--d-slide d index) :shapes) nil)
+                                              :key (lambda (s) (plist-get s :id)))
+                                     :table)))))))))
+
+(defun office-reader-org-template--d-slide-tree (tree)
+  "TREE of a slide's text with its marker nodes made to enclose the rest, as they do the slide."
+  (let ((markers (cl-remove-if-not
+                  (lambda (node)
+                    (or (and (eq (car node) 'section) (office-reader-org-template--d-blank-p (nth 3 node)))
+                        (and (eq (car node) 'if) (office-reader-org-template--d-blank-p (nth 4 node))
+                             (office-reader-org-template--d-blank-p (nth 5 node)))))
+                  tree))
+        (rest nil))
+    (setq rest (cl-remove-if (lambda (node) (memq node markers)) tree))
+    (dolist (marker (reverse markers))
+      (setq rest (list (if (eq (car marker) 'section)
+                           (append (cl-subseq marker 0 3) (list rest) (nthcdr 4 marker))
+                         (append (cl-subseq marker 0 4) (list rest (nth 5 marker)) (nthcdr 6 marker))))))
+    rest))
+
+(defun office-reader-org-template--d-slide-markers (d index)
+  "Top-level section and condition nodes of slide INDEX of D that hold nothing: they mark the slide."
+  (let* ((containers (office-reader-org-template--d-containers (office-reader-org-template--d-slide d index)))
+         (text (mapconcat (lambda (c) (plist-get c :text)) containers "\n")))
+    (cl-remove-if-not
+     (lambda (node)
+       (or (and (eq (car node) 'section) (office-reader-org-template--d-blank-p (nth 3 node)))
+           (and (eq (car node) 'if) (office-reader-org-template--d-blank-p (nth 4 node))
+                (office-reader-org-template--d-blank-p (nth 5 node)))))
+     (and (string-match-p "{{" text) (office-reader-org-template--parse text)))))
+
+(defun office-reader-org-template--d-fill-slide (d index scope)
+  "Fill slide INDEX of D in SCOPE.  Return the number of slides it became."
+  (let ((ctx (office-reader-org-template--d-ctx d))
+        (missing (office-reader-org-template--d-missing d))
+        (frames (list nil)) keep)
+    (setq keep t)
+    (dolist (marker (office-reader-org-template--d-slide-markers d index))
+      (pcase (car marker)
+        ('if (let ((value (car (office-reader-org-template--section-value scope (nth 2 marker) ctx missing))))
+               (unless (eq (office-reader-org-template--truthy value) (not (nth 3 marker)))
+                 (setq keep nil))
+               (dolist (raw (delq nil (list (nth 1 marker) (nth 6 marker) (nth 7 marker))))
+                 (office-reader-org-template--d-replace d index raw ""))))
+        ('section
+         (pcase-let ((`(,value . ,origin) (office-reader-org-template--section-value scope (nth 2 marker) ctx missing)))
+           (setq frames (office-reader-org-template--frames value (nth 2 marker) origin))
+           (dolist (raw (list (nth 1 marker) (nth 4 marker)))
+             (office-reader-org-template--d-replace d index raw ""))))))
+    (cond
+     ((or (not keep) (null frames))
+      (office-reader-org-template--d-exec d "slide.delete" :index index)
+      0)
+     (t
+      (dotimes (_ (1- (length frames)))
+        (office-reader-org-template--d-exec d "slide.duplicate" :index index))
+      (cl-loop for frame in frames for i from index
+               do (let ((scope (if frame (cons frame scope) scope)))
+                    (office-reader-org-template--d-fill-table-rows d i scope)
+                    (office-reader-org-template--d-fill-containers d i scope)))
+      (length frames)))))
+
+(defun office-reader-org-template--fill-deck (template output ctx scopes)
+  "Fill the PowerPoint TEMPLATE for SCOPES and save it as OUTPUT."
+  (office-reader-require-module 'deck)
+  (let* ((doc (office-reader-deck-dyn-open template))
+         (d (office-reader-org-template--make-d
+             :doc doc :ctx ctx :missing (office-reader-org-template--missing-policy ctx)))
+         (count (office-reader-deck-dyn-slide-count doc))
+         (index 0))
+    (dotimes (_ (1- (length scopes)))
+      (office-reader-org-template--d-exec d "slide.reuse" :path template :keepFormatting t
+                                          :at (office-reader-deck-dyn-slide-count doc)))
+    (dolist (scope scopes)
+      (dotimes (_ count)
+        (cl-incf index (office-reader-org-template--d-fill-slide d index scope))))
+    (make-directory (file-name-directory output) t)
+    (if (equal (downcase (file-name-extension output)) "pdf")
+        (office-reader-org-template--d-exec d "file.export" :path output :format "pdf")
+      (condition-case err
+          (office-reader-deck-dyn-save doc output)
+        (rust-error (office-reader-org-template--error "cannot write %s: %s" output (error-message-string err)))))
+    output))
+
 ;;;; Plans: what to generate
 
 (defconst office-reader-org-template--formats
@@ -1214,7 +1442,17 @@ Each has :template, :output and :scopes (one per record the document holds)."
   (pcase (office-reader-org-template--format template)
     ('word (office-reader-require-module 'word)
            (list (office-reader-org-template--parse
-                  (office-reader-word-dyn-text (office-reader-word-dyn-open template)))))))
+                  (office-reader-word-dyn-text (office-reader-word-dyn-open template)))))
+    ('deck (office-reader-require-module 'deck)
+           (let* ((doc (office-reader-deck-dyn-open template))
+                  (d (office-reader-org-template--make-d :doc doc)))
+             (cl-loop for i below (office-reader-deck-dyn-slide-count doc)
+                      collect (office-reader-org-template--d-slide-tree
+                               (office-reader-org-template--parse
+                                (mapconcat (lambda (c) (plist-get c :text))
+                                           (office-reader-org-template--d-containers
+                                            (office-reader-org-template--d-slide d i))
+                                           "\n"))))))))
 
 (defun office-reader-org-template--check-plan (ctx plan)
   "Signal one error listing every unknown placeholder of the templates of PLAN.
@@ -1250,7 +1488,8 @@ Nothing is checked under the `leave' and `empty' policies."
         (output (plist-get item :output)))
     (make-directory (file-name-directory output) t)
     (pcase (office-reader-org-template--format template)
-      ('word (office-reader-org-template--fill-word template output ctx (plist-get item :scopes))))))
+      ('word (office-reader-org-template--fill-word template output ctx (plist-get item :scopes)))
+      ('deck (office-reader-org-template--fill-deck template output ctx (plist-get item :scopes))))))
 
 (defun office-reader-org-template-generate-buffer (&optional only-stale)
   "Generate the documents the #+TEMPLATE: keywords of the current Org buffer ask for.

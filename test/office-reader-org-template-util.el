@@ -140,5 +140,49 @@ a paragraph holding a content control."
   (ort-test--module 'word)
   (office-reader-word-dyn-text (office-reader-word-dyn-open file)))
 
+(defun ort-test--deck-exec (doc id &rest params)
+  "Run deck command ID with PARAMS on DOC; return the parsed answer."
+  (let ((answer (office-reader-deck-dyn-execute
+                 doc id (and params (json-serialize params :null-object :null :false-object :false)))))
+    (and (stringp answer) (not (string-empty-p answer))
+         (json-parse-string answer :object-type 'plist :array-type 'list))))
+
+(defun ort-test--make-pptx (file &rest slides)
+  "Write the PowerPoint template FILE made of SLIDES.
+A slide is a plist with :title, :body, :notes and :table (rows of cell texts)."
+  (ort-test--module 'deck)
+  (let ((doc (office-reader-deck-dyn-new)))
+    (ort-test--deck-exec doc "file.new" :blank t)
+    (dolist (slide slides)
+      (ort-test--deck-exec doc "slide.new" :layout (if (plist-get slide :body) "titleAndContent" "titleOnly")
+                           :title (plist-get slide :title) :body (plist-get slide :body))
+      (when-let* ((notes (plist-get slide :notes)))
+        (ort-test--deck-exec doc "slide.notes" :text notes))
+      (when-let* ((rows (plist-get slide :table)))
+        (let ((id (plist-get (ort-test--deck-exec doc "insert.table" :rows (length rows) :cols (length (car rows)))
+                             :id)))
+          (cl-loop for row in rows for r from 0
+                   do (cl-loop for text in row for c from 0
+                               do (ort-test--deck-exec doc "text.set" :id id :cell (vector r c) :text text)))))
+      (when (plist-get slide :picture)
+        (ort-test--deck-exec doc "insert.textBox" :rect [100 100 200 100] :text "{{img:logo}}")))
+    (make-directory (file-name-directory file) t)
+    (office-reader-deck-dyn-save doc file)
+    file))
+
+(defun ort-test--deck-slides (file)
+  "List with one plist per slide of FILE: :texts (every text container) and :notes."
+  (ort-test--module 'deck)
+  (let ((doc (office-reader-deck-dyn-open file)))
+    (cl-loop for i below (office-reader-deck-dyn-slide-count doc)
+             collect (let ((slide (ort-test--deck-exec doc "slide.inspect" :index i)))
+                       (list :texts (cl-loop for shape in (plist-get slide :shapes)
+                                             append (append
+                                                     (and (stringp (plist-get shape :text)) (list (plist-get shape :text)))
+                                                     (cl-loop for row in (append (plist-get (plist-get shape :table) :cells) nil)
+                                                              append (append row nil))))
+                             :notes (plist-get slide :notes)
+                             :kinds (mapcar (lambda (shape) (plist-get shape :kind)) (plist-get slide :shapes)))))))
+
 (provide 'office-reader-org-template-util)
 ;;; office-reader-org-template-util.el ends here
