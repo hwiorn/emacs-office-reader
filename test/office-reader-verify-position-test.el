@@ -84,7 +84,6 @@ with `read', skipping `save-place--normalize-alist')."
 (dolist (format '(hwp word))
   (eval
    `(ert-deftest ,(intern (format "orv-position/%s/should-return-caret-to-its-page-after-kill-and-reopen" format)) ()
-      ,@(when (eq format 'hwp) '(:expected-result :failed))
       (orv-require ',format)
       (let ((file (orv-copy ',format)) caret-page)
         (orv-with-save-place

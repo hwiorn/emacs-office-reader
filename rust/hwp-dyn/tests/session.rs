@@ -147,10 +147,10 @@ fn execute_bold_toggles_on_a_selection() {
 }
 
 #[test]
-fn unknown_engine_command_is_a_clear_error() {
+fn an_id_outside_the_catalog_is_a_clear_error() {
     let mut s = open("blank2010.hwp");
-    let err = s.execute("view:toggle-grid", "").unwrap_err();
-    assert!(err.contains("view:toggle-grid"), "{err}");
+    let err = s.execute("view:no-such-thing", "").unwrap_err();
+    assert!(err.contains("view:no-such-thing") && err.contains("not an engine command"), "{err}");
     assert!(HwpSession::supported_commands().contains(&"format:bold"));
 }
 
@@ -195,4 +195,64 @@ fn save_round_trip_in_both_formats_and_modified_flag() {
         let reopened = HwpSession::open(&path, None).unwrap();
         assert!(reopened.text().contains("저장 확인"));
     }
+}
+
+fn table_session(rows: u64, columns: u64) -> HwpSession {
+    let mut s = open("blank2010.hwp");
+    s.insert_text("표 앞").unwrap();
+    s.edit_command(r#"{"command":"end"}"#).unwrap();
+    s.edit_command(r#"{"command":"splitParagraph"}"#).unwrap();
+    s.execute("table:create", &format!(r#"{{"rows":{rows},"columns":{columns}}}"#)).unwrap();
+    s
+}
+
+#[test]
+fn tab_in_the_last_cell_appends_a_row() {
+    let mut s = table_session(2, 2);
+    for _ in 0..3 {
+        s.edit_command(r#"{"command":"navigateTableCell","direction":"next"}"#).unwrap();
+    }
+    assert_eq!(s.table_rows_at_caret(), Some(2));
+    let out = s.edit_command(r#"{"command":"navigateTableCell","direction":"next"}"#).unwrap();
+    assert!(out.changed);
+    assert_eq!(s.table_rows_at_caret(), Some(3));
+    let focus = s.selection().focus;
+    assert_eq!(focus.cell_path.last().unwrap().cell, 4, "caret is in the first cell of the new row");
+    assert_eq!(s.undo_history()[0], "Insert Row Below");
+    s.undo().unwrap();
+    assert_eq!(s.table_rows_at_caret(), Some(2));
+}
+
+#[test]
+fn f5_shift_arrows_grow_a_cell_block_that_merge_acts_on() {
+    let mut s = table_session(3, 3);
+    s.edit_command(r#"{"command":"selectAll"}"#).unwrap();
+    assert!(!s.selection_rects().unwrap().is_empty(), "the block is highlighted");
+    s.edit_command(r#"{"command":"moveRight","extendSelection":true}"#).unwrap();
+    s.edit_command(r#"{"command":"moveDown","extendSelection":true}"#).unwrap();
+    let out = s.execute("table:cell-merge", "").unwrap();
+    assert!(out.changed);
+    assert_eq!(s.undo_history()[0], "Merge Cells");
+    let html = s.document_html().unwrap();
+    assert!(html.contains("colspan=\"2\"") && html.contains("rowspan=\"2\""), "{html}");
+    s.undo().unwrap();
+    assert!(!s.document_html().unwrap().contains("colspan=\"2\""));
+}
+
+#[test]
+fn merge_without_a_block_is_refused_and_split_restores_cells() {
+    let mut s = table_session(2, 2);
+    let err = s.execute("table:cell-merge", "").unwrap_err();
+    assert!(err.contains("select two or more cells"), "{err}");
+    s.execute("table:cell-split", r#"{"rows":1,"columns":2}"#).unwrap();
+    assert!(s.document_html().unwrap().contains("colspan"), "the split widened the other cells");
+}
+
+#[test]
+fn insert_row_col_dialog_adds_several() {
+    let mut s = table_session(2, 2);
+    s.execute("table:insert-row-col", r#"{"kind":"row","after":true,"count":2}"#).unwrap();
+    assert_eq!(s.table_rows_at_caret(), Some(4));
+    s.execute("table:delete-row-col", r#"{"kind":"row"}"#).unwrap();
+    assert_eq!(s.table_rows_at_caret(), Some(3));
 }

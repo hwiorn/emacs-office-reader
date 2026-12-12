@@ -15,7 +15,7 @@ use std::path::Path;
 use emacs::{defun, Env, IntoLisp, Result, Value};
 use office_common::{guard, lisp, with_mut, with_ref};
 
-use crate::session::{HwpSession, OpenError, SaveFormat};
+use crate::session::{HwpSession, ObjectRef, OpenError, SaveFormat};
 
 emacs::plugin_is_GPL_compatible!();
 
@@ -148,7 +148,7 @@ fn source_format<'e>(env: &'e Env, doc: &Doc) -> Result<Value<'e>> {
 /// Caret, selection and history state as JSON.
 #[defun]
 fn state(doc: &Doc) -> Result<String> {
-    with_ref(doc, |s| json(&s.state()))
+    with_ref(doc, |s| json(&s.state()?))
 }
 
 /// Move the caret to page coordinates X Y of PAGE; EXTEND keeps the anchor.
@@ -246,4 +246,35 @@ fn supported_commands(env: &Env) -> Result<Value<'_>> {
         .map(|id| id.into_lisp(env))
         .collect::<Result<Vec<_>>>()?;
     lisp::list(env, items)
+}
+
+/// Answer the read-only query NAME about DOC as JSON (objects, styles, hyperlink,
+/// page-setup, selected-object, view).
+#[defun]
+fn query(doc: &Doc, name: String) -> Result<String> {
+    with_ref(doc, |s| json(&s.query(&name)?))
+}
+
+/// What is under page point (X, Y) of 0-based PAGE, as JSON.
+#[defun]
+fn object_at(doc: &Doc, page: u32, x: f64, y: f64) -> Result<String> {
+    with_mut(doc, |s| json(&s.object_at(page, x, y)?))
+}
+
+/// Select the object at SECTION, PARAGRAPH, CONTROL; with nil SECTION, select none.
+#[defun]
+fn select_object(doc: &Doc, section: Option<u32>, paragraph: u32, control: u32) -> Result<()> {
+    with_mut(doc, |s| {
+        s.select_object(section.map(|section| ObjectRef {
+            section: section as usize,
+            paragraph: paragraph as usize,
+            control: control as usize,
+        }))
+    })
+}
+
+/// Write an empty document to PATH (*.hwp or *.hwpx).
+#[defun]
+fn write_blank(path: String) -> Result<()> {
+    guard(|| HwpSession::write_blank(Path::new(&path)))
 }
