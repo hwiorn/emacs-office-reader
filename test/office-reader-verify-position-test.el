@@ -30,7 +30,7 @@ with `read', skipping `save-place--normalize-alist')."
 ;; Formats whose position survives through `office-reader-saveplace-mode'.
 ;; Grid (sheet and cell) and EPUB (scroll offset inside the chapter) do not:
 ;; the saveplace record only carries the generic page number.
-(defconst orv-position--saveplace-gaps '(grid epub)
+(defconst orv-position--saveplace-gaps '()
   "Formats with a known gap in the save-place record.")
 
 (dolist (format '(hwp pdf word deck grid epub))
@@ -47,11 +47,9 @@ with `read', skipping `save-place--normalize-alist')."
           ,@(when gap '(:expected-result :failed))
           (let ((r (orv-position--round-trip ',format 'raw)))
             (should (equal (car r) (cdr r)))))
-        ;; Defect: Emacs' own `save-place--normalize-alist' runs `expand-file-name'
-        ;; over every cdr of a record, so an office-reader record
-        ;; ((page . 2) ...) makes `find-file' signal after a restart.
+        ;; Positions live in `office-reader-places-file', not in
+        ;; `save-place-alist', whose records Emacs reads as file names.
         (ert-deftest ,(intern (format "orv-position/%s/should-reload-place-file-through-find-file-after-emacs-restart" format)) ()
-          :expected-result :failed
           (let ((r (orv-position--round-trip ',format t)))
             (should (equal (car r) (cdr r))))))
      t)))
@@ -100,6 +98,21 @@ with `read', skipping `save-place--normalize-alist')."
             (office-reader-toggle-read-only)
             (should (equal caret-page
                            (plist-get (plist-get office-reader--edit-state :caret) :page)))))))
+   t))
+
+
+(dolist (format '(hwp pdf word deck grid epub))
+  (eval
+   `(ert-deftest ,(intern (format "orv-open/%s/should-run-every-mode-hook-without-error" format)) ()
+      "Opening must not stop the mode hooks (annotations, remembered places, ...)."
+      (orv-require ',format)
+      (let ((file (orv-copy ',format)))
+        (with-current-buffer (messages-buffer)
+          (let ((inhibit-read-only t)) (erase-buffer)))
+        (orv-visiting file
+          (should office-reader-annotations-mode))
+        (with-current-buffer (messages-buffer)
+          (should-not (string-search "File mode specification error" (buffer-string))))))
    t))
 
 (provide 'office-reader-verify-position-test)

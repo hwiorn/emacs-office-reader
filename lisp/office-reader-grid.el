@@ -183,6 +183,20 @@ nil follows Excel, where Enter moves to the next cell."
   "A1 reference of the active cell."
   (aref office-reader-grid--selection 1))
 
+(defun office-reader-grid--position ()
+  "Sheet and active cell, for bookmarks and remembered places."
+  (list :sheet office-reader-grid--sheet :cell (office-reader-grid-active-ref)))
+
+(defun office-reader-grid--restore-position (position)
+  "Show the sheet and cell of POSITION (from `office-reader-grid--position')."
+  (let ((sheet (plist-get position :sheet))
+        (cell (plist-get position :cell)))
+    (when (and (integerp sheet) (/= sheet office-reader-grid--sheet))
+      (office-reader-grid-activate-sheet sheet))
+    (when (stringp cell)
+      (let ((rc (office-reader-grid-parse-a1 cell)))
+        (office-reader-grid--select-cell (car rc) (cdr rc))))))
+
 (defun office-reader-grid--selected-ranges ()
   "Selected ranges as (ROW0 COL0 ROW1 COL1) lists."
   (mapcar #'office-reader-grid-parse-range (aref office-reader-grid--selection 2)))
@@ -2139,7 +2153,8 @@ command-map/grid.eld; `office-reader-grid-mode-map' and
   (add-hook 'kill-buffer-hook #'office-reader-grid--kill nil t)
   (add-hook 'window-buffer-change-functions #'office-reader-grid--prune-formula-windows)
   (setq-local revert-buffer-function #'office-reader-grid--revert)
-  (kill-local-variable 'bookmark-make-record-function)
+  (setq-local office-reader-position-function #'office-reader-grid--position)
+  (setq-local office-reader-restore-position-function #'office-reader-grid--restore-position)
   (setq-local imenu-create-index-function #'office-reader-grid--imenu-index)
   (setq-local imenu-default-goto-function #'office-reader-grid--imenu-goto)
   (setq-local office-reader-apply-result-function #'office-reader-grid--apply-result)

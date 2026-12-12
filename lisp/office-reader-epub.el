@@ -1934,6 +1934,8 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
           buffer-undo-list t))
   (setq-local revert-buffer-function #'office-reader-epub--revert-buffer)
   (setq-local bookmark-make-record-function #'office-reader-epub-bookmark-make-record)
+  ;; The book keeps its CFI in `office-reader-epub-places-file'.
+  (setq-local office-reader-own-position t)
   (setq-local imenu-default-goto-function #'office-reader-epub--imenu-goto)
   (setq-local mode-line-position '((:eval (office-reader-epub--mode-line))))
   (setq-local office-reader-context-target-function #'office-reader-epub-context-target)

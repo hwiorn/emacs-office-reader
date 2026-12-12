@@ -24,7 +24,7 @@
   (format "orv-%s" format))
 
 (dolist (format '(hwp pdf word deck grid epub))
-  (let ((gap (eq format 'grid)))
+  (let ((gap nil))
     (eval
      `(progn
         (ert-deftest ,(intern (format "orv-bookmark/%s/should-jump-back-to-the-exact-position-in-the-same-buffer" format)) ()

@@ -298,7 +298,6 @@
 
 (ert-deftest orv-feature/core/should-show-page-one-of-a-second-document-opened-in-the-window-of-the-first ()
   "Open a deck, go to slide 4, kill it, and open a 3-page document in the same window."
-  :expected-result :failed
   (orv-require 'deck)
   (orv-require 'hwp)
   (let ((deck (orv-copy 'deck)) (hwp (orv-copy 'hwp)))
@@ -318,7 +317,6 @@
         (kill-buffer buf)))))
 
 (ert-deftest orv-feature/core/should-keep-each-documents-page-when-switching-buffers-in-one-window ()
-  :expected-result :failed
   (orv-require 'pdf)
   (orv-require 'word)
   (let ((pdf (orv-copy 'pdf)) (word (orv-copy 'word)))

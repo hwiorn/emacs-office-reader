@@ -165,7 +165,7 @@ thumbnail strip, the slide and the speaker notes."
   "Record INDEX as the shown slide in every window showing this buffer."
   (setq office-reader--current-page index)
   (dolist (win (get-buffer-window-list (current-buffer) nil t))
-    (set-window-parameter win 'office-reader-page index)))
+    (office-reader--set-window-param win 'office-reader-page index)))
 
 (defun office-reader-deck--sync (&optional structural)
   "Follow the engine after a change: slide, panes, modified flag, display.
@@ -468,7 +468,7 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
 (defun office-reader-deck--window-buffer-change (window)
   "Lay out the deck layout the first time the buffer shows in WINDOW."
   (when (and (window-live-p window) (eq (window-buffer window) (current-buffer)))
-    (set-window-parameter window 'office-reader-page office-reader--current-page))
+    (office-reader--set-window-param window 'office-reader-page office-reader--current-page))
   (when (and office-reader-deck--layout-pending (window-live-p window)
              (eq (window-buffer window) (current-buffer)))
     (setq office-reader-deck--layout-pending nil)

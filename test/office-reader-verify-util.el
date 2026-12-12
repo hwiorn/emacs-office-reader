@@ -290,6 +290,8 @@ The save-place file and the EPUB places file live in a fresh temp dir."
   `(let* ((dir (make-temp-file "orv-sp" t))
           (save-place-file (expand-file-name "places" dir))
           (office-reader-epub-places-file (expand-file-name "epub-places.eld" dir))
+          (office-reader-places-file (expand-file-name "office-places.eld" dir))
+          (office-reader--places nil)
           (save-place-alist nil)
           (save-place-loaded nil)
           (was-sp (bound-and-true-p save-place-mode))
@@ -305,8 +307,9 @@ The save-place file and the EPUB places file live in a fresh temp dir."
 With RAW, read the file back with `read' and mark the alist loaded, which
 skips `save-place--normalize-alist'; otherwise the next `find-file' reloads
 the file through the normal `save-place-load-alist-from-file' path."
+  (office-reader-saveplace--save-all)
   (save-place-alist-to-file)
-  (setq save-place-alist nil save-place-loaded nil)
+  (setq office-reader--places nil save-place-alist nil save-place-loaded nil)
   (when raw
     (with-temp-buffer
       (insert-file-contents save-place-file)
