@@ -173,6 +173,7 @@
  (:id "edit.fillSeries" :ko "계열" :context (fill-handle) :mode edit)
  (:id "edit.flashFill" :ko "빠른 채우기" :keys (:cua "C-e") :context (fill-handle) :mode edit)
  (:id "edit.find" :ko "찾기" :keys (:emacs "C-s" :mac "s-f" :office "S-<f5>" :cua "C-f") :evil (:normal "/" :motion "/") :mode both)
+ (:id "ui.find-all" :ko "모두 찾기" :en "Find All" :menu ("Home" "Editing") :mode both)
  (:id "ui.find-next" :ko "다음 찾기" :en "Find Next" :keys (:office "S-<f4>") :evil (:normal "n" :motion "n") :mode both)
  (:id "ui.find-previous" :ko "이전 찾기" :en "Find Previous" :keys (:office "C-S-<f4>") :evil (:normal "N" :motion "N") :mode both)
  (:id "edit.replace" :ko "바꾸기" :keys (:emacs "M-%" :cua "C-h") :mode edit)

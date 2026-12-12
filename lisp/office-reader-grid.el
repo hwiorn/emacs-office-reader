@@ -33,6 +33,7 @@
 (require 'office-reader-grid-render)
 (require 'office-reader-grid-dialogs)
 (require 'office-reader-grid-formula)
+(require 'office-reader-grid-panes)
 (require 'tab-line)
 
 (declare-function office-reader-grid-dyn-open "office-reader-grid-dyn")
@@ -370,7 +371,8 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
                           office-reader-grid--widths)))))
       (setq office-reader-grid--layout (car result)
             office-reader-grid--size (cons lines width))
-      (office-reader-grid--place-charts))
+      (office-reader-grid--place-charts)
+      (office-reader-grid-panes-annotate-comments))
     (setq window-start-pos (point-min))
     (dolist (win (get-buffer-window-list (current-buffer) nil t))
       (set-window-start win window-start-pos t)
@@ -450,6 +452,8 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   (when office-reader-grid--edit
     (with-current-buffer (office-reader-grid-formula-buffer)
       (office-reader-grid-formula-highlight)))
+  (office-reader-grid-panes-draw-trace)
+  (office-reader-grid-pane--refresh-all)
   (force-mode-line-update))
 
 ;;;; Mode line, header line and tab line
@@ -2063,9 +2067,16 @@ The drag starts inside the selection; the selection follows its cells."
 
 (defun office-reader-grid--params-find ()
   "Parameters of Find."
-  (let ((what (read-string "Find: " nil nil office-reader-grid--last-find)))
+  (let ((what (read-string (if current-prefix-arg "Find all: " "Find: ")
+                           nil nil office-reader-grid--last-find)))
     (setq office-reader-grid--last-find what)
-    (list :what what)))
+    (append (list :what what) (and current-prefix-arg (list :all t)))))
+
+(defun office-reader-grid-find-all ()
+  "Find every cell holding the text asked for and list the hits in a pane."
+  (interactive)
+  (let ((current-prefix-arg '(4)))
+    (office-reader-run-command "edit.find")))
 
 (setf (alist-get 'grid office-reader-engine-overrides)
       '(("file.new" . office-reader-grid-new-workbook)
@@ -2145,6 +2156,7 @@ The drag starts inside the selection; the selection follows its cells."
         office-reader-grid--layout nil
         office-reader-grid--edit nil
         office-reader-grid--charts nil
+        office-reader-grid--trace nil
         office-reader-grid--mark-active nil))
 
 (defun office-reader-grid--load ()
