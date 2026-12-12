@@ -106,11 +106,12 @@ fn page_size<'e>(env: &'e Env, doc: &Doc, page: Value<'e>) -> Result<Value<'e>> 
 fn render_page<'e>(env: &'e Env, doc: &Doc, page: Value<'e>, width: Value<'e>) -> Result<Value<'e>> {
     let page = index(page, "PAGE")?;
     let width = u32::try_from(index(width, "WIDTH")?).map_err(|_| emacs::Error::msg("WIDTH too large"))?;
-    with_mut(doc, |d| d.render_page(page, width))?.into_lisp(env)
+    with_mut(doc, |d| d.render_page(page, width, false))?.into_lisp(env)
 }
 
 /// PAGE of DOC as PNG bytes WIDTH pixels wide before turning it clockwise by ROTATION degrees
-/// (a multiple of 90); colours are inverted when INVERT is non-nil.
+/// (a multiple of 90), drawn on a dark page (lightness inverted, hues and pictures kept) when
+/// INVERT is non-nil.
 #[defun]
 fn render_page_view<'e>(
     env: &'e Env,
@@ -122,8 +123,8 @@ fn render_page_view<'e>(
 ) -> Result<Value<'e>> {
     let page = index(page, "PAGE")?;
     let width = u32::try_from(index(width, "WIDTH")?).map_err(|_| emacs::Error::msg("WIDTH too large"))?;
-    let invert = invert.is_not_nil();
-    with_mut(doc, |d| office_common::image::transform_png(d.render_page(page, width)?, rotation, invert))?
+    let dark = invert.is_not_nil();
+    with_mut(doc, |d| office_common::image::transform_png(d.render_page(page, width, dark)?, rotation, false))?
         .into_lisp(env)
 }
 
@@ -164,6 +165,13 @@ fn caret_rect<'e>(env: &'e Env, doc: &Doc, pos: Value<'e>) -> Result<Value<'e>> 
         Some(r) => rect_to_lisp(env, &r),
         None => ().into_lisp(env),
     }
+}
+
+/// A number that changes whenever DOC's text, formatting or selection may have: panes compare it
+/// to know when to refresh.
+#[defun]
+fn revision(doc: &Doc) -> Result<i64> {
+    with_ref(doc, |d| Ok(d.revision() as i64))
 }
 
 /// TEXT laid out as an input method's composition at the caret of DOC, as a JSON object with

@@ -15,6 +15,8 @@ use std::time::{Duration, Instant};
 use office_common::text::{byte_to_char, char_to_byte};
 use serde_json::{Value, json};
 use wordcraft_doc::{Document, InlineObject, Paragraph, Path, PartKind, Pos, StoryRef, para_block};
+use wordcraft_doc::props::Rgb;
+use wordcraft_engine::cmd::view::ReadPageColor;
 use wordcraft_engine::{Registry, Selection, Session};
 use wordcraft_layout::{DocLayout, Page, ParaLayout, Placed};
 use wordcraft_render::RenderOptions;
@@ -179,6 +181,11 @@ pub struct WordDoc {
     keyed: Arc<DocLayout>,
     /// When text was last typed, for the pause boundary.
     last_typed: Option<Instant>,
+    /// What the page rasters showed besides the layout (marks, markup, paper colours), as of the
+    /// last [`WordDoc::changed_pages`].
+    render_key: u64,
+    /// Counts every command, selection change and caret move, so panes can tell when to refresh.
+    revision: u64,
 }
 
 impl WordDoc {
@@ -194,7 +201,9 @@ impl WordDoc {
         let keyed = session.layout();
         let mut para_keys = ParaKeys::new();
         let page_keys = page_keys(&keyed, &ParaKeys::new(), &mut para_keys);
-        Ok(WordDoc { session, saved, page_keys, para_keys, keyed, last_typed: None })
+        let mut doc = WordDoc { session, saved, page_keys, para_keys, keyed, last_typed: None, render_key: 0, revision: 0 };
+        doc.render_key = doc.current_render_key();
+        Ok(doc)
     }
 
     pub fn page_count(&mut self) -> usize {
@@ -208,23 +217,36 @@ impl WordDoc {
         Ok((p.w, p.h))
     }
 
-    /// `page` as a PNG `width` pixels wide.
-    pub fn render_page(&mut self, page: usize, width: u32) -> Result<Vec<u8>> {
+    /// `page` as a PNG `width` pixels wide, on a dark page when `dark` (or in Read Mode with the
+    /// inverse page colour).
+    pub fn render_page(&mut self, page: usize, width: u32, dark: bool) -> Result<Vec<u8>> {
         if width == 0 {
             return Err("render width must be positive".into());
         }
         let l = self.session.layout();
         let p = page_of(&l, page)?;
         let scale = width as f32 / p.w;
-        let img = wordcraft_render::render_page(&self.session.doc, p, scale, &self.render_options());
+        let img = wordcraft_render::render_page(&self.session.doc, p, scale, &self.render_options(dark));
         Ok(img.to_png())
     }
 
     /// Screen options as the engine's own editor draws pages: formatting marks, markup and ink
     /// follow the view, so the view commands (`view.marks`, `review.showMarkup` …) show.
-    fn render_options(&self) -> RenderOptions {
+    fn render_options(&self, dark: bool) -> RenderOptions {
         let mut opts = RenderOptions { baseline_snap: true, ..Default::default() };
         let (view, prefs) = (&self.session.view, &self.session.prefs);
+        opts.dark = if view.read_mode { view.read_page_color == ReadPageColor::Inverse } else { dark };
+        opts.dark_paper = wordcraft_render::DARK_PAPER;
+        if !opts.dark {
+            opts.paper = prefs.paper_color.color();
+        }
+        if view.read_mode {
+            opts.read_paper = Some(match view.read_page_color {
+                ReadPageColor::None => prefs.paper_color.color(),
+                ReadPageColor::Sepia => wordcraft_render::SEPIA_PAPER,
+                ReadPageColor::Inverse => Rgb::WHITE,
+            });
+        }
         opts.display.marks = view.marks;
         opts.display.always = prefs.marks;
         opts.display.placeholders = true;
@@ -337,6 +359,7 @@ impl WordDoc {
     /// Select from `anchor` to `focus` (a caret when they are equal), as a click does: the move
     /// ends the typing undo step and forgets the goal x.
     pub fn set_selection(&mut self, anchor: &CharPos, focus: &CharPos) -> Result<()> {
+        self.revision += 1;
         let sel = Selection { anchor: self.to_byte(anchor)?, focus: self.to_byte(focus)? };
         self.session.set_selection(sel);
         self.session.goal_x = None;
@@ -352,6 +375,7 @@ impl WordDoc {
 
     /// Move the caret (or the selection's focus with `extend`) and return where it went.
     pub fn move_caret(&mut self, dir: Direction, unit: Unit, extend: bool) -> Result<CharPos> {
+        self.revision += 1;
         if self.session.math.is_none() && matches!(unit, Unit::Char | Unit::Line) && matches!(dir, Direction::Up | Direction::Down) {
             let l = self.session.layout();
             let focus = self.session.sel.focus.clone();
@@ -384,6 +408,7 @@ impl WordDoc {
     /// closes it too. The engine itself starts a new step for every other edit (Enter, paste,
     /// formatting) and on its caret commands.
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
+        self.revision += 1;
         if let Some(refusal) = self.refuse_note(id) {
             return Err(refusal);
         }
@@ -499,11 +524,23 @@ impl WordDoc {
         let l = self.session.layout();
         let mut para_keys = ParaKeys::new();
         let keys = page_keys(&l, &self.para_keys, &mut para_keys);
-        let changed = (0..keys.len().max(self.page_keys.len())).filter(|i| keys.get(*i) != self.page_keys.get(*i)).collect();
+        let render_key = self.current_render_key();
+        let repaint_all = render_key != self.render_key;
+        let changed = (0..keys.len().max(self.page_keys.len())).filter(|i| repaint_all || keys.get(*i) != self.page_keys.get(*i)).collect();
+        self.render_key = render_key;
         self.page_keys = keys;
         self.para_keys = para_keys;
         self.keyed = l;
         changed
+    }
+
+    /// A number that differs after any command, selection change or caret move.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn current_render_key(&self) -> u64 {
+        hash_debug(&self.render_options(false))
     }
 
     pub fn modified(&self) -> bool {

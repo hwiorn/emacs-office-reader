@@ -44,12 +44,12 @@ fn opens_and_renders_pages() {
     assert!(pages >= 3, "fixture has several pages, got {pages}");
     let (w, h) = doc.page_size(0).expect("size");
     assert!(w > 500.0 && h > 700.0, "a Letter or A4 page in points: {w}x{h}");
-    let png = doc.render_page(1, 800).expect("render");
+    let png = doc.render_page(1, 800, false).expect("render");
     let (pw, ph) = png_size(&png);
     assert_eq!(pw, 800);
     assert!((ph as f32 - h * 800.0 / w).abs() <= 1.0, "height follows the page's aspect: {ph}");
     assert!(png.len() > 10_000, "a page with text is not blank: {} bytes", png.len());
-    assert!(doc.render_page(pages, 800).is_err(), "page past the end");
+    assert!(doc.render_page(pages, 800, false).is_err(), "page past the end");
     assert!(doc.text().contains("한국어 문단입니다"));
 }
 
@@ -278,13 +278,13 @@ fn edit_relayout_render_latency() {
     let mut doc = open();
     let p = para_starting(&mut doc, "Explain");
     doc.set_selection(&p, &p).expect("caret");
-    doc.render_page(0, 1000).expect("warm");
+    doc.render_page(0, 1000, false).expect("warm");
     let mut worst = 0.0f64;
     for t in ["가", "a", "나다", "b"] {
         let t0 = Instant::now();
         doc.insert_text(t).expect("insert");
         let changed = doc.changed_pages();
-        let png = doc.render_page(changed[0], 1000).expect("render");
+        let png = doc.render_page(changed[0], 1000, false).expect("render");
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         assert!(!png.is_empty());
         worst = worst.max(ms);
@@ -414,4 +414,63 @@ fn no_preedit_metrics_in_an_equation() {
     let mut doc = open();
     doc.execute("insert.equation", &json!({"linear": "x"})).unwrap();
     assert!(doc.preedit("ab").unwrap().is_none());
+}
+
+/// The RGB of the pixel at (x, y) of a page PNG.
+fn pixel(png: &[u8], x: u32, y: u32) -> (u8, u8, u8) {
+    let img = office_common::image::decode_png(png).expect("png");
+    let i = ((y * img.width + x) * 4) as usize;
+    (img.pixels[i], img.pixels[i + 1], img.pixels[i + 2])
+}
+
+#[test]
+fn paper_colour_paints_the_page() {
+    let mut doc = open();
+    assert_eq!(pixel(&doc.render_page(0, 400, false).unwrap(), 3, 3), (255, 255, 255));
+    doc.execute("view.paperColor", &json!({"value": "green"})).unwrap();
+    assert_eq!(pixel(&doc.render_page(0, 400, false).unwrap(), 3, 3), (0xCC, 0xE8, 0xCF));
+}
+
+#[test]
+fn read_mode_page_colour_sepia_and_inverse() {
+    let mut doc = open();
+    doc.execute("view.readMode", &json!({})).unwrap();
+    doc.execute("view.readPageColor", &json!({"value": "sepia"})).unwrap();
+    assert_eq!(pixel(&doc.render_page(0, 400, false).unwrap(), 3, 3), (0xE2, 0xD9, 0xD0));
+    doc.execute("view.readPageColor", &json!({"value": "inverse"})).unwrap();
+    let (r, g, b) = pixel(&doc.render_page(0, 400, false).unwrap(), 3, 3);
+    assert!(r < 0x60 && g < 0x60 && b < 0x60, "a dark page: {r} {g} {b}");
+}
+
+#[test]
+fn dark_page_inverts_lightness_with_the_engines_dark_paper() {
+    let mut doc = open();
+    assert_eq!(pixel(&doc.render_page(0, 400, true).unwrap(), 3, 3), (0x33, 0x33, 0x33));
+}
+
+#[test]
+fn view_option_changes_redraw_every_page() {
+    let mut doc = open();
+    doc.changed_pages();
+    assert!(doc.changed_pages().is_empty(), "nothing changed since the last ask");
+    doc.execute("view.paperColor", &json!({"value": "cream"})).unwrap();
+    assert_eq!(doc.changed_pages().len(), doc.page_count(), "a paper colour repaints each page");
+    doc.execute("view.marks", &json!({})).unwrap();
+    assert_eq!(doc.changed_pages().len(), doc.page_count(), "formatting marks repaint each page");
+}
+
+#[test]
+fn revision_moves_with_commands_selection_and_caret() {
+    let mut doc = open();
+    let r0 = doc.revision();
+    assert_eq!(doc.revision(), r0, "reading changes nothing");
+    doc.move_caret(Direction::Right, Unit::Char, false).unwrap();
+    let r1 = doc.revision();
+    assert!(r1 > r0);
+    doc.insert_text("x").unwrap();
+    let r2 = doc.revision();
+    assert!(r2 > r1);
+    let here = focus(&doc);
+    doc.set_selection(&here, &here).unwrap();
+    assert!(doc.revision() > r2);
 }
