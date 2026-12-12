@@ -943,6 +943,19 @@ The engine reads ODS back as values only, so the buffer stays on its own file."
  :label '("PowerPoint 프레젠테이션" . "PowerPoint presentation")
  :writer #'office-reader-formats--deck-save-pptx)
 
+(defun office-reader-formats--deck-save-odp (file _options)
+  "Write a copy of the presentation to FILE as an OpenDocument presentation.
+The engine cannot open ODP, so the buffer stays on its own file."
+  (office-reader-require-module 'deck)
+  (office-reader-deck-dyn-save-odp office-reader--doc file)
+  (list file))
+
+(office-reader-register-save-format
+ :id 'deck-odp :format 'deck :kind 'save :extensions '("odp")
+ :label '("OpenDocument 프레젠테이션" . "OpenDocument presentation")
+ :description '("슬라이드, 도형, 표, 그림, 발표자 노트, 전환 효과 포함. 사본으로 저장됩니다" . "keeps slides, shapes, tables, pictures, notes and transitions; saved as a copy")
+ :writer #'office-reader-formats--deck-save-odp)
+
 (dolist (spec '((deck-ppsx "ppsx" save ("PowerPoint 쇼" . "PowerPoint show") ("열면 바로 슬라이드 쇼" . "opens straight into the slide show"))
                 (deck-potx "potx" save ("PowerPoint 서식 파일" . "PowerPoint template") nil)
                 (deck-deckcraft "deckcraft" save ("DeckCraft 고유 형식" . "DeckCraft native") nil)

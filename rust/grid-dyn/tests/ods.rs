@@ -197,12 +197,16 @@ fn engine_reopens_the_saved_file_with_values_names_and_merges() {
 }
 
 #[test]
-fn saving_leaves_the_document_state_alone() {
-    let mut doc = GridDoc::open(&fixture("ext.xlsx")).unwrap();
-    doc.execute("cell.setValue", json!({"cell": "A1", "value": "Edited"})).ok();
-    let before = doc.modified();
-    doc.save_ods(&scratch("state.ods")).unwrap();
-    assert_eq!(doc.modified(), before);
+fn saving_leaves_the_document_state_alone_and_writes_the_current_edits() {
+    let mut doc = GridDoc::open(&fixture("rich.xlsx")).unwrap();
+    doc.execute("cell.set", json!({"cell": "B4", "input": "100"})).expect("edit B4");
+    assert!(doc.modified(), "the edit is unsaved");
+    let path = scratch("state.ods");
+    doc.save_ods(&path).unwrap();
+    assert!(doc.modified(), "writing a copy does not mark the document saved");
+    let book = craft_ods::read(&std::fs::read(&path).unwrap(), &craft_ods::Options::default()).unwrap();
+    let a5 = &book.sheets[0].cells[&craft_sheet_ref(4, 0)];
+    assert_eq!((a5.formula.as_deref(), a5.raw.as_deref()), (Some("of:=[.B4]*[.C4]"), Some("700")), "the cached result follows the edit");
 }
 
 #[test]
