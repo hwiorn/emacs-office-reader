@@ -384,3 +384,11 @@ fn properties_report_the_caret_shapes_and_per_language_fonts_apply() {
     s.undo().unwrap();
     assert_ne!(s.query("properties").unwrap()["char"]["fontFamilies"][1], "Courier New");
 }
+
+#[test]
+fn language_follows_the_script_under_the_caret() {
+    let mut s = typed("abc");
+    assert_eq!(s.query("language").unwrap()["lang"], "en");
+    s.insert_text("가").unwrap();
+    assert_eq!(s.query("language").unwrap()["name"], "Korean");
+}

@@ -278,6 +278,7 @@ impl HwpSession {
             "hyperlink" => self.hyperlink_info(),
             "page-setup" => self.page_setup_info(),
             "properties" => self.properties_info(),
+            "language" => self.caret_language(),
             "caret" => serde_json::to_value(self.selection().focus).map_err(|err| format!("caret: {err}")),
             "selected-object" => Ok(self.object.map_or(Value::Null, |o| json!(o))),
             "view" => Ok(json!({

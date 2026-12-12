@@ -1,6 +1,7 @@
 //! The values the properties pane shows: character and paragraph shape at the
 //! caret, the table cell, the selected object, the page and the document.
 
+use rhwp::document_core::native_interaction::NativeTextPosition;
 use rhwp::model::control::Control;
 use rhwp::DocumentCore;
 use serde_json::{json, Map, Value};
@@ -29,6 +30,16 @@ fn script_slot(c: char) -> usize {
         _ if c.is_alphanumeric() || c.is_ascii_punctuation() || c.is_whitespace() => 1,
         _ => 4,
     }
+}
+
+/// The script of the character at `offset` of the paragraph (or the one
+/// before it at the end of the text): its font slot, name and language.
+fn script_at(core: &DocumentCore, position: &NativeTextPosition, offset: usize) -> Value {
+    let text = paragraph_at(core, position).map(|p| p.text.clone()).unwrap_or_default();
+    let under = text.chars().nth(offset).or_else(|| offset.checked_sub(1).and_then(|before| text.chars().nth(before)));
+    let slot = under.map_or(0, script_slot);
+    let (name, lang) = SCRIPTS[slot];
+    json!({ "slot": slot, "name": name, "lang": lang })
 }
 
 fn u32_at(data: &[u8], at: usize) -> Option<usize> {
@@ -94,15 +105,16 @@ impl HwpSession {
         Ok(Value::Object(out))
     }
 
+    /// The script (font slot and language) at the caret; cheap enough for the mode line.
+    pub fn caret_language(&self) -> Result<Value, String> {
+        let site = self.site()?;
+        Ok(script_at(self.core(), &site.focus, site.focus.scalar_offset as usize))
+    }
+
     fn caret_properties(&self, core: &mut DocumentCore, site: &Site, out: &mut Map<String, Value>) -> Result<(), String> {
         let span = first_span(core, site)?;
         let mut shape = char_properties(core, &span)?;
-        let text = paragraph_at(core, &span.position).map(|p| p.text.clone()).unwrap_or_default();
-        let at = span.start;
-        let under = text.chars().nth(at).or_else(|| at.checked_sub(1).and_then(|before| text.chars().nth(before)));
-        let slot = under.map_or(0, script_slot);
-        let (name, lang) = SCRIPTS[slot];
-        shape.insert("script".into(), json!({ "slot": slot, "name": name, "lang": lang }));
+        shape.insert("script".into(), script_at(core, &span.position, span.start));
         out.insert("char".into(), Value::Object(shape));
         out.insert("para".into(), Value::Object(para_properties(core, &span.position)?));
         if site.focus.cell_path.is_empty() {
