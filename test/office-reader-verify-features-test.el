@@ -631,5 +631,20 @@
       (should (boundp 'embark-target-finders))
       (should (fboundp 'office-reader-commands-embark-target)))))
 
+(dolist (spec '((hwp text office-text-range) (word text office-text-range) (pdf page office-page)
+                (epub text office-text-range) (grid cell office-cell) (deck slide-canvas office-slide)))
+  (eval
+   `(ert-deftest ,(intern (format "orv-feature/%s/context-menu/should-list-commands-for-%s-and-embark-keymap-for-%s" (car spec) (cadr spec) (caddr spec))) ()
+      (orv-require ',(car spec))
+      (orv-visiting (orv-copy ',(car spec))
+        (orv-keys "C-x C-q")
+        (let ((entries (office-reader-commands-context-entries ',(car spec) ',(cadr spec))))
+          (should entries)
+          (should (> (length entries) 2)))
+        (let ((map (office-reader-commands-context-keymap ',(car spec) ',(cadr spec))))
+          (should (keymapp map)))
+        (should (keymapp (office-reader-commands-embark-keymap ',(car spec) ',(caddr spec))))))
+   t))
+
 (provide 'office-reader-verify-features-test)
 ;;; office-reader-verify-features-test.el ends here
