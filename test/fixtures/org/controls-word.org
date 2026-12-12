@@ -1,0 +1,17 @@
+#+TITLE: Controls
+#+DOCX_PAGE_SIZE: A4
+#+DOCX_ORIENTATION: landscape
+#+DOCX_MARGINS: 2cm 3cm
+#+DOCX_FONT: Arial; 맑은 고딕
+#+DOCX_FONT_SIZE: 14
+#+DOCX_LANGUAGE: ko-KR
+#+DOCX_HEADER: Report header
+#+DOCX_FOOTER: Page {page} of {pages}
+#+DOCX_COLUMNS: 2 gap=1cm rule
+#+DOCX_LINE_SPACING: 1.5
+#+DOCX_STYLE: "Heading 1" size=20 bold color=336699 space-before=18
+#+DOCX_STYLE: Callout font=Courier size=11 italic
+#+OPTIONS: toc:nil num:nil
+
+* One
+Hello world.

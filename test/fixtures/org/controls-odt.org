@@ -1,0 +1,43 @@
+#+TITLE: ox-odt style
+#+SUBTITLE: Sub
+#+DESCRIPTION: A described document
+#+KEYWORDS: a, b
+#+ODT_DOCUMENT_PROPERTIES: DOC-VERSION
+#+DOC-VERSION: 1.2
+#+ODT_DISPLAY_OUTLINE_LEVEL: 3
+#+ODT_EXTRA_STYLES: <style:style style:name="X"/>
+#+ODT_ENDNOTE_REGEXP: ^END
+#+ODT_PREFERRED_OUTPUT_FORMAT: docx
+#+OPTIONS: toc:nil
+
+#+begin_header
+Doc header {page}
+#+end_header
+#+begin_footer
+Doc footer
+#+end_footer
+
+* Heading
+Paragraph with a note.[fn:1] And an endnote.[fn:2]
+
+#+begin_section
+Section contents.
+#+end_section
+
+#+ATTR_ODT: :list-table t :widths "1,2" :style "TableGrid"
+-
+  - Name
+  - Value
+-
+  - one
+  - 1
+
+#+ATTR_ODT: :style "TableGrid" :p-style "Normal" :category "figure"
+#+CAPTION: Cap
+| a | b |
+
+#+ATTR_ODT: :width 5 :scale 1
+[[./figure.png]]
+
+[fn:1] Normal footnote.
+[fn:2] END of the document.

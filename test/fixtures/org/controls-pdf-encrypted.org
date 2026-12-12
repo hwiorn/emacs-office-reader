@@ -1,0 +1,9 @@
+#+TITLE: Encrypted
+#+PDF_VERSION: 1.5
+#+PDF_PASSWORD: s3cret
+#+PDF_OWNER_PASSWORD: own3r
+#+PDF_PERMISSIONS: printing=none copy=no
+#+PDF_CIPHER: aes-128
+
+* One
+Body text.
