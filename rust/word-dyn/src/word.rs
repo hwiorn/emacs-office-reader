@@ -247,7 +247,13 @@ pub struct WordDoc {
 
 impl WordDoc {
     pub fn open(path: &FsPath) -> Result<WordDoc> {
-        let doc = wordcraft_engine::io::open_path(path)?;
+        // File Explorer's "New Microsoft Word Document" leaves a zero-byte file; the engine opens
+        // it as a blank document that saves back to it (wordcraft #1384).
+        let doc = if wordcraft_engine::io::is_empty_file(path) {
+            Session::new(Document::new()).normal_document()
+        } else {
+            wordcraft_engine::io::open_path(path)?
+        };
         let mut session = Session::new(doc);
         session.path = Some(path.to_path_buf());
         session.file_name = path.file_name().map(|n| n.to_string_lossy().into_owned());
