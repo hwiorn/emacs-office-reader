@@ -245,6 +245,9 @@ EXT-PLIST are as for `org-export-as'."
 (defvar office-reader-org-export--target 'docx
   "Format family the HTML is for: `docx' or `epub'.")
 
+(defvar office-reader-org-export--template nil
+  "DOCX: absolute file of the template whose styles the document takes, or nil.")
+
 (defvar office-reader-org-export--images nil
   "EPUB: list of (FILE . HREF) of the pictures the chapters refer to.")
 
@@ -455,8 +458,9 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
          (caption (and (eq office-reader-org-export--target 'docx)
                        (office-reader-org-export--caption-marker element "Listing" t)))
          (end (and (eq office-reader-org-export--target 'docx)
-                   (office-reader-org-export--marker 'mono-end)))
-         (start (and end (office-reader-org-export--marker 'mono-start end))))
+                   (office-reader-org-export--marker 'fmt-end)))
+         (start (and end (office-reader-org-export--marker
+                          'fmt-start end "format.font" :name "Courier New" :eastAsia "Courier New"))))
     (concat (and caption (format "<p>%s</p>\n" caption))
             (format "<pre>%s%s%s</pre>\n" (or start "")
                     (org-html-encode-plain-text (string-trim-right value "\n")) (or end "")))))
@@ -466,6 +470,33 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
   (if (equal (upcase (org-element-property :type block)) "NOTES")
       ""
     (org-html-special-block block contents info)))
+
+(defconst office-reader-org-export--inline-commands
+  '((bold "format.bold" :value t)
+    (italic "format.italic" :value t)
+    (underline "format.underline" :value t)
+    (strike-through "format.strikethrough" :value t)
+    (code "format.font" :name "Courier New" :eastAsia "Courier New")
+    (verbatim "format.font" :name "Courier New" :eastAsia "Courier New")
+    (subscript "format.subscript")
+    (superscript "format.superscript"))
+  "Word command (ID . PARAMS) that re-applies each inline markup after a template reset.")
+
+(defun office-reader-org-export--html-inline (object contents info)
+  "OBJECT's emphasis as HTML; with a template, as a token pair the post-pass formats.
+A template's styles only show once the importer's direct character formatting
+is reset, which would also drop the emphasis; the pair puts it back."
+  (let* ((type (org-element-type object))
+         (html (funcall (intern (format "org-html-%s" type)) object contents info)))
+    (if (not (and office-reader-org-export--template (eq office-reader-org-export--target 'docx)))
+        html
+      (let* ((end (office-reader-org-export--marker 'fmt-end))
+             (start (apply #'office-reader-org-export--marker 'fmt-start end
+                           (cdr (assq type office-reader-org-export--inline-commands)))))
+        (concat start (if (memq type '(code verbatim))
+                          (org-html-encode-plain-text (org-element-property :value object))
+                        contents)
+                end)))))
 
 (defun office-reader-org-export--html-item (item contents info)
   "ITEM as HTML; a description item becomes a bold term paragraph."
@@ -511,6 +542,14 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
     (example-block . office-reader-org-export--html-code)
     (fixed-width . office-reader-org-export--html-code)
     (special-block . office-reader-org-export--html-special-block)
+    (bold . office-reader-org-export--html-inline)
+    (italic . office-reader-org-export--html-inline)
+    (underline . office-reader-org-export--html-inline)
+    (strike-through . office-reader-org-export--html-inline)
+    (code . office-reader-org-export--html-inline)
+    (verbatim . office-reader-org-export--html-inline)
+    (subscript . office-reader-org-export--html-inline)
+    (superscript . office-reader-org-export--html-inline)
     (item . office-reader-org-export--html-item)
     (plain-list . office-reader-org-export--html-plain-list)
     (inner-template . (lambda (contents _info) contents))
@@ -578,15 +617,16 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
       ('style
        (office-reader-org-export--word-take doc token)
        (office-reader-org-export--word doc "para.style" :style (car payload)))
-      ('mono-start
-       (let* ((from (json-parse-string (office-reader-org-export--word-take doc token)
-                                       :object-type 'plist))
-              (to (json-parse-string (office-reader-org-export--word-take doc (car payload))
-                                     :object-type 'plist)))
+      ('fmt-start
+       (pcase-let* ((`(,end ,command . ,params) payload)
+                    (from (json-parse-string (office-reader-org-export--word-take doc token)
+                                             :object-type 'plist))
+                    (to (json-parse-string (office-reader-org-export--word-take doc end)
+                                           :object-type 'plist)))
          (office-reader-org-export--word doc "select.range"
                                          :anchor (plist-get from :anchor) :focus (plist-get to :focus))
-         (office-reader-org-export--word doc "format.font" :name "Courier New" :eastAsia "Courier New")))
-      ('mono-end nil)
+         (apply #'office-reader-org-export--word doc command params)))
+      ('fmt-end nil)
       ('pagebreak
        (office-reader-org-export--word-take doc token)
        (office-reader-org-export--word doc "insert.pageBreak"))
@@ -641,6 +681,10 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
           (let ((coding-system-for-write 'utf-8)) (write-region html nil file nil 'silent))
           (let ((doc (office-reader-word-dyn-open file))
                 (captions nil))
+            (when office-reader-org-export--template
+              (office-reader-org-export--word doc "tools.updateStyles" :path office-reader-org-export--template)
+              (office-reader-org-export--word doc "select.all")
+              (office-reader-org-export--word doc "format.resetChar"))
             (dolist (m markers)
               (when (eq (cadr m) 'caption)
                 (let ((cell (or (assoc (nth 2 m) captions)
@@ -669,6 +713,10 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
   (office-reader-require-module 'word)
   (let* ((office-reader-org-export--markers nil)
          (office-reader-org-export--target 'docx)
+         (office-reader-org-export--template
+          (let ((name (plist-get (org-export-get-environment 'office-reader-org-export-html subtreep ext-plist)
+                                 :docx-template)))
+            (and name (office-reader-org-export--existing-file name "DOCX template"))))
          (html (office-reader-org-export--html subtreep visible-only ext-plist))
          (doc (office-reader-org-export--word-document html office-reader-org-export--info)))
     (condition-case err

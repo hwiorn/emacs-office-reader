@@ -138,7 +138,30 @@
                           "\n")))
     (should (>= (office-reader-pdf-dyn-page-count doc) 2))
     (should (string-match-p "Introduction" text))
-    (should (string-match-p "𝑎2+𝑏2=𝑐2" (replace-regexp-in-string "[ \n]" "" text)))))
+    (should (string-match-p (regexp-quote "𝑎2+𝑏2=𝑐2") (replace-regexp-in-string "[ \n]" "" text)))))
+
+(ert-deftest ore-docx-template-styles-replace-the-importers-formatting ()
+  (ore-test--module 'word)
+  (let* ((dir (ore-test--workdir))
+         (html (expand-file-name "tpl.html" dir))
+         (template (expand-file-name "tpl.docx" dir))
+         (org (expand-file-name "templated.org" dir)))
+    (with-temp-file html (insert "<html><body><h1>x</h1></body></html>"))
+    (let ((doc (office-reader-word-dyn-open html)))
+      (office-reader-word-dyn-execute
+       doc "styles.modify" (json-serialize '(:style "Heading1" :chr (:color "FF0000" :size 40))))
+      (office-reader-word-dyn-save doc template))
+    (with-temp-file org
+      (insert "#+DOCX_TEMPLATE: tpl.docx\n* Head\nPlain *bold* and ~mono~ text.\n"))
+    (let* ((file (with-current-buffer (find-file-noselect org)
+                   (unwind-protect (office-reader-org-export-to-file 'docx)
+                     (set-buffer-modified-p nil) (kill-buffer))))
+           (styles (ore-test--unzip file "word/styles.xml"))
+           (document (ore-test--unzip file "word/document.xml")))
+      (should (string-match-p "w:styleId=\"Heading1\".*?w:color w:val=\"FF0000\"" styles))
+      (should-not (string-match-p "Times New Roman" document))
+      (should (string-match-p "<w:b/>[^\n]*bold" document))
+      (should (string-match-p "Courier New[^\n]*mono" document)))))
 
 (provide 'office-reader-org-export-test)
 ;;; office-reader-org-export-test.el ends here
