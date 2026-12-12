@@ -1678,6 +1678,11 @@ A drag from a row border resizes the row, a drag from a chart moves it."
    ((office-reader-grid--event-prop event 'office-reader-grid-row-border)
     (office-reader-grid--row-resize-drag event))
    ((and (not buffer-read-only)
+         (office-reader-grid--event-prop event 'office-reader-grid-outline-toggle))
+    (pcase-let ((`(,row . ,level)
+                 (office-reader-grid--event-prop event 'office-reader-grid-outline-toggle)))
+      (office-reader-grid-outline-toggle row level)))
+   ((and (not buffer-read-only)
          (office-reader-grid--event-prop event 'office-reader-grid-chart-handle))
     (office-reader-grid-props-resize-range-drag))
    ((and (office-reader-grid--event-prop event 'office-reader-grid-chart)
@@ -1769,6 +1774,10 @@ Shift-drag of a selected column moves the selected columns."
   (cond
    ((office-reader-grid--event-prop event 'office-reader-grid-col-border)
     (office-reader-grid--resize-drag event))
+   ((office-reader-grid--event-prop event 'office-reader-grid-outline-level)
+    (unless buffer-read-only
+      (office-reader-grid-outline-level
+       (office-reader-grid--event-prop event 'office-reader-grid-outline-level))))
    ((office-reader-grid--event-prop event 'office-reader-grid-corner)
     (office-reader-grid-select-all))
    ((and (memq 'shift (event-modifiers event))
@@ -1941,6 +1950,29 @@ The drag starts inside the selection; the selection follows its cells."
     (office-reader--require-editing)
     (office-reader-grid--mutate "sheet.move" (list :sheet from :to to :copy (if copy t :false)))))
 
+(defun office-reader-grid-outline-toggle (row level)
+  "Collapse or expand the outline group of LEVEL summarised by the 0-based ROW."
+  (office-reader-grid--in-grid
+    (office-reader--require-editing)
+    (let* ((outline (plist-get (office-reader-grid--outline office-reader--doc
+                                                            office-reader-grid--sheet)
+                               :rows))
+           (group (seq-find (lambda (g) (and (= (plist-get g :level) level)
+                                             (plist-get g :hasSummary)
+                                             (= (plist-get g :summary) row)))
+                            (append (plist-get outline :groups) nil))))
+      (unless group
+        (user-error "No outline group is summarised by row %d" (1+ row)))
+      (office-reader-grid--mutate (if (eq (plist-get group :collapsed) t)
+                                      "data.showDetail" "data.hideDetail")
+                                  (list :rows (number-to-string (1+ row)) :level level)))))
+
+(defun office-reader-grid-outline-level (level)
+  "Show the outline down to LEVEL only (1 shows just the top-level summaries)."
+  (office-reader-grid--in-grid
+    (office-reader--require-editing)
+    (office-reader-grid--mutate "data.showLevels" (list :rows level))))
+
 (defun office-reader-grid-tab-drag (event)
   "Drag of a sheet tab at EVENT: dropped on another tab it moves there (Ctrl copies)."
   (interactive "e")
@@ -2102,7 +2134,7 @@ The drag starts inside the selection; the selection follows its cells."
   "<header-line> <wheel-up>" #'office-reader-grid-mouse-wheel
   "<tab-line> <mouse-1>" #'office-reader-grid-tab-mouse
   "<tab-line> <drag-mouse-1>" #'office-reader-grid-tab-drag
-  "<tab-line> <C-drag-mouse-1>" #'office-reader-grid-tab-drag
+  "<tab-line> C-<drag-mouse-1>" #'office-reader-grid-tab-drag
   "<tab-line> <down-mouse-3>" #'office-reader-grid-context-menu
   "<tab-line> <mouse-3>" #'ignore
   "<tab-line> <wheel-down>" #'office-reader-grid-tab-wheel

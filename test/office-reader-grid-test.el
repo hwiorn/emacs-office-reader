@@ -1047,6 +1047,43 @@
                                      (office-reader-grid-dyn-sheets office-reader--doc))))
            (before (funcall names)))
       (office-reader-grid-move-sheet 0 1 nil)
-      (should (equal (funcall names) (list (nth 1 before) (nth 0 before)))))
+      (should (equal (funcall names) (list (nth 1 before) (nth 0 before) (nth 2 before)))))
     (office-reader-grid-move-sheet 0 1 t)
-    (should (= (length (office-reader-grid-dyn-sheets office-reader--doc)) 3))))
+    (should (= (length (office-reader-grid-dyn-sheets office-reader--doc)) 4))))
+
+;;;; Outline gutter
+
+(defun orgrid-test--outlined ()
+  "A workbook with rows 2:4 grouped under the summary row 5."
+  (orgrid-test--built (append orgrid-test--numbers '(("A6" "x")))
+                      '("data.group" :rows "2:4")))
+
+(defun orgrid-test--gutter (row)
+  "The outline gutter characters of the 0-based ROW as drawn."
+  (let* ((bounds (gethash row (office-reader-grid-layout-row-line office-reader-grid--layout)))
+         (gw (office-reader-grid-layout-gutter office-reader-grid--layout)))
+    (substring-no-properties (buffer-substring (car bounds) (+ (car bounds) gw)))))
+
+(ert-deftest orgrid-outline-gutter-draws-groups-and-toggles-them ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--outlined)
+    (orgrid-test--keys "C-x C-q")
+    (should (= (office-reader-grid-layout-gutter office-reader-grid--layout) 1))
+    (should (equal (orgrid-test--gutter 0) " "))
+    (should (equal (orgrid-test--gutter 2) "│"))
+    (should (equal (orgrid-test--gutter 4) "-"))
+    ;; Level 1 collapses every group, level 2 shows them again.
+    (office-reader-grid-outline-level 1)
+    (should-not (gethash 2 (office-reader-grid-layout-row-line office-reader-grid--layout)))
+    (should (equal (orgrid-test--gutter 4) "+"))
+    (office-reader-grid-outline-toggle 4 1)
+    (should (gethash 2 (office-reader-grid-layout-row-line office-reader-grid--layout)))
+    (should (equal (orgrid-test--gutter 4) "-"))
+    ;; The corner carries the level buttons.
+    (let ((corner (substring-no-properties
+                   (office-reader-grid-header-string office-reader-grid--layout nil nil))))
+      (should (string-match-p "\\` *12 " corner)))
+    ;; Clicking the "-" glyph is the same command.
+    (let* ((pos (car (gethash 4 (office-reader-grid-layout-row-line office-reader-grid--layout)))))
+      (should (equal (get-text-property pos 'office-reader-grid-outline-toggle)
+                     '(4 . 1))))))

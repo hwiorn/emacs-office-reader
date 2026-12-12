@@ -24,6 +24,7 @@
 (require 'color)
 (require 'subr-x)
 
+(declare-function office-reader-grid-dyn-outline "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-viewport "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-chart-svg "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-sparklines "office-reader-grid-dyn")
@@ -199,8 +200,10 @@ ROWS and COLS are vectors of the visible sheet rows and columns in display
 order.  ROW-LINE maps a row to (BOL . PREFIX-END), CELL-POS a cell key (see
 `office-reader-grid--key') to (BEG . END) of its field, COL-X a column to
 its first display column and COL-W to its width in characters.  COL-PX and
-ROW-PX hold the engine sizes in pixels.  FROZEN is (ROWS . COLS) or nil."
-  rows cols prefix row-line cell-pos col-x col-w col-px row-px frozen gridlines)
+ROW-PX hold the engine sizes in pixels.  FROZEN is (ROWS . COLS) or nil.
+GUTTER is the number of characters of the outline gutter at the start of each
+row line (0 without a row outline); PREFIX includes it."
+  rows cols prefix row-line cell-pos col-x col-w col-px row-px frozen gridlines gutter)
 
 (defsubst office-reader-grid--key (row col)
   "Hash key of cell ROW, COL."
@@ -335,6 +338,47 @@ A number that does not fit shows as #### as in Excel."
 
 ;;;; Drawing
 
+(defvar office-reader-grid--outline-rows nil
+  "Row outline of the sheet being drawn: the plist `:rows' of the engine's outline.")
+
+(defconst office-reader-grid--outline-max-levels 3
+  "Outline levels drawn in the gutter; deeper groups are still outlined by the engine.")
+
+(defun office-reader-grid--outline (doc sheet)
+  "Outline plist of SHEET of DOC from the engine (:rows, :cols)."
+  (office-reader--parse-json (office-reader-grid-dyn-outline doc sheet)))
+
+(defun office-reader-grid--gutter-width (outline)
+  "Characters of gutter the row OUTLINE needs."
+  (min office-reader-grid--outline-max-levels
+       (or (plist-get (plist-get outline :rows) :maxLevel) 0)))
+
+(defun office-reader-grid--gutter-string (row width)
+  "The WIDTH gutter characters of ROW from `office-reader-grid--outline-rows'.
+Column K shows level K+1: a bar inside a group of that level, and on its
+summary row a - (open) or + (collapsed) button."
+  (let ((groups (append (plist-get office-reader-grid--outline-rows :groups) nil))
+        (chars nil))
+    (dotimes (k width)
+      (let* ((level (1+ k))
+             (summary (seq-find (lambda (g) (and (= (plist-get g :level) level)
+                                                 (plist-get g :hasSummary)
+                                                 (= (plist-get g :summary) row)))
+                                groups))
+             (inside (seq-find (lambda (g) (and (= (plist-get g :level) level)
+                                                (<= (plist-get g :start) row (plist-get g :end))))
+                               groups)))
+        (push (cond (summary
+                     (propertize (if (eq (plist-get summary :collapsed) t) "+" "-")
+                                 'face 'office-reader-grid-header-active
+                                 'office-reader-grid-outline-toggle (cons row level)
+                                 'mouse-face 'highlight
+                                 'help-echo "Collapse or expand this group"))
+                    (inside (propertize "│" 'face 'office-reader-grid-header))
+                    (t (propertize " " 'face 'office-reader-grid-header)))
+              chars)))
+    (apply #'concat (nreverse chars))))
+
 (defun office-reader-grid--prefix-width (rows)
   "Width of the row-number prefix for ROWS."
   (max 4 (1+ (length (number-to-string (1+ (if (zerop (length rows)) 0
@@ -377,7 +421,9 @@ fetched."
            (new-frozen (aref vp0 9))
            (gridlines (aref vp0 12))
            (rows (vconcat (mapcar #'car (seq-take vis-rows lines))))
-           (pw (office-reader-grid--prefix-width rows))
+           (outline (office-reader-grid--outline doc sheet))
+           (gutter (office-reader-grid--gutter-width outline))
+           (pw (+ gutter (office-reader-grid--prefix-width rows)))
            (col-x (make-hash-table))
            (col-w (make-hash-table))
            (col-px (make-hash-table))
@@ -398,8 +444,9 @@ fetched."
                       :rows rows :cols cols :prefix pw
                       :row-line (make-hash-table) :cell-pos (make-hash-table)
                       :col-x col-x :col-w col-w :col-px col-px :row-px row-px
-                      :frozen new-frozen :gridlines gridlines)))
-        (let ((office-reader-grid--sparklines (office-reader-grid--sparkline-table doc sheet)))
+                      :frozen new-frozen :gridlines gridlines :gutter gutter)))
+        (let ((office-reader-grid--outline-rows (plist-get outline :rows))
+              (office-reader-grid--sparklines (office-reader-grid--sparkline-table doc sheet)))
           (office-reader-grid--insert layout quads))
         (cons layout quads)))))
 
@@ -601,6 +648,7 @@ icons spread the same glyphs, or use their own list when it has that many.")
          (cols (office-reader-grid-layout-cols layout))
          (ncols (length cols))
          (pw (office-reader-grid-layout-prefix layout))
+         (gutter (office-reader-grid-layout-gutter layout))
          (col-w (office-reader-grid-layout-col-w layout))
          (cell-pos (office-reader-grid-layout-cell-pos layout))
          (row-line (office-reader-grid-layout-row-line layout))
@@ -615,7 +663,9 @@ icons spread the same glyphs, or use their own list when it has that many.")
       (let ((parts nil)
             (bol pos))
         (cl-flet ((emit (s) (push s parts) (setq pos (+ pos (length s)))))
-          (emit (propertize (string-pad (number-to-string (1+ r)) (1- pw) nil t)
+          (when (> gutter 0)
+            (emit (office-reader-grid--gutter-string r gutter)))
+          (emit (propertize (string-pad (number-to-string (1+ r)) (- pw gutter 1) nil t)
                             'face 'office-reader-grid-header
                             'office-reader-grid-row-header r
                             'mouse-face 'highlight))
@@ -719,16 +769,28 @@ icons spread the same glyphs, or use their own list when it has that many.")
 
 ;;;; Column header
 
+(defun office-reader-grid--level-buttons (gutter)
+  "The outline level buttons 1..GUTTER+1 shown above the gutter, none without one."
+  (apply #'concat
+         (cl-loop for level from 1 to (if (> gutter 0) (1+ gutter) 0)
+                  collect (propertize (number-to-string level)
+                                      'face 'office-reader-grid-header-active
+                                      'office-reader-grid-outline-level level
+                                      'mouse-face 'highlight
+                                      'help-echo (format "Show outline level %d" level)))))
+
 (defun office-reader-grid-header-string (layout sel-c0 sel-c1)
   "Header-line string of LAYOUT's column letters; SEL-C0..SEL-C1 are selected."
   (let* ((pw (office-reader-grid-layout-prefix layout))
          (fc (or (cdr (office-reader-grid-layout-frozen layout)) 0))
          (col-w (office-reader-grid-layout-col-w layout))
-         (parts (list (propertize (make-string pw ?\s)
+         (gutter (office-reader-grid-layout-gutter layout))
+         (parts (list (propertize (make-string (- pw (if (> gutter 0) (1+ gutter) 0)) ?\s)
                                   'face 'office-reader-grid-header
                                   'office-reader-grid-corner t
                                   'mouse-face 'highlight
                                   'help-echo "Select all")
+                      (office-reader-grid--level-buttons gutter)
                       (propertize " " 'display '(space :align-to 0)))))
     (seq-doseq (c (office-reader-grid-layout-cols layout))
       (let ((w (gethash c col-w))
