@@ -531,6 +531,37 @@ impl GridDoc {
         Ok(filter_choices_params(&col_letters(col), &pairs))
     }
 
+    /// Chart `index` of `sheet` in detail: `{id, kind, title, legend, dataLabels, gridlines,
+    /// xTitle, yTitle, source, byRows, width, height, row, col, series: [{name, categories,
+    /// values, color, secondary}]}`; `kind` and `legend` are the engine's names for them.
+    pub fn chart_detail(&self, sheet: usize, index: usize) -> Result<Json> {
+        let (wb, sh) = self.sheet(sheet)?;
+        let ch = sh.charts.get(index).ok_or_else(|| {
+            format!("no chart {index} on sheet {sheet} (it has {})", sh.charts.len())
+        })?;
+        let series: Vec<Json> = ch
+            .series
+            .iter()
+            .map(|s| {
+                json!({
+                    "name": s.name, "categories": s.categories, "values": s.values,
+                    "color": s.color.and_then(|c| c.resolve(&wb.theme)).map(hex),
+                    "secondary": s.secondary,
+                })
+            })
+            .collect();
+        Ok(json!({
+            "id": ch.id, "kind": format!("{:?}", ch.kind), "title": ch.title,
+            "legend": format!("{:?}", ch.legend).to_lowercase(),
+            "dataLabels": ch.data_labels, "gridlines": ch.gridlines,
+            "xTitle": ch.x_title, "yTitle": ch.y_title,
+            "source": ch.source, "byRows": ch.by_rows,
+            "width": ch.anchor.width, "height": ch.anchor.height,
+            "row": ch.anchor.cell.row, "col": ch.anchor.cell.col,
+            "series": series,
+        }))
+    }
+
     /// Chart `index` of `sheet` as a standalone SVG document, text included.
     pub fn chart_svg(&self, sheet: usize, index: usize) -> Result<String> {
         let (wb, sh) = self.sheet(sheet)?;

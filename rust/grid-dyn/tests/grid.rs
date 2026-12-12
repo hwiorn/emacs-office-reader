@@ -445,3 +445,14 @@ fn filter_checklist_round_trips_into_filter_params() {
     let v = doc.viewport(0, 0, 0, 6, 1).unwrap();
     assert!(v.hidden_rows.contains(&1) && v.hidden_rows.contains(&3), "{:?}", v.hidden_rows);
 }
+
+#[test]
+fn chart_detail_lists_series_ranges_and_settings() {
+    let doc = open_ext();
+    let detail = doc.chart_detail(0, 0).unwrap();
+    assert_eq!(detail["kind"], "ColumnClustered");
+    let series = detail["series"].as_array().unwrap();
+    assert_eq!(series.len(), 1);
+    assert!(series[0]["values"].as_str().unwrap().contains("D2:D4"), "{series:?}");
+    assert!(doc.chart_detail(0, 5).is_err());
+}

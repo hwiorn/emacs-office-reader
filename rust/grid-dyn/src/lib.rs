@@ -323,6 +323,14 @@ fn filter_params(doc: &mut GridDoc, sheet: i64, col: i64, choices: String) -> Re
     with_doc(doc, |d| d.filter_params(sheet, col, &choices).map(|v| json_string(&v)))
 }
 
+/// Return chart INDEX of SHEET in DOC in detail as a JSON string: kind, title, legend,
+/// axis titles, source range and each series' name, categories, values and colour.
+#[defun]
+fn chart_detail(doc: &mut GridDoc, sheet: i64, index: i64) -> Result<String> {
+    let (sheet, index) = (to_usize(sheet, "sheet")?, to_usize(index, "index")?);
+    with_doc(doc, |d| d.chart_detail(sheet, index).map(|v| json_string(&v)))
+}
+
 /// Save DOC to PATH as FORMAT (`xlsx' or `csv'; nil goes by PATH's extension).
 /// Return the result as a JSON string.  DOC is unmodified afterwards.
 #[defun]
