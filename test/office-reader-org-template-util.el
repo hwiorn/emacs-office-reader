@@ -184,5 +184,40 @@ A slide is a plist with :title, :body, :notes and :table (rows of cell texts)."
                              :notes (plist-get slide :notes)
                              :kinds (mapcar (lambda (shape) (plist-get shape :kind)) (plist-get slide :shapes)))))))
 
+(defun ort-test--grid-exec (doc id &rest params)
+  "Run grid command ID with PARAMS on DOC; return the parsed answer."
+  (let ((answer (office-reader-grid-dyn-execute
+                 doc id (and params (json-serialize params :null-object :null :false-object :false)))))
+    (and (stringp answer) (not (string-empty-p answer))
+         (json-parse-string answer :object-type 'plist :array-type 'list))))
+
+(defun ort-test--make-xlsx (file &rest sheets)
+  "Write the Excel template FILE: SHEETS are (NAME ROWS) with ROWS lists of cell values."
+  (ort-test--module 'grid)
+  (let ((doc (office-reader-grid-dyn-new)) (first t))
+    (dolist (sheet sheets)
+      (if first
+          (progn (ort-test--grid-exec doc "sheet.rename" :name (car sheet)) (setq first nil))
+        (ort-test--grid-exec doc "home.insertSheet" :name (car sheet)))
+      (ort-test--grid-exec doc "range.setValues" :range "A1"
+                           :values (vconcat (mapcar #'vconcat (cadr sheet))))
+      (when (plist-get (cddr sheet) :bold-row)
+        (ort-test--grid-exec doc "home.bold" :range (format "A%d:B%d" (plist-get (cddr sheet) :bold-row)
+                                                            (plist-get (cddr sheet) :bold-row)))))
+    (make-directory (file-name-directory file) t)
+    (office-reader-grid-dyn-save doc file "xlsx")
+    file))
+
+(defun ort-test--xlsx-sheets (file)
+  "Alist (NAME . ROWS) of every sheet of FILE (values as read)."
+  (ort-test--module 'grid)
+  (let ((doc (office-reader-grid-dyn-open file)))
+    (mapcar (lambda (sheet)
+              (let ((name (aref sheet 0)))
+                (ort-test--grid-exec doc "sheet.activate" :sheet name)
+                (cons name (mapcar (lambda (row) (mapcar (lambda (cell) (if (eq cell :null) "" cell)) row))
+                                       (plist-get (ort-test--grid-exec doc "sheet.read") :values)))))
+            (append (office-reader-grid-dyn-sheets doc) nil))))
+
 (provide 'office-reader-org-template-util)
 ;;; office-reader-org-template-util.el ends here

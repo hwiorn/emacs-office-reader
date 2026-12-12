@@ -1373,6 +1373,183 @@ A loop is a row whose cells hold `{{#name}}' and, in this or a later cell, `{{/n
         (rust-error (office-reader-org-template--error "cannot write %s: %s" output (error-message-string err)))))
     output))
 
+;;;; Excel
+
+(declare-function office-reader-grid-dyn-open "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-execute "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-sheets "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-save "office-reader-grid-dyn")
+
+(cl-defstruct (office-reader-org-template--g (:constructor office-reader-org-template--make-g)
+                                             (:copier nil))
+  "A workbook being filled."
+  doc ctx missing)
+
+(defun office-reader-org-template--g-exec (g id &rest params)
+  "Run grid command ID with PARAMS on G's workbook; return the parsed answer."
+  (office-reader-org-template--run "Grid" #'office-reader-grid-dyn-execute
+                                   (office-reader-org-template--g-doc g) id params))
+
+(defun office-reader-org-template--g-column (n)
+  "Column letters of the 0-based column N."
+  (let (letters)
+    (setq n (1+ n))
+    (while (> n 0)
+      (push (+ ?A (mod (1- n) 26)) letters)
+      (setq n (/ (1- n) 26)))
+    (concat letters)))
+
+(defun office-reader-org-template--g-column-index (letters)
+  "0-based column of the column LETTERS."
+  (1- (cl-reduce (lambda (acc ch) (+ (* acc 26) (- ch ?A -1))) letters :initial-value 0)))
+
+(defun office-reader-org-template--g-read (g)
+  "The used range of G's active sheet: plist :row :column (0-based top left) and :rows."
+  (let* ((answer (office-reader-org-template--g-exec g "sheet.read" :formulas t))
+         (range (plist-get answer :range)))
+    (when (and (stringp range) (string-match "\\`\\([A-Z]+\\)\\([0-9]+\\)" range))
+      (list :column (office-reader-org-template--g-column-index (match-string 1 range))
+            :row (1- (string-to-number (match-string 2 range)))
+            :rows (mapcar (lambda (row) (append row nil)) (append (plist-get answer :values) nil))))))
+
+(defun office-reader-org-template--g-cell-name (column row)
+  "A1 name of the 0-based COLUMN and ROW."
+  (format "%s%d" (office-reader-org-template--g-column column) (1+ row)))
+
+(defun office-reader-org-template--g-row-structure (cells)
+  "The section or condition that opens and closes inside one row of CELLS, or nil.
+Return (KIND NAME OPEN-RAW CLOSE-RAW) with KIND `section', `if' or `unless'."
+  (let ((tokens (cl-loop for cell in cells when (stringp cell)
+                         append (office-reader-org-template--scan cell))))
+    (or (when-let* ((open (cl-find 'section-open tokens :key #'car))
+                    (close (cl-find-if (lambda (n) (and (eq (car n) 'section-close) (equal (nth 2 n) (nth 2 open))))
+                                       tokens)))
+          (list 'section (nth 2 open) (nth 1 open) (nth 1 close)))
+        (when-let* ((open (cl-find 'if-open tokens :key #'car))
+                    (close (cl-find 'if-close tokens :key #'car)))
+          (list (if (nth 3 open) 'unless 'if) (nth 2 open) (nth 1 open) (nth 1 close))))))
+
+(defun office-reader-org-template--g-render-cell (cell scope ctx missing &optional strip)
+  "CELL rendered in SCOPE (numbers stay); STRIP lists placeholder texts removed first."
+  (if (not (and (stringp cell) (string-match-p "{{" cell)))
+      cell
+    (dolist (raw strip) (setq cell (string-replace raw "" cell)))
+    (let ((text (office-reader-org-template--render-string cell scope ctx missing)))
+      (if (and (string-match-p "\\`{{[^{}]+}}\\'" cell) (string-match-p "\\`-?[0-9]+\\(\\.[0-9]+\\)?\\'" text))
+          (string-to-number text)
+        text))))
+
+(defun office-reader-org-template--g-write-row (g column row cells)
+  "Write CELLS (values) along ROW of G's active sheet from COLUMN."
+  (office-reader-org-template--g-exec
+   g "range.setValues" :range (office-reader-org-template--g-cell-name column row)
+   :values (vector (vconcat (mapcar (lambda (cell) (if (null cell) "" cell)) cells)))))
+
+(defun office-reader-org-template--g-loop-rows (g scope)
+  "Repeat or drop the rows of G's active sheet that hold a section or a condition."
+  (let* ((ctx (office-reader-org-template--g-ctx g))
+         (missing (office-reader-org-template--g-missing g))
+         (sheet (office-reader-org-template--g-read g)))
+    (when sheet
+      (let ((column (plist-get sheet :column)) (top (plist-get sheet :row)))
+        (cl-loop
+         for cells in (reverse (plist-get sheet :rows))
+         for row downfrom (+ top (length (plist-get sheet :rows)) -1)
+         do (when-let* ((structure (office-reader-org-template--g-row-structure cells)))
+              (pcase-let* ((`(,kind ,name ,open ,close) structure)
+                           (value-origin (office-reader-org-template--section-value scope name ctx missing))
+                           (frames (if (eq kind 'section)
+                                       (office-reader-org-template--frames (car value-origin) name (cdr value-origin))
+                                     (and (eq (office-reader-org-template--truthy (car value-origin))
+                                              (not (eq kind 'unless)))
+                                          (list nil)))))
+                (if (null frames)
+                    (office-reader-org-template--g-exec g "home.deleteRows" :rows (format "%d:%d" (1+ row) (1+ row)))
+                  (when (cdr frames)
+                    (office-reader-org-template--g-exec
+                     g "home.insertRows" :rows (format "%d:%d" (+ row 2) (+ row (length frames))))
+                    (office-reader-org-template--g-exec
+                     g "edit.copy" :range (format "%s:%s" (office-reader-org-template--g-cell-name column row)
+                                                  (office-reader-org-template--g-cell-name (+ column (length cells) -1) row)))
+                    (dotimes (i (1- (length frames)))
+                      (office-reader-org-template--g-exec
+                       g "edit.paste" :at (office-reader-org-template--g-cell-name column (+ row 1 i)))))
+                  (cl-loop for frame in frames for r from row
+                           do (office-reader-org-template--g-write-row
+                               g column r
+                               (mapcar (lambda (cell)
+                                         (office-reader-org-template--g-render-cell
+                                          cell (if frame (cons frame scope) scope) ctx missing (list open close)))
+                                       cells)))))))))))
+
+(defun office-reader-org-template--g-fill-cells (g scope)
+  "Fill the placeholders left in the cells of G's active sheet in SCOPE."
+  (let* ((ctx (office-reader-org-template--g-ctx g))
+         (missing (office-reader-org-template--g-missing g))
+         (sheet (office-reader-org-template--g-read g)))
+    (when sheet
+      (cl-loop for cells in (plist-get sheet :rows) for row from (plist-get sheet :row)
+               do (cl-loop for cell in cells for column from (plist-get sheet :column)
+                           do (when (and (stringp cell) (string-match-p "{{" cell))
+                                (let ((tree (office-reader-org-template--parse cell)))
+                                  (if-let* ((img (and (cl-every (lambda (n) (or (eq (car n) 'img)
+                                                                                (and (eq (car n) 'text) (string-blank-p (nth 1 n)))))
+                                                                tree)
+                                                      (assq 'img tree))))
+                                      (office-reader-org-template--g-picture g column row (nth 2 img) scope)
+                                    (office-reader-org-template--g-write-row
+                                     g column row
+                                     (list (office-reader-org-template--g-render-cell cell scope ctx missing)))))))))))
+
+(defun office-reader-org-template--g-picture (g column row name scope)
+  "Replace the cell at COLUMN and ROW of G by the picture {{img:NAME}}."
+  (let ((file (office-reader-org-template--image-file scope name (office-reader-org-template--g-ctx g))))
+    (unless file (office-reader-org-template--error "no picture for {{img:%s}}" name))
+    (pcase-let* ((`(,pw . ,ph) (office-reader-org-export--image-size file))
+                 (scale (min 1.0 (/ 200.0 pw))))
+      (office-reader-org-template--g-write-row g column row (list ""))
+      (office-reader-org-template--g-exec
+       g "insert.picture" :path file :at (office-reader-org-template--g-cell-name column row)
+       :width (* pw scale) :height (* ph scale) :alt name))))
+
+(defun office-reader-org-template--g-sheet-names (g)
+  "Names of the sheets of G."
+  (mapcar (lambda (sheet) (aref sheet 0))
+          (append (office-reader-grid-dyn-sheets (office-reader-org-template--g-doc g)) nil)))
+
+(defun office-reader-org-template--fill-grid (template output ctx scopes)
+  "Fill the Excel TEMPLATE for SCOPES (one set of sheets each) and save it as OUTPUT."
+  (office-reader-require-module 'grid)
+  (let* ((doc (office-reader-grid-dyn-open template))
+         (g (office-reader-org-template--make-g
+             :doc doc :ctx ctx :missing (office-reader-org-template--missing-policy ctx)))
+         (names (office-reader-org-template--g-sheet-names g))
+         (jobs (if (cdr scopes)
+                   (cl-loop for scope in scopes for k from 1
+                            append (mapcar (lambda (name) (list name k scope)) names))
+                 (mapcar (lambda (name) (list name nil (car scopes))) names))))
+    (when (cdr scopes)
+      (dolist (name names)
+        (dotimes (k (1- (length scopes)))
+          (office-reader-org-template--g-exec
+           g "sheet.move" :sheet name :to (length (office-reader-org-template--g-sheet-names g)) :copy t)
+          (let ((copy (car (last (office-reader-org-template--g-sheet-names g)))))
+            (office-reader-org-template--g-exec g "sheet.rename" :sheet copy :name (format "%s %d" name (+ k 2)))))
+        (office-reader-org-template--g-exec g "sheet.rename" :sheet name :name (format "%s 1" name))))
+    (dolist (job jobs)
+      (pcase-let ((`(,name ,k ,scope) job))
+        (office-reader-org-template--g-exec g "sheet.activate" :sheet (if k (format "%s %d" name k) name))
+        (office-reader-org-template--g-loop-rows g scope)
+        (office-reader-org-template--g-fill-cells g scope)))
+    (office-reader-org-template--g-exec g "sheet.activate" :sheet 0)
+    (make-directory (file-name-directory output) t)
+    (pcase (downcase (file-name-extension output))
+      ("pdf" (office-reader-org-template--g-exec g "file.exportPdf" :path output :sheets "all"))
+      (ext (condition-case err
+               (office-reader-grid-dyn-save doc output ext)
+             (rust-error (office-reader-org-template--error "cannot write %s: %s" output (error-message-string err))))))
+    output))
+
 ;;;; Plans: what to generate
 
 (defconst office-reader-org-template--formats
@@ -1452,7 +1629,18 @@ Each has :template, :output and :scopes (one per record the document holds)."
                                 (mapconcat (lambda (c) (plist-get c :text))
                                            (office-reader-org-template--d-containers
                                             (office-reader-org-template--d-slide d i))
-                                           "\n"))))))))
+                                           "\n"))))))
+    ('grid (office-reader-require-module 'grid)
+           (let* ((doc (office-reader-grid-dyn-open template))
+                  (g (office-reader-org-template--make-g :doc doc)))
+             (cl-loop for name in (office-reader-org-template--g-sheet-names g)
+                      append (progn
+                               (office-reader-org-template--g-exec g "sheet.activate" :sheet name)
+                               (let ((sheet (office-reader-org-template--g-read g)))
+                                 (cl-loop for cells in (plist-get sheet :rows)
+                                          for text = (mapconcat (lambda (cell) (if (stringp cell) cell "")) cells "\t")
+                                          when (string-match-p "{{" text)
+                                          collect (office-reader-org-template--parse text)))))))))
 
 (defun office-reader-org-template--check-plan (ctx plan)
   "Signal one error listing every unknown placeholder of the templates of PLAN.
@@ -1489,7 +1677,8 @@ Nothing is checked under the `leave' and `empty' policies."
     (make-directory (file-name-directory output) t)
     (pcase (office-reader-org-template--format template)
       ('word (office-reader-org-template--fill-word template output ctx (plist-get item :scopes)))
-      ('deck (office-reader-org-template--fill-deck template output ctx (plist-get item :scopes))))))
+      ('deck (office-reader-org-template--fill-deck template output ctx (plist-get item :scopes)))
+      ('grid (office-reader-org-template--fill-grid template output ctx (plist-get item :scopes))))))
 
 (defun office-reader-org-template-generate-buffer (&optional only-stale)
   "Generate the documents the #+TEMPLATE: keywords of the current Org buffer ask for.

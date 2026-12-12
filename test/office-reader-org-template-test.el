@@ -512,5 +512,38 @@ Some *bold* words and /slanted/ ones.
       (should (member "picture" (plist-get (nth 2 slides) :kinds)))
       (should-not (cl-some (lambda (s) (cl-some (lambda (text) (string-match-p "{{" text)) (plist-get s :texts))) slides)))))
 
+;;;; Excel
+
+(ert-deftest ort-xlsx-fills-cells-repeats-rows-and-keeps-formats ()
+  (ort-test--with-dir
+    (ort-test--make-xlsx (ort-test--file "tpl.xlsx")
+                         '("Data" (("Report {{title}}" "by {{author}}")
+                                   ("{{#items}}{{n}}" "{{p}}{{/items}}")
+                                   ("" "")
+                                   ("total" "=SUM(B2:B3)")
+                                   ("{{#if hidden}}x" "y{{/if}}")
+                                   ("{{#unless hidden}}shown" "ok{{/unless}}"))
+                           :bold-row 2)
+                         '("Other" (("{{name}}" "{{#none}}{{x}}{{/none}}"))))
+    (let* ((out (car (ort-test--generate (concat "#+TEMPLATE: tpl.xlsx\n#+VAR: hidden no\n#+NAME: none\n| x |\n|---|\n" ort-test--people-org))))
+           (sheets (ort-test--xlsx-sheets out))
+           (rows (cdr (assoc "Data" sheets))))
+      (should (equal (mapcar #'car sheets) '("Data" "Other")))
+      (should (equal (nth 0 rows) '("Report Quarterly" "by Ada")))
+      (should (equal (cl-subseq rows 1 4) '(("a" 1.0) ("b" 2.0) ("c" 3.0))))
+      (should (equal (nth 4 rows) '("" "")))
+      (should (equal (nth 5 rows) '("total" 6.0)))
+      (should (equal (nth 6 rows) '("shown" "ok")))
+      (should (= (length rows) 7))
+      (should-not (cdr (assoc "Other" sheets)))))))
+
+(ert-deftest ort-xlsx-combined-merge-copies-sheets-per-record ()
+  (ort-test--with-dir
+    (ort-test--make-xlsx (ort-test--file "tpl.xlsx") '("Card" (("{{name}}" "{{city}}"))))
+    (let* ((out (car (ort-test--generate (concat "#+TEMPLATE: tpl.xlsx\n#+TEMPLATE_OUTPUT: all.xlsx\n#+MERGE_SOURCE: clients\n#+MERGE_COMBINE: t\n"
+                                                 "#+NAME: clients\n| name | city |\n|---+---|\n| Ann | Oslo |\n| Bo | Rome |\n"))))
+           (sheets (ort-test--xlsx-sheets out)))
+      (should (equal sheets '(("Card 1" ("Ann" "Oslo")) ("Card 2" ("Bo" "Rome"))))))))
+
 (provide 'office-reader-org-template-test)
 ;;; office-reader-org-template-test.el ends here
