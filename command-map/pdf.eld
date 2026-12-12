@@ -20,7 +20,7 @@
  (:id "ui.last-page" :ko "마지막 페이지" :en "Last page" :menu ("View" "Page Navigation")
   :keys (:emacs ">" :office "<end>") :mode view)
  (:id "ui.goto-page" :ko "페이지로 이동" :en "Go to page…" :menu ("View" "Page Navigation")
-  :keys (:emacs "M-g g" :mac "S-s-n" :cua "C-S-n") :evil (:motion "G") :context (page-thumbnail) :mode both)
+  :keys (:emacs "M-g g" :mac "s-N" :cua "C-S-n") :evil (:motion "G") :context (page-thumbnail) :mode both)
  (:id "ui.scroll-line-down" :ko "아래로 스크롤" :en "Scroll down" :keys (:emacs "j") :evil (:motion "j") :mode view)
  (:id "ui.scroll-line-up" :ko "위로 스크롤" :en "Scroll up" :keys (:emacs "k") :evil (:motion "k") :mode view)
  (:id "ui.scroll-left" :ko "왼쪽으로 스크롤" :en "Scroll left" :keys (:emacs "h") :evil (:motion "h") :mode view)
@@ -109,9 +109,9 @@
   :keys (:emacs "s") :mode view)
  (:id "edit.find" :hidden "superseded by ui.isearch-forward (isearch over page text)")
  (:id "edit.replace" :ko "바꾸기" :en "Replace…"
-  :keys (:emacs "M-%" :mac "S-s-h" :cua "C-S-h") :mode edit)
+  :keys (:emacs "M-%" :mac "s-H" :cua "C-S-h") :mode edit)
  (:id "edit.advanced_search" :ko "고급 검색" :en "Advanced search…"
-  :keys (:mac "S-s-f" :cua "C-S-f") :mode both)
+  :keys (:mac "s-F" :cua "C-S-f") :mode both)
 
  ;; ---------------------------------------------------------------- Emacs-side bookmarks
  (:id "ui.bookmark-set" :ko "Emacs 책갈피 설정" :en "Set Emacs bookmark" :menu ("View" "Emacs Bookmarks")
@@ -134,7 +134,7 @@
   :keys (:emacs "C-/" :mac "s-z" :cua "C-z") :evil (:normal "u")
   :context (page text selection annotation highlight comment) :strip t :mode edit)
  (:id "edit.redo" :ko "다시 실행"
-  :keys (:emacs "C-?" :mac "S-s-z" :cua "C-y") :evil (:normal "C-r")
+  :keys (:emacs "C-?" :mac "s-Z" :cua "C-y") :evil (:normal "C-r")
   :context (page text selection annotation highlight comment) :strip t :mode edit)
  (:id "ui.undo-history" :ko "실행 취소 기록" :en "Undo history…" :menu ("Edit")
   :keys (:emacs "C-c C-/") :mode edit)
@@ -153,9 +153,9 @@
  (:id "page.combine" :ko "파일 결합" :en "Combine files…" :mode both)
  (:id "file.save" :ko "저장" :keys (:emacs "C-x C-s" :mac "s-s" :cua "C-s") :strip t :mode edit)
  (:id "file.save_as" :ko "다른 이름으로 저장" :en "Save as…"
-  :keys (:emacs "C-x C-w" :mac "S-s-s" :cua "C-S-s") :mode both)
+  :keys (:emacs "C-x C-w" :mac "s-S" :cua "C-S-s") :mode both)
  (:id "file.close" :ko "닫기" :keys (:emacs "C-x k" :mac "s-w" :cua "C-w") :mode both)
- (:id "file.close_all" :ko "모두 닫기" :keys (:mac "S-s-w" :cua "C-S-w") :mode both)
+ (:id "file.close_all" :ko "모두 닫기" :keys (:mac "s-W" :cua "C-S-w") :mode both)
  (:id "file.revert" :ko "되돌리기" :keys (:emacs "C-x x g") :evil (:motion "g r") :mode both)
  (:id "print.dialog" :ko "인쇄" :en "Print…" :keys (:mac "s-p" :cua "C-p") :context (page page-thumbnail) :mode both)
  (:id "file.properties" :ko "문서 속성" :en "Document properties…"
@@ -259,18 +259,18 @@
  (:id "page.organize" :ko "페이지 구성" :context (page-thumbnail) :mode both)
  (:id "page.rotate" :ko "페이지 시계 방향 회전" :context (page page-thumbnail) :embark (office-page) :strip t :mode edit)
  (:id "page.rotate_ccw" :ko "페이지 시계 반대 방향 회전" :context (page page-thumbnail) :embark (office-page) :mode edit)
- (:id "page.rotate_dialog" :ko "페이지 회전" :en "Rotate pages…" :keys (:mac "S-s-r" :cua "C-S-r") :mode edit)
- (:id "page.delete" :ko "페이지 삭제" :keys (:mac "S-s-d" :cua "C-S-d")
+ (:id "page.rotate_dialog" :ko "페이지 회전" :en "Rotate pages…" :keys (:mac "s-R" :cua "C-S-r") :mode edit)
+ (:id "page.delete" :ko "페이지 삭제" :keys (:mac "s-D" :cua "C-S-d")
   :context (page page-thumbnail) :embark (office-page) :strip t :mode edit)
  (:id "page.insert_blank" :ko "빈 페이지 삽입" :context (page page-thumbnail) :embark (office-page) :strip t :mode edit)
  (:id "page.insert" :ko "파일에서 페이지 삽입" :en "Insert pages from file…"
-  :keys (:mac "S-s-i" :cua "C-S-i") :context (page-thumbnail) :mode edit)
+  :keys (:mac "s-I" :cua "C-S-i") :context (page-thumbnail) :mode edit)
  (:id "page.duplicate" :ko "페이지 복제" :context (page-thumbnail) :embark (office-page) :mode edit)
  (:id "page.replace" :ko "페이지 바꾸기" :en "Replace pages…" :context (page-thumbnail) :mode edit)
  (:id "page.extract" :ko "페이지 추출" :en "Extract pages…" :context (page-thumbnail) :embark (office-page) :mode both)
  (:id "page.split" :ko "문서 분할" :en "Split document…" :mode both)
  (:id "page.reverse" :ko "페이지 순서 반전" :mode edit)
- (:id "page.crop" :ko "페이지 자르기" :keys (:mac "S-s-t" :cua "C-S-t") :context (page) :mode edit)
+ (:id "page.crop" :ko "페이지 자르기" :keys (:mac "s-T" :cua "C-S-t") :context (page) :mode edit)
  (:id "page.boxes" :ko "페이지 상자 설정" :en "Set page boxes…" :mode edit)
  (:id "page.number" :ko "페이지 번호 매기기" :en "Number pages…" :context (page-thumbnail) :mode edit)
  (:id "page.properties" :ko "페이지 속성" :en "Page properties…" :context (page page-thumbnail) :mode both)

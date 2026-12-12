@@ -147,7 +147,7 @@
 (:id "edit.undoTo" :hidden "used by ui.undo-history")
 (:id "edit.undoHistory" :hidden "used by ui.undo-history")
 (:id "edit.redo" :ko "다시 실행"
- :keys (:emacs "C-?" :mac "S-s-z" :cua "C-y")
+ :keys (:emacs "C-?" :mac "s-Z" :cua "C-y")
  :evil (:normal "C-r")
  :strip t
  :mode both)

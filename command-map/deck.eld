@@ -21,7 +21,7 @@
   :mode both)
  (:id "file.saveAs"
   :ko "다른 이름으로 저장"
-  :keys (:emacs "C-x C-w" :mac "S-s-s" :cua "<f12>")
+  :keys (:emacs "C-x C-w" :mac "s-S" :cua "<f12>")
   :mode both)
  (:id "file.saveTemplate"
   :ko "서식 파일로 저장"
@@ -105,7 +105,7 @@
   :mode edit)
  (:id "edit.pasteText"
   :ko "붙여넣기 및 서식 일치"
-  :keys (:mac "M-S-s-v")
+  :keys (:mac "M-s-V")
   :context (text-in-shape notes)
   :embark (office-text-range)
   :mode edit)
@@ -135,7 +135,7 @@
  ;; ---- Home > Slides (홈 > 슬라이드)
  (:id "slide.new"
   :ko "새 슬라이드"
-  :keys (:emacs "C-c C-m" :mac "S-s-n" :cua "C-m")
+  :keys (:emacs "C-c C-m" :mac "s-N" :cua "C-m")
   :evil (:normal "g n")
   :context (slide-thumbnail)
   :embark (office-slide)
@@ -626,7 +626,7 @@
   :mode edit)
  (:id "arrange.ungroup"
   :ko "그룹 해제"
-  :keys (:mac "M-S-s-g" :cua "C-S-g")
+  :keys (:mac "M-s-G" :cua "C-S-g")
   :context (group)
   :embark (office-shape)
   :mode edit)
@@ -692,7 +692,7 @@
   :mode edit)
  (:id "format.strikethrough"
   :ko "취소선"
-  :keys (:mac "S-s-x")
+  :keys (:mac "s-X")
   :mode edit)
  (:id "format.superscript"
   :ko "위 첨자"
@@ -865,11 +865,11 @@
   :mode edit)
  (:id "format.painter"
   :ko "서식 복사"
-  :keys (:mac "S-s-c" :cua "C-S-c")
+  :keys (:mac "s-C" :cua "C-S-c")
   :mode edit)
  (:id "format.painterApply"
   :ko "서식 붙여넣기"
-  :keys (:mac "S-s-v" :cua "C-S-v")
+  :keys (:mac "s-V" :cua "C-S-v")
   :mode edit)
  (:id "format.state" :hidden "query for checked state of menu, strip and transient items")
 
@@ -908,7 +908,7 @@
   :mode both)
  (:id "text.replace"
   :ko "바꾸기"
-  :keys (:emacs "M-%" :mac "S-s-h" :cua "C-h")
+  :keys (:emacs "M-%" :mac "s-H" :cua "C-h")
   :mode edit)
 
  ;; ---- Design (디자인)

@@ -24,7 +24,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 세그먼트 유형 | Segment Type | | | | | | | | shape | | =shape.segmentType= |
 | 경로 열기 | Open Path | | | | | | | | shape | | =shape.openPath= |
 | 경로 닫기 | Close Path | | | | | | | | shape | | =shape.closePath= |
-| 서식 붙여넣기 | Paste Formatting | =S-s-v= | =C-S-v= | | | | | | | | =format.painterApply= |
+| 서식 붙여넣기 | Paste Formatting | =s-V= | =C-S-v= | | | | | | | | =format.painterApply= |
 | 텍스트 편집 | Edit Text | | | =<f2>= | | | | normal: =i= | shape, placeholder | | =text.edit= |
 | 텍스트 편집 끝내기 | Stop Editing Text | | | | =C-c C-c= | | | insert: =<escape>= | | | =text.exit= |
 | 애니메이션 붙여넣기 | Apply Animation | | | =M-V= | | | | | | | =animation.painterApply= |
@@ -80,7 +80,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 맨 뒤로 보내기 | Send to Back | =s-{= | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =arrange.sendToBack= |
 | 개체 순서 | Reorder Objects | | | | | | | | | | =arrange.reorder= |
 | 그룹 | Group | =M-s-g= | =C-g= | | | | | normal: =g G= | shape, placeholder, picture, chart, smartart, media, group, connector, table | ✓ | =arrange.group= |
-| 그룹 해제 | Ungroup | =M-S-s-g= | =C-S-g= | | | | | | group | | =arrange.ungroup= |
+| 그룹 해제 | Ungroup | =M-s-G= | =C-S-g= | | | | | | group | | =arrange.ungroup= |
 | 다시 그룹 | Regroup | =M-s-j= | | | | | | | shape, placeholder, picture, chart, smartart, media, group, connector, table | | =arrange.regroup= |
 
 ** Arrange › Align or Distribute
@@ -176,7 +176,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 |-
 | 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | | ✓ | =edit.undo= |
 | 다시 실행 | Redo | =s-y= | =C-y= | | =C-?= | | | normal: =C-r= | | ✓ | =edit.redo= |
-| 붙여넣기 및 서식 일치 | Paste and Match Formatting | =M-S-s-v= | | | | | | | text-in-shape, notes | | =edit.pasteText= |
+| 붙여넣기 및 서식 일치 | Paste and Match Formatting | =M-s-V= | | | | | | | text-in-shape, notes | | =edit.pasteText= |
 | 복제 | Duplicate | =s-d= | =C-d= | | | | | normal: =g d= | | | =edit.duplicate= |
 | 삭제 | Delete | | | =<delete>= | | | | normal: =x= | | | =edit.delete= |
 | 모두 선택 | Select All | =s-a= | =C-a= | | =C-x h= | | | | | | =edit.selectAll= |
@@ -189,7 +189,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 새 프레젠테이션 | New Presentation | =s-n= | =C-n= | | | | | | | | =file.new= |
 | 열기 | Open… | =s-o= | =C-o= | | | | | | | | =file.open= |
 | 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | | =file.save= |
-| 다른 이름으로 저장 | Save As… | =S-s-s= | =<f12>= | | =C-x C-w= | | | | | | =file.saveAs= |
+| 다른 이름으로 저장 | Save As… | =s-S= | =<f12>= | | =C-x C-w= | | | | | | =file.saveAs= |
 | 서식 파일로 저장 | Save as Template… | | | | | | | | | | =file.saveTemplate= |
 | 내보내기 | Export… | | | | | | | | | | =file.export= |
 | 정보 | Info | | | | | | | | | | =file.info= |
@@ -232,7 +232,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 복사 | Copy | =s-c= | =C-c= | | =M-w= | | | normal: =y y=, visual: =y= | shape, placeholder, picture, chart, smartart, media, group, connector, table, text-in-shape, notes, slide-thumbnail, table-cell | | =edit.copy= |
 | 붙여넣기 | Paste | =s-v= | =C-v= | | =C-y= | | | normal: =p= | shape, placeholder, picture, chart, smartart, media, group, connector, table, text-in-shape, notes, slide-thumbnail, table-cell, slide-canvas | ✓ | =edit.paste= |
 | 선택하여 붙여넣기 | Paste Special | | =C-M-v= | | | | | | slide-canvas, text-in-shape | | =edit.pasteSpecial= |
-| 서식 복사 | Format Painter | =S-s-c= | =C-S-c= | | | | | | | | =format.painter= |
+| 서식 복사 | Format Painter | =s-C= | =C-S-c= | | | | | | | | =format.painter= |
 
 ** Home › Designer
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -248,7 +248,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 찾기 | Find | =s-f= | =C-f= | | =C-s= | | | normal: =/=, motion: =/= | | | =text.find= |
-| 바꾸기 | Replace | =S-s-h= | =C-h= | | =M-%= | | | | | | =text.replace= |
+| 바꾸기 | Replace | =s-H= | =C-h= | | =M-%= | | | | | | =text.replace= |
 
 ** Home › Editing › Replace
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -267,7 +267,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | 굵게 | Bold | =s-b= | =C-b= | | =C-c C-b= | | | normal: =g b=, visual: =g b= | text-in-shape, notes, table-cell | ✓ | =format.bold= |
 | 기울임꼴 | Italic | =s-i= | =C-i= | | =C-c C-i= | | | normal: =g i=, visual: =g i= | text-in-shape, notes, table-cell | ✓ | =format.italic= |
 | 밑줄 | Underline | =s-u= | =C-u= | | =C-c C-u= | | | normal: =z u=, visual: =z u= | text-in-shape, notes, table-cell | ✓ | =format.underline= |
-| 취소선 | Strikethrough | =S-s-x= | | | | | | | | | =format.strikethrough= |
+| 취소선 | Strikethrough | =s-X= | | | | | | | | | =format.strikethrough= |
 | 위 첨자 | Superscript | =s-+= | =C-+= | | | | | | | | =format.superscript= |
 | 아래 첨자 | Subscript | =s-== | =C-== | | | | | | | | =format.subscript= |
 | 글꼴 | Font | | | | | | | | | | =format.font= |
@@ -307,7 +307,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 ** Home › Slides
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
-| 새 슬라이드 | New Slide | =S-s-n= | =C-m= | | =C-c C-m= | | | normal: =g n= | slide-thumbnail | ✓ | =slide.new= |
+| 새 슬라이드 | New Slide | =s-N= | =C-m= | | =C-c C-m= | | | normal: =g n= | slide-thumbnail | ✓ | =slide.new= |
 | 레이아웃 | Layout | | | | | | | | slide-canvas, slide-thumbnail | ✓ | =slide.layout= |
 | 다시 설정 | Reset | | | | | | | | slide-canvas, slide-thumbnail, placeholder | | =slide.reset= |
 

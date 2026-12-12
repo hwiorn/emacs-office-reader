@@ -85,7 +85,7 @@
   :keys (:emacs "C-/" :mac "s-z" :cua "C-z") :evil (:normal "u")
   :context (text selection source-element) :strip t :mode edit)
  (:id "ui.redo" :ko "다시 실행" :en "Redo" :menu ("Edit")
-  :keys (:emacs "C-?" :mac "S-s-z" :cua "C-y") :evil (:normal "C-r")
+  :keys (:emacs "C-?" :mac "s-Z" :cua "C-y") :evil (:normal "C-r")
   :context (text selection source-element) :strip t :mode edit)
  (:id "ui.save" :ko "저장" :en "Save" :menu ("File")
   :keys (:emacs "C-x C-s" :mac "s-s" :cua "C-s") :strip t :mode edit)
