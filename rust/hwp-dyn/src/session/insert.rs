@@ -199,6 +199,16 @@ impl HwpSession {
         }
     }
 
+    /// Properties of the selected object with its `kind` and `address`, or null.
+    pub(super) fn selected_object_info(&self, core: &mut DocumentCore) -> Result<Value, String> {
+        let Some(object) = self.object else { return Ok(Value::Null) };
+        let kind = kind_at(core, object)?;
+        let mut properties = Self::get_object_properties(core, kind, object)?;
+        properties.insert("kind".into(), json!(kind.name()));
+        properties.insert("address".into(), json!(object));
+        Ok(Value::Object(properties))
+    }
+
     fn rotate_object(&mut self, params: &Map<String, Value>, delta: i64) -> Result<EditResult, String> {
         let object = self.target_object(params)?;
         self.object_edit(if delta > 0 { "Rotate Right" } else { "Rotate Left" }, object, move |core, kind, o| {

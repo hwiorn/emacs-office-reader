@@ -126,7 +126,7 @@ fn apply_para(core: &mut DocumentCore, position: &NativeTextPosition, properties
     }
 }
 
-fn char_properties(core: &mut DocumentCore, span: &Span) -> Result<Map<String, Value>, String> {
+pub(super) fn char_properties(core: &mut DocumentCore, span: &Span) -> Result<Map<String, Value>, String> {
     let p = &span.position;
     let raw = if p.cell_path.is_empty() {
         engine(core.get_char_properties_at_native(p.section as usize, p.paragraph as usize, span.start))?
@@ -136,7 +136,7 @@ fn char_properties(core: &mut DocumentCore, span: &Span) -> Result<Map<String, V
     object(parse_json(&raw)?)
 }
 
-fn para_properties(core: &DocumentCore, position: &NativeTextPosition) -> Result<Map<String, Value>, String> {
+pub(super) fn para_properties(core: &DocumentCore, position: &NativeTextPosition) -> Result<Map<String, Value>, String> {
     let raw = if position.cell_path.is_empty() {
         engine(core.get_para_properties_at_native(position.section as usize, position.paragraph as usize))?
     } else {
@@ -188,7 +188,7 @@ fn format_paragraphs(core: &mut DocumentCore, site: &Site, properties: &Value) -
     Done::json(&last)
 }
 
-fn first_span(core: &DocumentCore, site: &Site) -> Result<Span, String> {
+pub(super) fn first_span(core: &DocumentCore, site: &Site) -> Result<Span, String> {
     let mut all = spans(core, site, true)?;
     if all.is_empty() {
         return Err("nothing is selected".into());

@@ -41,6 +41,7 @@ mod extras;
 mod insert;
 mod ops;
 mod page;
+mod props;
 mod story;
 mod tables;
 mod view;
