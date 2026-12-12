@@ -453,9 +453,16 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
 (defun office-reader-grid--mode-line ()
   "Mode-line position: sheet, active cell, statistics and [RO]/[EDIT]."
   (if (and office-reader--doc office-reader-grid--selection)
-      (format " %s!%s%s %s"
-              (office-reader-grid--sheet-name) (office-reader-grid-active-ref)
-              (or office-reader-grid--stats "")
+      (concat (format " %s!%s%s "
+                      (office-reader-grid--sheet-name) (office-reader-grid-active-ref)
+                      (or office-reader-grid--stats ""))
+              (propertize (format "%d%% " (round (* 100 office-reader-grid--zoom)))
+                          'local-map (let ((map (make-sparse-keymap)))
+                                       (define-key map [mode-line mouse-1]
+                                                   #'office-reader-grid-zoom-set)
+                                       map)
+                          'mouse-face 'mode-line-highlight
+                          'help-echo "mouse-1: set the zoom")
               (if buffer-read-only "[RO]" "[EDIT]"))
     ""))
 
@@ -1302,6 +1309,14 @@ the data region like Ctrl+arrow."
     (setq office-reader-grid--zoom (max 0.3 (min 4.0 (* office-reader-grid--zoom factor))))
     (office-reader-grid-redraw)
     (message "Zoom %d%%" (round (* 100 office-reader-grid--zoom)))))
+
+(defun office-reader-grid-zoom-set (&optional _event)
+  "Ask for the column zoom in percent (mode-line click)."
+  (interactive "e")
+  (office-reader-grid--in-grid
+    (office-reader-grid--zoom-by
+     (/ (read-number "Zoom %: " (round (* 100 office-reader-grid--zoom)))
+        (* 100 office-reader-grid--zoom)))))
 
 (defun office-reader-grid-zoom-in ()
   "Widen every column on screen."
