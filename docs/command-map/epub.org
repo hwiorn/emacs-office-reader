@@ -1,7 +1,7 @@
 #+TITLE: Command map — epub
 #+SUBTITLE: engine rbook 0.7.13 (no command catalog; ui.* rows only) @ 0.7.13
 
-Summary: visible 61, hidden 0, tool strip 7, with context menu 23
+Summary: visible 64, hidden 0, tool strip 7, with context menu 23
 
 * Commands
 ** (no menu)
@@ -55,6 +55,9 @@ Summary: visible 61, hidden 0, tool strip 7, with context menu 23
 ** File
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 내보내기 | Export… | | | | | | | | | | =ui.export= |
+| 다른 이름으로 저장 | Save As… | =s-S= | | | | | | | | | =ui.save-as= |
+| 인쇄 | Print… | =s-p= | | | | | | | | | =ui.print= |
 | 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =ui.save= |
 
 ** Tools

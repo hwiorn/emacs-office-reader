@@ -114,6 +114,7 @@ impl Deck {
     }
 
     fn exec(&mut self, id: &str, params: Value) -> R<Value> {
+        self.session.ui_requests.clear();
         engine(self.session.execute(id, &params))
     }
 
@@ -206,9 +207,22 @@ impl Deck {
         self.render(i, width, edit)
     }
 
+    /// Slide `i` as PNG bytes turned clockwise by `rotation` degrees and, with `invert`, with
+    /// its colours inverted (the dark view).
+    pub fn render_slide_as(&mut self, i: usize, width: u32, rotation: i64, invert: bool) -> R<Vec<u8>> {
+        let png = self.render_slide(i, width)?;
+        office_common::image::transform_png(png, rotation, invert)
+    }
+
     /// Slide `i` as a PNG thumbnail (always the show look).
     pub fn thumbnail(&mut self, i: usize, width: u32) -> R<Vec<u8>> {
         self.render(i, width, false)
+    }
+
+    /// The thumbnail of slide `i` turned by `rotation` degrees and inverted when `invert`.
+    pub fn thumbnail_as(&mut self, i: usize, width: u32, rotation: i64, invert: bool) -> R<Vec<u8>> {
+        let png = self.thumbnail(i, width)?;
+        office_common::image::transform_png(png, rotation, invert)
     }
 
     /// Milliseconds the last render (rasterize + PNG encode) took.
@@ -282,6 +296,18 @@ impl Deck {
         };
         let r = self.exec(id, params)?;
         serde_json::to_string(&r).map_err(|e| e.to_string())
+    }
+
+    /// Where `file.recovery.save`, `file.recovery.open` and `file.recovery.discard` keep the
+    /// AutoRecover files; without it they fail with "no recovery folder is set".
+    pub fn set_recovery_dir(&mut self, dir: &str) {
+        self.session.recovery_dir = Some(std::path::PathBuf::from(dir));
+    }
+
+    /// The UI requests the last command queued as a JSON array (`{kind: "dialog", id, params}`,
+    /// `pane`, `startShow`, `message`, `pickFile`, `media`); empties the queue.
+    pub fn take_ui_requests(&mut self) -> R<String> {
+        serde_json::to_string(&std::mem::take(&mut self.session.ui_requests)).map_err(|e| e.to_string())
     }
 
     /// Every engine command `[{id, label, menu, shortcut, params, enabled}]` as JSON.

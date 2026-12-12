@@ -1,0 +1,84 @@
+#!/bin/sh
+# org2office [-r] [-f] [-n] [FORMAT...] PATH...
+#
+# Export Org files to office formats with the office-reader modules, like
+# orgmk does for HTML and PDF: an output newer than its Org file is left
+# alone, so only stale files are rebuilt.
+#
+#   FORMAT   docx pdf pptx xlsx epub hwpx hwp (none: the #+EXPORT_FORMAT:
+#            keyword of each file)
+#   PATH     an Org file, or with -r a directory searched for *.org files
+#   -r       recurse into directories
+#   -f       rebuild even when the output is up to date
+#   -n       print what would be built, change nothing
+#
+# EMACS names the Emacs to run (default: emacs).
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+lisp="$here/../lisp"
+emacs=${EMACS:-emacs}
+formats="docx pdf pptx xlsx epub hwpx hwp"
+recursive=0 force=0 dry=0 wanted="" paths=""
+
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+for arg in "$@"; do
+  case "$arg" in
+    -r) recursive=1 ;;
+    -f) force=1 ;;
+    -n) dry=1 ;;
+    -h|--help) usage ;;
+    -*) echo "org2office: unknown option $arg" >&2; usage ;;
+    *)
+      case " $formats " in
+        *" $arg "*) wanted="$wanted $arg" ;;
+        *) paths="$paths
+$arg" ;;
+      esac ;;
+  esac
+done
+[ -n "$paths" ] || usage
+
+status=0
+build() { # FILE FORMAT
+  file=$1 format=$2
+  out="${file%.org}.$format"
+  if [ "$force" = 0 ] && [ -e "$out" ] && [ ! "$file" -nt "$out" ]; then
+    echo "$out is up to date"
+    return
+  fi
+  echo "$file -> $out"
+  [ "$dry" = 1 ] && return
+  "$emacs" --batch -Q -L "$lisp" -l office-reader-org-export "$file" \
+    -f office-reader-org-export-batch "$format" >/dev/null || status=1
+}
+
+each_file() {
+  oldifs=$IFS; IFS='
+'
+  for path in $paths; do
+    IFS=$oldifs
+    if [ -d "$path" ]; then
+      if [ "$recursive" = 1 ]; then
+        find "$path" -name '*.org' -type f
+      else
+        find "$path" -maxdepth 1 -name '*.org' -type f
+      fi
+    else
+      echo "$path"
+    fi
+  done
+}
+
+for file in $(each_file); do
+  chosen=$wanted
+  if [ -z "$chosen" ]; then
+    chosen=$(sed -n 's/^#+[Ee][Xx][Pp][Oo][Rr][Tt]_[Ff][Oo][Rr][Mm][Aa][Tt]:[[:space:]]*//p' "$file" | tr ',' ' ')
+    [ -n "$chosen" ] || { echo "$file: no format given and no #+EXPORT_FORMAT:, skipped" >&2; continue; }
+  fi
+  for format in $chosen; do
+    build "$file" "$format"
+  done
+done
+exit $status

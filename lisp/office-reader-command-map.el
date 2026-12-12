@@ -44,6 +44,11 @@
   '(:keys :evil :context :embark :strip :menu)
   "Row properties that offer a command to the user.")
 
+;; Shifted letters on Cmd are `s-Z', never `S-s-z' (CONVENTIONS.md).
+(defconst office-reader-command-map--shift-super-letter
+  (rx (or bos space) (* (any "ACHM") ?-) "S-s-" (any "a-z") (or space eos))
+  "Matches a key sequence that spells Shift+Cmd+letter as `S-s-LETTER'.")
+
 (defconst office-reader-command-map--user-reserved-key
   (rx bos "C-c " (any "a-z" "A-Z") (or " " eos))
   "Keys in the user-reserved space: `C-c' then a plain letter, or a prefix of it.")
@@ -167,6 +172,8 @@ car names the kind of problem."
             (cond
              ((null layer) (push (list 'unknown-layer kid prop) problems))
              ((not (key-valid-p key)) (push (list 'bad-key kid key) problems))
+             ((string-match-p office-reader-command-map--shift-super-letter key)
+              (push (list 'shift-super-letter kid key) problems))
              (t (when (and (eq layer 'main)
                            (string-match-p office-reader-command-map--user-reserved-key key))
                   (push (list 'reserved-key kid key) problems))

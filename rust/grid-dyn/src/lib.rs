@@ -184,7 +184,15 @@ fn execute(doc: &mut GridDoc, id: String, params: Option<String>) -> Result<Stri
         Some(text) => serde_json::from_str(text)
             .map_err(|e| emacs::Error::msg(format!("params for {id} are not JSON: {e}")))?,
     };
-    with_doc(doc, |d| d.execute(&id, params).map(|v| json_string(&v)))
+    with_doc(doc, |d| d.execute_ui(&id, params).map(|v| json_string(&v)))
+}
+
+/// Return the UI requests the last `execute` of DOC queued as a JSON array string:
+/// `{kind: "dialog", id, params}`, `message`, `editCell`, `insertName` or `openUrl`.
+/// The queue is emptied.
+#[defun]
+fn take_ui_requests(doc: &mut GridDoc) -> Result<String> {
+    with_doc(doc, |d| Ok(json_string(&d.take_ui_requests())))
 }
 
 /// Return the engine command catalog as a JSON array string.
@@ -251,6 +259,16 @@ fn charts<'e>(env: &'e Env, doc: &mut GridDoc, sheet: i64) -> Result<Value<'e>> 
     let sheet = to_usize(sheet, "sheet")?;
     let c = with_doc(doc, |d| d.charts(sheet))?;
     lisp::charts(env, &c)
+}
+
+/// Return the floating objects of SHEET in DOC as a JSON array string of `{kind, subKind, id,
+/// name, row, col, dx, dy, x, y, width, height, endRow, endCol}`; KIND is `chart`, `image`,
+/// `shape`, `equation`, `slicer` or `control`, ROW/COL the anchor cell and ENDROW/ENDCOL the
+/// last cell the object covers.
+#[defun]
+fn objects(doc: &mut GridDoc, sheet: i64) -> Result<String> {
+    let sheet = to_usize(sheet, "sheet")?;
+    with_doc(doc, |d| d.objects(sheet).map(|v| json_string(&v)))
 }
 
 /// Return chart INDEX of SHEET in DOC as an SVG document string, with its text.

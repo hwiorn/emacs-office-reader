@@ -147,7 +147,7 @@
 (:id "edit.undoTo" :hidden "used by ui.undo-history")
 (:id "edit.undoHistory" :hidden "used by ui.undo-history")
 (:id "edit.redo" :ko "다시 실행"
- :keys (:emacs "C-?" :mac "S-s-z" :cua "C-y")
+ :keys (:emacs "C-?" :mac "s-Z" :cua "C-y")
  :evil (:normal "C-r")
  :strip t
  :mode both)
@@ -1333,8 +1333,11 @@
 (:id "view.onePage" :hidden "superseded by ui.zoom-fit-page")
 (:id "view.multiplePages" :hidden "egui viewport layout; Emacs shows pages in windows")
 (:id "view.pageWidth" :hidden "superseded by ui.zoom-fit-width")
-(:id "view.darkMode" :ko "모드 전환"
- :mode both)
+(:id "view.darkMode" :ko "어두운 화면" :en "Dark Mode"
+ :menu ("View")
+ :keys (:emacs "d")
+ :evil (:motion "d")
+ :mode view)
 (:id "view.interfaceTheme" :hidden "egui application theme; Emacs themes apply")
 (:id "view.newWindow" :hidden "superseded by Emacs windows (C-x 4 c)")
 (:id "view.switchWindows" :hidden "superseded by Emacs buffer switching")

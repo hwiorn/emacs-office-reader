@@ -78,7 +78,7 @@ Rules:
   their Emacs meaning; the map rebinds them only to route the same meaning to
   the engine (e.g. `C-/` -> `edit.undo`).
 - macOS Office keys go on Cmd (`s-`): `s-c s-v s-x s-z s-Z s-y s-s s-b s-i
-  s-u s-f s-a s-> s-<` etc. (shifted keys use the shifted character, e.g. `s-Z`, `s->`; `key-valid-p` rejects `s-S-z`). Take them from the engine's `shortcut_mac`
+  s-u s-f s-a s-> s-<` etc. (shifted keys use the shifted character, e.g. `s-Z`, `s->`; `key-valid-p` rejects `s-S-z`, and the validator reports `S-s-z` as `shift-super-letter`). Take them from the engine's `shortcut_mac`
   (or `shortcut` where it reads `Cmd+`), translated to `kbd` syntax.
 - Office keys that do not clash with Emacs are bound as-is in `:office`:
   `<f2> <f4> <f5> <f7> S-<f3> <tab> <backtab> S-<arrows> C-<arrows> <home>

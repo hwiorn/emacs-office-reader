@@ -17,6 +17,7 @@ pub mod cfi;
 pub mod chapter;
 pub mod href;
 pub mod relink;
+pub mod seed;
 pub mod store;
 pub mod validate;
 pub mod xml;
@@ -104,6 +105,41 @@ fn string_bytes(env: &Env, data: Value<'_>) -> Result<Vec<u8>> {
 #[defun(user_ptr)]
 fn open(path: String) -> Result<Book> {
     guard(|| Book::open(Path::new(&path)))
+}
+
+/// The strings of the Lisp list LIST.
+fn string_list(env: &Env, list: Value<'_>) -> Result<Vec<String>> {
+    let mut out = Vec::new();
+    let mut rest = list;
+    while rest.is_not_nil() {
+        out.push(env.call("car", [rest])?.into_rust::<String>()?);
+        rest = env.call("cdr", [rest])?;
+    }
+    Ok(out)
+}
+
+/// A new book: TITLE, LANGUAGE and IDENTIFIER strings, CREATORS a list of
+/// strings, CHAPTERS a list of complete XHTML documents (spine order, files
+/// `EPUB/text/chapter-N.xhtml`), NAV-LIST the `<ol>` of the table of contents
+/// (links `text/chapter-N.xhtml#ID`) and STYLESHEET the text of
+/// `EPUB/style.css`.  Return a document handle; `save` writes it.
+#[defun(user_ptr)]
+fn new(
+    env: &Env,
+    title: String,
+    language: String,
+    identifier: String,
+    creators: Value<'_>,
+    chapters: Value<'_>,
+    nav_list: String,
+    stylesheet: String,
+) -> Result<Book> {
+    let creators = string_list(env, creators)?;
+    let chapters = string_list(env, chapters)?;
+    guard(|| {
+        let bytes = seed::build(&seed::Seed { title, language, identifier, creators, chapters, nav_list, stylesheet })?;
+        Book::from_bytes(bytes)
+    })
 }
 
 /// Dublin Core metadata of DOC as a plist.

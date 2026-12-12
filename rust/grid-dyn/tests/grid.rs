@@ -283,3 +283,54 @@ fn viewport_of_50_by_20_cells_is_fast() {
     assert!(v.style_of(v.cell(100, 0).unwrap()).italic);
     assert!(per.as_millis() < 100, "{per:?}");
 }
+
+#[test]
+fn ui_requests_of_a_command_are_returned_not_dropped() {
+    let mut doc = open_ext();
+    doc.execute_ui("home.formatCells", json!({})).unwrap();
+    let requests = doc.take_ui_requests();
+    assert_eq!(
+        requests,
+        json!([{"kind": "dialog", "id": "formatCells", "params": {}}]),
+        "Format Cells without params opens its dialog"
+    );
+    assert_eq!(doc.take_ui_requests(), json!([]), "taking empties the queue");
+
+    doc.execute_ui("data.sort", json!({})).unwrap();
+    let sort = doc.take_ui_requests();
+    assert_eq!(sort[0]["id"], "sort");
+    assert_eq!(sort[0]["params"]["sheet"], "Data");
+
+    doc.execute_ui("cell.set", json!({"cell": "A1", "value": "x"})).unwrap();
+    assert_eq!(doc.take_ui_requests(), json!([]), "a command without UI requests leaves none");
+}
+
+#[test]
+fn objects_lists_shapes_charts_and_equations_with_anchor_ranges() {
+    let mut doc = GridDoc::new_workbook();
+    doc.execute("cell.set", json!({"cell": "A1", "value": 1})).unwrap();
+    doc.execute("cell.set", json!({"cell": "A2", "value": 2})).unwrap();
+    doc.execute("insert.shape", json!({"kind": "ellipse", "at": "C3", "width": 100, "height": 40, "text": "hi"}))
+        .unwrap();
+    doc.execute("insert.chart", json!({"range": "A1:A2", "at": "H2", "width": 200, "height": 120}))
+        .unwrap();
+    doc.execute("insert.equation", json!({"latex": "x^2", "at": "B8"})).unwrap();
+
+    let objects = doc.objects(0).unwrap();
+    let list = objects.as_array().unwrap();
+    let kinds: Vec<&str> = list.iter().filter_map(|o| o["kind"].as_str()).collect();
+    assert_eq!(kinds, ["chart", "shape", "equation"], "{objects}");
+
+    let shape = &list[1];
+    assert_eq!(shape["subKind"], "Ellipse");
+    assert_eq!((shape["row"].as_u64(), shape["col"].as_u64()), (Some(2), Some(2)));
+    assert_eq!(shape["width"], 100.0);
+    assert_eq!(shape["height"], 40.0);
+    assert!(shape["id"].is_u64());
+    let (row, col) = (shape["endRow"].as_u64().unwrap(), shape["endCol"].as_u64().unwrap());
+    assert!(col > 2 && row >= 3, "a 100x40 shape spans several cells: {shape}");
+
+    let chart = &list[0];
+    assert_eq!((chart["row"].as_u64(), chart["col"].as_u64()), (Some(1), Some(7)));
+    assert!(chart["x"].as_f64().unwrap() > 0.0 && chart["y"].as_f64().unwrap() > 0.0);
+}

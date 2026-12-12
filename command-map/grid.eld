@@ -17,6 +17,8 @@
  (:id "file.exportCsv" :ko "CSV로 내보내기")
  (:id "file.exportHtml" :ko "웹 페이지로 저장")
  (:id "file.exportPdf" :ko "PDF로 내보내기")
+ (:id "ui.import-text" :ko "텍스트 가져오기 (CSV/TSV)" :en "Import Text (CSV/TSV)…" :menu ("File") :mode both)
+ (:id "ui.export" :ko "내보내기" :en "Export…" :menu ("File") :mode both)
  (:id "file.print" :ko "인쇄" :keys (:mac "s-p" :cua "C-p"))
  (:id "file.printPreview" :ko "인쇄 미리 보기")
  (:id "file.properties" :ko "속성" :mode edit)

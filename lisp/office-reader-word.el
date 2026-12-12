@@ -19,6 +19,7 @@
 (require 'office-reader)
 (require 'office-reader-core)
 (require 'office-reader-commands)
+(require 'office-reader-word-dialogs)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
@@ -285,6 +286,20 @@ It holds the changed pages, the page count and the edit state."
       (setq office-reader-word--note-return before))
     (apply #'office-reader-word--result doc :result result
            (and (member id '("edit.copy" "edit.cut")) (list :text (plist-get result :text))))))
+(cl-defmethod office-reader-backend-ui-requests ((_ (eql word)) doc)
+  (mapcar (lambda (request)
+            (if (plist-member request :open)
+                (list :kind "dialog" :id (plist-get request :open)
+                      :params (cl-loop for (key value) on request by #'cddr
+                                       unless (eq key :open) append (list key value)))
+              (cl-list* :kind (substring (symbol-name (car request)) 1) request)))
+          (office-reader-word--json (office-reader-word-dyn-take-ui-requests doc))))
+(cl-defmethod office-reader-backend-toggle-source ((_ (eql word)) doc)
+  (office-reader-word--call doc "format.state"))
+(cl-defmethod office-reader-backend-status ((_ (eql word)) doc)
+  (let ((count (plist-get (office-reader-word--call doc "review.wordCount") :words))
+        (lang (plist-get (office-reader-word--call doc "format.state") :lang)))
+    (format "%d words%s" count (if lang (concat " " lang) ""))))
 (cl-defmethod office-reader-backend-undo ((_ (eql word)) doc)
   (office-reader-word-dyn-undo doc)
   (office-reader-word--result doc))
@@ -591,32 +606,25 @@ to the next note reference.  In view mode, list the notes."
         ("edit.findPrevious" . office-reader-word-find-previous)
         ("file.save" . office-reader-save)
         ("file.saveAs" . office-reader-write-file)
-        ("file.info" . office-reader-document-info)))
+        ("file.info" . office-reader-document-info)
+        ("view.darkMode" . office-reader-dark-mode)))
 
-(defun office-reader-word--required-params-p (description)
-  "Non-nil when engine params DESCRIPTION names an argument that is not optional."
-  (and description (string-match-p "\"[A-Za-z]+\": " description)))
+;;;; Remembered caret
 
-(defun office-reader-word--read-params (id description)
-  "Read the JSON arguments of engine command ID described by DESCRIPTION."
-  (let ((json (read-string (format "%s arguments, JSON (%s): " id
-                                   (truncate-string-to-width description 70 nil nil "…"))
-                           "{}")))
-    (json-parse-string json :object-type 'plist :array-type 'array
-                       :null-object :null :false-object :false)))
+(defun office-reader-word--position ()
+  "The caret as a plist (story, path and offset) for bookmarks and remembered places."
+  (when office-reader--doc
+    (let ((focus (cdr (office-reader-word-dyn-selection office-reader--doc))))
+      (list :story (aref focus 0) :path (aref focus 1) :off (aref focus 2)))))
 
-(setf (alist-get 'word office-reader-engine-params)
-      (let ((catalog (make-hash-table :test #'equal)))
-        (dolist (cmd (office-reader-command-map--engine-commands
-                      (office-reader-command-map--read-engine 'word)))
-          (puthash (alist-get 'id cmd) (alist-get 'params cmd) catalog))
-        (cl-loop for row in (office-reader-command-map-rows 'word)
-                 for id = (plist-get row :id)
-                 for description = (gethash id catalog)
-                 when (and (not (plist-get row :hidden))
-                           (office-reader-word--required-params-p description))
-                 collect (let ((id id) (description description))
-                           (cons id (lambda () (office-reader-word--read-params id description)))))))
+(defun office-reader-word--restore-position (position)
+  "Put the caret where POSITION, from `office-reader-word--position', says."
+  (let ((pos (vector (plist-get position :story) (plist-get position :path)
+                     (plist-get position :off))))
+    (condition-case err
+        (office-reader-word-dyn-set-selection office-reader--doc pos pos)
+      (rust-error (message "office-reader: the remembered caret no longer fits the document: %s"
+                           (error-message-string err))))))
 
 ;;;; Mode
 
@@ -643,7 +651,9 @@ come from command-map/word.eld; `office-reader-word-mode-map' and
   (pcase-let ((`(,view . ,edit) (office-reader-commands-setup-buffer 'word)))
     (office-reader-setup 'word
                          (make-composed-keymap office-reader-word-mode-map view)
-                         (make-composed-keymap office-reader-word-edit-map edit))))
+                         (make-composed-keymap office-reader-word-edit-map edit)))
+  (setq-local office-reader-position-function #'office-reader-word--position
+              office-reader-restore-position-function #'office-reader-word--restore-position))
 
 (defun office-reader-word-download-module ()
   "Download the prebuilt Word module."

@@ -338,3 +338,44 @@ fn structural_edits_undo_and_redo_one_step_each() {
     assert!(book.redo().is_err(), "a new edit drops the redo steps");
     assert!(book.modified());
 }
+
+#[test]
+fn new_book_has_chapters_navigation_and_validates() {
+    let page = |body: &str| {
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"ko\"><head><meta charset=\"utf-8\"/><title>t</title></head><body>{body}</body></html>"
+        )
+    };
+    let seed = office_reader_epub_dyn::seed::Seed {
+        title: "제목 Title".into(),
+        language: "ko".into(),
+        identifier: "urn:uuid:1".into(),
+        creators: vec!["저자".into()],
+        chapters: vec![page("<h1 id=\"a\">One</h1>"), page("<h1 id=\"b\">Two</h1>")],
+        nav_list: "<ol><li><a href=\"text/chapter-1.xhtml#a\">One</a></li><li><a href=\"text/chapter-2.xhtml#b\">Two</a></li></ol>".into(),
+        stylesheet: "body { margin: 1em; }".into(),
+    };
+    let book = Book::from_bytes(office_reader_epub_dyn::seed::build(&seed).unwrap()).unwrap();
+    assert_eq!(book.spine().len(), 2);
+    assert_eq!(book.metadata().version, "3.0");
+    let toc = book.toc();
+    assert_eq!(toc.iter().map(|n| n.label.as_str()).collect::<Vec<_>>(), ["One", "Two"]);
+    assert_eq!(toc[1].spine, Some(1));
+    assert!(book.chapter_xhtml(1).unwrap().contains("Two"));
+    let errors: Vec<_> = book.validate(None).unwrap().into_iter().filter(|f| f.severity == Severity::Error).collect();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+#[test]
+fn new_book_without_chapters_is_an_error() {
+    let seed = office_reader_epub_dyn::seed::Seed {
+        title: "t".into(),
+        language: "en".into(),
+        identifier: "i".into(),
+        creators: vec![],
+        chapters: vec![],
+        nav_list: String::new(),
+        stylesheet: String::new(),
+    };
+    assert!(office_reader_epub_dyn::seed::build(&seed).unwrap_err().contains("at least one chapter"));
+}
