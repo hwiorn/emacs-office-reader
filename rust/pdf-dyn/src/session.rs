@@ -401,6 +401,19 @@ impl PdfSession {
         std::fs::write(path, data).map_err(|e| format!("cannot write {}: {e}", path.display()))
     }
 
+    /// Write saved revision `revision` (1 is the oldest) of the document to `path`, to open
+    /// the file as it was then. The revision is opened and closed inside the engine.
+    pub fn save_revision(&mut self, revision: u64, path: &Path) -> Result<(), String> {
+        let opened = self.call("doc_open_revision", json!({ "revision": revision }))?;
+        let id = opened["doc"].as_u64().ok_or("the revision did not open")?;
+        let saved = self
+            .auto
+            .call("doc_save", &json!({ "doc": id, "path": path.to_string_lossy(), "full": false }))
+            .map_err(|e| e.to_string());
+        let closed = self.auto.call("doc_close", &json!({ "doc": id })).map_err(|e| e.to_string());
+        saved.and(closed).map(|_| ())
+    }
+
     /// Call a tool and record what it did to the undo history.
     fn recorded(&mut self, tool: &str, args: Value) -> Result<Value, String> {
         let (depth, generation) = self

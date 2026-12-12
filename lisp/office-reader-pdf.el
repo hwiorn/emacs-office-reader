@@ -41,6 +41,8 @@
 (declare-function office-reader-pdf-dyn-info "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-execute "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-execute-view "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-save-attachment "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-save-revision "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-tools "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-undo "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-redo "office-reader-pdf-dyn")

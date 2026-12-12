@@ -274,3 +274,20 @@ fn an_attachment_is_saved_back_byte_for_byte() {
     assert!(s.save_attachment("missing.txt", &out).is_err());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn an_earlier_revision_is_written_as_the_file_was_then() {
+    let (dir, path) = scratch("four-pages.pdf", "revision");
+    let mut s = PdfSession::open(&path, None).unwrap();
+    exec(&mut s, "comment_add", json!({"page": 1, "type": "note", "at": [100, 100], "contents": "later"}));
+    s.save(None, Some(true)).unwrap();
+    let revisions = exec(&mut s, "doc_revisions", json!({}));
+    assert_eq!(revisions["revisions"].as_array().unwrap().len(), 2, "{revisions}");
+    let old = dir.join("rev1.pdf");
+    s.save_revision(1, &old).unwrap();
+    let mut first = PdfSession::open(&old, None).unwrap();
+    assert_eq!(exec(&mut first, "comment_list", json!({}))["count"], 0);
+    assert_eq!(exec(&mut s, "comment_list", json!({}))["count"], 1);
+    assert!(s.save_revision(9, &dir.join("none.pdf")).is_err());
+    let _ = std::fs::remove_dir_all(dir);
+}

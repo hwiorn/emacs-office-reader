@@ -674,5 +674,362 @@ an empty VALUE lifts that limit."
     (pop-to-buffer buffer)
     buffer))
 
+;;;; Document properties
+
+(defconst office-reader-pdf-properties--info-keys
+  '(("Title" . :title) ("Author" . :author) ("Subject" . :subject) ("Keywords" . :keywords)
+    ("Creator" . :creator) ("Producer" . :producer))
+  "Document information entries the properties panel edits, with their `doc_info' keys.")
+
+(defconst office-reader-pdf-properties--view-keys
+  '(("Layout" . :layout) ("Magnification" . :magnification) ("Navigation" . :navigation)
+    ("Page" . :page) ("Binding" . :binding) ("Language" . :language)
+    ("Fit window" . :fit_window) ("Center window" . :center_window)
+    ("Full screen" . :full_screen) ("Display title" . :display_title)
+    ("Hide menu bar" . :hide_menubar) ("Hide tool bar" . :hide_toolbar)
+    ("Hide window UI" . :hide_window_ui))
+  "Initial-view options the properties panel edits, with their `doc_initial_view' keys.")
+
+(defun office-reader-pdf-properties--text (value)
+  "Display text of the property VALUE."
+  (pcase value
+    ('nil "") ('t "yes") (:null "") (:false "no")
+    ((pred stringp) value)
+    (_ (format "%s" value))))
+
+(defun office-reader-pdf-properties--entries ()
+  "Rows of the properties panel: information entries, custom ones, initial view."
+  (let* ((info (office-reader-pdf-panel--read "doc_info"))
+         (view (plist-get (office-reader-pdf-panel--read "doc_initial_view") :initial_view)))
+    (append
+     (mapcar (lambda (entry)
+               (list (cons 'info (car entry))
+                     (vector (car entry) (office-reader-pdf-properties--text
+                                          (plist-get info (cdr entry))))))
+             office-reader-pdf-properties--info-keys)
+     (mapcar (lambda (custom)
+               (list (cons 'info (plist-get custom :name))
+                     (vector (plist-get custom :name) (office-reader-pdf-properties--text
+                                                       (plist-get custom :value)))))
+             (plist-get info :custom))
+     (mapcar (lambda (entry)
+               (list (cons 'view (cdr entry))
+                     (vector (car entry) (office-reader-pdf-properties--text
+                                          (plist-get view (cdr entry))))))
+             office-reader-pdf-properties--view-keys))))
+
+(defun office-reader-pdf-properties--view-schema (key)
+  "Schema of the `doc_initial_view' argument KEY."
+  (plist-get (plist-get (plist-get (office-reader-pdf--tool "doc_initial_view") :input_schema)
+                        :properties)
+             key))
+
+(defun office-reader-pdf-properties-edit ()
+  "Change the property at point."
+  (interactive)
+  (pcase (or (tabulated-list-get-id) (user-error "No property here"))
+    (`(info . ,key)
+     (let ((value (read-string (format "%s: " key) (aref (tabulated-list-get-entry) 1))))
+       (office-reader-pdf-panel--run "doc_set_info" (list :key key :value value))))
+    (`(view . ,key)
+     (let* ((schema (office-reader-pdf-properties--view-schema key))
+            (current (aref (tabulated-list-get-entry) 1))
+            (value (cond
+                    ((equal (plist-get schema :type) "boolean") (if (equal current "yes") :false t))
+                    ((plist-get schema :enum)
+                     (completing-read (format "%s: " (symbol-name key)) (plist-get schema :enum) nil t))
+                    ((eq key :magnification)
+                     (let ((text (read-string "Magnification (default, actual, fit_page, fit_width, fit_height, fit_visible or a percentage): ")))
+                       (if (string-match-p "\\`[0-9.]+\\'" text) (string-to-number text) text)))
+                    ((equal (plist-get schema :type) "integer") (truncate (read-number "Page: ")))
+                    (t (read-string (format "%s: " (symbol-name key)) current)))))
+       (office-reader-pdf-panel--run "doc_initial_view" (list key value))))))
+
+(defvar-keymap office-reader-pdf-properties-mode-map
+  :doc "Keys of the document properties panel."
+  :parent office-reader-pdf-panel-mode-map
+  "RET" #'office-reader-pdf-properties-edit
+  "e" #'office-reader-pdf-properties-edit)
+
+(define-derived-mode office-reader-pdf-properties-mode office-reader-pdf-panel-mode "PDF-Properties"
+  "Edit document information and how the document opens.")
+
+(defun office-reader-pdf-document-properties ()
+  "Edit the document's information and initial view in a panel."
+  (interactive)
+  (office-reader-pdf-panel--open
+   "Properties" #'office-reader-pdf-properties-mode
+   [("Property" 18 nil) ("Value" 0 nil)]
+   #'office-reader-pdf-properties--entries))
+
+;;;; Attachments
+
+(defun office-reader-pdf-attachments--entries ()
+  "Rows of the attachments panel."
+  (mapcar (lambda (a)
+            (list (plist-get a :name)
+                  (vector (plist-get a :name)
+                          (if-let* ((size (plist-get a :size))) (file-size-human-readable size) "")
+                          (office-reader-pdf-properties--text (plist-get a :description)))))
+          (seq-filter (lambda (a) (plist-get a :key))
+                      (plist-get (office-reader-pdf-panel--read "doc_info") :attachments))))
+
+(defun office-reader-pdf-attachments--name ()
+  "Name of the attachment at point."
+  (or (tabulated-list-get-id) (user-error "No attachment here")))
+
+(defun office-reader-pdf-attachments-save (file)
+  "Save the attachment at point to FILE."
+  (interactive
+   (list (expand-file-name
+          (read-file-name "Save attachment as: " nil nil nil (office-reader-pdf-attachments--name)))))
+  (let ((name (office-reader-pdf-attachments--name)))
+    (when (and (file-exists-p file) (not (y-or-n-p (format "Overwrite %s? " file))))
+      (user-error "Not saved"))
+    (office-reader-pdf-panel--in-source
+      (condition-case err
+          (office-reader-pdf-dyn-save-attachment office-reader--doc name file)
+        (rust-error (user-error "%s" (cadr err)))))
+    (message "Saved %s" file)))
+
+(defun office-reader-pdf-attachments-add (file)
+  "Attach FILE to the document."
+  (interactive (list (expand-file-name (read-file-name "Attach file: " nil nil t))))
+  (office-reader-pdf-panel--run "attachment_add" (list :path file)))
+
+(defun office-reader-pdf-attachments-describe (description)
+  "Set the DESCRIPTION of the attachment at point."
+  (interactive (list (read-string "Description: " (aref (tabulated-list-get-entry) 2))))
+  (office-reader-pdf-panel--run
+   "attachment_edit" (list :key (office-reader-pdf-attachments--name) :description description)))
+
+(defun office-reader-pdf-attachments-delete ()
+  "Remove the attachment at point from the document."
+  (interactive)
+  (office-reader-pdf-panel--run "attachment_delete" (list :name (office-reader-pdf-attachments--name))))
+
+(defvar-keymap office-reader-pdf-attachments-mode-map
+  :doc "Keys of the attachments panel."
+  :parent office-reader-pdf-panel-mode-map
+  "RET" #'office-reader-pdf-attachments-save
+  "s" #'office-reader-pdf-attachments-save
+  "a" #'office-reader-pdf-attachments-add
+  "e" #'office-reader-pdf-attachments-describe
+  "d" #'office-reader-pdf-attachments-delete)
+
+(define-derived-mode office-reader-pdf-attachments-mode office-reader-pdf-panel-mode "PDF-Attachments"
+  "List the files attached to a PDF: save, add, describe, delete.")
+
+(defun office-reader-pdf-attachments ()
+  "List the document's attached files in a panel."
+  (interactive)
+  (office-reader-pdf-panel--open
+   "Attachments" #'office-reader-pdf-attachments-mode
+   [("Name" 30 t) ("Size" 10 nil) ("Description" 0 nil)]
+   #'office-reader-pdf-attachments--entries))
+
+;;;; Layers
+
+(defun office-reader-pdf-layers--entries ()
+  "Rows of the layers panel, numbered as `layer_set' counts them."
+  (let ((n 0))
+    (mapcar (lambda (layer)
+              (setq n (1+ n))
+              (list n (vector (number-to-string n) (if (plist-get layer :visible) "shown" "hidden")
+                              (plist-get layer :name))))
+            (plist-get (office-reader-pdf-panel--read "doc_info") :layers))))
+
+(defun office-reader-pdf-layers-toggle ()
+  "Show the layer at point, or hide it."
+  (interactive)
+  (let ((layer (or (tabulated-list-get-id) (user-error "No layer here"))))
+    (office-reader-pdf-panel--run
+     "layer_set" (list :layer layer
+                       :visible (if (equal (aref (tabulated-list-get-entry) 1) "shown") :false t)))))
+
+(defvar-keymap office-reader-pdf-layers-mode-map
+  :doc "Keys of the layers panel."
+  :parent office-reader-pdf-panel-mode-map
+  "RET" #'office-reader-pdf-layers-toggle
+  "SPC" #'office-reader-pdf-layers-toggle
+  "t" #'office-reader-pdf-layers-toggle)
+
+(define-derived-mode office-reader-pdf-layers-mode office-reader-pdf-panel-mode "PDF-Layers"
+  "List the layers of a PDF and show or hide them.")
+
+(defun office-reader-pdf-layers ()
+  "List the document's layers in a panel; RET shows or hides one."
+  (interactive)
+  (office-reader-pdf-panel--open
+   "Layers" #'office-reader-pdf-layers-mode
+   [("No." 4 nil) ("State" 8 nil) ("Layer" 0 nil)]
+   #'office-reader-pdf-layers--entries))
+
+;;;; Signatures and revisions
+
+(defun office-reader-pdf-signatures--entries ()
+  "Rows of the signatures panel."
+  (let ((n 0))
+    (mapcar (lambda (sig)
+              (setq n (1+ n))
+              (list n (vector (or (plist-get sig :field) "")
+                              (or (plist-get sig :status) "")
+                              (office-reader-pdf-properties--text (plist-get sig :signer))
+                              (number-to-string (or (plist-get sig :page) 0))
+                              (office-reader-pdf-properties--text (plist-get sig :date))
+                              (number-to-string (or (plist-get sig :revision) 0)))))
+            (plist-get (office-reader-pdf-panel--read "sign_list") :signatures))))
+
+(defun office-reader-pdf-signatures-create-id (name password file)
+  "Create a self-signed digital ID for NAME, protected by PASSWORD, in the .p12 FILE."
+  (interactive (list (read-string "Name for the digital ID: ")
+                     (read-passwd "Password (8 or more characters): " t)
+                     (expand-file-name (read-file-name "Save the digital ID as: " nil nil nil "id.p12"))))
+  (office-reader-pdf-panel--in-source
+    (office-reader-pdf--call office-reader--doc "sign_id_create"
+                             (list :name name :password password :path file)))
+  (message "Digital ID saved to %s" file))
+
+(defun office-reader-pdf-signatures-trust (file &optional password)
+  "Trust the certificate in FILE when validating signatures.
+A .p12 file needs its PASSWORD."
+  (interactive (let ((file (expand-file-name (read-file-name "Trust certificate: " nil nil t))))
+                 (list file (and (string-match-p "\\.\\(p12\\|pfx\\)\\'" file)
+                                 (read-passwd "Password of the file: ")))))
+  (office-reader-pdf-panel--in-source
+    (office-reader-pdf--call office-reader--doc "sign_trust"
+                             (append (list :paths (vector file))
+                                     (and password (list :password password)))))
+  (office-reader-pdf-panel--redraw))
+
+(defun office-reader-pdf-signatures-clear-trust ()
+  "Forget every trusted certificate."
+  (interactive)
+  (when (y-or-n-p "Forget every trusted certificate? ")
+    (office-reader-pdf-panel--in-source
+      (office-reader-pdf--call office-reader--doc "sign_trust" '(:clear t)))
+    (office-reader-pdf-panel--redraw)))
+
+(defun office-reader-pdf-signatures--open-revision (revision)
+  "Open saved REVISION (1 is the oldest) of the panel's document in a new buffer."
+  (let* ((source (office-reader-pdf-panel--source))
+         (file (expand-file-name
+                (format "%s@revision-%d.pdf"
+                        (file-name-sans-extension (file-name-nondirectory (buffer-file-name source)))
+                        revision)
+                (make-temp-file "office-reader-revision" t))))
+    (with-current-buffer source
+      (condition-case err
+          (office-reader-pdf-dyn-save-revision office-reader--doc revision file)
+        (rust-error (user-error "%s" (cadr err)))))
+    (find-file file)))
+
+(defun office-reader-pdf-signatures-open-revision ()
+  "Open the revision the signature at point covers, as the file was when it was signed."
+  (interactive)
+  (let ((revision (string-to-number (aref (or (tabulated-list-get-entry)
+                                              (user-error "No signature here"))
+                                          5))))
+    (when (zerop revision) (user-error "This field is not signed"))
+    (office-reader-pdf-signatures--open-revision revision)))
+
+(defun office-reader-pdf-revisions ()
+  "Choose a saved revision of the document and open it, as the file was then."
+  (interactive)
+  (office-reader--require-doc)
+  (let* ((revisions (plist-get (office-reader-pdf--call office-reader--doc "doc_revisions" nil)
+                               :revisions))
+         (choices (mapcar (lambda (r)
+                            (cons (format "Revision %d: %s%s" (plist-get r :revision)
+                                          (file-size-human-readable (plist-get r :bytes))
+                                          (if-let* ((by (plist-get r :signed_by)))
+                                              (format ", signed by %s" (string-join by ", "))
+                                            ""))
+                                  (plist-get r :revision)))
+                          revisions)))
+    (unless choices (user-error "No saved revisions"))
+    (let ((revision (cdr (assoc (completing-read "Open revision: " choices nil t) choices))))
+      (with-current-buffer (current-buffer)
+        (let ((office-reader-pdf-panel--source (current-buffer)))
+          (office-reader-pdf-signatures--open-revision revision))))))
+
+(defvar-keymap office-reader-pdf-signatures-mode-map
+  :doc "Keys of the signatures panel."
+  :parent office-reader-pdf-panel-mode-map
+  "RET" #'office-reader-pdf-signatures-open-revision
+  "c" #'office-reader-pdf-signatures-create-id
+  "t" #'office-reader-pdf-signatures-trust
+  "T" #'office-reader-pdf-signatures-clear-trust)
+
+(define-derived-mode office-reader-pdf-signatures-mode office-reader-pdf-panel-mode "PDF-Signatures"
+  "List the signatures of a PDF: validate, trust certificates, create IDs, open signed revisions.")
+
+(defun office-reader-pdf-signatures ()
+  "List the document's signatures with their validation in a panel."
+  (interactive)
+  (office-reader-pdf-panel--open
+   "Signatures" #'office-reader-pdf-signatures-mode
+   [("Field" 16 t) ("Status" 9 t) ("Signer" 24 t) ("Page" 5 nil) ("Date" 20 nil) ("Rev" 4 nil)]
+   #'office-reader-pdf-signatures--entries))
+
+;;;; Page templates and transitions
+
+(defun office-reader-pdf-templates--entries ()
+  "Rows of the page templates panel."
+  (mapcar (lambda (template)
+            (list (plist-get template :name)
+                  (vector (plist-get template :name) (if (plist-get template :hidden) "hidden" "shown"))))
+          (plist-get (office-reader-pdf-panel--read "page_templates") :templates)))
+
+(defun office-reader-pdf-templates-spawn ()
+  "Insert a copy of the template at point after the page shown."
+  (interactive)
+  (let ((name (or (tabulated-list-get-id) (user-error "No template here")))
+        (at (1+ (office-reader-pdf-panel--current-page))))
+    (office-reader-pdf-panel--run "page_template_spawn" (list :name name :at at))))
+
+(defun office-reader-pdf-templates-toggle-hidden ()
+  "Show the template at point as a page of the document, or hide it again."
+  (interactive)
+  (let ((name (or (tabulated-list-get-id) (user-error "No template here"))))
+    (office-reader-pdf-panel--run
+     "page_template_set_hidden"
+     (list :name name :hidden (if (equal (aref (tabulated-list-get-entry) 1) "hidden") :false t)))))
+
+(defvar-keymap office-reader-pdf-templates-mode-map
+  :doc "Keys of the page templates panel."
+  :parent office-reader-pdf-panel-mode-map
+  "RET" #'office-reader-pdf-templates-spawn
+  "s" #'office-reader-pdf-templates-spawn
+  "h" #'office-reader-pdf-templates-toggle-hidden)
+
+(define-derived-mode office-reader-pdf-templates-mode office-reader-pdf-panel-mode "PDF-Templates"
+  "List the page templates of a PDF: insert a copy, show or hide.")
+
+(defun office-reader-pdf-page-templates ()
+  "List the document's page templates in a panel."
+  (interactive)
+  (office-reader-pdf-panel--open
+   "Page templates" #'office-reader-pdf-templates-mode
+   [("Template" 30 t) ("State" 0 nil)]
+   #'office-reader-pdf-templates--entries))
+
+(defun office-reader-pdf-page-transition (style duration &optional all)
+  "Give the page shown (or, with ALL, every page) the transition STYLE.
+DURATION is in seconds; the style none removes the transition."
+  (interactive
+   (let ((schema (plist-get (plist-get (plist-get (office-reader-pdf--tool "page_transition_set")
+                                                  :input_schema)
+                                       :properties)
+                            :style)))
+     (list (completing-read "Transition: " (plist-get schema :enum) nil t)
+           (read-number "Duration in seconds: " 1)
+           (y-or-n-p "Every page? "))))
+  (office-reader--require-doc)
+  (office-reader-execute "page_transition_set"
+                         (append (list :style style :duration duration)
+                                 (unless all
+                                   (list :pages (vector (1+ (office-reader-current-page))))))))
+
 (provide 'office-reader-pdf-panels)
 ;;; office-reader-pdf-panels.el ends here

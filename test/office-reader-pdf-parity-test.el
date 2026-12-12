@@ -190,5 +190,114 @@
                        (with-current-buffer office-reader-pdf-panel--source (orpp--markers))))))
       (delete-file extract))))
 
+;;;; Properties, attachments, layers, signatures, templates
+
+(defun orpp--row (id)
+  "The `tabulated-list-entries' row with ID of the current panel."
+  (cadr (assoc id (funcall tabulated-list-entries))))
+
+(ert-deftest orpp-properties-panel-edits-information-and-initial-view ()
+  (orp-test--require-module)
+  (orp-test--visiting (orp-test--copy "four-pages.pdf")
+    (office-reader-toggle-read-only)
+    (orpp--with-panel #'office-reader-pdf-document-properties
+      (office-reader-pdf-panel--goto-id '(info . "Title"))
+      (cl-letf (((symbol-function 'read-string) (lambda (&rest _) "새 제목")))
+        (office-reader-pdf-properties-edit))
+      (should (equal "새 제목" (aref (orpp--row '(info . "Title")) 1)))
+      (office-reader-pdf-panel--goto-id '(view . :layout))
+      (cl-letf (((symbol-function 'completing-read) (lambda (&rest _) "two_up")))
+        (office-reader-pdf-properties-edit))
+      (should (equal "TwoUp" (aref (orpp--row '(view . :layout)) 1)))
+      (office-reader-pdf-panel--goto-id '(view . :fit_window))
+      (office-reader-pdf-properties-edit)
+      (should (equal "yes" (aref (orpp--row '(view . :fit_window)) 1))))
+    (should (equal "새 제목" (plist-get (office-reader-pdf--call office-reader--doc "doc_info" nil)
+                                         :title)))))
+
+(ert-deftest orpp-attachments-panel-adds-describes-saves-and-deletes ()
+  (orp-test--require-module)
+  (let ((payload (make-temp-file "orpp" nil ".txt" "첨부 내용\n"))
+        (saved (make-temp-file "orpp-saved")))
+    (unwind-protect
+        (orp-test--visiting (orp-test--copy "four-pages.pdf")
+          (office-reader-toggle-read-only)
+          (orpp--with-panel #'office-reader-pdf-attachments
+            (office-reader-pdf-attachments-add payload)
+            (let ((name (file-name-nondirectory payload)))
+              (should (equal name (car (car (funcall tabulated-list-entries)))))
+              (office-reader-pdf-panel--goto-id name)
+              (office-reader-pdf-attachments-describe "메모")
+              (should (equal "메모" (aref (orpp--row name) 2)))
+              (delete-file saved)
+              (office-reader-pdf-attachments-save saved)
+              (should (equal (with-temp-buffer (insert-file-contents-literally payload) (buffer-string))
+                             (with-temp-buffer (insert-file-contents-literally saved) (buffer-string))))
+              (office-reader-pdf-attachments-delete)
+              (should-not (funcall tabulated-list-entries)))))
+      (delete-file payload)
+      (when (file-exists-p saved) (delete-file saved)))))
+
+(ert-deftest orpp-layers-panel-hides-a-layer-and-the-page-redraws ()
+  (orp-test--require-module)
+  (orp-test--visiting (orp-test--copy "layers-templates.pdf")
+    (let* ((window (selected-window))
+           (shown (lambda () (overlay-get (window-parameter window 'office-reader-overlay) 'display)))
+           (before (funcall shown)))
+      (orpp--with-panel #'office-reader-pdf-layers
+        (should (equal '("shown" "shown") (mapcar (lambda (r) (aref (cadr r) 1))
+                                                  (funcall tabulated-list-entries))))
+        (office-reader-pdf-panel--goto-id 1)
+        (office-reader-pdf-layers-toggle)
+        (should (equal "hidden" (aref (orpp--row 1) 1)))
+        (should (equal "shown" (aref (orpp--row 2) 1))))
+      (should-not (equal (plist-get (cdr before) :data) (plist-get (cdr (funcall shown)) :data))))))
+
+(ert-deftest orpp-signatures-panel-creates-an-id-signs-and-opens-the-signed-revision ()
+  (orp-test--require-module)
+  (let* ((dir (make-temp-file "orpp-sign" t))
+         (id (expand-file-name "id.p12" dir))
+         (signed (expand-file-name "signed.pdf" dir)))
+    (orp-test--visiting (orp-test--copy "four-pages.pdf")
+      (office-reader-toggle-read-only)
+      (office-reader-execute "form_add_field" '(:page 1 :type "signature" :rect [50 600 200 650] :name "Sig1"))
+      (orpp--with-panel #'office-reader-pdf-signatures
+        (should (equal "unsigned" (aref (cadr (car (funcall tabulated-list-entries))) 1)))
+        (office-reader-pdf-signatures-create-id "Tester" "password-1" id)
+        (should (file-exists-p id))
+        (office-reader-pdf-panel--in-source
+          (office-reader-pdf--call office-reader--doc "sign_document"
+                                   (list :field "Sig1" :id id :password "password-1" :out signed)))
+        (should (file-exists-p signed))))
+    (orp-test--visiting signed
+      (orpp--with-panel #'office-reader-pdf-signatures
+        (let ((row (cadr (car (funcall tabulated-list-entries)))))
+          (should (member (aref row 1) '("valid" "unknown")))
+          (should (equal "Sig1" (aref row 0)))
+          (should (> (string-to-number (aref row 5)) 0)))
+        (office-reader-pdf-signatures-trust id "password-1")
+        (goto-char (point-min))
+        (let ((opened (save-current-buffer (office-reader-pdf-signatures-open-revision) (current-buffer))))
+          (unwind-protect
+              (with-current-buffer opened
+                (should (string-match-p "@revision-" (buffer-name)))
+                (should (eq major-mode 'office-reader-pdf-mode)))
+            (kill-buffer opened)))))
+    (delete-directory dir t)))
+
+(ert-deftest orpp-page-templates-panel-shows-spawns-and-the-transition-applies ()
+  (orp-test--require-module)
+  (orp-test--visiting (orp-test--copy "layers-templates.pdf")
+    (office-reader-toggle-read-only)
+    (orpp--with-panel #'office-reader-pdf-page-templates
+      (should (equal "hidden" (aref (orpp--row "Cover") 1)))
+      (office-reader-pdf-panel--goto-id "Cover")
+      (office-reader-pdf-templates-spawn)
+      (should (= 2 (with-current-buffer office-reader-pdf-panel--source (office-reader-page-count)))))
+    (office-reader-pdf-page-transition "Fade" 2)
+    (let ((transitions (plist-get (office-reader-pdf--call office-reader--doc "doc_info" nil)
+                                  :transitions)))
+      (should (equal '("Fade") (mapcar (lambda (tr) (plist-get tr :style)) transitions))))))
+
 (provide 'office-reader-pdf-parity-test)
 ;;; office-reader-pdf-parity-test.el ends here
