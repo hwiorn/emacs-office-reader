@@ -73,11 +73,32 @@ format cannot hold formatted content it becomes plain text (Org ASCII export).
 | Format | Scalars | Rich | Pictures | `#if` | Repeat |
 |---|---|---|---|---|---|
 | DOCX/DOTX/ODT/OTT | body, headers, footers, notes, text boxes (`edit.replaceAll`), content controls by tag or title, MERGEFIELD through the engine's mail merge | exporter output pasted as formatted content | `insert.picture` | paragraphs, inline text, table rows | paragraph blocks, inline runs, table rows |
-| PPTX/POTX | text frames, tables, notes (`text.replace` at one match keeps run formatting) | plain text | a text frame holding only `{{img:name}}` becomes the picture in its box | a marker on a slide keeps or drops the slide; inline in one frame | a slide with `{{#name}}` is duplicated per record; a table row with it is repeated |
-| XLSX/XLTX | cells (`range.setValues`) | plain text | `insert.picture` at the cell | a row | rows (the template row's formatting is copied) |
-| HWPX/HWP | `edit:replace-all` | plain text (lines) | not exposed | not exposed | not exposed |
+| PPTX/POTX | text frames, table cells, notes (`text.replace` at one match keeps run formatting) | plain text | a text frame holding only `{{img:name}}` becomes the picture in its box | a marker (`{{#if x}}{{/if}}` with nothing between) on a slide keeps or drops the slide; inline in one frame | a slide with `{{#name}}{{/name}}` (e.g. in its notes) is duplicated per record; a table row holding both markers is repeated |
+| XLSX/XLTX | cells (`range.setValues`; a cell holding only a number placeholder stays a number) | plain text | `insert.picture` at the cell | a row | rows (the template row is copied first, so its formatting and formulas follow) |
+| HWPX/HWP | `edit:replace-all` | plain text | not exposed | not exposed | not exposed |
 
-The tables in the README and the final report repeat the evidence per format.
+Limits, each with its reason:
+
+* Formatted values pasted into Word lose footnotes and list markers: the
+  clipboard flavour the engine exports (HTML) has neither.  Pictures and
+  tables survive.
+* Placeholders in a header, footer, note or text box are found only for
+  names with a value (the engine lists a document's text without them);
+  an unknown one there is not reported.  Inside the body every unknown
+  placeholder is reported before anything is written.
+* A table row loop needs both markers in one row, in different cells (Word,
+  PowerPoint, Excel); a paragraph loop needs both in one container (body or one
+  table cell).
+* The combined merge copies the body (Word, with a page break), the slides
+  (PowerPoint) or each sheet (Excel, named `Sheet 1`, `Sheet 2`).  A Word
+  template with MERGEFIELD marks is merged by the engine's own mail merge (one
+  page per record) and its `{{ }}` placeholders then see the document-level
+  values only.  Hangul has no combined merge: use `#+MERGE_OUTPUT:`.
+* Content controls are filled from the values of the document (and, in a
+  per-record document, of the record); a control inside a repeated block is
+  not a placeholder.
+* The 누름틀 (click-here) fields of HWP have no named access in the engine
+  (`field:edit` acts at the caret), so Hangul templates use `{{ }}` text.
 
 ## Generation pipeline
 
