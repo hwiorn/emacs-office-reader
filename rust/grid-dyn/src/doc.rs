@@ -594,6 +594,15 @@ impl GridDoc {
         Ok(result)
     }
 
+    /// Writes a copy of the workbook to `path` as an OpenDocument spreadsheet. The document keeps
+    /// its own path and modified state: ODS keeps what the engine reads back from it only in
+    /// part, so a document saved there is not the document that stays open.
+    pub fn save_ods(&self, path: &str) -> Result<Json> {
+        let bytes = crate::ods::write_ods(&self.doc()?.wb)?;
+        gridcraft_engine::io::write_file(path, &bytes).map_err(engine_err)?;
+        Ok(json!({"path": path, "bytes": bytes.len()}))
+    }
+
     /// Whether the workbook differs from what was last opened or saved.
     pub fn modified(&self) -> bool {
         self.session.doc().is_ok_and(DocState::is_dirty)

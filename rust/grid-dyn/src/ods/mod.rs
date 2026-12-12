@@ -608,7 +608,10 @@ impl<'a> Doc<'a> {
         for (col, slot) in slots {
             if *col > next_col {
                 flush_empty(x, &mut empty_run);
-                x.open("table:table-cell").attr("table:number-columns-repeated", col - next_col);
+                x.open("table:table-cell");
+                if col - next_col > 1 {
+                    x.attr("table:number-columns-repeated", col - next_col);
+                }
                 x.close();
             }
             let plain_empty = !slot.covered

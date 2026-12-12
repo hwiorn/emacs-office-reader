@@ -18,6 +18,11 @@ gridcraft-pdf = { git = "https://github.com/storytold/gridcraft", rev = "2acbe10
 odf-writer = { path = "../odf-writer" }
 serde_json = "1"
 
+[dev-dependencies]
+craft-ods = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", version = "0.1.0" }
+quick-xml = "0.42"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
 [workspace]
 
 [profile.release]
