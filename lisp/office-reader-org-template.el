@@ -24,6 +24,7 @@
 (require 'ox-ascii)
 (require 'ob-emacs-lisp)
 (require 'office-reader)
+(require 'office-reader-org-export)
 
 (defgroup office-reader-org-template nil
   "Fill office templates from Org."
@@ -728,6 +729,538 @@ Each has :placeholder, :kind (`var', `img', `section' or `if'), :status
   (let ((ext (downcase (or (file-name-extension template) ""))))
     (concat (file-name-sans-extension org-file) "."
             (or (cdr (assoc ext office-reader-org-template--output-extensions)) ext))))
+
+;;;; Engine access
+
+(declare-function office-reader-word-dyn-open "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-execute "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-text "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-save "office-reader-word-dyn")
+
+(defun office-reader-org-template--run (label execute doc id params)
+  "Run the engine command ID with the plist PARAMS on DOC through EXECUTE.
+LABEL names the engine in errors.  Return the parsed JSON answer."
+  (condition-case err
+      (let ((answer (funcall execute doc id
+                             (and params (json-serialize params :null-object :null :false-object :false)))))
+        (and (stringp answer) (not (string-empty-p answer)) (not (equal answer "null"))
+             (json-parse-string answer :object-type 'plist :array-type 'array)))
+    (rust-error (office-reader-org-template--error "%s: %s failed: %s" label id (error-message-string err)))))
+
+;;;; Word
+
+(cl-defstruct (office-reader-org-template--w (:constructor office-reader-org-template--make-w)
+                                             (:copier nil))
+  "A Word document being filled.
+LEFT counts, per placeholder text, the ones left in the document (policy
+`leave'), so that the first remaining occurrence stays the right one."
+  doc ctx missing (left (make-hash-table :test #'equal)) (clips (make-hash-table :test #'equal)))
+
+(defun office-reader-org-template--w-exec (w id &rest params)
+  "Run word command ID with PARAMS on W's document; return the parsed answer."
+  (office-reader-org-template--run "Word" #'office-reader-word-dyn-execute
+                                   (office-reader-org-template--w-doc w) id params))
+
+(defun office-reader-org-template--w-try (w id &rest params)
+  "Like `office-reader-org-template--w-exec', but nil instead of an error."
+  (condition-case nil (apply #'office-reader-org-template--w-exec w id params)
+    (office-reader-org-template-error nil)))
+
+(defun office-reader-org-template--w-select (w raw &optional ahead)
+  "Select the first remaining RAW placeholder of W; AHEAD others still precede it."
+  (condition-case nil
+      (office-reader-org-template--w-exec
+       w "select.text" :text raw
+       :occurrence (+ 1 (gethash raw (office-reader-org-template--w-left w) 0) (or ahead 0)))
+    (office-reader-org-template-error
+     (office-reader-org-template--error
+      "the template has no %s where the document text shows one; is it split by a field or a control?" raw))))
+
+(defun office-reader-org-template--w-count (raw nodes)
+  "How many of the placeholder tokens inside NODES (nested ones too) read RAW."
+  (cl-flet ((is (token) (if (equal token raw) 1 0)))
+    (cl-loop for node in nodes
+             sum (pcase (car node)
+                   ((or 'var 'img 'comment) (is (nth 1 node)))
+                   ('section (+ (is (nth 1 node)) (is (nth 4 node))
+                                (office-reader-org-template--w-count raw (nth 3 node))))
+                   ('if (+ (is (nth 1 node)) (is (nth 6 node)) (is (nth 7 node))
+                           (office-reader-org-template--w-count raw (nth 4 node))
+                           (office-reader-org-template--w-count raw (nth 5 node))))
+                   (_ 0)))))
+
+(defun office-reader-org-template--w-path (selection key)
+  "Paragraph path (a list) of the KEY end (`:anchor' or `:focus') of SELECTION."
+  (append (plist-get (plist-get selection key) :path) nil))
+
+(defun office-reader-org-template--w-pos (path offset)
+  "Position plist in the body at PATH (a list) and OFFSET."
+  (list :story "body" :path (vconcat path) :off offset))
+
+(defun office-reader-org-template--w-next-paragraph (path)
+  "Path of the paragraph after the one at PATH."
+  (append (butlast path) (list (1+ (car (last path))))))
+
+(defun office-reader-org-template--w-mode (open close raw-open)
+  "Where the section markers OPEN and CLOSE (selections) sit: `inline', `paragraphs' or `row'.
+RAW-OPEN names the opening marker in errors."
+  (let ((a (office-reader-org-template--w-path open :anchor))
+        (b (office-reader-org-template--w-path close :anchor)))
+    (cond ((equal a b) 'inline)
+          ((equal (butlast a) (butlast b)) 'paragraphs)
+          ((and (>= (length a) 4) (>= (length b) 4) (equal (butlast a 2) (butlast b 2))) 'row)
+          (t (office-reader-org-template--error
+              "%s and its closing marker must sit in one paragraph run, one table cell or one table row" raw-open)))))
+
+(defun office-reader-org-template--w-delete-token (w raw &optional ahead)
+  "Delete the first remaining RAW of W."
+  (office-reader-org-template--w-select w raw ahead)
+  (office-reader-org-template--w-exec w "text.delete"))
+
+(defun office-reader-org-template--w-remove-marker (w raw mode &optional ahead)
+  "Remove the marker RAW; in MODE `paragraphs' a paragraph holding only it goes too."
+  (office-reader-org-template--w-select w raw ahead)
+  (if (and (eq mode 'paragraphs)
+           (progn (office-reader-org-template--w-exec w "select.paragraph")
+                  (equal (string-trim (or (plist-get (office-reader-org-template--w-exec w "edit.copy") :text) ""))
+                         raw)))
+      (office-reader-org-template--w-exec w "text.delete")
+    (office-reader-org-template--w-select w raw ahead)
+    (office-reader-org-template--w-exec w "text.delete")))
+
+(defun office-reader-org-template--w-span-range (mode from to)
+  "Anchor and focus positions spanning the markers FROM to TO (selections) in MODE."
+  (pcase mode
+    ('inline (cons (plist-get from :anchor) (plist-get to :focus)))
+    (_ (let ((a (office-reader-org-template--w-path from :anchor))
+             (b (office-reader-org-template--w-path to :anchor)))
+         (cons (office-reader-org-template--w-pos a 0)
+               (office-reader-org-template--w-pos (office-reader-org-template--w-next-paragraph b) 0))))))
+
+(defun office-reader-org-template--w-delete-span (w mode from to)
+  "Delete from the marker FROM through the marker TO (selections) of W in MODE."
+  (pcase-let ((`(,anchor . ,focus) (office-reader-org-template--w-span-range mode from to)))
+    (or (office-reader-org-template--w-try w "select.range" :anchor anchor :focus focus)
+        (progn (office-reader-org-template--w-exec
+                w "select.range" :anchor anchor :focus (plist-get to :focus))
+               (office-reader-org-template--w-exec w "caret.end" :extend t)))
+    (office-reader-org-template--w-exec w "text.delete")))
+
+(defun office-reader-org-template--w-rich-html (w org)
+  "HTML clipboard flavour of the Org text ORG, formatted by the exporter."
+  (or (gethash org (office-reader-org-template--w-clips w))
+      (puthash org (office-reader-org-template--rich-html (office-reader-org-template--w-ctx w) org)
+               (office-reader-org-template--w-clips w))))
+
+(defun office-reader-org-template--rich-html (ctx org)
+  "Export the Org text ORG to a document with the exporter; return its HTML clipboard."
+  (let* ((directory (make-temp-file "office-reader-org-template" t))
+         (file (expand-file-name "rich.org" directory))
+         (docx (expand-file-name "rich.docx" directory)))
+    (unwind-protect
+        (progn
+          (with-temp-buffer
+            (insert "#+OPTIONS: toc:nil num:nil\n" org)
+            (let ((org-inhibit-startup t)) (org-mode))
+            (setq buffer-file-name file)
+            (setq default-directory (office-reader-org-template-ctx-directory ctx))
+            (unwind-protect (office-reader-org-export-to-file 'docx)
+              (set-buffer-modified-p nil)
+              (setq buffer-file-name nil)))
+          (office-reader-require-module 'word)
+          (let ((doc (office-reader-word-dyn-open docx)))
+            (office-reader-org-template--run "Word" #'office-reader-word-dyn-execute doc "select.all" nil)
+            (or (plist-get (office-reader-org-template--run "Word" #'office-reader-word-dyn-execute
+                                                            doc "edit.copy" nil)
+                           :html)
+                (office-reader-org-template--error "the exporter gave no content for %s" org))))
+      (delete-directory directory t))))
+
+(defun office-reader-org-template--w-put-text (w raw text)
+  "Replace the first remaining RAW of W by TEXT."
+  (office-reader-org-template--w-select w raw)
+  (if (string-empty-p text)
+      (office-reader-org-template--w-exec w "text.delete")
+    (apply #'office-reader-org-template--w-exec w "text.insert" :text text :raw t
+           (and (string-match-p "\n" text) '(:paragraphs t)))))
+
+(defun office-reader-org-template--w-picture-width (file)
+  "Width in points of the picture FILE: its size, at most the text width."
+  (min office-reader-org-export-text-width
+       (* 0.75 (car (office-reader-org-export--image-size file)))))
+
+(defun office-reader-org-template--w-var (w node scope)
+  "Fill the variable placeholder NODE of W in SCOPE."
+  (let* ((raw (nth 1 node)) (name (nth 2 node))
+         (found (office-reader-org-template--resolve scope name))
+         (value (cdr found)))
+    (when (and (eq (car-safe value) :record) (assoc "body" (cadr value)))
+      (setq value (cdr (assoc "body" (cadr value)))))
+    (cond
+     ((null found)
+      (pcase (office-reader-org-template--w-missing w)
+        ('leave (cl-incf (gethash raw (office-reader-org-template--w-left w) 0)))
+        (_ (office-reader-org-template--w-put-text w raw ""))))
+     ((eq (car-safe value) :rich)
+      (office-reader-org-template--w-select w raw)
+      (office-reader-org-template--w-exec
+       w "edit.paste" :html (office-reader-org-template--w-rich-html w (cadr value))))
+     (t (office-reader-org-template--w-put-text
+         w raw (office-reader-org-template--value-text value name))))))
+
+(defun office-reader-org-template--w-img (w node scope)
+  "Fill the picture placeholder NODE of W in SCOPE."
+  (let* ((raw (nth 1 node)) (name (nth 2 node))
+         (file (office-reader-org-template--image-file scope name (office-reader-org-template--w-ctx w))))
+    (cond
+     (file (office-reader-org-template--w-select w raw)
+           (office-reader-org-template--w-exec w "text.delete")
+           (office-reader-org-template--w-exec
+            w "insert.picture" :path file :alt name
+            :width (office-reader-org-template--w-picture-width file)))
+     ((eq (office-reader-org-template--w-missing w) 'leave)
+      (cl-incf (gethash raw (office-reader-org-template--w-left w) 0)))
+     (t (office-reader-org-template--w-put-text w raw "")))))
+
+(defun office-reader-org-template--w-frames (w node scope)
+  "Frames of the section NODE of W, empty when its value is unknown or false."
+  (pcase-let ((`(,value . ,origin)
+               (office-reader-org-template--section-value
+                scope (nth 2 node) (office-reader-org-template--w-ctx w)
+                (office-reader-org-template--w-missing w))))
+    (office-reader-org-template--frames value (nth 2 node) origin)))
+
+(defun office-reader-org-template--w-section (w node scope)
+  "Fill the section NODE of W in SCOPE: repeat its block once per record."
+  (pcase-let* ((`(,_ ,open ,_name ,children ,close) node)
+               (frames (office-reader-org-template--w-frames w node scope))
+               (open-sel (office-reader-org-template--w-select w open))
+               (close-sel (office-reader-org-template--w-select
+                           w close (office-reader-org-template--w-count close children)))
+               (mode (office-reader-org-template--w-mode open-sel close-sel open)))
+    (cond
+     ((null frames)
+      (if (eq mode 'row)
+          (progn (office-reader-org-template--w-select w open)
+                 (office-reader-org-template--w-exec w "table.selectRow")
+                 (office-reader-org-template--w-exec w "table.deleteRow"))
+        (office-reader-org-template--w-delete-span w mode open-sel close-sel)))
+     (t
+      (when (cdr frames)
+        (office-reader-org-template--w-replicate w mode open-sel close-sel (1- (length frames))))
+      (dolist (frame frames)
+        (office-reader-org-template--w-remove-marker w open mode)
+        (office-reader-org-template--w-walk w children (cons frame scope))
+        (office-reader-org-template--w-remove-marker w close mode))))))
+
+(defun office-reader-org-template--w-replicate (w mode open close times)
+  "Copy the block from the marker OPEN to CLOSE (selections) TIMES times after itself."
+  (pcase mode
+    ('row
+     (office-reader-org-template--w-exec w "select.range" :anchor (plist-get open :anchor)
+                                         :focus (plist-get open :anchor))
+     (office-reader-org-template--w-exec w "table.selectRow")
+     (office-reader-org-template--w-exec w "edit.copy")
+     (dotimes (_ times)
+       (office-reader-org-template--w-exec w "select.range" :anchor (plist-get open :anchor)
+                                           :focus (plist-get open :anchor))
+       (office-reader-org-template--w-exec w "edit.paste" :privateClipboard t)))
+    (_
+     (let ((anchor (car (office-reader-org-template--w-span-range mode open close)))
+           (after (cdr (office-reader-org-template--w-span-range mode open close))))
+       (when (and (eq mode 'paragraphs)
+                  (not (office-reader-org-template--w-try
+                        w "select.range" :anchor after :focus after)))
+         (office-reader-org-template--w-exec w "select.range" :anchor (plist-get close :focus)
+                                             :focus (plist-get close :focus))
+         (office-reader-org-template--w-exec w "caret.end")
+         (office-reader-org-template--w-exec w "text.newParagraph"))
+       (let ((focus (if (eq mode 'inline) (plist-get close :focus) after)))
+         (office-reader-org-template--w-exec w "select.range" :anchor anchor :focus focus)
+         (office-reader-org-template--w-exec w "edit.copy")
+         (office-reader-org-template--w-exec w "select.range" :anchor focus :focus focus)
+         (dotimes (_ times)
+           (office-reader-org-template--w-exec w "edit.paste" :privateClipboard t)))))))
+
+(defun office-reader-org-template--w-if (w node scope)
+  "Keep one branch of the condition NODE of W, evaluated in SCOPE."
+  (pcase-let* ((`(,_ ,open ,name ,negate ,then ,else ,close ,else-raw) node)
+               (value (car (office-reader-org-template--section-value
+                            scope name (office-reader-org-template--w-ctx w)
+                            (office-reader-org-template--w-missing w))))
+               (on (eq (office-reader-org-template--truthy value) (not negate)))
+               (open-sel (office-reader-org-template--w-select w open))
+               (else-sel (and else-raw (office-reader-org-template--w-select
+                                        w else-raw (office-reader-org-template--w-count else-raw then))))
+               (close-sel (office-reader-org-template--w-select
+                           w close (+ (office-reader-org-template--w-count close then)
+                                      (office-reader-org-template--w-count close else))))
+               (mode (office-reader-org-template--w-mode open-sel close-sel open)))
+    (when (and (eq mode 'row) else-raw)
+      (office-reader-org-template--error "%s cannot have an {{else}} inside a table row" open))
+    (cond
+     ((and (eq mode 'row) (not on))
+      (office-reader-org-template--w-select w open)
+      (office-reader-org-template--w-exec w "table.selectRow")
+      (office-reader-org-template--w-exec w "table.deleteRow"))
+     ((and on else-raw)
+      (office-reader-org-template--w-delete-span w mode else-sel close-sel)
+      (office-reader-org-template--w-remove-marker w open mode)
+      (office-reader-org-template--w-walk w then scope))
+     (on
+      (office-reader-org-template--w-remove-marker w open mode)
+      (office-reader-org-template--w-walk w then scope)
+      (office-reader-org-template--w-remove-marker w close mode))
+     (else-raw
+      (office-reader-org-template--w-delete-span w mode open-sel else-sel)
+      (office-reader-org-template--w-walk w else scope)
+      (office-reader-org-template--w-remove-marker w close mode))
+     (t (office-reader-org-template--w-delete-span w mode open-sel close-sel)))))
+
+(defun office-reader-org-template--w-walk (w nodes scope)
+  "Fill the placeholder NODES of W in document order in SCOPE."
+  (dolist (node nodes)
+    (pcase (car node)
+      ('var (office-reader-org-template--w-var w node scope))
+      ('img (office-reader-org-template--w-img w node scope))
+      ('comment (office-reader-org-template--w-delete-token w (nth 1 node)))
+      ('section (office-reader-org-template--w-section w node scope))
+      ('if (office-reader-org-template--w-if w node scope)))))
+
+(defun office-reader-org-template--w-entries (scope)
+  "Alist (NAME . TEXT) of the scalar values of SCOPE: its text values and record fields."
+  (let (entries)
+    (dolist (frame (reverse scope))
+      (dolist (entry frame)
+        (unless (string-prefix-p "@" (format "%s" (car entry)))
+          (pcase (cdr entry)
+            ((pred stringp) (push (cons (car entry) (cdr entry)) entries))
+            (`(:record ,alist)
+             (dolist (field alist)
+               (when (stringp (cdr field))
+                 (push (cons (concat (car entry) "." (car field)) (cdr field)) entries))))))))
+    entries))
+
+(defun office-reader-org-template--w-regex-name (name)
+  "Regexp matching the placeholder NAME with blanks inside the braces."
+  (concat "\\{\\{\\s*" (replace-regexp-in-string "\\." "\\\\." name) "\\s*\\}\\}"))
+
+(defun office-reader-org-template--w-regex-replacement (text)
+  "TEXT as the replacement of a regexp replace."
+  (replace-regexp-in-string "\n" "\\\\n" (replace-regexp-in-string "[$\\\\]" "\\\\\\&" text)))
+
+(defun office-reader-org-template--w-global (w scope unescape)
+  "Fill, wherever they are (headers, footers, notes, boxes), the values of SCOPE in W.
+Also fill the content controls whose tag or title is a value's name, and with
+UNESCAPE turn each `\\{{' into `{{'."
+  (dolist (entry (office-reader-org-template--w-entries scope))
+    (office-reader-org-template--w-exec
+     w "edit.replaceAll" :text (office-reader-org-template--w-regex-name (car entry))
+     :with (office-reader-org-template--w-regex-replacement (replace-regexp-in-string "\\$" "$$" (cdr entry)))
+     :regex t :special :false)
+    (when-let* ((control (office-reader-org-template--w-try w "developer.control" :control (car entry))))
+      (office-reader-org-template--w-exec w "select.range" :anchor (plist-get control :start)
+                                          :focus (plist-get control :end))
+      (office-reader-org-template--w-put-selection w (cdr entry))))
+  (when unescape
+    (office-reader-org-template--w-exec
+     w "edit.replaceAll" :text "\\\\\\{\\{" :with "{{" :regex t :special :false)))
+
+(defun office-reader-org-template--w-put-selection (w text)
+  "Replace the selection of W by TEXT."
+  (if (string-empty-p text)
+      (office-reader-org-template--w-exec w "text.delete")
+    (office-reader-org-template--w-exec w "text.insert" :text text :raw t)))
+
+(defun office-reader-org-template--w-merge-fields (w scopes)
+  "Merge the «field» marks of W's document with the records of SCOPES.
+The merged document replaces W's document."
+  (let* ((text (office-reader-word-dyn-text (office-reader-org-template--w-doc w)))
+         (names (let (found (pos 0))
+                  (while (string-match "«\\([^»]+\\)»" text pos)
+                    (cl-pushnew (match-string 1 text) found :test #'equal)
+                    (setq pos (match-end 0)))
+                  (nreverse found)))
+         (file (make-temp-file "office-reader-org-template" nil ".docx")))
+    (unwind-protect
+        (progn
+          (office-reader-org-template--w-exec
+           w "mailings.recipients" :fields (vconcat names)
+           :rows (vconcat
+                  (mapcar
+                   (lambda (scope)
+                     (cl-loop for name in names
+                              for found = (cdr (office-reader-org-template--resolve scope name))
+                              append (list (intern (concat ":" name))
+                                           (cond (found (office-reader-org-template--value-text found name))
+                                                 ((eq (office-reader-org-template--w-missing w) 'error)
+                                                  (office-reader-org-template--error
+                                                   "the merge field «%s» has no Org source" name))
+                                                 (t "")))))
+                   scopes)))
+          (office-reader-org-template--w-exec w "mailings.finish" :path file)
+          (setf (office-reader-org-template--w-doc w) (office-reader-word-dyn-open file)))
+      (ignore-errors (delete-file file)))))
+
+(defun office-reader-org-template--w-copy-body (w times)
+  "Append TIMES copies of W's body, each after a page break."
+  (office-reader-org-template--w-exec w "select.all")
+  (office-reader-org-template--w-exec w "edit.copy")
+  (dotimes (_ times)
+    (office-reader-org-template--w-exec w "caret.docEnd")
+    (office-reader-org-template--w-exec w "insert.pageBreak")
+    (office-reader-org-template--w-exec w "edit.paste" :privateClipboard t)))
+
+(defun office-reader-org-template--missing-policy (ctx)
+  "What an unknown placeholder does under CTX."
+  (or (plist-get (office-reader-org-template-ctx-options ctx) :missing)
+      office-reader-org-template-missing))
+
+(defun office-reader-org-template--fill-word (template output ctx scopes)
+  "Fill the Word TEMPLATE for SCOPES (one per document copy) and save it as OUTPUT."
+  (office-reader-require-module 'word)
+  (let* ((doc (office-reader-word-dyn-open template))
+         (w (office-reader-org-template--make-w
+             :doc doc :ctx ctx :missing (office-reader-org-template--missing-policy ctx)))
+         (text (office-reader-word-dyn-text doc))
+         (tree (office-reader-org-template--parse text))
+         (merge-fields (string-match-p "«[^»]+»" text)))
+    (when (member (downcase (file-name-extension template)) '("dotx" "dotm" "ott"))
+      (office-reader-org-template--w-exec w "file.newFromTemplate" :path template))
+    (unless merge-fields
+      (when (cdr scopes)
+        (office-reader-org-template--w-copy-body w (1- (length scopes)))))
+    (dolist (scope (if merge-fields (list (car (last scopes))) scopes))
+      (office-reader-org-template--w-walk w tree scope))
+    (office-reader-org-template--w-global
+     w (if (cdr scopes) (office-reader-org-template--global-scope ctx) (car scopes))
+     (cl-some (lambda (node) (eq (car node) 'escape)) (office-reader-org-template--scan text)))
+    (when merge-fields
+      (office-reader-org-template--w-merge-fields w scopes))
+    (make-directory (file-name-directory output) t)
+    (condition-case err
+        (office-reader-word-dyn-save (office-reader-org-template--w-doc w) output)
+      (rust-error (office-reader-org-template--error "cannot write %s: %s" output (error-message-string err))))
+    output))
+
+;;;; Plans: what to generate
+
+(defconst office-reader-org-template--formats
+  '(("docx" . word) ("dotx" . word) ("docm" . word) ("dotm" . word) ("odt" . word) ("ott" . word)
+    ("pptx" . deck) ("potx" . deck) ("pptm" . deck) ("potm" . deck)
+    ("xlsx" . grid) ("xltx" . grid) ("xlsm" . grid) ("xltm" . grid)
+    ("hwpx" . hwp) ("hwp" . hwp))
+  "Engine of each template file extension.")
+
+(defun office-reader-org-template--format (file)
+  "Engine symbol (`word', `deck', `grid' or `hwp') for the template FILE."
+  (or (cdr (assoc (downcase (or (file-name-extension file) "")) office-reader-org-template--formats))
+      (office-reader-org-template--error
+       "%s is not a template format (one of %s)" file
+       (mapconcat #'car office-reader-org-template--formats " "))))
+
+(defun office-reader-org-template--plan (ctx)
+  "The documents the jobs of CTX produce: a list of plists.
+Each has :template, :output and :scopes (one per record the document holds)."
+  (let* ((directory (office-reader-org-template-ctx-directory ctx))
+         (merge (office-reader-org-template-ctx-merge ctx))
+         (global (office-reader-org-template--global-scope ctx))
+         (records (and (plist-get merge :source)
+                       (office-reader-org-template--merge-records ctx (plist-get merge :source))))
+         (count (length records))
+         (scopes (cl-loop for record in records for i from 1
+                          collect (office-reader-org-template--record-scope ctx record i count)))
+         plan)
+    (unless (office-reader-org-template-ctx-jobs ctx)
+      (office-reader-org-template--error "no #+TEMPLATE: in the Org buffer"))
+    (when (and merge (not (plist-get merge :output)) (not (plist-get merge :combine)))
+      (office-reader-org-template--error "#+MERGE_SOURCE: needs #+MERGE_OUTPUT: or #+MERGE_COMBINE:"))
+    (when (and (plist-get merge :output) (not (plist-get merge :source)))
+      (office-reader-org-template--error "#+MERGE_OUTPUT: needs #+MERGE_SOURCE:"))
+    (dolist (job (office-reader-org-template-ctx-jobs ctx))
+      (let* ((template (expand-file-name (plist-get job :template) directory))
+             (default (office-reader-org-template--default-output
+                       (or (office-reader-org-template-ctx-file ctx)
+                           (expand-file-name "template-output.org" directory))
+                       template))
+             (output (if (plist-get job :output)
+                         (let ((office-reader-org-template--value-transform
+                                #'office-reader-org-template--safe-file-part))
+                           (expand-file-name (office-reader-org-template--render-string
+                                              (plist-get job :output) global ctx 'error)
+                                             directory))
+                       default)))
+        (unless (file-regular-p template)
+          (office-reader-org-template--error "template %s does not exist" template))
+        (office-reader-org-template--format template)
+        (when (equal (file-truename output) (file-truename template))
+          (office-reader-org-template--error "the output %s would overwrite its template" output))
+        (cond
+         ((not merge) (push (list :template template :output output :scopes (list global)) plan))
+         (t
+          (when (plist-get merge :output)
+            (cl-mapc (lambda (file scope)
+                       (push (list :template template :output file :scopes (list scope)) plan))
+                     (office-reader-org-template--merge-outputs ctx records (plist-get merge :output) directory)
+                     scopes))
+          (when (plist-get merge :combine)
+            (push (list :template template :output output :scopes scopes) plan))))))
+    (nreverse plan)))
+
+(defun office-reader-org-template--template-trees (template)
+  "Parse trees of the placeholder text of TEMPLATE, one per place that holds some."
+  (pcase (office-reader-org-template--format template)
+    ('word (office-reader-require-module 'word)
+           (list (office-reader-org-template--parse
+                  (office-reader-word-dyn-text (office-reader-word-dyn-open template)))))))
+
+(defun office-reader-org-template--check-plan (ctx plan)
+  "Signal one error listing every unknown placeholder of the templates of PLAN.
+Nothing is checked under the `leave' and `empty' policies."
+  (when (eq (office-reader-org-template--missing-policy ctx) 'error)
+    (let (problems)
+      (dolist (template (delete-dups (mapcar (lambda (item) (plist-get item :template)) plan)))
+        (let* ((scope (car (plist-get (cl-find template plan :key (lambda (i) (plist-get i :template))
+                                               :test #'equal)
+                                      :scopes)))
+               (names (delete-dups
+                       (cl-loop for tree in (office-reader-org-template--template-trees template)
+                                append (cl-loop for entry in (office-reader-org-template--validate-tree tree ctx scope)
+                                                when (eq (plist-get entry :status) 'missing)
+                                                collect (format "{{%s}}" (plist-get entry :placeholder)))))))
+          (when names
+            (push (format "%s: unknown %s" (file-name-nondirectory template) (string-join names ", ")) problems))))
+      (when problems
+        (office-reader-org-template--error
+         "no Org source gives a value to %s (set #+TEMPLATE_MISSING: leave or empty to allow it)"
+         (string-join (nreverse problems) "; "))))))
+
+(defun office-reader-org-template--stale-p (ctx item)
+  "Whether the output of the plan ITEM of CTX is missing or older than its inputs."
+  (let ((output (plist-get item :output)))
+    (or (not (file-exists-p output))
+        (cl-some (lambda (input) (and input (file-newer-than-file-p input output)))
+                 (list (office-reader-org-template-ctx-file ctx) (plist-get item :template))))))
+
+(defun office-reader-org-template--fill (item ctx)
+  "Generate the plan ITEM under CTX and return its output file."
+  (let ((template (plist-get item :template))
+        (output (plist-get item :output)))
+    (make-directory (file-name-directory output) t)
+    (pcase (office-reader-org-template--format template)
+      ('word (office-reader-org-template--fill-word template output ctx (plist-get item :scopes))))))
+
+(defun office-reader-org-template-generate-buffer (&optional only-stale)
+  "Generate the documents the #+TEMPLATE: keywords of the current Org buffer ask for.
+With ONLY-STALE, skip those whose output is newer than the Org file and the
+template.  Return the files written."
+  (let* ((ctx (office-reader-org-template-collect))
+         (plan (office-reader-org-template--plan ctx))
+         (todo (if only-stale
+                   (cl-remove-if-not (lambda (item) (office-reader-org-template--stale-p ctx item)) plan)
+                 plan)))
+    (office-reader-org-template--check-plan ctx todo)
+    (mapcar (lambda (item) (office-reader-org-template--fill item ctx)) todo)))
 
 (provide 'office-reader-org-template)
 ;;; office-reader-org-template.el ends here

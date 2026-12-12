@@ -19,5 +19,103 @@
     (setq default-directory (file-name-as-directory temporary-file-directory))
     (office-reader-org-template-collect nil babel)))
 
+(defun ort-test--module (format)
+  "Load the module of FORMAT (a symbol), or skip unless its use is required."
+  (let ((ready (or (featurep (office-reader-module-feature format)) (office-reader-module-path format))))
+    (if (member (symbol-name format)
+                (split-string (or (getenv "OFFICE_READER_REQUIRE_MODULES") "") "[ ,]+" t))
+        (should ready)
+      (unless ready (ert-skip (format "the %s module is not built" format))))
+    (office-reader-require-module format)))
+
+(defvar ort-test--dir nil "Scratch directory of the running test.")
+
+(defmacro ort-test--with-dir (&rest body)
+  "Run BODY with `ort-test--dir' a fresh directory that is removed afterwards."
+  (declare (indent 0))
+  `(let ((ort-test--dir (file-name-as-directory (make-temp-file "ort-test" t))))
+     (unwind-protect (progn ,@body) (delete-directory ort-test--dir t))))
+
+(defun ort-test--file (name)
+  "Absolute NAME inside `ort-test--dir'."
+  (expand-file-name name ort-test--dir))
+
+(defun ort-test--fixture (name)
+  "Copy the fixture NAME into `ort-test--dir'; return the copy."
+  (let ((target (ort-test--file name)))
+    (make-directory (file-name-directory target) t)
+    (copy-file (expand-file-name name ort-test--fixtures) target t)
+    target))
+
+(defun ort-test--org (name text)
+  "Write the Org TEXT to NAME in `ort-test--dir'; return the file."
+  (let ((file (ort-test--file name)))
+    (make-directory (file-name-directory file) t)
+    (with-temp-file file (insert text))
+    file))
+
+(defun ort-test--generate (org-text &optional name)
+  "Write ORG-TEXT as NAME (default t.org) and generate its jobs; return the files."
+  (let ((file (ort-test--org (or name "t.org") org-text)))
+    (with-current-buffer (find-file-noselect file)
+      (unwind-protect (office-reader-org-template-generate-buffer)
+        (kill-buffer)))))
+
+;;;; Template builders (made with the engines themselves)
+
+(defun ort-test--word-exec (doc id &rest params)
+  "Run word command ID with PARAMS on DOC; return the parsed answer."
+  (let ((answer (office-reader-word-dyn-execute
+                 doc id (and params (json-serialize params :null-object :null :false-object :false)))))
+    (and (stringp answer) (not (string-empty-p answer))
+         (json-parse-string answer :object-type 'plist :array-type 'array))))
+
+(defun ort-test--make-docx (file &rest items)
+  "Write the Word template FILE built from ITEMS.
+An item is a string (a paragraph), (:table ROWS) with ROWS lists of cell
+texts, (:fields NAME...) a paragraph of merge fields, or (:control TITLE TAG)
+a paragraph holding a content control."
+  (ort-test--module 'word)
+  (let ((doc (office-reader-word-dyn-open (expand-file-name "../word/sample.docx" ort-test--fixtures)))
+        (index 0))
+    (ort-test--word-exec doc "file.new" :template "blank")
+    (dolist (item items)
+      (pcase item
+        ((pred stringp)
+         (ort-test--word-exec doc "text.insert" :text item :raw t)
+         (ort-test--word-exec doc "text.newParagraph")
+         (cl-incf index))
+        (`(:table ,rows)
+         (ort-test--word-exec doc "insert.table" :rows (length rows) :cols (length (car rows)))
+         (cl-loop for row in rows for r from 0
+                  do (cl-loop for text in row for c from 0
+                              do (let ((pos (list :story "body" :path (vector index r c 0) :off 0)))
+                                   (ort-test--word-exec doc "select.range" :anchor pos :focus pos)
+                                   (ort-test--word-exec doc "text.insert" :text text :raw t))))
+         (ort-test--word-exec doc "caret.docEnd")
+         (cl-incf index))
+        (`(:fields . ,names)
+         (ort-test--word-exec doc "mailings.start" :kind "letters")
+         (dolist (name names)
+           (ort-test--word-exec doc "text.insert" :text "[" :raw t)
+           (ort-test--word-exec doc "mailings.insertField" :field name)
+           (ort-test--word-exec doc "text.insert" :text "] " :raw t))
+         (ort-test--word-exec doc "text.newParagraph")
+         (cl-incf index))
+        (`(:control ,title ,tag)
+         (ort-test--word-exec doc "text.insert" :text "City: " :raw t)
+         (ort-test--word-exec doc "developer.plainText" :title title :tag tag)
+         (ort-test--word-exec doc "text.insert" :text "x" :raw t)
+         (ort-test--word-exec doc "text.newParagraph")
+         (cl-incf index))))
+    (make-directory (file-name-directory file) t)
+    (office-reader-word-dyn-save doc file)
+    file))
+
+(defun ort-test--word-text (file)
+  "Plain text of the Word document FILE."
+  (ort-test--module 'word)
+  (office-reader-word-dyn-text (office-reader-word-dyn-open file)))
+
 (provide 'office-reader-org-template-util)
 ;;; office-reader-org-template-util.el ends here

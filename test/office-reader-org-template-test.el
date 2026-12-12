@@ -275,5 +275,84 @@ Body two
                       "{{calc}} {{#rows}}{{n}}:{{sq}} {{/rows}}" scope ctx)
                      "42 2:4 3:9 ")))))
 
+;;;; Word
+
+(defconst ort-test--people-org "#+TITLE: Quarterly
+#+AUTHOR: Ada
+#+VAR: name Ada
+#+NAME: items
+| n | p |
+|---+---|
+| a | 1 |
+| b | 2 |
+| c | 3 |
+")
+
+(ert-deftest ort-word-fills-scalars-paragraph-and-row-sections ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "t.docx")
+                         "Dear {{name}}, {{title}} by {{author}} on {{today}}"
+                         "{{#items}}" "Item {{n}} costs {{p}}" "{{/items}}"
+                         "Bye" '(:table (("N" "P") ("{{#items}}{{n}}" "{{p}}{{/items}}"))) "end")
+    (let* ((files (ort-test--generate (concat "#+TEMPLATE: t.docx\n#+TEMPLATE_OUTPUT: o.docx\n" ort-test--people-org)))
+           (text (ort-test--word-text (car files))))
+      (should (equal files (list (ort-test--file "o.docx"))))
+      (should (string-prefix-p (format "Dear Ada, Quarterly by Ada on %s\nItem a costs 1\nItem b costs 2\nItem c costs 3\nBye\nN\tP\na\t1\nb\t2\nc\t3\n"
+                                       (format-time-string "%Y-%m-%d"))
+                               text))
+      (should-not (string-match-p "{{\\|}}" text)))))
+
+(ert-deftest ort-word-inline-sections-and-escapes ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "t.docx")
+                         "Tags: {{#tags}}[{{.}}] {{/tags}}done" "Literal \\{{name}} and {{!hidden}}shown")
+    (let ((text (ort-test--word-text
+                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+NAME: tags\n- x\n- y\n- z\n")))))
+      (should (string-prefix-p "Tags: [x] [y] [z] done\nLiteral {{name}} and shown\n" text)))))
+
+(ert-deftest ort-word-conditionals ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "t.docx")
+                         "{{#if vip}}" "VIP area" "{{else}}" "Regular area" "{{/if}}"
+                         "Status: {{#unless late}}on time{{/unless}}{{#if late}}late{{/if}}."
+                         "{{#if hidden}}" "never shown" "{{/if}}" "Tail"
+                         '(:table (("a" "b") ("{{#if hidden}}row" "gone{{/if}}") ("kept" "row"))))
+    (let ((text (ort-test--word-text
+                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+VAR: vip yes\n#+VAR: late\n#+VAR: hidden no\n")))))
+      (should (string-prefix-p "VIP area\nStatus: on time.\nTail\na\tb\nkept\trow\n" text))
+      (should-not (string-match-p "Regular\\|never\\|gone" text)))
+    (let ((text (ort-test--word-text
+                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+VAR: vip no\n#+VAR: late 1\n#+VAR: hidden true\n" "u.org")))))
+      (should (string-prefix-p "Regular area\nStatus: late.\nnever shown\nTail\na\tb\nrow\tgone\nkept\trow\n" text)))))
+
+(ert-deftest ort-word-empty-section-removes-its-block ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "t.docx")
+                         "Before" "{{#none}}" "Row {{x}}" "{{/none}}" "After"
+                         '(:table (("h" "i") ("{{#none}}{{x}}" "{{x}}{{/none}}"))))
+    (let ((text (ort-test--word-text
+                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+NAME: none\n| x |\n|---|\n")))))
+      (should (string-prefix-p "Before\nAfter\nh\ti\n" text))
+      (should-not (string-match-p "Row\\|{{" text)))))
+
+(ert-deftest ort-word-unknown-placeholders-fail-before-writing ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "t.docx") "Hello {{nobody}} and {{#ghost}}{{x}}{{/ghost}}")
+    (let ((err (should-error (ort-test--generate "#+TEMPLATE: t.docx\n#+TEMPLATE_OUTPUT: o.docx\n")
+                             :type 'office-reader-org-template-error)))
+      (should (string-match-p "{{nobody}}" (error-message-string err)))
+      (should (string-match-p "{{ghost}}" (error-message-string err)))
+      (should-not (file-exists-p (ort-test--file "o.docx"))))))
+
+(ert-deftest ort-word-leave-and-empty-policies ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "t.docx") "A {{x}} B {{a}} C {{x}} D {{#if x}}Y{{/if}}{{#a}}{{.}}{{/a}}")
+    (let ((leave (ort-test--word-text
+                  (car (ort-test--generate "#+TEMPLATE: t.docx\n#+TEMPLATE_MISSING: leave\n#+VAR: a 1\n" "l.org"))))
+          (empty (ort-test--word-text
+                  (car (ort-test--generate "#+TEMPLATE: t.docx\n#+TEMPLATE_OUTPUT: e.docx\n#+TEMPLATE_MISSING: empty\n#+VAR: a 1\n" "e.org")))))
+      (should (string-prefix-p "A {{x}} B 1 C {{x}} D 1\n" leave))
+      (should (string-prefix-p "A  B 1 C  D 1\n" empty)))))
+
 (provide 'office-reader-org-template-test)
 ;;; office-reader-org-template-test.el ends here
