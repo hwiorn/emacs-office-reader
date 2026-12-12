@@ -47,6 +47,7 @@
 (require 'org-id)
 (require 'office-reader)
 (require 'office-reader-org-export-targets)
+(require 'office-reader-org-export-controls)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-execute "office-reader-word-dyn")
@@ -434,7 +435,8 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
       (office-reader-org-export--error "#+TOC: with `local' is not supported"))
     (pcase type
       ("headlines" (format "<p>%s</p>" (office-reader-org-export--marker
-                                        'toc (if depth (string-to-number depth) 3))))
+                                        'toc (if depth (string-to-number depth)
+                                                  (or (office-reader-org-export--control "TOC_LEVELS") 3)))))
       ((or "figures" "tables" "listings")
        (format "<p>%s</p>" (office-reader-org-export--marker 'toc-list type)))
       (_ (office-reader-org-export--error "#+TOC: %s is not supported" (org-element-property :value keyword))))))
@@ -760,6 +762,7 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
             (dolist (m (append (cl-remove-if (lambda (m) (memq (cadr m) '(toc toc-list))) markers)
                                (cl-remove-if-not (lambda (m) (memq (cadr m) '(toc toc-list))) markers)))
               (office-reader-org-export--word-apply doc m captions))
+            (office-reader-org-export--apply-word-controls doc)
             (let ((props (list :title (office-reader-org-export--title info)
                                :author (let ((a (plist-get info :author)))
                                          (and a (office-reader-org-export--plain a))))))
@@ -813,11 +816,13 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
     (let* ((file (expand-file-name (org-export-output-file-name (concat "." ext) subtreep)))
            (office-reader-org-export--format format)
            (office-reader-org-export--base-directory default-directory)
+           (office-reader-org-export--controls nil)
            (source (current-buffer))
            (copy (and office-reader-org-export-update-before-export (not subtreep)
                       (office-reader-org-export--update-copy))))
       (unwind-protect
           (with-current-buffer (or copy source)
+            (setq office-reader-org-export--controls (office-reader-org-export--collect-controls))
             (setq office-reader-org-export-last-files
                   (pcase (office-reader-org-export--engine format)
                     ('word (office-reader-org-export--to-word file subtreep visible-only ext-plist))
