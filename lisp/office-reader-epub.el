@@ -182,15 +182,19 @@ nil finds macOS `say' or speech-dispatcher's `spd-say'."
     (mapconcat #'identity (nreverse out) "/")))
 
 (defun office-reader-epub--resolve (base ref)
-  "Resolve link REF from archive path BASE: (PATH . FRAGMENT), or nil if external."
+  "Resolve link REF from archive path BASE: (PATH . FRAGMENT), or nil if external.
+A query is dropped, a path starting with \"/\" is relative to the archive root."
   (unless (or (string-match-p "\\`[a-zA-Z][a-zA-Z0-9+.-]*:" ref) (string-empty-p ref))
     (let* ((hash (string-search "#" ref))
-           (file (url-unhex-string (if hash (substring ref 0 hash) ref)))
+           (locator (if hash (substring ref 0 hash) ref))
+           (file (decode-coding-string
+                  (url-unhex-string (car (split-string locator "?")))
+                  'utf-8))
            (fragment (and hash (substring ref (1+ hash))))
-           (path (if (string-empty-p file)
-                     base
-                   (office-reader-epub--normalize
-                    (concat (or (file-name-directory base) "") file)))))
+           (path (cond ((string-empty-p file) base)
+                       ((string-prefix-p "/" file) (office-reader-epub--normalize file))
+                       (t (office-reader-epub--normalize
+                           (concat (or (file-name-directory base) "") file))))))
       (cons path (and fragment (not (string-empty-p fragment)) fragment)))))
 
 (defun office-reader-epub--escape (string)
@@ -333,9 +337,15 @@ ENTITIES, STRING is raw XML text and each entity counts as one character."
   "Insert spine item INDEX at point and record its text pieces."
   (let ((start (point))
         (path (office-reader-epub--path index)))
-    (if office-reader-epub--fixed
-        (progn (office-reader-epub--insert-fixed-page index)
-               (puthash index [] office-reader-epub--pieces))
+    (cond
+     ((null path)
+      (insert (format "[%s is not in the book's manifest]"
+                      (plist-get (aref office-reader-epub--spine index) :idref)))
+      (puthash index [] office-reader-epub--pieces))
+     (office-reader-epub--fixed
+      (office-reader-epub--insert-fixed-page index)
+      (puthash index [] office-reader-epub--pieces))
+     (t
       (let* ((annotated (office-reader-epub-dyn-chapter-annotated office-reader--doc index))
              (spans (office-reader-epub--piece-spans (car annotated)))
              (pieces (cl-loop for (p o text) in (cdr annotated)
@@ -357,7 +367,7 @@ ENTITIES, STRING is raw XML text and each entity counts as one character."
           (narrow-to-region (point) (point))
           (shr-insert-document `(html nil ,body))
           (goto-char (point-max)))
-        (puthash index (vconcat pieces) office-reader-epub--pieces)))
+        (puthash index (vconcat pieces) office-reader-epub--pieces))))
     (unless (bolp) (insert "\n"))
     (insert "\n")
     (put-text-property start (point) 'office-reader-epub-spine index)
@@ -421,7 +431,8 @@ Insertion stays possible at both ends of every piece."
     (if office-reader-epub--continuous
         (dotimes (i (office-reader-epub--count))
           (office-reader-epub--insert-chapter i))
-      (office-reader-epub--insert-chapter office-reader-epub--chapter))
+      (when (> (office-reader-epub--count) 0)
+        (office-reader-epub--insert-chapter office-reader-epub--chapter)))
     (goto-char (point-min))
     (set-buffer-modified-p modified)
     (office-reader-epub--draw-annotations)
@@ -1029,8 +1040,11 @@ merge and resource edits."
 ;;;; Navigation
 
 (defun office-reader-epub--first-linear ()
-  "Spine index of the first linear item."
-  (or (cl-position-if (lambda (s) (plist-get s :linear)) office-reader-epub--spine) 0))
+  "Spine index of the first linear item that is in the book, or of the first item."
+  (or (cl-position-if (lambda (s) (and (plist-get s :linear) (plist-get s :href)))
+                      office-reader-epub--spine)
+      (cl-position-if (lambda (s) (plist-get s :href)) office-reader-epub--spine)
+      0))
 
 (defun office-reader-epub-next-chapter (&optional n)
   "Go to the start of the chapter N (default 1) after this one."
