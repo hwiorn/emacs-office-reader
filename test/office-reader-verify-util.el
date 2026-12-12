@@ -11,6 +11,8 @@
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader)
+(require 'saveplace)
+(require 'bookmark)
 
 (defvar image-types)
 
