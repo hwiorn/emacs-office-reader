@@ -32,9 +32,11 @@
 (require 'office-reader)
 (require 'office-reader-core)
 (require 'office-reader-commands)
+(require 'office-reader-deck-dialogs)
 
 (declare-function office-reader-deck-dyn-open "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-new "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-set-recovery-dir "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-size "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-sections "office-reader-deck-dyn")
@@ -208,9 +210,10 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
   (let ((size (office-reader-deck-dyn-slide-size doc)))
     (cons (* office-reader-deck--px-per-pt (car size))
           (* office-reader-deck--px-per-pt (cdr size)))))
-(cl-defmethod office-reader-backend-render-page ((_ (eql deck)) doc page scale _rotation _invert)
+(cl-defmethod office-reader-backend-render-page ((_ (eql deck)) doc page scale rotation invert)
   (let ((width (car (office-reader-backend-page-size 'deck doc page))))
-    (cons 'png (office-reader-deck-dyn-render-slide doc page (max 16 (round (* width scale)))))))
+    (cons 'png (office-reader-deck-dyn-render-slide doc page (max 16 (round (* width scale)))
+                                                    rotation invert))))
 (cl-defmethod office-reader-backend-page-html ((_ (eql deck)) doc page)
   (office-reader-deck--slide-html doc page))
 (cl-defmethod office-reader-backend-document-html ((_ (eql deck)) doc)
@@ -252,8 +255,15 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
     (office-reader-deck--sync t)
     (append (and (consp result) (plist-get result :text)
                  (list :text (setq office-reader-deck--last-copy (plist-get result :text))))
-            (list :changedPages (number-sequence 0 (1- office-reader--page-count)))
+            (list :changedPages (number-sequence 0 (1- office-reader--page-count))
+                  :result result)
             (office-reader-deck--state))))
+(cl-defmethod office-reader-backend-ui-requests ((_ (eql deck)) doc)
+  (office-reader-deck--json (office-reader-deck-dyn-take-ui-requests doc)))
+(cl-defmethod office-reader-backend-command-enabled ((_ (eql deck)) doc)
+  (office-reader-enabled-table (office-reader-deck--json (office-reader-deck-dyn-commands doc))))
+(cl-defmethod office-reader-backend-toggle-source ((_ (eql deck)) doc)
+  (office-reader-deck--json (office-reader-deck-dyn-execute doc "format.state" "{}")))
 (cl-defmethod office-reader-backend-undo ((_ (eql deck)) doc)
   (office-reader-deck-dyn-undo doc)
   (office-reader-deck--sync t)
@@ -342,9 +352,10 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
 (defun office-reader-deck--render (index width)
   "PNG of slide INDEX WIDTH pixels wide in the current look, cached."
   (let* ((edit (not buffer-read-only))
-         (key (list index width edit)))
+         (key (list index width edit office-reader--dark-p)))
     (or (gethash key office-reader-deck--renders)
-        (puthash key (office-reader-deck-dyn-render-slide (office-reader-deck--doc) index width)
+        (puthash key (office-reader-deck-dyn-render-slide (office-reader-deck--doc) index width
+                                                          0 office-reader--dark-p)
                  office-reader-deck--renders))))
 
 (defun office-reader-deck--svg-escape (string)
@@ -475,6 +486,43 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
     (with-selected-window window
       (office-reader-deck--show-deck-layout))))
 
+;;;; Recovery
+
+(defcustom office-reader-deck-recovery-directory
+  (locate-user-emacs-file "office-reader/deck-recovery/")
+  "Folder where edited presentations are saved for recovery after a crash."
+  :type 'directory :group 'office-reader)
+
+(defcustom office-reader-deck-recovery-interval 30
+  "Seconds of idle time after which an edited presentation is saved for recovery."
+  :type 'number :group 'office-reader)
+
+(defvar-local office-reader-deck--recovery-timer nil
+  "Repeating idle timer that saves the edited presentation for recovery.")
+
+(defun office-reader-deck--autosave (buffer)
+  "Save BUFFER's presentation for recovery when it is being edited and modified."
+  (when (and (buffer-live-p buffer) (buffer-local-value 'office-reader--doc buffer))
+    (with-current-buffer buffer
+      (when (and (not buffer-read-only) (buffer-modified-p))
+        (condition-case err
+            (office-reader-deck-dyn-execute office-reader--doc "file.recovery.save" "{}")
+          (rust-error (message "office-reader: recovery save failed: %s"
+                               (error-message-string err))))))))
+
+(defun office-reader-deck--enable-recovery ()
+  "Give the engine its recovery folder and save for recovery while idle."
+  (office-reader-deck-dyn-set-recovery-dir
+   office-reader--doc (expand-file-name office-reader-deck-recovery-directory))
+  (unless (timerp office-reader-deck--recovery-timer)
+    (setq office-reader-deck--recovery-timer
+          (run-with-idle-timer office-reader-deck-recovery-interval t
+                               #'office-reader-deck--autosave (current-buffer)))
+    (add-hook 'kill-buffer-hook
+              (lambda () (when (timerp office-reader-deck--recovery-timer)
+                           (cancel-timer office-reader-deck--recovery-timer)))
+              nil t)))
+
 ;;;; Loading
 
 (defun office-reader-deck--load ()
@@ -497,8 +545,16 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
     (office-reader-deck-dyn-set-edit-view office-reader--doc nil)
     (set-buffer-modified-p nil)
     (office-reader--install-keymap)
+    (office-reader-deck--enable-recovery)
     (office-reader-deck--redisplay)
     (office-reader-deck--refresh-panes t)))
+
+(defun office-reader-deck--dark-changed ()
+  "Draw the slides and thumbnails again after the dark view was switched."
+  (clrhash office-reader-deck--renders)
+  (clrhash office-reader-deck--thumbs)
+  (office-reader-deck--redisplay)
+  (office-reader-deck--refresh-panes t))
 
 (defun office-reader-deck--revert-buffer (_ignore-auto _noconfirm)
   "Reload the presentation from disk."
@@ -884,7 +940,8 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
   "Thumbnail PNG of slide INDEX, cached."
   (or (gethash index office-reader-deck--thumbs)
       (puthash index (office-reader-deck-dyn-thumbnail (office-reader-deck--doc) index
-                                                       office-reader-deck-thumbnail-pixels)
+                                                       office-reader-deck-thumbnail-pixels
+                                                       0 office-reader--dark-p)
                office-reader-deck--thumbs)))
 
 (defun office-reader-deck--thumbnail-entry (deck index images)
@@ -1420,7 +1477,7 @@ Dragging one of several selected slides moves them all."
                 (spec (with-current-buffer deck
                         (office-reader-deck--image-spec
                          (office-reader-deck-dyn-thumbnail office-reader--doc index
-                                                           (round (* width backing)))
+                                                           (round (* width backing)) 0 nil)
                          backing nil nil ink)))
                 (edges (window-inside-pixel-edges win))
                 (pad (max 0 (/ (- (nth 2 edges) (nth 0 edges) width) 2))))
@@ -1769,6 +1826,7 @@ command-map/deck.eld; `office-reader-deck-mode-map' and
   (add-hook 'window-size-change-functions #'office-reader-deck--window-size-change nil t)
   (add-hook 'window-buffer-change-functions #'office-reader-deck--window-buffer-change nil t)
   (add-hook 'kill-buffer-hook #'office-reader-deck--kill-panes nil t)
+  (add-hook 'office-reader-dark-mode-hook #'office-reader-deck--dark-changed nil t)
   (office-reader-require-module 'deck)
   (when (buffer-file-name)
     (office-reader-deck--load)))

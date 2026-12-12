@@ -821,7 +821,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | | ✓ | =edit.undo= |
-| 다시 실행 | Redo | =S-s-z= | =C-y= | | =C-?= | | | normal: =C-r= | | ✓ | =edit.redo= |
+| 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | | | normal: =C-r= | | ✓ | =edit.redo= |
 | 반복 | Repeat | | | =<f4>= | =C-x z= | | | normal: =.= | | | =edit.repeat= |
 | 자동 저장 | AutoSave | | | | | | | | | | =file.autosave= |
 | 실행 취소 목록 | Undo History | | | | =C-c C-/= | | | normal: =g u= | | ✓ | =ui.undo-history= |
@@ -1154,6 +1154,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 ** View
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 어두운 화면 | Dark Mode | | | | =d= | | | motion: =d= | | | =view.darkMode= |
 | 리본 메뉴 | Ribbon Menu | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
 | 바로 가기 메뉴 | Context Menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
 
@@ -1162,11 +1163,6 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 |-
 | 책갈피 설정(Emacs) | Set Emacs Bookmark | | | | =C-x r m= | | | motion: =m= | bookmark, page-thumbnail | | =ui.bookmark-set= |
 | 책갈피로 이동(Emacs) | Jump to Emacs Bookmark | | | | =C-x r b= | | | motion: ='= | | | =ui.bookmark-jump= |
-
-** View › Dark Mode
-| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
-|-
-| 모드 전환 | Switch Modes | | | | | | | | | | =view.darkMode= |
 
 ** View › Display
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |

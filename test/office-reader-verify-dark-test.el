@@ -16,10 +16,8 @@
 ;;;; Page images
 
 (dolist (format '(hwp pdf word deck))
-  (let ((gap (eq format 'deck)))
-    (eval
+  (eval
      `(ert-deftest ,(intern (format "orv-dark/%s/module-should-render-inverted-pages-dark-with-light-text" format)) ()
-        ,@(when gap '(:expected-result :failed))
         (orv-require ',format)
         (let* ((fixture (expand-file-name (cadr (assq ',format orv-formats)) orv-fixtures))
                (doc (office-reader-backend-open ',format fixture nil))
@@ -31,7 +29,7 @@
           (should (< (plist-get inverted :mean) 0.2))
           ;; light text: some pixels are clearly brighter than the dark paper
           (should (> (- (plist-get inverted :max) (plist-get inverted :mean)) 0.25))))
-     t)))
+     t))
 
 (defun orv-dark--toggle (format)
   "Turn FORMAT's dark view on through its user entry point; return the how."
@@ -41,10 +39,8 @@
     ('deck (call-interactively #'office-reader-dark-mode) "M-x office-reader-dark-mode")))
 
 (dolist (format '(hwp pdf word deck))
-  (let ((gap (memq format '(word deck))))
-    (eval
+  (eval
      `(ert-deftest ,(intern (format "orv-dark/%s/should-show-dark-page-image-and-restore-on-toggle-back" format)) ()
-        ,@(when gap '(:expected-result :failed))
         (orv-require ',format)
         (orv-visiting (orv-copy ',format)
           ;; small pages keep the pure-Lisp PNG decoder fast on a real display
@@ -58,10 +54,10 @@
               (orv-dark--toggle ',format)
               (let ((back (orv-displayed-luminance)))
                 (should (< (abs (- back before)) 0.01)))))))
-     t)))
+     t))
 
 (ert-deftest orv-dark/word/m-x-office-reader-dark-mode-should-darken-and-restore-the-page ()
-  "The core command works in DOCX; only its menu/key entry (view.darkMode) is a no-op."
+  "The core command works in DOCX."
   (orv-require 'word)
   (orv-visiting (orv-copy 'word)
     (office-reader-set-scale 0.25)
@@ -72,7 +68,6 @@
       (should (< (abs (- before (orv-displayed-luminance))) 0.01)))))
 
 (ert-deftest orv-dark/word/should-bind-a-key-to-the-dark-view-like-the-other-paged-formats ()
-  :expected-result :failed
   (orv-require 'word)
   (orv-visiting (orv-copy 'word)
     (should (commandp (key-binding (kbd "d"))))

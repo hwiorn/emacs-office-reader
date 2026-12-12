@@ -271,3 +271,66 @@ fn modifier_names_follow_emacs_event_modifiers() {
     assert_eq!(PointerAction::parse("double-click").unwrap(), PointerAction::DoubleClick);
     assert!(PointerAction::parse("wiggle").is_err());
 }
+
+#[test]
+fn a_command_that_opens_a_dialog_returns_the_request() {
+    let mut d = open();
+    d.execute("insert.dateTime", "{}").unwrap();
+    let requests: Value = serde_json::from_str(&d.take_ui_requests().unwrap()).unwrap();
+    assert_eq!(requests[0]["kind"], "dialog", "{requests}");
+    assert_eq!(requests[0]["id"], "dateTime");
+    assert!(requests[0]["params"].is_object());
+    let again: Value = serde_json::from_str(&d.take_ui_requests().unwrap()).unwrap();
+    assert_eq!(again, json!([]), "taking empties the queue");
+}
+
+#[test]
+fn requests_of_an_earlier_command_do_not_leak_into_the_next_one() {
+    let mut d = open();
+    d.execute("insert.dateTime", "{}").unwrap();
+    d.execute("slide.next", "{}").unwrap();
+    let requests: Value = serde_json::from_str(&d.take_ui_requests().unwrap()).unwrap();
+    assert_eq!(requests, json!([]));
+}
+
+#[test]
+fn recovery_saves_into_the_folder_the_adapter_was_given() {
+    let dir = scratch("recovery");
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut d = open();
+    let err = d.execute("file.recovery.save", "{}").unwrap_err();
+    assert!(err.contains("no recovery folder"), "{err}");
+    d.set_recovery_dir(&dir.to_string_lossy());
+    d.execute("slide.new", r#"{"layout": "titleOnly", "title": "Unsaved"}"#).unwrap();
+    let written: Value = serde_json::from_str(&d.execute("file.recovery.save", "{}").unwrap()).unwrap();
+    assert_eq!(written["written"], 1, "{written}");
+    let entries = std::fs::read_dir(&dir).expect("recovery folder exists").count();
+    assert!(entries > 0, "the autosave file landed in {dir:?}");
+}
+
+/// Mean of the red channel of a PNG (0..=255).
+fn mean_red(png: &[u8]) -> f64 {
+    let image = office_common::image::decode_png(png).expect("png");
+    let reds = image.pixels.chunks_exact(4).map(|p| f64::from(p[0]));
+    let count = (image.width * image.height) as f64;
+    reds.sum::<f64>() / count
+}
+
+fn png_size(png: &[u8]) -> (u32, u32) {
+    let image = office_common::image::decode_png(png).expect("png");
+    (image.width, image.height)
+}
+
+#[test]
+fn inverted_slides_and_thumbnails_are_dark_and_rotation_turns_them() {
+    let mut d = open();
+    let light = d.render_slide_as(0, 800, 0, false).unwrap();
+    let dark = d.render_slide_as(0, 800, 0, true).unwrap();
+    assert!(mean_red(&light) > 200.0, "the sample slide is light: {}", mean_red(&light));
+    assert!(mean_red(&dark) < 50.0, "inverted it is dark: {}", mean_red(&dark));
+    assert!(mean_red(&d.thumbnail_as(0, 192, 0, true).unwrap()) < 50.0);
+    assert_eq!(d.render_slide_as(0, 800, 0, false).unwrap(), light, "no transform changes nothing");
+    let turned = d.render_slide_as(0, 800, 90, false).unwrap();
+    let (w, h) = (png_size(&light), png_size(&turned));
+    assert_eq!((w.0, w.1), (h.1, h.0), "a quarter turn swaps width and height");
+}

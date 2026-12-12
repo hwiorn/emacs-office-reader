@@ -278,6 +278,12 @@ impl WordDoc {
         self.to_char(&self.session.sel.focus)
     }
 
+    /// The UI requests commands queued (`{"windows": ...}` arrangements), oldest first; empties
+    /// the queue.
+    pub fn take_ui_requests(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.session.ui_requests)
+    }
+
     /// Run engine command `id` with `params`. Positions in `params` and in the result are
     /// `{"story", "path", "off"}` objects whose `off` counts characters.
     ///

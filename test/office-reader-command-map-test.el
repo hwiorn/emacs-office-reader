@@ -68,6 +68,16 @@
                     ocm-test--valid)))
     (should (member '(bad-key "ui.bad" "C-") (ocm-test--problems rows)))))
 
+(ert-deftest ocm-shift-cmd-letters-must-be-written-as-super-uppercase ()
+  (dolist (bad '("S-s-z" "M-S-s-g" "C-S-s-a" "C-x S-s-q"))
+    (let ((rows (cons `(:id "ui.shifted" :ko "시프트" :mode both :keys (:mac ,bad))
+                      ocm-test--valid)))
+      (should (member `(shift-super-letter "ui.shifted" ,bad) (ocm-test--problems rows)))))
+  (dolist (good '("s-Z" "M-s-G" "S-s-<f2>" "s-S" "S-C-a"))
+    (let ((rows (cons `(:id "ui.shifted" :ko "시프트" :mode both :keys (:mac ,good))
+                      ocm-test--valid)))
+      (should-not (cl-find 'shift-super-letter (ocm-test--problems rows) :key #'car)))))
+
 (ert-deftest ocm-unknown-context-and-embark-targets-are-reported ()
   (let ((rows (cons '(:id "ui.x" :ko "엑스" :mode both :context (galaxy) :embark (star))
                     ocm-test--valid)))

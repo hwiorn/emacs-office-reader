@@ -235,3 +235,59 @@ fn tool_schemas_describe_every_tool_with_its_command() {
         .iter()
         .any(|t| t["name"] == "form_fill" && t["command"].is_null()));
 }
+
+#[test]
+fn a_view_only_call_refuses_every_tool_that_edits_and_leaves_the_document_as_it_was() {
+    let (dir, path) = scratch("four-pages.pdf", "viewonly");
+    let mut s = PdfSession::open(&path, None).unwrap();
+    let first_page = |s: &mut PdfSession| format!("{:?}", lines(s));
+    let before = first_page(&mut s);
+
+    let moved = s.execute_view("page_move", &json!({"pages": [1], "to": 3}).to_string());
+    assert!(
+        moved.as_ref().is_err_and(|e| e.contains("C-x C-q")),
+        "page_move must be refused: {moved:?}"
+    );
+    let hidden = s.execute_view("comments_hide", &json!({"hide": true}).to_string());
+    assert!(hidden.is_err(), "comments_hide must be refused: {hidden:?}");
+    assert!(!s.modified(), "a refused tool leaves the document unmodified");
+    assert_eq!(first_page(&mut s), before, "page order is untouched");
+    assert!(s.undo_label().unwrap().is_none(), "no step is left to undo");
+
+    let listed = s.execute_view("doc_info", &json!({}).to_string());
+    assert!(listed.is_ok(), "a read-only tool runs: {listed:?}");
+    let printed = s.execute_view("comment_list", &json!({}).to_string());
+    assert!(printed.is_ok(), "comment_list runs: {printed:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn an_attachment_is_saved_back_byte_for_byte() {
+    let (dir, path) = scratch("four-pages.pdf", "attach");
+    let mut s = PdfSession::open(&path, None).unwrap();
+    let payload = dir.join("note.txt");
+    std::fs::write(&payload, "첨부 파일\n").unwrap();
+    exec(&mut s, "attachment_add", json!({"path": payload.to_str().unwrap(), "name": "note.txt"}));
+    let out = dir.join("out.txt");
+    s.save_attachment("note.txt", &out).unwrap();
+    assert_eq!(std::fs::read(&out).unwrap(), "첨부 파일\n".as_bytes());
+    assert!(s.save_attachment("missing.txt", &out).is_err());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn an_earlier_revision_is_written_as_the_file_was_then() {
+    let (dir, path) = scratch("four-pages.pdf", "revision");
+    let mut s = PdfSession::open(&path, None).unwrap();
+    exec(&mut s, "comment_add", json!({"page": 1, "type": "note", "at": [100, 100], "contents": "later"}));
+    s.save(None, Some(true)).unwrap();
+    let revisions = exec(&mut s, "doc_revisions", json!({}));
+    assert_eq!(revisions["revisions"].as_array().unwrap().len(), 2, "{revisions}");
+    let old = dir.join("rev1.pdf");
+    s.save_revision(1, &old).unwrap();
+    let mut first = PdfSession::open(&old, None).unwrap();
+    assert_eq!(exec(&mut first, "comment_list", json!({}))["count"], 0);
+    assert_eq!(exec(&mut s, "comment_list", json!({}))["count"], 1);
+    assert!(s.save_revision(9, &dir.join("none.pdf")).is_err());
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -1,0 +1,53 @@
+%PDF-1.5
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [7 0 R 8 0 R] /D << /Order [7 0 R 8 0 R] /ON [7 0 R 8 0 R] >> >> /Names << /Templates << /Names [(Cover) 10 0 R] >> >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /Properties << /Oc1 7 0 R /Oc2 8 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 114 >>
+stream
+/OC /Oc1 BDC BT /F1 24 Tf 20 120 Td (Layer One) Tj ET EMC /OC /Oc2 BDC BT /F1 24 Tf 20 60 Td (Layer Two) Tj ET EMC
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+7 0 obj
+<< /Type /OCG /Name (Notes) >>
+endobj
+8 0 obj
+<< /Type /OCG /Name (Drawing) >>
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 11 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+11 0 obj
+<< /Length 45 >>
+stream
+BT /F1 24 Tf 20 100 Td (Cover template) Tj ET
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000200 00000 n 
+0000000257 00000 n 
+0000000423 00000 n 
+0000000588 00000 n 
+0000000000 65535 f 
+0000000658 00000 n 
+0000000704 00000 n 
+0000000000 65535 f 
+0000000752 00000 n 
+0000000880 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+976
+%%EOF

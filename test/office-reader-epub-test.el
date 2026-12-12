@@ -458,4 +458,5 @@
       (office-reader-toggle-read-only)
       (should buffer-read-only))))
 
+(provide 'office-reader-epub-test)
 ;;; office-reader-epub-test.el ends here

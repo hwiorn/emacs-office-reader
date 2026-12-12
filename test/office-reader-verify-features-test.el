@@ -147,7 +147,7 @@
           (should (office-reader-commands-entries ',format))
           (should (stringp (office-reader-commands-tool-strip)))
           (should (> (length (office-reader-commands-tool-strip)) 5))
-          (should (keymapp (key-binding [menu-bar office-reader])))
+          (should (keymapp (key-binding [menu-bar office-reader-tab-0])))
           (when (require 'transient nil t)
             (should (office-reader-commands-transient ',format)))
           (should (commandp (key-binding (kbd "C-c .")))))))
@@ -615,7 +615,7 @@
       (when (require 'transient nil t)
         (should (office-reader-commands-transient 'epub)))
       (should (commandp (key-binding (kbd "C-c ."))))
-      (should (keymapp (key-binding [menu-bar office-reader]))))))
+      (should (keymapp (key-binding [menu-bar office-reader-tab-0]))))))
 
 ;;;; Embark
 

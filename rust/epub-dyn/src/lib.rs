@@ -17,6 +17,7 @@ pub mod cfi;
 pub mod chapter;
 pub mod href;
 pub mod relink;
+pub mod seed;
 pub mod store;
 pub mod validate;
 pub mod xml;
@@ -104,6 +105,41 @@ fn string_bytes(env: &Env, data: Value<'_>) -> Result<Vec<u8>> {
 #[defun(user_ptr)]
 fn open(path: String) -> Result<Book> {
     guard(|| Book::open(Path::new(&path)))
+}
+
+/// The strings of the Lisp list LIST.
+fn string_list(env: &Env, list: Value<'_>) -> Result<Vec<String>> {
+    let mut out = Vec::new();
+    let mut rest = list;
+    while rest.is_not_nil() {
+        out.push(env.call("car", [rest])?.into_rust::<String>()?);
+        rest = env.call("cdr", [rest])?;
+    }
+    Ok(out)
+}
+
+/// A new book: TITLE, LANGUAGE and IDENTIFIER strings, CREATORS a list of
+/// strings, CHAPTERS a list of complete XHTML documents (spine order, files
+/// `EPUB/text/chapter-N.xhtml`), NAV-LIST the `<ol>` of the table of contents
+/// (links `text/chapter-N.xhtml#ID`) and STYLESHEET the text of
+/// `EPUB/style.css`.  Return a document handle; `save` writes it.
+#[defun(user_ptr)]
+fn new(
+    env: &Env,
+    title: String,
+    language: String,
+    identifier: String,
+    creators: Value<'_>,
+    chapters: Value<'_>,
+    nav_list: String,
+    stylesheet: String,
+) -> Result<Book> {
+    let creators = string_list(env, creators)?;
+    let chapters = string_list(env, chapters)?;
+    guard(|| {
+        let bytes = seed::build(&seed::Seed { title, language, identifier, creators, chapters, nav_list, stylesheet })?;
+        Book::from_bytes(bytes)
+    })
 }
 
 /// Dublin Core metadata of DOC as a plist.
@@ -365,6 +401,31 @@ fn validate<'e>(env: &'e Env, doc: Value<'_>) -> Result<Value<'e>> {
 #[defun]
 fn save(doc: Value<'_>, path: String) -> Result<()> {
     with_mut(handle(doc)?, |b| b.save(Path::new(&path)))
+}
+
+/// Take back the newest structural edit (metadata, split, merge, resources) of DOC; return its
+/// label.
+#[defun]
+fn undo(doc: Value<'_>) -> Result<String> {
+    with_mut(handle(doc)?, |b| b.undo())
+}
+
+/// Bring back the structural edit of DOC that was last undone; return its label.
+#[defun]
+fn redo(doc: Value<'_>) -> Result<String> {
+    with_mut(handle(doc)?, |b| b.redo())
+}
+
+/// Labels of the structural edits of DOC that can be undone, newest first.
+#[defun]
+fn undo_labels<'e>(env: &'e Env, doc: Value<'_>) -> Result<Value<'e>> {
+    strings(env, &with_ref(handle(doc)?, |b| Ok(b.undo_labels()))?)
+}
+
+/// Labels of the structural edits of DOC that can be redone, newest first.
+#[defun]
+fn redo_labels<'e>(env: &'e Env, doc: Value<'_>) -> Result<Value<'e>> {
+    strings(env, &with_ref(handle(doc)?, |b| Ok(b.redo_labels()))?)
 }
 
 /// Non-nil when DOC has edits since it was opened or saved.

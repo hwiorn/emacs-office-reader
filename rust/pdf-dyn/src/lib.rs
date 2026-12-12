@@ -153,6 +153,25 @@ fn execute(doc: &Doc, tool: String, params: String) -> Result<String> {
     with_mut(doc, |s| s.execute(&tool, &params))
 }
 
+/// Write the document attachment NAME of DOC (as `doc_info' lists it) to the file PATH.
+#[defun]
+fn save_attachment(doc: &Doc, name: String, path: String) -> Result<()> {
+    with_mut(doc, |s| s.save_attachment(&name, Path::new(&path)))
+}
+
+/// Write saved revision REVISION (1 is the oldest) of DOC to the file PATH.
+#[defun]
+fn save_revision(doc: &Doc, revision: u64, path: String) -> Result<()> {
+    with_mut(doc, |s| s.save_revision(revision, Path::new(&path)))
+}
+
+/// Like `execute' for a document that may not be edited: a tool that changes DOC is taken back
+/// and signals an error naming `C-x C-q'.
+#[defun]
+fn execute_view(doc: &Doc, tool: String, params: String) -> Result<String> {
+    with_mut(doc, |s| s.execute_view(&tool, &params))
+}
+
 /// JSON list of the engine's commands (menu, label, shortcut, enabled, tool) for DOC.
 #[defun]
 fn commands(doc: &Doc) -> Result<String> {

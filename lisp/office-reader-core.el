@@ -1214,6 +1214,9 @@ every file it opens."
     (when map
       (use-local-map map))))
 
+(defvar office-reader-read-only-hook nil
+  "Hook run in the document buffer after it switched between view and edit mode.")
+
 (defun office-reader--sync-read-only ()
   "After `read-only-mode': switch keymaps, refresh caret and page display."
   (when (and (derived-mode-p 'office-reader-mode) office-reader--doc)
@@ -1228,7 +1231,8 @@ every file it opens."
       (setq office-reader--selection-rects nil))
     (office-reader--install-keymap)
     (force-mode-line-update)
-    (office-reader--redisplay)))
+    (office-reader--redisplay)
+    (run-hooks 'office-reader-read-only-hook)))
 
 (defun office-reader-toggle-read-only (&optional arg)
   "Toggle edit mode; with ARG, edit when ARG is positive."
@@ -1279,6 +1283,7 @@ every file it opens."
                                                             office-reader--doc))
     (when (or pages (eq office-reader--view-mode 'image))
       (office-reader--redisplay))
+    (office-reader--schedule-status)
     result))
 
 (defun office-reader-insert-text (text)
@@ -1410,16 +1415,48 @@ every file it opens."
   "Function that applies an engine command's result plist to the buffer.
 Formats that are not paged, such as the grid, set their own.")
 
+(defvar office-reader-execute-functions nil
+  "Abnormal hook run after an engine command ran and its result was applied.
+Each function takes (ID PARAMS RESULT REQUESTS) in the document buffer, where
+REQUESTS are the UI requests the command queued; `office-reader-results' uses
+it to open the dialogs the command asked for and to show the data it returned.")
+
+(cl-defgeneric office-reader-backend-ui-requests (_format _doc)
+  "UI requests the last engine command queued, as a list of plists.
+Each has a `:kind' (\"dialog\", \"message\", ...); reading them empties the
+queue.  Backends without such requests return nil."
+  nil)
+
+(cl-defgeneric office-reader-backend-command-enabled (_format _doc)
+  "Hash table of engine command id to whether the engine enables it, or nil.
+nil means the engine reports no state and every command is enabled."
+  nil)
+
+(cl-defgeneric office-reader-backend-toggle-source (_format _doc)
+  "Plist of the engine's formatting state at the caret, for toggle commands.
+Keys are read through `office-reader-commands--toggles'; nil when unknown."
+  nil)
+
+(defun office-reader-enabled-table (commands)
+  "Hash table of id to enabled state from the engine catalog COMMANDS (plists)."
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (command commands table)
+      (puthash (plist-get command :id)
+               (not (memq (plist-get command :enabled) '(nil :false))) table))))
+
 (defun office-reader-execute (id &optional params)
   "Run engine command ID with PARAMS (plist) and apply the result."
   (office-reader--require-doc)
-  (funcall
-   office-reader-apply-result-function
-   (condition-case err
-       (office-reader-backend-execute office-reader-format office-reader--doc id params)
-     (rust-error
-      (user-error "office-reader: %s command %s failed: %s"
-                  office-reader-format id (error-message-string err))))))
+  (let* ((raw (condition-case err
+                  (office-reader-backend-execute office-reader-format office-reader--doc
+                                                 id params)
+                (rust-error
+                 (user-error "office-reader: %s command %s failed: %s"
+                             office-reader-format id (error-message-string err)))))
+         (requests (office-reader-backend-ui-requests office-reader-format office-reader--doc))
+         (result (funcall office-reader-apply-result-function raw)))
+    (run-hook-with-args 'office-reader-execute-functions id params result requests)
+    result))
 
 (defun office-reader-undo ()
   "Undo the last edit in the engine."
@@ -1664,11 +1701,52 @@ the same reason."
 
 ;;;; Mode
 
+(cl-defgeneric office-reader-backend-status (_format _doc)
+  "Short text for the mode line (word count, language ...) or nil.
+Backends return it only where the engine provides it."
+  nil)
+
+(defvar-local office-reader--status nil "Mode-line status text from the backend.")
+(defvar-local office-reader--status-timer nil "Idle timer that refreshes `office-reader--status'.")
+
+(defun office-reader--refresh-status (buffer)
+  "Read the backend status of BUFFER into its mode line."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (setq office-reader--status-timer nil)
+      (when office-reader--doc
+        (setq office-reader--status
+              (condition-case nil
+                  (office-reader-backend-status office-reader-format office-reader--doc)
+                (error nil)))
+        (force-mode-line-update)))))
+
+(defun office-reader--schedule-status ()
+  "Refresh the status after Emacs has been idle for a moment."
+  (when (and office-reader--doc (not (timerp office-reader--status-timer)))
+    (setq office-reader--status-timer
+          (run-with-idle-timer 0.8 nil #'office-reader--refresh-status (current-buffer)))))
+
+(defun office-reader-zoom-set (percent)
+  "Set the zoom to PERCENT of the page size."
+  (interactive (list (read-number "Zoom (%): " (round (* 100 (office-reader-current-scale))))))
+  (unless (> percent 0) (user-error "Zoom must be a positive percentage"))
+  (office-reader-set-scale (/ percent 100.0)))
+
+(defvar-keymap office-reader--zoom-click-map
+  :doc "Mouse map of the zoom percentage in the mode line."
+  "<mode-line> <mouse-1>" #'office-reader-zoom-set)
+
 (defun office-reader--mode-line ()
-  "Mode-line position: page, view and read/edit state."
-  (format " P%d/%d[%s][%s]" (1+ (office-reader-current-page)) (max 1 office-reader--page-count)
-          (if (eq office-reader--view-mode 'image) "IMG" "TXT")
-          (if buffer-read-only "RO" "EDIT")))
+  "Mode-line position: page, clickable zoom, view and read/edit state, status."
+  (concat (format " P%d/%d" (1+ (office-reader-current-page)) (max 1 office-reader--page-count))
+          (propertize (format " %d%%" (round (* 100 (office-reader-current-scale))))
+                      'mouse-face 'mode-line-highlight
+                      'help-echo "mouse-1: set the zoom"
+                      'local-map office-reader--zoom-click-map)
+          (format "[%s][%s]" (if (eq office-reader--view-mode 'image) "IMG" "TXT")
+                  (if buffer-read-only "RO" "EDIT"))
+          (and office-reader--status (concat " " office-reader--status))))
 
 (defun office-reader--open-file (file)
   "Open FILE with the buffer's backend, asking for a password up to 3 times."
@@ -1704,6 +1782,7 @@ the same reason."
     (setq buffer-read-only t)
     (set-buffer-modified-p nil)
     (office-reader--install-keymap)
+    (office-reader--schedule-status)
     (if (and (not (eq office-reader-default-view 'text)) (office-reader--can-display-images-p))
         (progn (setq office-reader--view-mode 'image)
                (office-reader--show-placeholder)

@@ -55,6 +55,9 @@
 (declare-function office-reader-epub-dyn-add-resource "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-remove-resource "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-rename-resource "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-undo "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-redo "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-undo-labels "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-validate "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-save "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-modified-p "office-reader-epub-dyn")
@@ -63,6 +66,12 @@
 (declare-function bookmark-delete "bookmark")
 (declare-function bookmark-maybe-load-default-file "bookmark")
 (declare-function nxml-mode "nxml-mode")
+(declare-function office-reader-epub--draw-annotations "office-reader-epub-reading")
+(declare-function office-reader-epub--remember-settings "office-reader-epub-reading")
+(declare-function office-reader-epub--restore-settings "office-reader-epub-reading")
+(declare-function office-reader-epub-progress "office-reader-epub-reading")
+(declare-function follow-scroll-up "follow")
+(declare-function follow-scroll-down "follow")
 
 (defvar shr-fill-text)
 (defvar bookmark-alist)
@@ -415,6 +424,7 @@ Insertion stays possible at both ends of every piece."
       (office-reader-epub--insert-chapter office-reader-epub--chapter))
     (goto-char (point-min))
     (set-buffer-modified-p modified)
+    (office-reader-epub--draw-annotations)
     (force-mode-line-update)))
 
 (defun office-reader-epub--rerender-chapter (index)
@@ -432,7 +442,8 @@ Insertion stays possible at both ends of every piece."
       (goto-char (if inside
                      (min (+ (car bounds) offset) (max (point-min) (1- (point))))
                    here))
-      (set-buffer-modified-p modified))))
+      (set-buffer-modified-p modified)
+      (office-reader-epub--draw-annotations))))
 
 ;;;; Positions: CFI
 
@@ -919,31 +930,55 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
       (office-reader-epub--rerender-chapter index))))
 
 (defun office-reader-epub--edit-source ()
-  "Source buffer that preview undo and redo act on."
-  (or (office-reader-epub--source-buffer (office-reader-epub--chapter-at))
-      (user-error "No edits in this chapter")))
+  "Source buffer of this chapter's text edits, or nil."
+  (office-reader-epub--source-buffer (office-reader-epub--chapter-at)))
+
+(defun office-reader-epub--source-groups (src)
+  "Undo groups of the source buffer SRC, newest first."
+  (and src (with-current-buffer src
+             (office-reader-epub--undo-groups (cons nil buffer-undo-list)))))
+
+(defun office-reader-epub--structural (step)
+  "Run the book's structural STEP (`undo' or `redo'); show the book as it is now."
+  (office-reader-epub--require-editing)
+  (let ((label (condition-case err
+                   (if (eq step 'undo)
+                       (office-reader-epub-dyn-undo office-reader--doc)
+                     (office-reader-epub-dyn-redo office-reader--doc))
+                 (rust-error (user-error "%s" (cadr err))))))
+    (office-reader-epub--reload-structure
+     (min (or office-reader-epub--chapter 0)
+          (1- (length (office-reader-epub-dyn-spine office-reader--doc)))))
+    (set-buffer-modified-p t)
+    (message "%s: %s" (if (eq step 'undo) "Undid" "Redid") label)))
+
+(defun office-reader-epub--text-step (src step)
+  "Undo or redo (STEP) one edit of the source buffer SRC; nil when it has none."
+  (with-current-buffer src
+    (let ((office-reader-epub--source-inhibit t))
+      (condition-case nil
+          (progn (undo-boundary)
+                 (if (eq step 'undo) (undo-only) (undo-redo))
+                 (office-reader-epub-source-apply)
+                 t)
+        (user-error nil)))))
+
+(defun office-reader-epub--history-step (step)
+  "Undo or redo (STEP) the newest edit: a text edit of this chapter, else a book edit."
+  (let ((src (office-reader-epub--edit-source)))
+    (unless (and src (office-reader-epub--text-step src step))
+      (office-reader-epub--structural step))))
 
 (defun office-reader-epub-undo ()
-  "Undo the last edit of this chapter's source and update the preview."
+  "Undo the last edit: of this chapter's source, else of the book structure.
+Metadata, split, merge and resource changes are one step each."
   (interactive)
-  (office-reader-epub--in-book
-    (let ((src (office-reader-epub--edit-source)))
-      (with-current-buffer src
-        (let ((office-reader-epub--source-inhibit t))
-          (undo-boundary)
-          (undo-only))
-        (office-reader-epub-source-apply)))))
+  (office-reader-epub--in-book (office-reader-epub--history-step 'undo)))
 
 (defun office-reader-epub-redo ()
-  "Redo the last undone edit of this chapter's source and update the preview."
+  "Redo the last undone edit of this chapter's source or of the book structure."
   (interactive)
-  (office-reader-epub--in-book
-    (let ((src (office-reader-epub--edit-source)))
-      (with-current-buffer src
-        (let ((office-reader-epub--source-inhibit t))
-          (undo-boundary)
-          (undo-redo))
-        (office-reader-epub-source-apply)))))
+  (office-reader-epub--in-book (office-reader-epub--history-step 'redo)))
 
 (defun office-reader-epub--undo-group-label (group)
   "Label of the undo entries GROUP of a source buffer."
@@ -968,26 +1003,23 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
     (nreverse groups)))
 
 (defun office-reader-epub-undo-history ()
-  "Undo back to an edit chosen from this chapter's edit list, newest first."
+  "Undo back to an edit chosen from the edit list, newest first.
+The list holds this chapter's text edits, then the book's metadata, split,
+merge and resource edits."
   (interactive)
   (office-reader-epub--in-book
     (let* ((src (office-reader-epub--edit-source))
-           (groups (with-current-buffer src
-                     (office-reader-epub--undo-groups (cons nil buffer-undo-list))))
-           (choices (cl-loop for group in groups for step from 1
-                             collect (cons (format "%d. %s" step
-                                                   (office-reader-epub--undo-group-label group))
-                                           step))))
+           (labels (append (mapcar #'office-reader-epub--undo-group-label
+                                   (office-reader-epub--source-groups src))
+                           (office-reader-epub-dyn-undo-labels office-reader--doc)))
+           (choices (cl-loop for label in labels for step from 1
+                             collect (cons (format "%d. %s" step label) step))))
       (unless choices (user-error "No undo history"))
-      (let ((steps (cdr (assoc (completing-read "Undo back to: " choices nil t) choices))))
-        (with-current-buffer src
-          (let ((office-reader-epub--source-inhibit t)
-                (last-command last-command))
-            (dotimes (_ steps)
-              (undo-boundary)
-              (undo-only)
-              (setq last-command 'undo)))
-          (office-reader-epub-source-apply))))))
+      (let ((steps (cdr (assoc (completing-read "Undo back to: " choices nil t) choices)))
+            (last-command last-command))
+        (dotimes (_ steps)
+          (office-reader-epub--history-step 'undo)
+          (setq last-command 'undo))))))
 
 (defun office-reader-epub-save ()
   "Save the book."
@@ -1031,15 +1063,21 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
         (when (eq (window-buffer) (current-buffer))
           (recenter -1))))))
 
+(defun office-reader-epub--end-visible-p ()
+  "Non-nil when the end of the buffer shows in a window of the book."
+  (cl-some (lambda (window) (pos-visible-in-window-p (point-max) window))
+           (get-buffer-window-list (current-buffer) nil t)))
+
 (defun office-reader-epub-next-page ()
-  "Show the next window-height page; past a chapter's end, the next chapter."
+  "Show the next window-height page; past a chapter's end, the next chapter.
+In a two-page spread the whole spread turns."
   (interactive)
   (if (or office-reader-epub--fixed
-          (and (not office-reader-epub--continuous) (pos-visible-in-window-p (point-max))))
+          (and (not office-reader-epub--continuous) (office-reader-epub--end-visible-p)))
       (office-reader-epub--chapter-boundary 1)
     (condition-case nil
         (let ((next-screen-context-lines 0))
-          (scroll-up nil))
+          (if (bound-and-true-p follow-mode) (follow-scroll-up) (scroll-up nil)))
       (end-of-buffer (if office-reader-epub--continuous
                          (message "End of book")
                        (office-reader-epub--chapter-boundary 1))))))
@@ -1052,7 +1090,7 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
       (office-reader-epub--chapter-boundary -1)
     (condition-case nil
         (let ((next-screen-context-lines 0))
-          (scroll-down nil))
+          (if (bound-and-true-p follow-mode) (follow-scroll-down) (scroll-down nil)))
       (beginning-of-buffer (if office-reader-epub--continuous
                                (message "Beginning of book")
                              (office-reader-epub--chapter-boundary -1))))))
@@ -1423,34 +1461,40 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
     (when-let* ((attrs (alist-get next office-reader-epub-themes)))
       (setq office-reader-epub--theme-cookie (apply #'face-remap-add-relative 'default attrs)))
     (setq office-reader-epub--theme next)
+    (office-reader-epub--remember-settings)
     (message "Theme: %s" next)
     next))
 
 (defun office-reader-epub-font-size-increase ()
   "Enlarge the text."
   (interactive)
-  (text-scale-increase 1))
+  (text-scale-increase 1)
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-font-size-decrease ()
   "Shrink the text."
   (interactive)
-  (text-scale-decrease 1))
+  (text-scale-decrease 1)
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-font-size-reset ()
   "Reset the text size."
   (interactive)
-  (text-scale-set 0))
+  (text-scale-set 0)
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-font-family (family)
   "Show the book in font FAMILY."
   (interactive (list (completing-read "Font family: "
                                       (and (display-graphic-p) (delete-dups (font-family-list))))))
-  (buffer-face-set (list :family family)))
+  (buffer-face-set (list :family family))
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-line-spacing (spacing)
   "Set the extra line SPACING (pixels or a fraction of the line height)."
   (interactive (list (read-number "Line spacing: " (or line-spacing 0))))
-  (setq-local line-spacing (and (> spacing 0) spacing)))
+  (setq-local line-spacing (and (> spacing 0) spacing))
+  (office-reader-epub--remember-settings))
 
 ;;;; Book edits
 
@@ -1841,8 +1885,9 @@ Printable keys in EDIT insert text, as typing in the preview should."
          (page (1+ (/ (count-lines (or (car (office-reader-epub--chapter-bounds index)) (point-min))
                                    (window-start))
                       height))))
-    (format " Ch%d/%d%s[%s]" (1+ index) (office-reader-epub--count)
+    (format " Ch%d/%d%s %d%%%%[%s]" (1+ index) (office-reader-epub--count)
             (if (or office-reader-epub--continuous office-reader-epub--fixed) "" (format " p%d" page))
+            (round (* 100 (office-reader-epub-progress)))
             (if buffer-read-only "RO" "EDIT"))))
 
 (defun office-reader-epub--load ()
@@ -1863,6 +1908,7 @@ Printable keys in EDIT insert text, as typing in the preview should."
           office-reader-epub--forward nil
           office-reader-epub--chapter (office-reader-epub--first-linear))
     (setq buffer-read-only t)
+    (office-reader-epub--restore-settings)
     (office-reader-epub--render)
     (set-buffer-modified-p nil)
     (office-reader--install-keymap)
@@ -1958,4 +2004,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
   (office-reader-build-module 'epub))
 
 (provide 'office-reader-epub)
+(require 'office-reader-epub-reading)
 ;;; office-reader-epub.el ends here

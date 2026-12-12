@@ -7,10 +7,10 @@ use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::{CellRef, RangeRef, Value};
 use gridcraft_engine::io::FileKind;
 use gridcraft_engine::model::{
-    BorderLine, BorderStyle, Color, HAlign, PatternType, Sheet, Style, StyleId, Underline, VAlign,
+    Anchor, ShapeKind, BorderLine, BorderStyle, Color, HAlign, PatternType, Sheet, Style, StyleId, Underline, VAlign,
     Visibility, Workbook,
 };
-use gridcraft_engine::{DocState, Session};
+use gridcraft_engine::{DocState, Session, UiRequest};
 use serde_json::{Value as Json, json};
 
 use crate::svg;
@@ -177,6 +177,8 @@ impl Viewport {
 /// One open workbook.
 pub struct GridDoc {
     session: Session,
+    /// UI requests (dialogs, messages) the last [`GridDoc::execute_ui`] queued.
+    ui: Vec<UiRequest>,
 }
 
 fn engine_err(e: gridcraft_engine::EngineError) -> String {
@@ -191,14 +193,14 @@ impl GridDoc {
             .execute_headless("file.open", json!({"path": path}))
             .map_err(engine_err)?;
         session.doc().map_err(engine_err)?;
-        Ok(GridDoc { session })
+        Ok(GridDoc { session, ui: Vec::new() })
     }
 
     /// A new, empty workbook.
     pub fn new_workbook() -> GridDoc {
         let mut session = Session::new();
         session.new_workbook();
-        GridDoc { session }
+        GridDoc { session, ui: Vec::new() }
     }
 
     fn doc(&self) -> Result<&DocState> {
@@ -218,6 +220,36 @@ impl GridDoc {
         self.session
             .execute_headless(id, params)
             .map_err(engine_err)
+    }
+
+    /// Runs engine command `id` for a user at the keyboard: the UI requests the command queues
+    /// (a dialog to open, a message, a cell to edit) are kept for [`GridDoc::take_ui_requests`]
+    /// instead of being dropped as [`GridDoc::execute`] does.
+    pub fn execute_ui(&mut self, id: &str, params: Json) -> Result<Json> {
+        self.session.take_ui_requests();
+        let r = self.session.execute(id, params).map_err(engine_err);
+        self.ui = self.session.take_ui_requests();
+        r
+    }
+
+    /// The UI requests the last [`GridDoc::execute_ui`] queued, as
+    /// `[{kind: "dialog", id, params} | {kind: "message", text} | {kind: "editCell", text}
+    /// | {kind: "insertName", name} | {kind: "openUrl", url}]`; empties the queue.
+    pub fn take_ui_requests(&mut self) -> Json {
+        Json::Array(
+            std::mem::take(&mut self.ui)
+                .into_iter()
+                .map(|q| match q {
+                    UiRequest::Dialog(id, params) => {
+                        json!({"kind": "dialog", "id": id, "params": params})
+                    }
+                    UiRequest::Message(text) => json!({"kind": "message", "text": text}),
+                    UiRequest::EditCell(text) => json!({"kind": "editCell", "text": text}),
+                    UiRequest::InsertName(name) => json!({"kind": "insertName", "name": name}),
+                    UiRequest::OpenUrl(url) => json!({"kind": "openUrl", "url": url}),
+                })
+                .collect(),
+        )
     }
 
     /// The engine's command catalog (id, label, menu, shortcut, params, enabled state).
@@ -332,6 +364,44 @@ impl GridDoc {
                 }
             })
             .collect())
+    }
+
+    /// The floating objects of `sheet` in paint order, as `[{kind, subKind, id, name, row, col,
+    /// dx, dy, x, y, width, height, endRow, endCol}]`: `kind` is `chart`, `image`, `shape`,
+    /// `equation`, `slicer` or `control`; `row`/`col` the anchor cell, `dx`/`dy` the offset in it,
+    /// `x`/`y` the top-left from the sheet origin and `endRow`/`endCol` the last cell the object
+    /// covers. Sizes are in the engine's sheet units, like [`GridDoc::charts`].
+    pub fn objects(&self, sheet: usize) -> Result<Json> {
+        let (_, sh) = self.sheet(sheet)?;
+        let describe = |kind: &str, sub: String, id: u32, name: String, a: &Anchor| {
+            let x = sh.col_left(a.cell.col) + f64::from(a.dx);
+            let y = sh.row_top(a.cell.row) + f64::from(a.dy);
+            json!({
+                "kind": kind, "subKind": sub, "id": id, "name": name,
+                "row": a.cell.row, "col": a.cell.col, "dx": a.dx, "dy": a.dy,
+                "x": x, "y": y, "width": a.width, "height": a.height,
+                "endRow": sh.row_at(y + f64::from(a.height)),
+                "endCol": sh.col_at(x + f64::from(a.width)),
+            })
+        };
+        let mut out = Vec::new();
+        for c in &sh.charts {
+            out.push(describe("chart", format!("{:?}", c.kind), c.id, c.title.clone().unwrap_or_default(), &c.anchor));
+        }
+        for i in &sh.images {
+            out.push(describe("image", i.mime.clone(), i.id, i.alt.clone(), &i.anchor));
+        }
+        for s in &sh.shapes {
+            let kind = if s.kind == ShapeKind::Equation { "equation" } else { "shape" };
+            out.push(describe(kind, format!("{:?}", s.kind), s.id, s.text.clone(), &s.anchor));
+        }
+        for s in &sh.slicers {
+            out.push(describe("slicer", s.table.clone(), s.id, s.caption.clone(), &s.anchor));
+        }
+        for c in &sh.controls {
+            out.push(describe("control", format!("{:?}", c.kind), c.id, c.name.clone(), &c.anchor));
+        }
+        Ok(Json::Array(out))
     }
 
     /// Chart `index` of `sheet` as a standalone SVG document, text included.

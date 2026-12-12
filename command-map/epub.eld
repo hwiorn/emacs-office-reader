@@ -6,6 +6,9 @@
 ;; so the bare "]"/"[" page keys of the Evil conventions are not used for EPUB.
 (
  ;; ---------------------------------------------------------------- Reading: pages and chapters
+ (:id "ui.export" :ko "내보내기" :en "Export…" :menu ("File") :mode both)
+ (:id "ui.save-as" :ko "다른 이름으로 저장" :en "Save As…" :menu ("File") :keys (:mac "s-S") :mode both)
+ (:id "ui.print" :ko "인쇄" :en "Print…" :menu ("File") :keys (:mac "s-p") :mode both)
  (:id "ui.next-page" :ko "다음 페이지" :en "Next page" :menu ("View" "Navigation")
   :keys (:emacs "n" :office "<next>") :evil (:motion "J") :mode view)
  (:id "ui.previous-page" :ko "이전 페이지" :en "Previous page" :menu ("View" "Navigation")
@@ -75,6 +78,18 @@
   :keys (:emacs "0" :mac "s-0" :cua "C-0") :evil (:motion "=") :mode both)
  (:id "ui.font-family" :ko "글꼴 선택" :en "Font family…" :menu ("View" "Appearance")
   :keys (:emacs "C-c C-f") :mode both)
+ (:id "ui.margin" :ko "여백 너비" :en "Margins…" :menu ("View" "Appearance") :mode both)
+ (:id "ui.toggle-spread" :ko "두 쪽 펼침 보기" :en "Two-page spread" :menu ("View" "Appearance") :mode both)
+ (:id "ui.goto-percent" :ko "퍼센트로 이동" :en "Go to percent…" :menu ("View" "Navigation")
+  :keys (:emacs "M-g %") :mode both)
+ (:id "ui.lookup-word" :ko "사전에서 찾기" :en "Look up in dictionary" :menu ("Tools")
+  :keys (:emacs "C-c C-d") :context (text selection) :embark (office-text-range) :mode both)
+ (:id "ui.annotate-highlight" :ko "선택 영역 형광펜" :en "Highlight selection" :menu ("Comment")
+  :keys (:emacs "C-c C-w h") :context (selection) :embark (office-text-range) :mode both)
+ (:id "ui.annotate-note" :ko "메모 달기" :en "Add note" :menu ("Comment")
+  :keys (:emacs "C-c C-w n") :context (selection text) :embark (office-text-range) :mode both)
+ (:id "ui.annotations-list" :ko "형광펜·메모 목록" :en "Highlights and notes" :menu ("Comment")
+  :keys (:emacs "C-c C-w l") :mode both)
  (:id "ui.line-spacing" :ko "줄 간격" :en "Line spacing…" :menu ("View" "Appearance")
   :keys (:emacs "C-c =") :mode both)
 

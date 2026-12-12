@@ -19,7 +19,9 @@
 ;; - Engine ids run `office-reader-FORMAT/ID', which calls the command in
 ;;   `office-reader-engine-overrides' for the id when there is one (saving,
 ;;   zoom, search ...), else the backend's `execute'.  Parameters come from
-;;   `office-reader-engine-params'.  Engine errors become `user-error's that
+;;   `office-reader-engine-params' or, for a command whose catalog signature
+;;   has required fields, are asked for from that signature (minibuffer for
+;;   one field, a form for several).  Engine errors become `user-error's that
 ;;   name the id.
 
 ;;; Code:
@@ -28,9 +30,13 @@
 (require 'easymenu)
 (require 'office-reader-command-map)
 (require 'office-reader-core)
+(require 'office-reader-params)
+(require 'office-reader-results)
+(require 'office-reader-evil)
 
 (declare-function transient-setup "transient")
 (declare-function evil-define-key* "evil-core")
+(declare-function office-reader-evil-bind "office-reader-evil")
 (defvar embark-target-finders)
 (defvar embark-keymap-alist)
 
@@ -113,6 +119,80 @@ Customize."
                       (intern (format "office-reader-%s" rest))
                       (intern (format "office-reader-%s-command" rest))))))
 
+(defvar office-reader-commands--schemas (make-hash-table :test #'equal)
+  "Parsed parameter schemas by (FORMAT . ID).")
+
+(defun office-reader-commands-schema (format id)
+  "Parameter schema of engine command ID of FORMAT, parsed from its catalog signature."
+  (let ((key (cons format id)))
+    (or (gethash key office-reader-commands--schemas)
+        (puthash key (office-reader-params-parse
+                      (alist-get 'params (gethash id (office-reader-commands--engine-index format))))
+                 office-reader-commands--schemas))))
+
+(defun office-reader-commands--mutating-p (format id)
+  "Non-nil when engine command ID of FORMAT edits the document."
+  (eq (gethash id (plist-get (gethash format office-reader-commands--tables) :modes)) 'edit))
+
+(setq office-reader-dialog-schema-function #'office-reader-commands-schema
+      office-reader-dialog-mutating-function #'office-reader-commands--mutating-p)
+
+(defun office-reader-commands--form-p (schema)
+  "Non-nil when SCHEMA is better asked for in a form than field by field."
+  (or (plist-get schema :one-of)
+      (> (cl-count-if (lambda (f) (plist-get f :required)) (plist-get schema :fields)) 1)))
+
+(defun office-reader-commands--choose-alternative (schema)
+  "SCHEMA, or the alternative of it the user picks."
+  (if-let* ((alternatives (plist-get schema :alternatives)))
+      (let* ((labels (mapcar (lambda (a) (cons (office-reader-params--alternative-label a) a))
+                             alternatives))
+             (choice (completing-read "Parameters: " (mapcar #'car labels) nil t)))
+        (cdr (assoc choice labels)))
+    schema))
+
+(defun office-reader-commands--dialog-command-p (format id)
+  "Non-nil when the engine's label for ID of FORMAT ends in an ellipsis.
+Office marks the commands that open a dialog that way; the engine opens it
+when the command runs without parameters."
+  (string-suffix-p "\u2026" (or (alist-get 'label (gethash id (office-reader-commands--engine-index
+                                                              format)))
+                                 "")))
+
+(defun office-reader-commands--ask-for (format id label schema)
+  "Ask for the parameters SCHEMA of command ID of FORMAT requires, then run it.
+One required field is asked in the minibuffer, several in a form."
+  (let ((schema (office-reader-commands--choose-alternative schema)))
+    (if (office-reader-commands--form-p schema)
+        (office-reader-results-open-form format id nil label schema)
+      (let ((params (office-reader-params-ask schema)))
+        (condition-case err
+            (office-reader-execute id params)
+          (user-error
+           (if-let* ((asked (office-reader-params-require-missing schema (cadr err))))
+               (office-reader-results-open-form format id nil label asked params)
+             (signal (car err) (cdr err)))))))))
+
+(defun office-reader-commands--ask-and-run (format id label)
+  "Run command ID of FORMAT, asking for the parameters it needs.
+The parameters come from the signature in the engine catalog.  A command with
+none it cannot do without runs at once; if the engine then names parameters it
+lacks, they are asked for.  One the engine shows a dialog for runs bare so the
+dialog opens, and is asked for only when the engine refuses."
+  (let ((schema (office-reader-commands-schema format id)))
+    (cond
+     ((not (office-reader-params-required-p schema))
+      (condition-case err
+          (office-reader-execute id nil)
+        (user-error
+         (if-let* ((asked (office-reader-params-require-missing schema (cadr err))))
+             (office-reader-commands--ask-for format id label asked)
+           (signal (car err) (cdr err))))))
+     ((and (office-reader-commands--dialog-command-p format id)
+           (condition-case nil (progn (office-reader-execute id nil) t)
+             (user-error nil))))
+     (t (office-reader-commands--ask-for format id label schema)))))
+
 (defun office-reader-run-engine-command (format id)
   "Run engine command ID of FORMAT in the current buffer."
   (let ((override (alist-get id (alist-get format office-reader-engine-overrides)
@@ -123,9 +203,14 @@ Customize."
      (t
       (when (and (eq (gethash id (plist-get table :modes)) 'edit) buffer-read-only)
         (user-error "%s: read-only document; press C-x C-q to edit" id))
-      (let ((params-fn (alist-get id (alist-get format office-reader-engine-params)
-                                  nil nil #'equal)))
-        (office-reader-execute id (and params-fn (funcall params-fn))))))))
+      (if-let* ((params-fn (alist-get id (alist-get format office-reader-engine-params)
+                                      nil nil #'equal)))
+          (office-reader-execute id (funcall params-fn))
+        (office-reader-commands--ask-and-run
+         format id
+         (let ((entry (cl-find id (plist-get table :entries)
+                               :key (lambda (e) (plist-get e :id)) :test #'equal)))
+           (or (plist-get entry :label) id))))))))
 
 (defun office-reader-commands--define (format row engine-cmd)
   "Return the command symbol for ROW of FORMAT, defining it when generated."
@@ -172,10 +257,90 @@ Customize."
               (cons (car node) (office-reader-commands--menu-spec (cdr node)))))
           tree))
 
-(defun office-reader-commands--menu-item (entry)
-  "Easy-menu item for table ENTRY."
-  (vector (plist-get entry :label) (plist-get entry :command)
-          :active `(office-reader-commands--offered-p ',(plist-get entry :mode))))
+(defconst office-reader-commands--toggles
+  '((word ("format.bold" :bold) ("format.italic" :italic) ("format.underline" :underline)
+          ("format.strikethrough" :strike) ("format.subscript" :subscript)
+          ("format.superscript" :superscript) ("format.smallCaps" :smallCaps))
+    (deck ("format.bold" :bold) ("format.italic" :italic) ("format.underline" :underline)
+          ("format.strikethrough" :strike) ("format.superscript" :superscript)
+          ("format.subscript" :subscript) ("format.bullets" :bullets)
+          ("format.numbering" :numbering))
+    (grid ("home.bold" :font :bold) ("home.italic" :font :italic)
+          ("home.underline" :font :underline) ("home.strikethrough" :font :strike)
+          ("home.superscript" :font :vert "Superscript") ("home.subscript" :font :vert "Subscript")
+          ("home.wrapText" :align :wrap) ("home.shrinkToFit" :align :shrink)
+          ("home.alignLeft" :align :h "Left") ("home.alignCenter" :align :h "Center")
+          ("home.alignRight" :align :h "Right")))
+  "Per format, the toggle commands: (ID KEY... [VALUE]).
+KEY... is the path into the engine's state plist (the caret's format for Word
+and Deck, the active cell's style for the grid); a string VALUE ends the path
+and is what the state must equal, otherwise any value but false or \"None\"
+means on.")
+
+(defun office-reader-commands--toggle (format id)
+  "The toggle spec (KEY... [VALUE]) of command ID in FORMAT, or nil."
+  (cdr (assoc id (alist-get format office-reader-commands--toggles))))
+
+(defvar-local office-reader-commands--state-cache nil
+  "(TIME ENABLED SOURCE): the engine's command states, kept briefly for menus.")
+
+(defun office-reader-commands--states ()
+  "The engine's (ENABLED . TOGGLE-SOURCE) for this buffer, read at most every 0.3 s."
+  (when (and office-reader-format office-reader--doc)
+    (let ((cache office-reader-commands--state-cache))
+      (unless (and cache (< (- (float-time) (car cache)) 0.3))
+        (setq cache (list (float-time)
+                          (ignore-errors
+                            (office-reader-backend-command-enabled
+                             office-reader-format office-reader--doc))
+                          (ignore-errors
+                            (office-reader-backend-toggle-source
+                             office-reader-format office-reader--doc)))
+              office-reader-commands--state-cache cache))
+      (cons (nth 1 cache) (nth 2 cache)))))
+
+(add-hook 'office-reader-execute-functions
+          (lambda (&rest _) (setq office-reader-commands--state-cache nil)))
+
+(defun office-reader-commands-enabled-p (format id)
+  "Non-nil when the engine of FORMAT enables command ID for the current state."
+  (let ((table (car (and (eq format office-reader-format)
+                         (office-reader-commands--states)))))
+    (or (null table) (gethash id table t))))
+
+(defun office-reader-commands-on-p (format id)
+  "Non-nil when toggle command ID of FORMAT is on for the current state."
+  (when-let* ((spec (office-reader-commands--toggle format id))
+              (source (cdr (and (eq format office-reader-format)
+                                (office-reader-commands--states)))))
+    (let* ((value (stringp (car (last spec))))
+           (path (if value (butlast spec) spec))
+           (state (cl-reduce (lambda (plist key) (plist-get plist key)) path
+                             :initial-value source)))
+      (if value
+          (equal state (car (last spec)))
+        (not (member state '(nil :false "None" :null)))))))
+
+(defun office-reader-commands--decorate (format entry)
+  "ENTRY's label with a check mark when its toggle is on, for FORMAT."
+  (let ((label (plist-get entry :label)))
+    (if (and (office-reader-commands--toggle format (plist-get entry :id))
+             (office-reader-commands-on-p format (plist-get entry :id)))
+        (concat "\u2713 " label)
+      label)))
+
+(defun office-reader-commands--menu-item (entry &optional format)
+  "Easy-menu item for table ENTRY of FORMAT (default the buffer's).
+The item is enabled while the engine enables the command, and a toggle shows
+whether it is on."
+  (let ((id (plist-get entry :id))
+        (format (or format office-reader-format)))
+    (vconcat
+     (list (plist-get entry :label) (plist-get entry :command)
+           :enable `(and (office-reader-commands--offered-p ',(plist-get entry :mode))
+                         (office-reader-commands-enabled-p ',format ,id)))
+     (when (office-reader-commands--toggle format id)
+       `(:style toggle :selected (office-reader-commands-on-p ',format ,id))))))
 
 ;;;; Building
 
@@ -237,7 +402,8 @@ and copy under CUA) takes effect only while there is a selection, as in
           (push entry entries)
           (when menu
             (setq menu-tree (office-reader-commands--menu-insert
-                             menu-tree menu (office-reader-commands--menu-item entry))))
+                             menu-tree menu
+                             (office-reader-commands--menu-item entry format))))
           (pcase-dolist (`(,layer ,key ,_id ,prop) (office-reader-command-map--row-bindings row))
             (pcase layer
               ('main (dolist (map maps) (office-reader-commands--bind map key command)))
@@ -251,19 +417,25 @@ and copy under CUA) takes effect only while there is a selection, as in
                        evil)))))))
     (pcase-dolist (`(,map ,key ,command) (nreverse late))
       (office-reader-commands--bind map key command))
-    (let ((menu-map (easy-menu-create-menu
-                     (format "%s" (upcase (symbol-name format)))
-                     (office-reader-commands--menu-spec menu-tree))))
-      (dolist (map (list view edit))
-        (keymap-set map "<menu-bar> <office-reader>"
-                    (cons (upcase (symbol-name format)) menu-map))
-        (keymap-set map "<down-mouse-3>" #'office-reader-context-menu)
-        (keymap-set map "<mouse-3>" #'ignore)))
+    (dolist (map (list view edit))
+      (office-reader-commands--install-tab-menus map menu-tree)
+      (keymap-set map "<down-mouse-3>" #'office-reader-context-menu)
+      (keymap-set map "<mouse-3>" #'ignore))
     (let ((table (list :format format :view view :edit edit :modes modes
                        :entries (nreverse entries) :evil (nreverse evil))))
       (puthash format table office-reader-commands--tables)
       (office-reader-commands--evil-bind table)
       table)))
+
+(defun office-reader-commands--install-tab-menus (map menu-tree)
+  "Install one menu-bar menu per ribbon tab of MENU-TREE in MAP.
+The tabs keep the ribbon's order from left to right."
+  (cl-loop for tab in (reverse menu-tree)
+           for index downfrom (1- (length menu-tree))
+           do (let ((name (car tab)))
+                (keymap-set map (format "<menu-bar> <office-reader-tab-%d>" index)
+                            (cons name (easy-menu-create-menu
+                                        name (office-reader-commands--menu-spec (cdr tab))))))))
 
 (defun office-reader-commands-table (format)
   "FORMAT's command table, built on first use."
@@ -296,10 +468,15 @@ and copy under CUA) takes effect only while there is a selection, as in
      (lambda (entry)
        (let ((map (make-sparse-keymap)))
          (keymap-set map "<header-line> <mouse-1>" (plist-get entry :command))
-         (propertize (concat " " (plist-get entry :label) " ")
-                     'mouse-face 'mode-line-highlight
-                     'help-echo (plist-get entry :id)
-                     'keymap map)))
+         (let ((id (plist-get entry :id)))
+           (propertize (concat " " (plist-get entry :label) " ")
+                       'face (cond ((not (office-reader-commands-enabled-p office-reader-format id))
+                                    'shadow)
+                                   ((office-reader-commands-on-p office-reader-format id)
+                                    'mode-line-emphasis))
+                       'mouse-face 'mode-line-highlight
+                       'help-echo id
+                       'keymap map))))
      (cl-remove-if-not (lambda (entry)
                          (and (plist-get entry :strip)
                               (office-reader-commands--offered-p (plist-get entry :mode))))
@@ -333,7 +510,8 @@ its own targets from command-map/targets.eld."
   "Context menu keymap of FORMAT for TARGET."
   (easy-menu-create-menu
    (symbol-name target)
-   (mapcar #'office-reader-commands--menu-item
+   (mapcar (lambda (entry)
+             (office-reader-commands--menu-item entry format))
            (office-reader-commands-context-entries format target))))
 
 (defun office-reader-context-menu (&optional event)
@@ -386,6 +564,14 @@ its own targets from command-map/targets.eld."
                        (concat (nth (/ i (length pool)) pool)
                                (nth (% i (length pool)) pool))))))
 
+(defun office-reader-commands--transient-suffix (format entry key)
+  "Transient suffix on KEY for ENTRY of FORMAT: checked when on, inapt when disabled."
+  (let ((id (plist-get entry :id)))
+    (list key
+          `(lambda () (office-reader-commands--decorate ',format ',entry))
+          (plist-get entry :command)
+          :inapt-if `(lambda () (not (office-reader-commands-enabled-p ',format ,id))))))
+
 (defun office-reader-commands-transient (format)
   "Define and return FORMAT's ribbon transient prefix."
   (require 'transient)
@@ -407,8 +593,8 @@ its own targets from command-map/targets.eld."
                            ,@(mapcar (lambda (group)
                                        (apply #'vector (car group)
                                               (mapcar (lambda (pair)
-                                                        (list (cdr pair) (plist-get (car pair) :label)
-                                                              (plist-get (car pair) :command)))
+                                                        (office-reader-commands--transient-suffix
+                                                         format (car pair) (cdr pair)))
                                                       (cdr group))))
                                      groups))
                         t)
@@ -446,6 +632,48 @@ its own targets from command-map/targets.eld."
              do (keymap-set map key (plist-get entry :command)))
     map))
 
+(defvar office-reader-target-labelers nil
+  "Alist of format to a function returning the label of the object under the caret.")
+
+(declare-function office-reader-grid-active-ref "office-reader-grid")
+(declare-function office-reader-grid-range-string "office-reader-grid-render")
+(declare-function office-reader-grid--selected-ranges "office-reader-grid")
+(declare-function office-reader-deck--selected-ids "office-reader-deck")
+
+(defun office-reader-commands--grid-label ()
+  "Label of the grid selection: a cell such as `cell A1' or a range such as `range A1:B3'."
+  (let ((ranges (office-reader-grid--selected-ranges)))
+    (pcase (car ranges)
+      (`(,r0 ,c0 ,r1 ,c1)
+       (if (and (= r0 r1) (= c0 c1) (null (cdr ranges)))
+           (format "cell %s" (office-reader-grid-active-ref))
+         (format "range %s" (mapconcat (lambda (range) (apply #'office-reader-grid-range-string range))
+                                       ranges ",")))))))
+
+(defun office-reader-commands--deck-label ()
+  "Label of the deck selection: `slide N' or `shape ID on slide N'."
+  (let ((ids (office-reader-deck--selected-ids))
+        (slide (1+ (office-reader-current-page))))
+    (if ids
+        (format "%s on slide %d"
+                (if (cdr ids) (format "%d shapes" (length ids)) (format "shape %d" (car ids)))
+                slide)
+      (format "slide %d" slide))))
+
+(setf (alist-get 'grid office-reader-target-labelers) #'office-reader-commands--grid-label
+      (alist-get 'deck office-reader-target-labelers) #'office-reader-commands--deck-label)
+
+(defun office-reader-commands-target-label ()
+  "Describe the object a context menu or Embark action would act on."
+  (if-let* ((labeler (alist-get office-reader-format office-reader-target-labelers)))
+      (funcall labeler)
+    (let ((page (1+ (office-reader-current-page))))
+      (pcase (office-reader-commands-context-target)
+        ('selection (format "selection on page %d" page))
+        ('table-cell (format "table cell on page %d" page))
+        ('text (format "text on page %d" page))
+        (_ (format "page %d" page))))))
+
 (defun office-reader-commands-embark-target ()
   "Embark target finder for office-reader buffers."
   (when (and (derived-mode-p 'office-reader-mode) office-reader--doc)
@@ -458,7 +686,7 @@ its own targets from command-map/targets.eld."
            (sym (intern (format "office-reader-embark-%s-map" type))))
       (set sym (office-reader-commands-embark-keymap office-reader-format type))
       (setf (alist-get type embark-keymap-alist) (list sym))
-      (list type (format "page %d" (1+ (office-reader-current-page)))))))
+      (list type (office-reader-commands-target-label)))))
 
 (with-eval-after-load 'embark
   (add-to-list 'embark-target-finders #'office-reader-commands-embark-target))
@@ -469,7 +697,8 @@ its own targets from command-map/targets.eld."
   "Bind TABLE's Evil keys when Evil is loaded."
   (when (featurep 'evil)
     (pcase-dolist (`(,state ,key ,command ,map) (plist-get table :evil))
-      (evil-define-key* state map (kbd key) command))))
+      (evil-define-key* state map (kbd key) command))
+    (office-reader-evil-bind table)))
 
 (with-eval-after-load 'evil
   (maphash (lambda (_format table) (office-reader-commands--evil-bind table))
