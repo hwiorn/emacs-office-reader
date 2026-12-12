@@ -1,0 +1,3742 @@
+{
+ "cmd_color_at_tests": {
+  "src": "crates/engine/src/cmd/color_at_tests.rs",
+  "tests": {
+   "a_point_in_a_shape_gives_its_fill_and_one_beside_it_the_background": {
+    "line": 19,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_see_through_fill_gives_the_colour_it_is_drawn_with": {
+    "line": 41,
+    "reason": "",
+    "status": "ported"
+   },
+   "points_outside_the_slide_and_bad_parameters_are_errors": {
+    "line": 53,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "cmd_design_browse_theme_tests": {
+  "src": "crates/engine/src/cmd/design/browse_theme_tests.rs",
+  "tests": {
+   "a_preserved_master_stays_beside_the_template": {
+    "line": 112,
+    "reason": "needs helper `brand_template`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "a_template_brings_its_master_and_layouts_and_slides_follow": {
+    "line": 65,
+    "reason": "needs helper `brand_template`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "applies_the_theme_of_another_deck_and_undoes": {
+    "line": 9,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "effect_scheme_replaces_format_and_keeps_colours_and_fonts": {
+    "line": 135,
+    "reason": "",
+    "status": "ported"
+   },
+   "preserve_and_placeholders_edit_the_open_master_or_layout": {
+    "line": 186,
+    "reason": "needs helper `layout_placeholders_edit_one_undo_step`, which does not compile: cannot find type `RunKind` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "cmd_design_master_view_tests": {
+  "src": "crates/engine/src/cmd/design/master_view_tests.rs",
+  "tests": {
+   "a_master_view_command_with_toggle_closes_the_master_it_shows": {
+    "line": 5,
+    "reason": "does not compile against the adapter: `?` couldn't convert the error to `EngineError`",
+    "status": "not applicable"
+   }
+  }
+ },
+ "cmd_design_tests": {
+  "src": "crates/engine/src/cmd/design/tests.rs",
+  "tests": {
+   "background_all_applies_to_master_and_new_slides_inherit": {
+    "line": 308,
+    "reason": "",
+    "status": "ported"
+   },
+   "background_all_clears_layout_overrides_even_if_slides_and_master_match": {
+    "line": 458,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "background_all_only_touches_used_masters": {
+    "line": 431,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "background_copy_from_slide_following_master_preserves_master_and_layout_backgrounds": {
+    "line": 346,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "background_picture_options_tile_transparency_and_copy": {
+    "line": 242,
+    "reason": "needs helper `png`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "background_rejects_invalid_index": {
+    "line": 489,
+    "reason": "",
+    "status": "ported"
+   },
+   "background_reset_all_preserves_master_and_layout_backgrounds": {
+    "line": 389,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "civil_dates": {
+    "line": 57,
+    "reason": "does not compile against the adapter: cannot find function `civil` in module `super`",
+    "status": "not applicable"
+   },
+   "colors_dialog_apply_and_reject": {
+    "line": 68,
+    "reason": "does not compile against the adapter: cannot find function `builtin_color_schemes` in this scope",
+    "status": "not applicable"
+   },
+   "fonts_dialog_apply_and_reject": {
+    "line": 145,
+    "reason": "needs helper `font_scheme`, which does not compile: cannot find type `FontScheme` in this scope",
+    "status": "not applicable"
+   },
+   "layout_commands_reject_invalid_index": {
+    "line": 38,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "cmd_guides_tests": {
+  "src": "crates/engine/src/cmd/guides_tests.rs",
+  "tests": {
+   "add_move_delete_and_undo": {
+    "line": 12,
+    "reason": "",
+    "status": "ported"
+   },
+   "drag_a_guide_drop_it_off_the_slide_and_snap_shapes_to_it": {
+    "line": 29,
+    "reason": "",
+    "status": "ported"
+   },
+   "guides_round_trip_through_pptx": {
+    "line": 84,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "replacing_guides_validates_atomically_and_undoes_the_whole_vector": {
+    "line": 58,
+    "reason": "does not compile against the adapter: cannot find value `MAX_GUIDES` in module `super`",
+    "status": "not applicable"
+   }
+  }
+ },
+ "cmd_insert_icon_and_picture_tests": {
+  "src": "crates/engine/src/cmd/insert/icon_and_picture_tests.rs",
+  "tests": {
+   "a_named_run_without_a_marker_still_reflows": {
+    "line": 269,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "a_text_box_breaks_the_picture_row": {
+    "line": 93,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "bad_input_adds_no_slides": {
+    "line": 122,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "captions_and_titles_use_the_file_stem": {
+    "line": 64,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "edit_reflows_the_album_in_one_undo": {
+    "line": 191,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "edit_without_pictures_reopens_the_dialog": {
+    "line": 167,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "fit_is_larger_than_one_picture_and_four_up_is_one_slide": {
+    "line": 141,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "frames_set_the_picture_line": {
+    "line": 77,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "no_pictures_opens_the_dialog_without_editing": {
+    "line": 107,
+    "reason": "",
+    "status": "ported"
+   },
+   "picture_options_and_theme_are_one_step": {
+    "line": 208,
+    "reason": "does not compile against the adapter: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "two_albums_stay_independent": {
+    "line": 249,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "two_pictures_one_per_slide_are_one_undo": {
+    "line": 37,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "two_up_shares_one_slide": {
+    "line": 55,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "unknown_theme_and_a_plain_slide_change_nothing": {
+    "line": 231,
+    "reason": "needs helper `pic`, which does not compile: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "cmd_ruler_tests": {
+  "src": "crates/engine/src/cmd/ruler_tests.rs",
+  "tests": {
+   "ruler_reports_the_text_area_and_indents": {
+    "line": 16,
+    "reason": "",
+    "status": "ported"
+   },
+   "tabs_add_move_remove_clear_and_undo": {
+    "line": 30,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "cmd_selection_tests": {
+  "src": "crates/engine/src/cmd/selection_tests.rs",
+  "tests": {
+   "bring_forward_and_send_backward_stay_inside_the_group": {
+    "line": 54,
+    "reason": "",
+    "status": "ported"
+   },
+   "eye_show_all_and_hide_all": {
+    "line": 111,
+    "reason": "",
+    "status": "ported"
+   },
+   "lock_cascades_through_groups_and_undoes": {
+    "line": 146,
+    "reason": "",
+    "status": "ported"
+   },
+   "lock_group_with_its_child_targeted_leaves_child_locked": {
+    "line": 138,
+    "reason": "",
+    "status": "ported"
+   },
+   "locked_objects_are_picked_on_the_canvas_but_not_dragged": {
+    "line": 203,
+    "reason": "",
+    "status": "ported"
+   },
+   "locked_objects_refuse_moving_sizing_rotating_but_take_formatting": {
+    "line": 170,
+    "reason": "",
+    "status": "ported"
+   },
+   "rename_from_the_pane_undoes": {
+    "line": 264,
+    "reason": "",
+    "status": "ported"
+   },
+   "reorder_is_the_drag_and_drop_among_siblings": {
+    "line": 82,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_from_the_pane": {
+    "line": 227,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "engine": {
+  "src": "crates/engine/src/tests.rs",
+  "tests": {
+   "a_cancelled_drag_inserts_nothing_and_puts_a_resize_back": {
+    "line": 1321,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_cancelled_move_leaves_no_smart_guide": {
+    "line": 1351,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_click_in_a_selected_table_enters_the_clicked_cell": {
+    "line": 2024,
+    "reason": "needs helper `text_point`, which does not compile: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "a_failed_all_slides_export_says_what_was_written": {
+    "line": 4215,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_long_ink_stroke_is_extended_in_place_and_capped": {
+    "line": 6003,
+    "reason": "does not compile against the adapter: constant `MAX_GESTURE_POINTS` is private",
+    "status": "not applicable"
+   },
+   "a_macos_hidden_system_font_is_not_reported_missing": {
+    "line": 2424,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_mismatched_export_leaves_the_destination_untouched": {
+    "line": 8177,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_params_doc_spells_out_each_parameter": {
+    "line": 5208,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_pasted_or_duplicated_placeholder_keeps_its_inherited_look": {
+    "line": 331,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_pasted_placeholder_ignores_the_masters_font_reference": {
+    "line": 610,
+    "reason": "does not compile against the adapter: unresolved import `deckcraft_color`",
+    "status": "not applicable"
+   },
+   "a_pasted_placeholder_keeps_the_style_precedence_of_its_box": {
+    "line": 566,
+    "reason": "does not compile against the adapter: unresolved import `deckcraft_color`",
+    "status": "not applicable"
+   },
+   "a_placeholder_duplicated_by_dragging_keeps_its_look": {
+    "line": 362,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_png_export_can_leave_the_background_transparent": {
+    "line": 4950,
+    "reason": "exports animated GIF, which the adapter does not offer",
+    "status": "not applicable"
+   },
+   "a_png_export_records_the_slide_resolution": {
+    "line": 4928,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_render` in this scope",
+    "status": "not applicable"
+   },
+   "a_shape_copied_from_a_group_pastes_where_it_was_drawn": {
+    "line": 244,
+    "reason": "does not compile against the adapter: cannot find module or crate `connect` in this scope",
+    "status": "not applicable"
+   },
+   "a_shape_in_front_of_edited_text_takes_the_click": {
+    "line": 6864,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_slide_placeholder_pasted_in_slide_master_view_stays_a_placeholder": {
+    "line": 509,
+    "reason": "",
+    "status": "ported"
+   },
+   "action_button_fill_follows_the_theme": {
+    "line": 7485,
+    "reason": "",
+    "status": "ported"
+   },
+   "action_settings_set_click_and_hover": {
+    "line": 4782,
+    "reason": "",
+    "status": "ported"
+   },
+   "active_document_transitions_invalidate_captures_without_edits": {
+    "line": 8478,
+    "reason": "does not compile against the adapter: cannot borrow `s` as immutable because it is also borrowed as mutable",
+    "status": "not applicable"
+   },
+   "align_and_distribute": {
+    "line": 1184,
+    "reason": "",
+    "status": "ported"
+   },
+   "align_and_distribute_refuse_dir_and_to_that_are_not_strings": {
+    "line": 1251,
+    "reason": "",
+    "status": "ported"
+   },
+   "align_and_distribute_refuse_values_they_do_not_name": {
+    "line": 1213,
+    "reason": "",
+    "status": "ported"
+   },
+   "an_embedded_face_is_used_when_the_machine_lacks_it": {
+    "line": 2432,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../render/tests/fixtures/colr-squares.ttf`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "an_exhausted_id_space_refuses_growth": {
+    "line": 6149,
+    "reason": "",
+    "status": "ported"
+   },
+   "artistic_effects_apply_change_remove_and_round_trip": {
+    "line": 4806,
+    "reason": "does not compile against the adapter: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "autocorrect_options_as_you_type": {
+    "line": 5415,
+    "reason": "",
+    "status": "ported"
+   },
+   "autocorrect_superscripts_ordinals_as_you_type": {
+    "line": 5501,
+    "reason": "",
+    "status": "ported"
+   },
+   "autoformat_starts_bulleted_and_numbered_lists_as_you_type": {
+    "line": 5532,
+    "reason": "",
+    "status": "ported"
+   },
+   "background_loads_are_adopted_through_a_command": {
+    "line": 6109,
+    "reason": "",
+    "status": "ported"
+   },
+   "base64_roundtrip": {
+    "line": 1540,
+    "reason": "",
+    "status": "ported"
+   },
+   "bold_copy_is_html_and_pages_html_pastes_bold": {
+    "line": 894,
+    "reason": "",
+    "status": "ported"
+   },
+   "bold_toggles_on_a_selected_table_cell": {
+    "line": 7679,
+    "reason": "",
+    "status": "ported"
+   },
+   "caret_moves_by_line_in_a_wrapped_cell": {
+    "line": 2046,
+    "reason": "",
+    "status": "ported"
+   },
+   "cell_fill_walks_only_the_cells_a_huge_selection_covers": {
+    "line": 2807,
+    "reason": "",
+    "status": "ported"
+   },
+   "cell_text_is_laid_out_where_the_cell_draws_it": {
+    "line": 1814,
+    "reason": "needs helper `text_point`, which does not compile: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "change_case_spans_formatting_runs": {
+    "line": 6567,
+    "reason": "",
+    "status": "ported"
+   },
+   "chart_options_text_color_sets_clears_and_refuses": {
+    "line": 7295,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "click_into_placeholder_starts_editing": {
+    "line": 1368,
+    "reason": "",
+    "status": "ported"
+   },
+   "clicking_a_resize_handle_does_not_change_or_refit_selected_shapes": {
+    "line": 7005,
+    "reason": "",
+    "status": "ported"
+   },
+   "clicking_the_frame_of_a_selected_plain_shape_still_takes_the_caret": {
+    "line": 5104,
+    "reason": "",
+    "status": "ported"
+   },
+   "clicking_the_frame_of_a_text_box_selects_it_whole": {
+    "line": 5068,
+    "reason": "",
+    "status": "ported"
+   },
+   "clicks_in_flipped_shapes_hit_the_text_where_it_is_drawn": {
+    "line": 2452,
+    "reason": "",
+    "status": "ported"
+   },
+   "clicks_while_editing_a_cell_move_the_caret_between_cells": {
+    "line": 1858,
+    "reason": "needs helper `text_point`, which does not compile: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "clipboard_copy_paste_shapes_and_slides": {
+    "line": 229,
+    "reason": "",
+    "status": "ported"
+   },
+   "column_width_can_keep_the_table_width": {
+    "line": 2155,
+    "reason": "",
+    "status": "ported"
+   },
+   "connector_default_sites_follow_the_dominant_direction": {
+    "line": 7520,
+    "reason": "",
+    "status": "ported"
+   },
+   "connectors_follow_glued_shapes": {
+    "line": 1610,
+    "reason": "needs helper `line_ends`, which does not compile: cannot find module or crate `connect` in this scope",
+    "status": "not applicable"
+   },
+   "copied_shapes_are_not_pasted_while_the_notes_are_being_edited": {
+    "line": 685,
+    "reason": "",
+    "status": "ported"
+   },
+   "copied_shapes_paste_as_shapes_while_a_text_box_is_being_edited": {
+    "line": 671,
+    "reason": "",
+    "status": "ported"
+   },
+   "cut_with_only_a_caret_changes_nothing": {
+    "line": 145,
+    "reason": "",
+    "status": "ported"
+   },
+   "damaged_native_file_opens_as_repaired_copy": {
+    "line": 4056,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_format` in this scope",
+    "status": "not applicable"
+   },
+   "distribute_wide_middle_stays_in_selection_bounds": {
+    "line": 1200,
+    "reason": "",
+    "status": "ported"
+   },
+   "double_click_edits_text_inside_group": {
+    "line": 1736,
+    "reason": "",
+    "status": "ported"
+   },
+   "double_click_in_a_cell_selects_the_word_clicked": {
+    "line": 1833,
+    "reason": "needs helper `text_point`, which does not compile: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "double_click_in_table_uses_grown_row_heights": {
+    "line": 1722,
+    "reason": "",
+    "status": "ported"
+   },
+   "double_clicking_a_capped_freeform_keeps_its_vertices": {
+    "line": 6019,
+    "reason": "does not compile against the adapter: constant `MAX_GESTURE_POINTS` is private",
+    "status": "not applicable"
+   },
+   "dragging_a_border_while_editing_a_cell_keeps_editing": {
+    "line": 2143,
+    "reason": "",
+    "status": "ported"
+   },
+   "dragging_a_row_border_sets_the_row_height": {
+    "line": 2115,
+    "reason": "",
+    "status": "ported"
+   },
+   "dragging_across_cells_selects_a_range_of_cells": {
+    "line": 1910,
+    "reason": "",
+    "status": "ported"
+   },
+   "dragging_column_borders_resizes_columns": {
+    "line": 2081,
+    "reason": "",
+    "status": "ported"
+   },
+   "dragging_inside_edited_text_selects_text": {
+    "line": 5125,
+    "reason": "",
+    "status": "ported"
+   },
+   "dragging_the_frame_of_edited_text_moves_the_box": {
+    "line": 5015,
+    "reason": "",
+    "status": "ported"
+   },
+   "drawing_a_line_between_shapes_glues_it": {
+    "line": 1638,
+    "reason": "needs helper `line_ends`, which does not compile: cannot find module or crate `connect` in this scope",
+    "status": "not applicable"
+   },
+   "duplicate_gives_the_next_automatic_name_and_keeps_a_chosen_one": {
+    "line": 720,
+    "reason": "",
+    "status": "ported"
+   },
+   "duplicate_numbers_from_the_shape_count_when_names_repeat": {
+    "line": 751,
+    "reason": "",
+    "status": "ported"
+   },
+   "duplicating_a_group_does_not_repeat_the_names_of_its_members": {
+    "line": 771,
+    "reason": "",
+    "status": "ported"
+   },
+   "duplicating_a_group_renames_its_automatic_children": {
+    "line": 821,
+    "reason": "",
+    "status": "ported"
+   },
+   "duplicating_a_moved_copy_repeats_the_move": {
+    "line": 7188,
+    "reason": "",
+    "status": "ported"
+   },
+   "duplicating_a_shape_in_a_group_copies_it_into_the_group": {
+    "line": 7228,
+    "reason": "does not compile against the adapter: cannot find module or crate `connect` in this scope",
+    "status": "not applicable"
+   },
+   "edit_points_add_and_delete_point_forget_the_point_type": {
+    "line": 3947,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_add_point_at_the_start_of_an_open_outline": {
+    "line": 4001,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_conversion_is_one_undo_step": {
+    "line": 6668,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_delete_segment_opens_the_outline": {
+    "line": 3912,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_escape_cancels_a_point_or_handle_drag": {
+    "line": 3516,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_escape_takes_back_the_point_type_of_a_modifier_drag": {
+    "line": 3692,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_handle_drag_modifiers_set_the_point_type": {
+    "line": 3639,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_open_and_close_path": {
+    "line": 3872,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_path_parse_and_write": {
+    "line": 3561,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_remembered_point_type_follows_undo_redo_and_its_shape": {
+    "line": 3733,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_right_click_on_a_handle_keeps_the_picked_vertex": {
+    "line": 4036,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_right_click_picks_the_point_or_the_segment": {
+    "line": 4021,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_right_click_records_the_place_on_the_segment": {
+    "line": 3964,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_straight_and_curved_segments": {
+    "line": 3828,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_turns_a_preset_into_a_freeform_and_moves_adds_deletes": {
+    "line": 3429,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_types_and_handles": {
+    "line": 3573,
+    "reason": "",
+    "status": "ported"
+   },
+   "edit_points_with_the_pointer_and_curves": {
+    "line": 3482,
+    "reason": "",
+    "status": "ported"
+   },
+   "editing_a_cell_ends_the_selected_cell_range": {
+    "line": 1891,
+    "reason": "",
+    "status": "ported"
+   },
+   "editing_notes_keeps_their_formatting_through_pptx": {
+    "line": 5372,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "editing_shrink_text_stores_the_layout_scale": {
+    "line": 185,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "editing_text_refits_a_saved_shrink": {
+    "line": 165,
+    "reason": "",
+    "status": "ported"
+   },
+   "editor_replacements_report_autocorrection_and_cancel_only_the_open_session": {
+    "line": 8541,
+    "reason": "",
+    "status": "ported"
+   },
+   "every_command_id_is_registered_once": {
+    "line": 6142,
+    "reason": "",
+    "status": "ported"
+   },
+   "every_command_survives_empty_and_hostile_params": {
+    "line": 1514,
+    "reason": "",
+    "status": "ported"
+   },
+   "every_params_doc_names_its_keys": {
+    "line": 5199,
+    "reason": "does not compile against the adapter: function `param_keys` is private",
+    "status": "not applicable"
+   },
+   "existing_unsupported_destination_is_untouched": {
+    "line": 8275,
+    "reason": "",
+    "status": "ported"
+   },
+   "explicit_export_format_must_match_the_path": {
+    "line": 8160,
+    "reason": "",
+    "status": "ported"
+   },
+   "explicit_ltr_override_is_preserved_when_typing_rtl": {
+    "line": 2295,
+    "reason": "",
+    "status": "ported"
+   },
+   "explicit_save_format_must_match_the_path": {
+    "line": 8258,
+    "reason": "",
+    "status": "ported"
+   },
+   "explicit_txt_format_is_allowed_for_a_txt_path": {
+    "line": 8292,
+    "reason": "",
+    "status": "ported"
+   },
+   "exporting_a_slide_again_overwrites_the_png_with_the_edit": {
+    "line": 7455,
+    "reason": "",
+    "status": "ported"
+   },
+   "extensionless_and_alias_export_formats_still_write": {
+    "line": 8208,
+    "reason": "",
+    "status": "ported"
+   },
+   "extensionless_export_with_an_explicit_format_still_writes": {
+    "line": 8147,
+    "reason": "",
+    "status": "ported"
+   },
+   "file_info_reports_the_presentation": {
+    "line": 2675,
+    "reason": "",
+    "status": "ported"
+   },
+   "find_and_replace_across_shapes_and_notes": {
+    "line": 5908,
+    "reason": "",
+    "status": "ported"
+   },
+   "find_and_replace_after_a_line_break": {
+    "line": 5956,
+    "reason": "",
+    "status": "ported"
+   },
+   "find_and_replace_whole_words_respects_unicode_combining_marks": {
+    "line": 5934,
+    "reason": "",
+    "status": "ported"
+   },
+   "flip_is_refused_on_a_smartart_graphic_and_leaves_it_a_graphic": {
+    "line": 8370,
+    "reason": "",
+    "status": "ported"
+   },
+   "flipping_a_rotated_shape_mirrors_its_outline": {
+    "line": 6603,
+    "reason": "",
+    "status": "ported"
+   },
+   "font_add_refuses_non_fonts_and_rescan_reports_the_catalog": {
+    "line": 3284,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_color_on_a_selected_chart_sets_its_text_color": {
+    "line": 7313,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "format_language_marks_the_selected_text": {
+    "line": 5185,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_paragraph_align_names_match_format_align": {
+    "line": 2199,
+    "reason": "",
+    "status": "ported"
+   },
+   "forward_delete_removes_whole_grapheme_cluster": {
+    "line": 101,
+    "reason": "",
+    "status": "ported"
+   },
+   "frame_of_rotated_edited_text_follows_the_rotation": {
+    "line": 5139,
+    "reason": "",
+    "status": "ported"
+   },
+   "freeform_command_keeps_points_up_to_the_gesture_cap": {
+    "line": 6039,
+    "reason": "does not compile against the adapter: constant `MAX_GESTURE_POINTS` is private",
+    "status": "not applicable"
+   },
+   "freeform_tools_and_command": {
+    "line": 1666,
+    "reason": "",
+    "status": "ported"
+   },
+   "group_ungroup_roundtrip_positions": {
+    "line": 993,
+    "reason": "",
+    "status": "ported"
+   },
+   "groups_nest_only_as_deep_as_a_saved_file_reopens": {
+    "line": 1154,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_format` in this scope",
+    "status": "not applicable"
+   },
+   "grown_table_frame_covers_its_drawn_rows": {
+    "line": 1752,
+    "reason": "",
+    "status": "ported"
+   },
+   "handout_master_view_edits_and_round_trips": {
+    "line": 4860,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "header_footer_fixed_date_is_the_slides_own_text": {
+    "line": 2306,
+    "reason": "",
+    "status": "ported"
+   },
+   "highlight_with_an_invalid_colour_is_rejected_and_keeps_the_highlight": {
+    "line": 7700,
+    "reason": "does not compile against the adapter: mismatched types",
+    "status": "not applicable"
+   },
+   "html_paste_keeps_a_blank_nbsp_paragraph_and_the_rich_path": {
+    "line": 969,
+    "reason": "",
+    "status": "ported"
+   },
+   "html_paste_with_a_source_newline_keeps_its_bold": {
+    "line": 950,
+    "reason": "",
+    "status": "ported"
+   },
+   "hyperlink_can_keep_highlight_click": {
+    "line": 2384,
+    "reason": "",
+    "status": "ported"
+   },
+   "hyperlink_display_text_and_targets": {
+    "line": 2358,
+    "reason": "",
+    "status": "ported"
+   },
+   "hyperlink_on_a_word_or_shape_links_it": {
+    "line": 2370,
+    "reason": "",
+    "status": "ported"
+   },
+   "hyperlink_with_a_bare_caret_inserts_the_address": {
+    "line": 2341,
+    "reason": "",
+    "status": "ported"
+   },
+   "image_export_scale_fits_the_largest_picture": {
+    "line": 4199,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_render` in this scope",
+    "status": "not applicable"
+   },
+   "ime_cancel_restores_the_text_and_selection": {
+    "line": 2577,
+    "reason": "",
+    "status": "ported"
+   },
+   "ime_composition_is_kept_by_a_key_a_click_or_another_command": {
+    "line": 2608,
+    "reason": "",
+    "status": "ported"
+   },
+   "ime_composition_replaces_its_preedit_and_commits_as_one_undo_step": {
+    "line": 2536,
+    "reason": "",
+    "status": "ported"
+   },
+   "ime_on_a_selected_shape_replaces_its_text": {
+    "line": 2649,
+    "reason": "",
+    "status": "ported"
+   },
+   "insert_answers_carry_editing_in_master_and_layout_view": {
+    "line": 7386,
+    "reason": "",
+    "status": "ported"
+   },
+   "insert_shape_and_format": {
+    "line": 60,
+    "reason": "",
+    "status": "ported"
+   },
+   "inserted_hyperlinks_look_like_links": {
+    "line": 2473,
+    "reason": "",
+    "status": "ported"
+   },
+   "inserting_after_duplicating_a_group_does_not_repeat_a_member_name": {
+    "line": 794,
+    "reason": "",
+    "status": "ported"
+   },
+   "invalid_ids_array_never_falls_back_to_the_selection": {
+    "line": 7352,
+    "reason": "does not compile against the adapter: mismatched types",
+    "status": "not applicable"
+   },
+   "invalid_slide_index_never_falls_back_to_the_selection_in_export_commands": {
+    "line": 7503,
+    "reason": "does not compile against the adapter: mismatched types",
+    "status": "not applicable"
+   },
+   "keep_source_formatting_in_slide_master_view_ignores_the_slides_colour_map": {
+    "line": 491,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "keep_source_formatting_maps_only_the_alias_colours": {
+    "line": 470,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "keep_source_formatting_uses_the_slides_colour_map": {
+    "line": 389,
+    "reason": "",
+    "status": "ported"
+   },
+   "language_all_marks_every_text_in_the_deck_with_nothing_selected": {
+    "line": 5733,
+    "reason": "",
+    "status": "ported"
+   },
+   "language_marks_text_and_no_proof_and_repeats_are_reported": {
+    "line": 5712,
+    "reason": "",
+    "status": "ported"
+   },
+   "layout_change_keeps_text": {
+    "line": 1576,
+    "reason": "",
+    "status": "ported"
+   },
+   "many_distinct_fonts_are_listed_once_each_without_a_quadratic_scan": {
+    "line": 8031,
+    "reason": "",
+    "status": "ported"
+   },
+   "markdown_outlines_take_headings_as_slides_and_lists_as_bullets": {
+    "line": 2842,
+    "reason": "",
+    "status": "ported"
+   },
+   "master_body_placeholder_format_keeps_per_level_formatting": {
+    "line": 7746,
+    "reason": "does not compile against the adapter: function `ctx_for` is private",
+    "status": "not applicable"
+   },
+   "master_layout_placeholder_format_inherits": {
+    "line": 7720,
+    "reason": "",
+    "status": "ported"
+   },
+   "md_export_keeps_lf": {
+    "line": 1426,
+    "reason": "",
+    "status": "ported"
+   },
+   "motion_path_presets_have_paths_ids_and_round_trip": {
+    "line": 4088,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "moving_a_group_child_refits_the_group": {
+    "line": 7406,
+    "reason": "",
+    "status": "ported"
+   },
+   "new_presentation_and_slides": {
+    "line": 13,
+    "reason": "",
+    "status": "ported"
+   },
+   "new_slide_body_goes_to_the_content_placeholder": {
+    "line": 2772,
+    "reason": "",
+    "status": "ported"
+   },
+   "new_slide_body_tabs_match_text_set": {
+    "line": 1548,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_fill_hit_testing_resolves_style_and_theme_fills": {
+    "line": 6772,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_fill_locked_shape_keeps_outline_selection_without_moving": {
+    "line": 6818,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_fill_shape_allows_selecting_and_editing_underlying_text": {
+    "line": 6715,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_fill_shape_hit_testing_respects_rotation_and_pointer_tolerance": {
+    "line": 6751,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_fill_shape_without_text_or_outline_passes_interior_clicks": {
+    "line": 6845,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_fill_text_shapes_keep_their_interior_text_target": {
+    "line": 6804,
+    "reason": "",
+    "status": "ported"
+   },
+   "notes_master_view_edits_and_saves": {
+    "line": 4898,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "numbering_takes_color_and_size": {
+    "line": 4111,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "opening_a_file_caps_absurd_effect_sizes": {
+    "line": 6418,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "opening_a_file_gives_repeated_shape_ids_fresh_ones": {
+    "line": 6521,
+    "reason": "",
+    "status": "ported"
+   },
+   "opening_a_file_lists_the_fonts_it_uses_that_are_missing": {
+    "line": 2410,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_fonts` in this scope",
+    "status": "not applicable"
+   },
+   "opening_a_pptx_with_an_unreadable_slide_says_so": {
+    "line": 6383,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "outline_export_skips_footer_date_and_slide_number": {
+    "line": 8431,
+    "reason": "",
+    "status": "ported"
+   },
+   "outline_rtf_exports_and_opens_back": {
+    "line": 2736,
+    "reason": "",
+    "status": "ported"
+   },
+   "outline_rtf_keeps_empty_and_dash_titles_through_file_open_and_open_bytes": {
+    "line": 2754,
+    "reason": "",
+    "status": "ported"
+   },
+   "paragraph_commands_clamp_a_direct_hostile_text_selection": {
+    "line": 6225,
+    "reason": "",
+    "status": "ported"
+   },
+   "paragraph_commands_clamp_a_hostile_text_selection": {
+    "line": 6211,
+    "reason": "",
+    "status": "ported"
+   },
+   "partial_alt_text_updates_preserve_mixed_descriptions_and_decorative_values": {
+    "line": 8519,
+    "reason": "",
+    "status": "ported"
+   },
+   "paste_special_keeps_source_look_picture_or_text": {
+    "line": 4147,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "pasted_shapes_get_the_next_automatic_name": {
+    "line": 697,
+    "reason": "",
+    "status": "ported"
+   },
+   "pasting_after_a_deleted_shape_does_not_repeat_a_name": {
+    "line": 846,
+    "reason": "",
+    "status": "ported"
+   },
+   "pasting_on_another_slide_keeps_names_so_morph_still_pairs_them": {
+    "line": 867,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_anim` in this scope",
+    "status": "not applicable"
+   },
+   "pdf_options_reject_unsupported_per_page": {
+    "line": 3307,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pdf` in this scope",
+    "status": "not applicable"
+   },
+   "pdf_options_take_paper_and_orientation": {
+    "line": 3294,
+    "reason": "",
+    "status": "ported"
+   },
+   "pen_pressure_is_kept_and_a_mouse_draws_at_full_width": {
+    "line": 5987,
+    "reason": "",
+    "status": "ported"
+   },
+   "picture_recolor_and_transparent_color": {
+    "line": 4327,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "picture_reset_keeps_the_frame_shape": {
+    "line": 7429,
+    "reason": "does not compile against the adapter: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "picture_styles_replace_each_other_in_one_step": {
+    "line": 4279,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "plain_outlines_are_unchanged": {
+    "line": 2862,
+    "reason": "",
+    "status": "ported"
+   },
+   "pointer_draw_move_resize": {
+    "line": 1289,
+    "reason": "",
+    "status": "ported"
+   },
+   "pressing_a_table_outside_its_cells_with_a_range_selected_moves_the_table": {
+    "line": 1996,
+    "reason": "",
+    "status": "ported"
+   },
+   "repeated_target_ids_edit_the_shape_once": {
+    "line": 8019,
+    "reason": "",
+    "status": "ported"
+   },
+   "resize_handles_beat_the_frame_of_edited_text": {
+    "line": 5173,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_a_flipped_box_snaps_the_dragged_edge": {
+    "line": 7176,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_is_not_shifted_by_a_fixed_edge_near_a_line": {
+    "line": 7147,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_past_the_opposite_edge_snaps_the_dragged_edge": {
+    "line": 7159,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_selected_shapes_does_not_snap_to_other_resize_targets": {
+    "line": 7046,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_selected_shapes_is_one_undo_step": {
+    "line": 6962,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_selected_shapes_refits_text_in_the_same_undo_step": {
+    "line": 6985,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_selected_shapes_resizes_secondary_pictures": {
+    "line": 7075,
+    "reason": "needs helper `ramp_picture`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "resizing_selected_shapes_skips_locked_shapes_and_their_text_fit": {
+    "line": 7027,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_selected_shapes_still_snaps_to_stationary_shapes": {
+    "line": 7061,
+    "reason": "",
+    "status": "ported"
+   },
+   "resizing_snaps_the_dragged_edge_when_the_fixed_edge_is_already_aligned": {
+    "line": 7135,
+    "reason": "",
+    "status": "ported"
+   },
+   "right_click_in_edited_text_keeps_the_text_selection": {
+    "line": 2996,
+    "reason": "",
+    "status": "ported"
+   },
+   "right_click_selects_the_shape_under_the_pointer": {
+    "line": 2967,
+    "reason": "",
+    "status": "ported"
+   },
+   "right_to_left_paragraphs": {
+    "line": 2224,
+    "reason": "",
+    "status": "ported"
+   },
+   "rotated_tables_hit_the_cell_under_the_pointer": {
+    "line": 2168,
+    "reason": "",
+    "status": "ported"
+   },
+   "rtf_without_heading_paragraphs_opens_as_one_blank_slide": {
+    "line": 2934,
+    "reason": "",
+    "status": "ported"
+   },
+   "sample_deck_builds_and_renders": {
+    "line": 1379,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_render` in this scope",
+    "status": "not applicable"
+   },
+   "sample_placeholders_paste_with_their_look": {
+    "line": 639,
+    "reason": "",
+    "status": "ported"
+   },
+   "save_and_reopen_native": {
+    "line": 1503,
+    "reason": "",
+    "status": "ported"
+   },
+   "save_as_txt_uses_crlf": {
+    "line": 1488,
+    "reason": "",
+    "status": "ported"
+   },
+   "save_bytes_rejects_an_unknown_format": {
+    "line": 8125,
+    "reason": "",
+    "status": "ported"
+   },
+   "save_to_image_path_is_an_error_not_zip_bytes": {
+    "line": 8063,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_all_slides_bad_scope_is_an_error": {
+    "line": 4538,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_all_slides_leaves_shape_select_all_alone": {
+    "line": 4526,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_all_slides_scope": {
+    "line": 4505,
+    "reason": "",
+    "status": "ported"
+   },
+   "shape_adjust_and_quick_style_reject_invalid_index": {
+    "line": 8463,
+    "reason": "",
+    "status": "ported"
+   },
+   "shape_connect_glues_to_a_shape_inside_a_group": {
+    "line": 8305,
+    "reason": "needs helper `line_ends`, which does not compile: cannot find module or crate `connect` in this scope",
+    "status": "not applicable"
+   },
+   "shape_effects_props_adjust_shadow_glow_and_reflection": {
+    "line": 3348,
+    "reason": "",
+    "status": "ported"
+   },
+   "shape_fill_documents_each_gradient_key_and_kind": {
+    "line": 5235,
+    "reason": "does not compile against the adapter: function `param_keys` is private",
+    "status": "not applicable"
+   },
+   "shape_geometry_commands_limit_size_and_position": {
+    "line": 6634,
+    "reason": "",
+    "status": "ported"
+   },
+   "shape_ids_beyond_u32_are_rejected_not_wrapped": {
+    "line": 6176,
+    "reason": "",
+    "status": "ported"
+   },
+   "shape_line_sets_compound_and_arrow_sizes": {
+    "line": 3324,
+    "reason": "",
+    "status": "ported"
+   },
+   "shape_picture_fill_options_tile_offset_and_round_trip": {
+    "line": 5868,
+    "reason": "does not compile against the adapter: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "shape_three_d_format_and_rotation_round_trip": {
+    "line": 6059,
+    "reason": "",
+    "status": "ported"
+   },
+   "shapes_off_the_slide_can_be_selected_and_moved": {
+    "line": 2492,
+    "reason": "",
+    "status": "ported"
+   },
+   "shrinking_a_large_font_steps_down_one_size_at_a_time": {
+    "line": 7988,
+    "reason": "",
+    "status": "ported"
+   },
+   "slide_hide_and_layout_reject_invalid_index": {
+    "line": 7323,
+    "reason": "",
+    "status": "ported"
+   },
+   "slide_master_view_rejects_invalid_indices": {
+    "line": 8052,
+    "reason": "",
+    "status": "ported"
+   },
+   "slide_ranges_parse_like_powerpoints_print_box": {
+    "line": 2712,
+    "reason": "",
+    "status": "ported"
+   },
+   "slides_from_a_markdown_outline_file": {
+    "line": 2854,
+    "reason": "",
+    "status": "ported"
+   },
+   "slides_from_outline_join_the_section_of_the_slide_they_follow": {
+    "line": 6365,
+    "reason": "",
+    "status": "ported"
+   },
+   "smart_quotes_and_autocorrect": {
+    "line": 217,
+    "reason": "",
+    "status": "ported"
+   },
+   "smartart_colors_layout_and_style_answer_the_regenerated_ids": {
+    "line": 8576,
+    "reason": "",
+    "status": "ported"
+   },
+   "smartart_converts_to_and_from_text_and_shapes": {
+    "line": 4748,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "smartart_pictures_3d_styles_and_colour_variants": {
+    "line": 4698,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "smartart_round_trips_through_pptx_as_a_diagram": {
+    "line": 4657,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "smartart_text_pane_edits_regenerate_the_diagram": {
+    "line": 4608,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_format` in this scope",
+    "status": "not applicable"
+   },
+   "smooth_corners_makes_a_squircle_outline": {
+    "line": 5791,
+    "reason": "",
+    "status": "ported"
+   },
+   "spelling_checks_each_run_in_its_language_and_learns_words": {
+    "line": 5674,
+    "reason": "",
+    "status": "ported"
+   },
+   "spelling_uses_a_dictionary_suggests_and_changes": {
+    "line": 5638,
+    "reason": "does not compile against the adapter: cannot find `tests` in `spell`",
+    "status": "not applicable"
+   },
+   "spelling_without_a_dictionary_falls_back_to_common_misspellings": {
+    "line": 5662,
+    "reason": "",
+    "status": "ported"
+   },
+   "style_commands_given_nothing_to_set_are_refused": {
+    "line": 7564,
+    "reason": "",
+    "status": "ported"
+   },
+   "style_commands_refuse_only_nulls_and_take_one_key": {
+    "line": 7602,
+    "reason": "does not compile against the adapter: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "supported_paths_still_save": {
+    "line": 8239,
+    "reason": "",
+    "status": "ported"
+   },
+   "tab_moves_between_cells_skipping_merged_ones": {
+    "line": 2180,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_borders_are_hit_where_they_are_drawn": {
+    "line": 2061,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_borders_margins_and_cell_alignment": {
+    "line": 4545,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "table_cell_align_sets_the_horizontal_alignment": {
+    "line": 7363,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_cell_commands_refuse_a_malformed_cells_list": {
+    "line": 8394,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_cell_commands_reject_an_invalid_cell_and_name_the_registered_command": {
+    "line": 6257,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_edits_past_the_cell_cap_are_refused_not_trimmed": {
+    "line": 7949,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_insert_and_delete_column_leave_other_widths_alone": {
+    "line": 7920,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_insert_below_or_right_of_a_huge_index_appends_at_the_end": {
+    "line": 6195,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_insert_column_beside_a_merge_copies_the_anchor_format": {
+    "line": 7869,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_insert_column_beside_a_two_row_merge_copies_the_anchor_format": {
+    "line": 7883,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_insert_column_near_the_slide_edge_grows_past_it_unless_it_keeps_its_width": {
+    "line": 7896,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_insert_column_refuses_a_keep_width_that_is_not_a_bool": {
+    "line": 7795,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_insert_column_with_keep_width_keeps_the_table_width_and_copies_the_neighbour_format": {
+    "line": 7810,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "table_resize_in_range_still_works": {
+    "line": 6352,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_resize_names_the_source_of_an_out_of_range_implicit_index": {
+    "line": 6318,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_resize_rejects_a_row_or_column_past_the_table": {
+    "line": 6286,
+    "reason": "",
+    "status": "ported"
+   },
+   "table_row_col_commands_reject_an_invalid_index": {
+    "line": 6237,
+    "reason": "",
+    "status": "ported"
+   },
+   "tables_with_a_file_defined_style_edit_and_resize": {
+    "line": 5286,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_fonts` in this scope",
+    "status": "not applicable"
+   },
+   "text_editing_flow": {
+    "line": 83,
+    "reason": "",
+    "status": "ported"
+   },
+   "text_insert_keeps_the_formatting_set_in_an_empty_editor": {
+    "line": 7660,
+    "reason": "",
+    "status": "ported"
+   },
+   "text_set_crlf_makes_clean_paragraphs": {
+    "line": 128,
+    "reason": "",
+    "status": "ported"
+   },
+   "text_set_keeps_the_formatting_of_an_empty_shape": {
+    "line": 7639,
+    "reason": "",
+    "status": "ported"
+   },
+   "text_transform_sets_and_clears_a_warp": {
+    "line": 32,
+    "reason": "",
+    "status": "ported"
+   },
+   "text_transparency_keeps_the_colour_and_sets_alpha": {
+    "line": 3396,
+    "reason": "",
+    "status": "ported"
+   },
+   "theme_variants_apply_and_report_the_current_one": {
+    "line": 5610,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "themes_and_slide_size": {
+    "line": 1587,
+    "reason": "",
+    "status": "ported"
+   },
+   "three_d_reset_and_flat_shapes_drop_the_xml": {
+    "line": 6092,
+    "reason": "",
+    "status": "ported"
+   },
+   "transition_timing_invalid_after_keeps_value": {
+    "line": 7338,
+    "reason": "",
+    "status": "ported"
+   },
+   "transparent_color_at_a_point_finds_a_grouped_picture_without_its_own_box": {
+    "line": 4455,
+    "reason": "needs helper `ramp_picture`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "transparent_color_at_a_point_follows_the_pictures_3d_camera": {
+    "line": 4440,
+    "reason": "needs helper `ramp_picture`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "transparent_color_at_a_point_takes_the_pictures_own_pixel_there": {
+    "line": 4375,
+    "reason": "does not compile against the adapter: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "transparent_color_at_a_point_takes_the_topmost_selected_picture": {
+    "line": 4488,
+    "reason": "needs helper `ramp_picture`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "txt_export_does_not_double_existing_crlf": {
+    "line": 1462,
+    "reason": "does not compile against the adapter: function `outline_txt_bytes` is private",
+    "status": "not applicable"
+   },
+   "txt_export_replaces_a_lone_cr_with_a_space": {
+    "line": 1469,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_format` in this scope",
+    "status": "not applicable"
+   },
+   "txt_export_uses_crlf_even_with_explicit_outline": {
+    "line": 1410,
+    "reason": "",
+    "status": "ported"
+   },
+   "txt_outline_decodes_utf16_boms": {
+    "line": 2876,
+    "reason": "",
+    "status": "ported"
+   },
+   "txt_outline_export_round_trips_two_slides": {
+    "line": 1440,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_format` in this scope",
+    "status": "not applicable"
+   },
+   "txt_outline_strips_utf8_bom_and_keeps_plain_utf8": {
+    "line": 2911,
+    "reason": "",
+    "status": "ported"
+   },
+   "typing_kurdish_or_arabic_auto_detects_rtl_and_advances_caret_smoothly": {
+    "line": 2251,
+    "reason": "does not compile against the adapter: cannot find `cmd` in `super`",
+    "status": "not applicable"
+   },
+   "undo_history_counts_slide_notes": {
+    "line": 4260,
+    "reason": "",
+    "status": "ported"
+   },
+   "undo_history_is_capped_by_memory_as_well_as_steps": {
+    "line": 4230,
+    "reason": "",
+    "status": "ported"
+   },
+   "undo_takes_back_only_the_autocorrect": {
+    "line": 5456,
+    "reason": "",
+    "status": "ported"
+   },
+   "ungrouping_a_nested_group_frees_its_shapes_into_the_outer_group": {
+    "line": 1006,
+    "reason": "does not compile against the adapter: cannot find module or crate `connect` in this scope",
+    "status": "not applicable"
+   },
+   "ungrouping_a_top_level_group_with_a_group_inside_it_frees_both": {
+    "line": 1107,
+    "reason": "does not compile against the adapter: cannot find module or crate `connect` in this scope",
+    "status": "not applicable"
+   },
+   "ungrouping_nested_groups_in_any_order_returns_only_freed_shapes": {
+    "line": 1080,
+    "reason": "",
+    "status": "ported"
+   },
+   "unsupported_export_paths_are_refused": {
+    "line": 8134,
+    "reason": "",
+    "status": "ported"
+   },
+   "unsupported_extensionless_save_is_refused_even_with_an_explicit_format": {
+    "line": 8111,
+    "reason": "",
+    "status": "ported"
+   },
+   "unsupported_paths_are_refused_even_with_an_explicit_format": {
+    "line": 8097,
+    "reason": "",
+    "status": "ported"
+   },
+   "unsupported_save_paths_are_refused_and_write_nothing": {
+    "line": 8079,
+    "reason": "",
+    "status": "ported"
+   },
+   "what_a_command_acts_on_names_only_keys_it_takes": {
+    "line": 5270,
+    "reason": "does not compile against the adapter: function `param_keys` is private",
+    "status": "not applicable"
+   },
+   "wordart_adjust_handle_drags_and_undoes": {
+    "line": 5828,
+    "reason": "",
+    "status": "ported"
+   },
+   "writable_format_for_path_rejects_formats_deckcraft_does_not_write": {
+    "line": 1395,
+    "reason": "exports animated GIF, which the adapter does not offer",
+    "status": "not applicable"
+   }
+  }
+ },
+ "engine_keys": {
+  "src": "crates/engine/src/tests_keys.rs",
+  "tests": {
+   "alignment_keys": {
+    "line": 340,
+    "reason": "",
+    "status": "ported"
+   },
+   "bold_italic_underline_and_clear_on_a_caret_in_a_word": {
+    "line": 319,
+    "reason": "",
+    "status": "ported"
+   },
+   "ctrl_arrows_cross_paragraphs_line_breaks_and_tabs": {
+    "line": 91,
+    "reason": "",
+    "status": "ported"
+   },
+   "ctrl_arrows_leave_a_selection_from_its_ends": {
+    "line": 134,
+    "reason": "",
+    "status": "ported"
+   },
+   "ctrl_arrows_over_cjk_rtl_emoji_and_marks": {
+    "line": 78,
+    "reason": "",
+    "status": "ported"
+   },
+   "ctrl_arrows_stop_where_powerpoint_does": {
+    "line": 67,
+    "reason": "",
+    "status": "ported"
+   },
+   "ctrl_backspace_and_delete": {
+    "line": 147,
+    "reason": "",
+    "status": "ported"
+   },
+   "ctrl_shift_arrows_extend_by_words": {
+    "line": 109,
+    "reason": "",
+    "status": "ported"
+   },
+   "ctrl_up_down_move_by_paragraph": {
+    "line": 174,
+    "reason": "",
+    "status": "ported"
+   },
+   "font_size_keys": {
+    "line": 299,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_applies_to_a_dragged_text_selection": {
+    "line": 459,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_applies_to_a_triple_clicked_paragraph": {
+    "line": 475,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_ignores_a_double_click_that_selects_nothing": {
+    "line": 553,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_ignores_a_shift_press_that_leaves_the_selection": {
+    "line": 565,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_on_part_of_a_bulleted_line_keeps_its_bullet": {
+    "line": 494,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_paints_only_the_paragraphs_a_selection_covers": {
+    "line": 529,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_triple_click_leaves_the_next_paragraph_alone": {
+    "line": 543,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_painter_waits_for_a_range_on_a_plain_click": {
+    "line": 485,
+    "reason": "",
+    "status": "ported"
+   },
+   "home_end_and_ctrl_home_end": {
+    "line": 202,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "keys_never_panic_on_any_text": {
+    "line": 388,
+    "reason": "",
+    "status": "ported"
+   },
+   "mac_keys": {
+    "line": 273,
+    "reason": "",
+    "status": "ported"
+   },
+   "right_to_left_paragraphs_swap_left_and_right": {
+    "line": 260,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_into_another_body_settles_the_composition": {
+    "line": 406,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_into_another_table_cell_settles_the_composition": {
+    "line": 424,
+    "reason": "",
+    "status": "ported"
+   },
+   "shift_enter_and_word_and_paragraph_selection": {
+    "line": 369,
+    "reason": "",
+    "status": "ported"
+   },
+   "shift_f3_cycles_case": {
+    "line": 350,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_animation_tests": {
+  "src": "crates/engine/src/cmd/animation.rs",
+  "tests": {
+   "a_bad_path_is_refused_and_changes_nothing": {
+    "line": 837,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_custom_path_takes_its_points": {
+    "line": 804,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_raw_path_string_is_kept_and_options_edits_it": {
+    "line": 827,
+    "reason": "",
+    "status": "ported"
+   },
+   "add_and_timing_set_animation_easing_without_resetting_omitted_values": {
+    "line": 578,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "an_armed_animation_painter_can_disarm_without_a_source_but_cannot_rearm": {
+    "line": 601,
+    "reason": "does not compile against the adapter: `?` couldn't convert the error to `EngineError`",
+    "status": "not applicable"
+   },
+   "animation_painter_copies_effects_between_shapes": {
+    "line": 638,
+    "reason": "",
+    "status": "ported"
+   },
+   "animation_painter_sticky_mode": {
+    "line": 707,
+    "reason": "",
+    "status": "ported"
+   },
+   "clear_rejects_invalid_index": {
+    "line": 625,
+    "reason": "",
+    "status": "ported"
+   },
+   "deleting_a_group_clears_triggers_of_its_children": {
+    "line": 761,
+    "reason": "",
+    "status": "ported"
+   },
+   "deleting_a_trigger_shape_clears_the_trigger": {
+    "line": 746,
+    "reason": "",
+    "status": "ported"
+   },
+   "direction_words_resolve_to_codes": {
+    "line": 558,
+    "reason": "does not compile against the adapter: cannot find function `resolve_option` in this scope",
+    "status": "not applicable"
+   },
+   "invalid_index_is_an_error_not_the_selection": {
+    "line": 774,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_background_tests": {
+  "src": "crates/engine/src/cmd/background.rs",
+  "tests": {
+   "matte_clears_the_gradient_and_keeps_the_subject": {
+    "line": 207,
+    "reason": "needs helper `disc`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "remove_background_replaces_the_picture_and_undoes": {
+    "line": 224,
+    "reason": "needs helper `disc`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_compress_tests": {
+  "src": "crates/engine/src/cmd/compress.rs",
+  "tests": {
+   "anisotropic_nested_group_scaling_controls_sampling_dimensions": {
+    "line": 287,
+    "reason": "needs helper `png`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "grouped_pictures_use_their_displayed_size": {
+    "line": 249,
+    "reason": "needs helper `png`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "huge_pictures_are_not_decoded": {
+    "line": 400,
+    "reason": "does not compile against the adapter: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "media_still_used_as_an_artistic_original_is_kept": {
+    "line": 412,
+    "reason": "needs helper `png`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "pack_deletes_cropped_areas_or_keeps_them": {
+    "line": 357,
+    "reason": "needs helper `png`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "pack_downsamples_to_the_shown_size": {
+    "line": 236,
+    "reason": "needs helper `png`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "ungrouped_picture_still_compresses_and_deletes_its_crop": {
+    "line": 329,
+    "reason": "needs helper `png`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_design_slide_setup_header_footer_date_tests": {
+  "src": "crates/engine/src/cmd/design/slide_setup.rs",
+  "tests": {
+   "a_fixed_date_turned_automatic_again_comes_back_on_the_remembered_format": {
+    "line": 427,
+    "reason": "needs helper `sample`, which does not compile: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "an_apply_with_no_format_leaves_each_slides_own_format_alone": {
+    "line": 401,
+    "reason": "needs helper `dates`, which does not compile: cannot find type `RunKind` in this scope",
+    "status": "not applicable"
+   },
+   "the_automatic_date_takes_the_format_it_is_given": {
+    "line": 450,
+    "reason": "needs helper `sample`, which does not compile: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_design_slide_setup_table_scale_tests": {
+  "src": "crates/engine/src/cmd/design/slide_setup.rs",
+  "tests": {
+   "ensure_fit_scales_table_grid_cells_and_survives_undo_and_reopen": {
+    "line": 542,
+    "reason": "needs helper `session_with_table`, which does not compile: cannot find function `bad` in module `super`",
+    "status": "not applicable"
+   },
+   "ensure_fit_scales_unsized_cell_text_by_the_other_style_size_at_its_level": {
+    "line": 620,
+    "reason": "needs helper `session_with_table`, which does not compile: cannot find function `bad` in module `super`",
+    "status": "not applicable"
+   },
+   "ensure_fit_shrinks_empty_table_cells_so_rows_do_not_grow": {
+    "line": 581,
+    "reason": "",
+    "status": "ported"
+   },
+   "master_text_keeps_its_size_while_master_table_text_scales": {
+    "line": 596,
+    "reason": "needs helper `session_with_table`, which does not compile: cannot find function `bad` in module `super`",
+    "status": "not applicable"
+   },
+   "maximize_scales_table_grid_with_the_shape_transform": {
+    "line": 668,
+    "reason": "needs helper `session_with_table`, which does not compile: cannot find function `bad` in module `super`",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_find_tests": {
+  "src": "crates/engine/src/cmd/find.rs",
+  "tests": {
+   "a_match_never_spans_a_line_break": {
+    "line": 244,
+    "reason": "needs helper `opts`, which does not compile: cannot find type `Opts` in this scope",
+    "status": "not applicable"
+   },
+   "matching_honours_case_and_whole_words": {
+    "line": 218,
+    "reason": "needs helper `opts`, which does not compile: cannot find type `Opts` in this scope",
+    "status": "not applicable"
+   },
+   "offsets_count_a_line_break_as_one_char": {
+    "line": 250,
+    "reason": "needs helper `opts`, which does not compile: cannot find type `Opts` in this scope",
+    "status": "not applicable"
+   },
+   "splice_across_runs_keeps_the_first_runs_format": {
+    "line": 264,
+    "reason": "does not compile against the adapter: cannot find type `RunKind` in this scope",
+    "status": "not applicable"
+   },
+   "splice_after_a_line_break_keeps_the_break": {
+    "line": 256,
+    "reason": "needs helper `text_run`, which does not compile: cannot find type `RunKind` in this scope",
+    "status": "not applicable"
+   },
+   "whole_word_boundaries_include_unicode_combining_marks": {
+    "line": 226,
+    "reason": "needs helper `opts`, which does not compile: cannot find type `Opts` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_format_tests": {
+  "src": "crates/engine/src/cmd/format.rs",
+  "tests": {
+   "an_armed_format_painter_can_disarm_without_a_source_but_cannot_rearm": {
+    "line": 349,
+    "reason": "does not compile against the adapter: `?` couldn't convert the error to `EngineError`",
+    "status": "not applicable"
+   },
+   "columns_reject_a_bad_number_or_spacing_without_editing": {
+    "line": 697,
+    "reason": "",
+    "status": "ported"
+   },
+   "columns_set_the_number_and_spacing_and_a_left_out_key_keeps_its_value": {
+    "line": 668,
+    "reason": "",
+    "status": "ported"
+   },
+   "columns_with_no_fields_open_the_dialog_with_the_shapes_values": {
+    "line": 681,
+    "reason": "does not compile against the adapter: cannot find type `UiRequest` in this scope",
+    "status": "not applicable"
+   },
+   "font_dialog_applies_character_formatting_in_one_undo": {
+    "line": 407,
+    "reason": "does not compile against the adapter: cannot find type `Strike` in this scope",
+    "status": "not applicable"
+   },
+   "font_dialog_changes_only_the_fields_it_is_given": {
+    "line": 447,
+    "reason": "",
+    "status": "ported"
+   },
+   "font_dialog_color_mods_round_trip_and_unknown_ops_are_errors": {
+    "line": 516,
+    "reason": "does not compile against the adapter: cannot find function `format_run` in this scope",
+    "status": "not applicable"
+   },
+   "font_dialog_ok_keeps_the_text_color": {
+    "line": 465,
+    "reason": "does not compile against the adapter: unresolved import `deckcraft_color`",
+    "status": "not applicable"
+   },
+   "font_dialog_ok_without_color_keeps_colors_a_command_cannot_give": {
+    "line": 490,
+    "reason": "does not compile against the adapter: unresolved import `deckcraft_color`",
+    "status": "not applicable"
+   },
+   "font_dialog_rejects_bad_fields_without_editing": {
+    "line": 564,
+    "reason": "",
+    "status": "ported"
+   },
+   "font_dialog_with_no_fields_asks_the_ui_to_open": {
+    "line": 546,
+    "reason": "does not compile against the adapter: cannot find type `UiRequest` in this scope",
+    "status": "not applicable"
+   },
+   "paragraph_dialog_applies_alignment_indent_and_spacing_in_one_undo": {
+    "line": 584,
+    "reason": "needs helper `para`, which does not compile: cannot find type `ParaProps` in this scope",
+    "status": "not applicable"
+   },
+   "paragraph_dialog_first_line_and_exact_spacing_replace_only_those_fields": {
+    "line": 618,
+    "reason": "needs helper `para`, which does not compile: cannot find type `ParaProps` in this scope",
+    "status": "not applicable"
+   },
+   "paragraph_dialog_rejects_bad_fields_without_editing": {
+    "line": 650,
+    "reason": "needs helper `para`, which does not compile: cannot find type `ParaProps` in this scope",
+    "status": "not applicable"
+   },
+   "paragraph_dialog_with_no_fields_asks_the_ui_to_open": {
+    "line": 633,
+    "reason": "does not compile against the adapter: cannot find type `UiRequest` in this scope",
+    "status": "not applicable"
+   },
+   "state_reads_paragraph_state_from_the_selected_table_cell": {
+    "line": 386,
+    "reason": "does not compile against the adapter: `?` couldn't convert the error to `EngineError`",
+    "status": "not applicable"
+   },
+   "tabs_dialog_sets_stops_in_one_undo_and_opens_with_no_fields": {
+    "line": 709,
+    "reason": "needs helper `para`, which does not compile: cannot find type `ParaProps` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_ideas_tests": {
+  "src": "crates/engine/src/cmd/ideas.rs",
+  "tests": {
+   "a_title_fill_set_by_the_user_survives_other_ideas": {
+    "line": 444,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "an_empty_box_filled_through_its_style_blocks_ideas": {
+    "line": 536,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "an_empty_box_with_an_explicit_no_fill_does_not_block_ideas": {
+    "line": 522,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "an_empty_text_box_blocks_ideas_only_when_it_shows": {
+    "line": 511,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "an_invalid_slide_index_is_refused_not_replaced_by_the_selection": {
+    "line": 375,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "cover_crop_matches_the_box_aspect": {
+    "line": 552,
+    "reason": "does not compile against the adapter: cannot find function `cover_crop` in this scope",
+    "status": "not applicable"
+   },
+   "every_idea_keeps_shapes_on_the_slide_and_unknown_ideas_are_refused": {
+    "line": 357,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "full_bleed_covers_the_slide_and_puts_the_title_on_a_band": {
+    "line": 346,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "full_bleed_twice_keeps_the_band_and_undo_after_switching_brings_it_back": {
+    "line": 455,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "picture_left_puts_text_beside_the_picture_cropped_to_fill": {
+    "line": 326,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "picture_slides_get_layout_ideas_and_text_slides_get_text_ideas": {
+    "line": 316,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "slides_with_diagrams_or_other_graphics_get_no_ideas": {
+    "line": 467,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "switching_from_full_bleed_removes_the_title_band": {
+    "line": 388,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "switching_ideas_removes_a_band_saved_by_earlier_versions": {
+    "line": 433,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "switching_ideas_removes_the_band_after_a_pptx_round_trip": {
+    "line": 419,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "the_band_goes_on_the_visible_title_not_a_hidden_one_before_it": {
+    "line": 397,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "two_visible_pictures_get_no_ideas_but_a_hidden_second_one_does_not_count": {
+    "line": 495,
+    "reason": "needs helper `deck`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_insert_album_seed_tests": {
+  "src": "crates/engine/src/cmd/insert/album.rs",
+  "tests": {
+   "editing_an_album_the_editor_cannot_hold_is_refused": {
+    "line": 846,
+    "reason": "does not compile against the adapter: cannot find value `ALBUM_MAX_ITEMS` in this scope",
+    "status": "not applicable"
+   },
+   "editing_an_album_with_a_drawing_slide_past_the_limit_is_refused": {
+    "line": 865,
+    "reason": "does not compile against the adapter: cannot find value `ALBUM_MAX_ITEMS` in this scope",
+    "status": "not applicable"
+   },
+   "editing_an_album_with_a_notes_only_slide_past_the_limit_is_refused": {
+    "line": 882,
+    "reason": "does not compile against the adapter: cannot find value `ALBUM_MAX_ITEMS` in this scope",
+    "status": "not applicable"
+   },
+   "empty_svg_album_input_cannot_edit_the_document": {
+    "line": 818,
+    "reason": "",
+    "status": "ported"
+   },
+   "reopening_an_album_seeds_at_most_the_items_an_album_takes": {
+    "line": 827,
+    "reason": "does not compile against the adapter: cannot find struct, variant or union type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "slide_level_settings_count_as_slide_content": {
+    "line": 900,
+    "reason": "does not compile against the adapter: cannot find function `has_slide_content` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_insert_picture_tests": {
+  "src": "crates/engine/src/cmd/insert/picture.rs",
+  "tests": {
+   "audio_content_type_maps_every_audio_only_container": {
+    "line": 295,
+    "reason": "does not compile against the adapter: cannot find function `audio_content_type` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_insert_tests": {
+  "src": "crates/engine/src/cmd/insert.rs",
+  "tests": {
+   "a_format_at_the_caret_is_one_updating_field": {
+    "line": 427,
+    "reason": "needs helper `title_field`, which does not compile: cannot find type `RunKind` in this scope",
+    "status": "not applicable"
+   },
+   "a_long_british_date_puts_the_day_first": {
+    "line": 459,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_named_format_in_french_and_a_bad_value_change_nothing": {
+    "line": 470,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_params_opens_the_dialog_and_edits_nothing": {
+    "line": 413,
+    "reason": "",
+    "status": "ported"
+   },
+   "on_a_page_master_the_date_fills_its_date_placeholder": {
+    "line": 494,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "update_false_inserts_plain_text_in_the_chosen_language": {
+    "line": 444,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   },
+   "without_a_caret_the_date_lands_on_this_slide_only": {
+    "line": 558,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_text` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_inspect_tests": {
+  "src": "crates/engine/src/cmd/inspect.rs",
+  "tests": {
+   "slide_actions_lists_group_shape_and_text_actions": {
+    "line": 236,
+    "reason": "needs helper `link`, which does not compile: cannot find type `Action` in this scope",
+    "status": "not applicable"
+   },
+   "slide_actions_refuses_a_bad_index_instead_of_using_the_selection": {
+    "line": 294,
+    "reason": "",
+    "status": "ported"
+   },
+   "slide_actions_returns_empty_array_for_slide_without_actions": {
+    "line": 287,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_media_tests": {
+  "src": "crates/engine/src/cmd/media.rs",
+  "tests": {
+   "a_video_container_inserted_as_video_stays_a_movie": {
+    "line": 315,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../../media/tests/fixtures/clip-h264.mp4`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "a_video_reopened_from_pptx_keeps_its_length_and_size": {
+    "line": 235,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../../media/tests/fixtures/clip-h264.mp4`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "a_vp8_webm_is_playable_and_warns_that_only_the_audio_plays": {
+    "line": 360,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../../media/tests/fixtures/clip-vp8.webm`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "audio_only_asf_saves_as_sound": {
+    "line": 294,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../../media/tests/fixtures/tone.wma`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "audio_only_ogv_saves_as_sound": {
+    "line": 344,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../../media/tests/fixtures/tone.ogg`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "gif_play_pauses_and_resumes_an_animated_gif": {
+    "line": 259,
+    "reason": "exports animated GIF, which the adapter does not offer",
+    "status": "not applicable"
+   },
+   "insert_audio_probes_and_play_requests_reach_the_host": {
+    "line": 212,
+    "reason": "does not compile against the adapter: cannot find struct, variant or union type `MediaStatus` in this scope",
+    "status": "not applicable"
+   },
+   "insert_video_still_rejects_an_audio_only_file": {
+    "line": 329,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../../media/tests/fixtures/tone.wma`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "media_commands_need_media": {
+    "line": 250,
+    "reason": "",
+    "status": "ported"
+   },
+   "unreadable_audio_is_still_refused": {
+    "line": 337,
+    "reason": "does not compile against the adapter: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "wma_inserts_but_reports_unplayable": {
+    "line": 280,
+    "reason": "does not compile against the adapter: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_merge_tests": {
+  "src": "crates/engine/src/cmd/merge.rs",
+  "tests": {
+   "a_picture_intersected_with_text_fills_the_letters": {
+    "line": 326,
+    "reason": "needs helper `picture_and_text`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "a_shape_in_a_group_is_refused": {
+    "line": 399,
+    "reason": "",
+    "status": "ported"
+   },
+   "boolean_ops_have_the_expected_areas": {
+    "line": 294,
+    "reason": "needs helper `square`, which does not compile: cannot find type `Area` in this scope",
+    "status": "not applicable"
+   },
+   "merge_cleans_animation_targets_and_triggers_for_every_operation_and_undo_restores_them": {
+    "line": 367,
+    "reason": "",
+    "status": "ported"
+   },
+   "text_merged_first_becomes_shapes_in_its_colour": {
+    "line": 356,
+    "reason": "needs helper `picture_and_text`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_reuse_tests": {
+  "src": "crates/engine/src/cmd/reuse.rs",
+  "tests": {
+   "reuse_list_names_the_slides_and_the_picked_ones_come_in": {
+    "line": 959,
+    "reason": "does not compile against the adapter: cannot find function `base64_encode` in module `super::super`",
+    "status": "not applicable"
+   },
+   "reused_grouped_table_styles_survive_native_and_pptx_round_trips_and_undo": {
+    "line": 573,
+    "reason": "needs helper `styled_table_presentation`, which does not compile: cannot find struct, variant or union type `TableStyleDef` in this scope",
+    "status": "not applicable"
+   },
+   "reused_master_keeps_a_tags_part_per_owner": {
+    "line": 799,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "reused_slide_content_fits_destination_size": {
+    "line": 646,
+    "reason": "does not compile against the adapter: cannot find function `base64_encode` in module `super::super`",
+    "status": "not applicable"
+   },
+   "reused_slides_bring_every_media_reference": {
+    "line": 731,
+    "reason": "does not compile against the adapter: cannot find struct, variant or union type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "reused_slides_link_to_each_others_copies": {
+    "line": 906,
+    "reason": "needs helper `link_to`, which does not compile: cannot find type `Hyperlink` in this scope",
+    "status": "not applicable"
+   },
+   "reused_table_style_definitions_are_deduplicated_or_remapped_on_collision": {
+    "line": 598,
+    "reason": "needs helper `styled_table_presentation`, which does not compile: cannot find struct, variant or union type `TableStyleDef` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_review_accessibility_contrast_tests": {
+  "src": "crates/engine/src/cmd/review.rs",
+  "tests": {
+   "a_clip_named_after_its_file_is_reported": {
+    "line": 1481,
+    "reason": "does not compile against the adapter: couldn't read `src/upstream/../../../media/tests/fixtures/clip-h264.mp4`: No such file or directory (os error 2)",
+    "status": "not applicable"
+   },
+   "a_decorative_picture_with_a_spaced_file_name_is_not_reported_after_a_pptx_round_trip": {
+    "line": 1430,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_description_that_mentions_a_file_is_not_reported_after_a_pptx_round_trip": {
+    "line": 1412,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_spaced_media_file_name_is_still_reported_after_a_pptx_round_trip": {
+    "line": 1539,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_spaced_picture_file_name_is_still_reported_after_a_pptx_round_trip": {
+    "line": 1393,
+    "reason": "",
+    "status": "ported"
+   },
+   "accessibility_checks_list_style_and_whole_shape_link_labels": {
+    "line": 1654,
+    "reason": "does not compile against the adapter: cannot find function `bad` in this scope",
+    "status": "not applicable"
+   },
+   "accessibility_checks_the_complete_visible_label_of_each_text_link": {
+    "line": 1577,
+    "reason": "does not compile against the adapter: cannot find function `bad` in this scope",
+    "status": "not applicable"
+   },
+   "accessibility_reports_only_the_table_without_a_header_row": {
+    "line": 1206,
+    "reason": "",
+    "status": "ported"
+   },
+   "alt_text_that_is_a_file_name_is_reported": {
+    "line": 1293,
+    "reason": "does not compile against the adapter: cannot find function `is_file_name` in this scope",
+    "status": "not applicable"
+   },
+   "contrast_checks_mixed_runs_later_paragraphs_and_group_descendants_once": {
+    "line": 1231,
+    "reason": "does not compile against the adapter: cannot find function `bad` in this scope",
+    "status": "not applicable"
+   },
+   "one_word_names_and_paths_are_still_reported_after_a_pptx_round_trip": {
+    "line": 1450,
+    "reason": "",
+    "status": "ported"
+   },
+   "spaced_file_names_are_recognised_by_shape": {
+    "line": 1357,
+    "reason": "does not compile against the adapter: cannot find function `is_file_name` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_review_spatial_order_tests": {
+  "src": "crates/engine/src/cmd/review/spatial_order.rs",
+  "tests": {
+   "spatial_order_abstains_when_camera_turns_make_boxes_overlap": {
+    "line": 202,
+    "reason": "needs helper `findings`, which does not compile: cannot find value `ISSUE` in this scope",
+    "status": "not applicable"
+   },
+   "spatial_order_ignores_decorative_objects_and_abstains_for_content_groups": {
+    "line": 242,
+    "reason": "needs helper `findings`, which does not compile: cannot find value `ISSUE` in this scope",
+    "status": "not applicable"
+   },
+   "spatial_order_leaves_ambiguous_geometry_and_text_direction_quiet": {
+    "line": 160,
+    "reason": "needs helper `findings`, which does not compile: cannot find value `ISSUE` in this scope",
+    "status": "not applicable"
+   },
+   "spatial_order_still_reports_the_first_stored_mismatch_after_pptx_reopen": {
+    "line": 139,
+    "reason": "needs helper `findings`, which does not compile: cannot find value `ISSUE` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_review_spelling_change_range_tests": {
+  "src": "crates/engine/src/cmd/review.rs",
+  "tests": {
+   "spelling_change_huge_start_is_bad_params": {
+    "line": 1181,
+    "reason": "does not compile against the adapter: cannot find type `EngineError` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_review_tests": {
+  "src": "crates/engine/src/cmd/review.rs",
+  "tests": {
+   "delete_rejects_an_invalid_index_and_keeps_the_comments": {
+    "line": 1161,
+    "reason": "",
+    "status": "ported"
+   },
+   "malformed_comment_navigation_index_does_not_change_selection": {
+    "line": 1088,
+    "reason": "",
+    "status": "ported"
+   },
+   "previous_and_next_comment_walk_the_deck": {
+    "line": 1045,
+    "reason": "",
+    "status": "ported"
+   },
+   "replace_word_matches_the_in_place_version": {
+    "line": 1020,
+    "reason": "does not compile against the adapter: cannot find function `replace_word` in this scope",
+    "status": "not applicable"
+   },
+   "setup_remembers_a_custom_show": {
+    "line": 1148,
+    "reason": "",
+    "status": "ported"
+   },
+   "show_media_controls_follow_setup": {
+    "line": 1134,
+    "reason": "",
+    "status": "ported"
+   },
+   "the_clock_is_not_empty": {
+    "line": 1128,
+    "reason": "does not compile against the adapter: cannot find function `now` in this scope",
+    "status": "not applicable"
+   },
+   "timestamps_are_iso_utc": {
+    "line": 1122,
+    "reason": "does not compile against the adapter: cannot find function `iso_utc` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_richclip_tests": {
+  "src": "crates/engine/src/cmd/richclip.rs",
+  "tests": {
+   "a_huge_fragment_is_refused": {
+    "line": 579,
+    "reason": "does not compile against the adapter: cannot find value `MAX_HTML` in this scope",
+    "status": "not applicable"
+   },
+   "a_newline_in_html_text_is_a_space": {
+    "line": 567,
+    "reason": "does not compile against the adapter: cannot find function `decode_text` in this scope",
+    "status": "not applicable"
+   },
+   "bare_ampersand_keeps_text_up_to_next_semicolon": {
+    "line": 544,
+    "reason": "does not compile against the adapter: cannot find function `html_to_body` in this scope",
+    "status": "not applicable"
+   },
+   "bold_italic_and_underline_round_trip": {
+    "line": 515,
+    "reason": "does not compile against the adapter: cannot find function `body_to_html` in this scope",
+    "status": "not applicable"
+   },
+   "google_docs_normal_weight_wrapper_is_not_bold": {
+    "line": 487,
+    "reason": "does not compile against the adapter: cannot find function `html_to_body` in this scope",
+    "status": "not applicable"
+   },
+   "multibyte_after_ampersand_is_kept": {
+    "line": 466,
+    "reason": "does not compile against the adapter: cannot find function `decode_text` in this scope",
+    "status": "not applicable"
+   },
+   "numeric_tab_entity_decodes_to_tab": {
+    "line": 481,
+    "reason": "does not compile against the adapter: cannot find function `decode_text` in this scope",
+    "status": "not applicable"
+   },
+   "oversized_escaped_rich_text_puts_no_html_on_the_clipboard": {
+    "line": 534,
+    "reason": "does not compile against the adapter: cannot find function `body_to_html` in this scope",
+    "status": "not applicable"
+   },
+   "pages_style_and_escapes": {
+    "line": 556,
+    "reason": "does not compile against the adapter: cannot find function `html_to_body` in this scope",
+    "status": "not applicable"
+   },
+   "signed_numeric_entities_are_kept_as_typed": {
+    "line": 474,
+    "reason": "does not compile against the adapter: cannot find function `decode_text` in this scope",
+    "status": "not applicable"
+   },
+   "style_attribute_is_found_after_attributes_containing_style": {
+    "line": 501,
+    "reason": "does not compile against the adapter: cannot find function `html_to_body` in this scope",
+    "status": "not applicable"
+   },
+   "style_on_other_tags_ends_at_their_close": {
+    "line": 438,
+    "reason": "does not compile against the adapter: cannot find function `html_to_body` in this scope",
+    "status": "not applicable"
+   },
+   "text_before_opening_block_tag_is_separate_paragraph": {
+    "line": 457,
+    "reason": "does not compile against the adapter: cannot find function `html_to_body` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_shape_appearance_tests": {
+  "src": "crates/engine/src/cmd/shape/appearance.rs",
+  "tests": {
+   "gradient_parameters_keep_flip_mode": {
+    "line": 589,
+    "reason": "does not compile against the adapter: cannot find function `gradient_param` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_shape_size_size_position_tests": {
+  "src": "crates/engine/src/cmd/shape/size.rs",
+  "tests": {
+   "bad_fields_do_not_edit": {
+    "line": 302,
+    "reason": "",
+    "status": "ported"
+   },
+   "lock_aspect_and_scale_share_one_step": {
+    "line": 249,
+    "reason": "",
+    "status": "ported"
+   },
+   "no_fields_opens_the_dialog_without_editing": {
+    "line": 280,
+    "reason": "reads the dialog request after a later command; the adapter clears the UI request queue before every command (rust/deck-dyn/src/tests.rs requests_of_an_earlier_command_do_not_leak_into_the_next_one)",
+    "status": "not applicable"
+   },
+   "partial_fields_leave_the_rest_and_a_repeat_does_not_undo": {
+    "line": 268,
+    "reason": "",
+    "status": "ported"
+   },
+   "scale_is_per_shape_and_nothing_selected_is_disabled": {
+    "line": 321,
+    "reason": "",
+    "status": "ported"
+   },
+   "sets_position_size_and_rotation_in_one_undo": {
+    "line": 237,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_shape_tests": {
+  "src": "crates/engine/src/cmd/shape.rs",
+  "tests": {
+   "a_twist_is_one_undo_and_wraps_past_a_full_turn": {
+    "line": 641,
+    "reason": "",
+    "status": "ported"
+   },
+   "background_fill_keeps_the_group_fill_a_picture_uses": {
+    "line": 595,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_render` in this scope",
+    "status": "not applicable"
+   },
+   "background_fill_shows_the_slide_background_and_survives_a_save": {
+    "line": 538,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "background_fill_skips_pictures": {
+    "line": 562,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_pptx` in this scope",
+    "status": "not applicable"
+   },
+   "ending_a_twist_does_not_commit_a_drag": {
+    "line": 665,
+    "reason": "",
+    "status": "ported"
+   },
+   "group_fill_reaches_nested_members_in_one_undo_step": {
+    "line": 466,
+    "reason": "",
+    "status": "ported"
+   },
+   "group_fill_transparency_keeps_each_members_inherited_colour": {
+    "line": 514,
+    "reason": "does not compile against the adapter: cannot find `text` in `super`",
+    "status": "not applicable"
+   },
+   "group_outline_reaches_members_without_resetting_their_other_properties": {
+    "line": 489,
+    "reason": "does not compile against the adapter: cannot find type `Dash` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_slide_tests": {
+  "src": "crates/engine/src/cmd/slide.rs",
+  "tests": {
+   "a_second_range_extends_from_the_original_anchor": {
+    "line": 1157,
+    "reason": "",
+    "status": "ported"
+   },
+   "bad_ids_are_rejected_and_change_nothing": {
+    "line": 983,
+    "reason": "",
+    "status": "ported"
+   },
+   "consecutive_notes_edits_are_one_undo_step": {
+    "line": 788,
+    "reason": "",
+    "status": "ported"
+   },
+   "delete_reports_only_slides_it_deleted": {
+    "line": 1035,
+    "reason": "",
+    "status": "ported"
+   },
+   "deleting_slide_prunes_every_custom_show_in_one_undo_step": {
+    "line": 883,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_format` in this scope",
+    "status": "not applicable"
+   },
+   "duplicate_keeps_section_order_in_step_with_slides": {
+    "line": 1069,
+    "reason": "",
+    "status": "ported"
+   },
+   "invalid_index_params_are_rejected_not_defaulted_to_selection": {
+    "line": 845,
+    "reason": "",
+    "status": "ported"
+   },
+   "move_from_to_moves_one_slide": {
+    "line": 922,
+    "reason": "",
+    "status": "ported"
+   },
+   "move_ids_lands_them_as_one_run_in_deck_order": {
+    "line": 930,
+    "reason": "",
+    "status": "ported"
+   },
+   "moved_slides_join_the_section_before_them": {
+    "line": 964,
+    "reason": "",
+    "status": "ported"
+   },
+   "moving_a_slide_drops_the_range_anchor": {
+    "line": 1175,
+    "reason": "",
+    "status": "ported"
+   },
+   "moving_several_slides_is_one_undo_step": {
+    "line": 949,
+    "reason": "",
+    "status": "ported"
+   },
+   "new_slide_body_leading_tabs_become_levels": {
+    "line": 1086,
+    "reason": "",
+    "status": "ported"
+   },
+   "removing_a_section_with_its_slides_prunes_them_from_custom_shows": {
+    "line": 1046,
+    "reason": "",
+    "status": "ported"
+   },
+   "removing_an_earlier_section_with_its_slides_keeps_the_current_slide": {
+    "line": 1008,
+    "reason": "",
+    "status": "ported"
+   },
+   "removing_the_current_slides_section_moves_the_selection_to_the_new_current_slide": {
+    "line": 1021,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_range_add_keeps_the_existing_selection": {
+    "line": 1127,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_range_clears_a_table_cell_selection_and_returns_to_the_slides": {
+    "line": 1188,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_range_covers_every_slide_between": {
+    "line": 1115,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_range_rejects_an_invalid_from_instead_of_using_the_current_slide": {
+    "line": 1148,
+    "reason": "",
+    "status": "ported"
+   },
+   "select_range_rejects_out_of_range_slides": {
+    "line": 1140,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_smartart_tests": {
+  "src": "crates/engine/src/cmd/smartart.rs",
+  "tests": {
+   "assistants_sit_beside_their_parent": {
+    "line": 476,
+    "reason": "does not compile against the adapter: cannot find function `add` in this scope",
+    "status": "not applicable"
+   },
+   "colour_variants_pick_accents": {
+    "line": 465,
+    "reason": "does not compile against the adapter: cannot find function `accent` in this scope",
+    "status": "not applicable"
+   },
+   "command_eligibility_follows_the_selected_diagram_and_its_nodes": {
+    "line": 313,
+    "reason": "does not compile against the adapter: cannot find function `selected` in this scope",
+    "status": "not applicable"
+   },
+   "every_layout_shows_every_node_inside_its_area": {
+    "line": 428,
+    "reason": "does not compile against the adapter: cannot find value `LAYOUTS` in this scope",
+    "status": "not applicable"
+   },
+   "layouts_map_nodes_to_shapes": {
+    "line": 406,
+    "reason": "does not compile against the adapter: cannot find function `layout` in this scope",
+    "status": "not applicable"
+   },
+   "long_words_shrink_to_fit_their_shape": {
+    "line": 456,
+    "reason": "does not compile against the adapter: cannot find value `MIN_SCALE` in this scope",
+    "status": "not applicable"
+   },
+   "outline_edits": {
+    "line": 381,
+    "reason": "does not compile against the adapter: cannot find function `add` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_tests": {
+  "src": "crates/engine/src/cmd.rs",
+  "tests": {
+   "a_non_integer_colour_transform_is_skipped_not_zeroed": {
+    "line": 779,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "base64_rejects_a_single_character_tail": {
+    "line": 751,
+    "reason": "does not compile against the adapter: cannot find function `base64_decode` in this scope",
+    "status": "not applicable"
+   },
+   "base64_rejects_data_after_padding": {
+    "line": 771,
+    "reason": "does not compile against the adapter: cannot find function `base64_decode` in this scope",
+    "status": "not applicable"
+   },
+   "color_mods_lists_follow_keyed_transforms": {
+    "line": 836,
+    "reason": "does not compile against the adapter: unresolved import `deckcraft_color`",
+    "status": "not applicable"
+   },
+   "color_mods_lists_longer_than_the_cap_are_invalid": {
+    "line": 858,
+    "reason": "does not compile against the adapter: unresolved import `deckcraft_color`",
+    "status": "not applicable"
+   },
+   "preset_and_system_colors_keep_their_base": {
+    "line": 814,
+    "reason": "does not compile against the adapter: unresolved import `deckcraft_color`",
+    "status": "not applicable"
+   },
+   "shared_decoder_preserves_command_transport_admission": {
+    "line": 716,
+    "reason": "does not compile against the adapter: cannot find function `base64_decode` in this scope",
+    "status": "not applicable"
+   },
+   "shared_encoder_preserves_rfc4648_and_all_byte_remainders": {
+    "line": 733,
+    "reason": "does not compile against the adapter: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "the_palette_skips_a_command_that_needs_a_value": {
+    "line": 789,
+    "reason": "does not compile against the adapter: cannot find function `needs_arguments` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_text_caret_select_paragraph_tests": {
+  "src": "crates/engine/src/cmd/text/caret.rs",
+  "tests": {
+   "select_paragraph_huge_at": {
+    "line": 392,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_text_editing_rtl_promote_tests": {
+  "src": "crates/engine/src/cmd/text/editing.rs",
+  "tests": {
+   "right_aligns_only_when_no_alignment_is_set_or_inherited": {
+    "line": 213,
+    "reason": "does not compile against the adapter: cannot find function `promote_rtl_if_needed` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_text_font_script_tests": {
+  "src": "crates/engine/src/cmd/text.rs",
+  "tests": {
+   "a_cjk_run_takes_the_east_asian_typeface_and_each_script_is_set_on_its_own": {
+    "line": 407,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "format_font_rejects_an_unusable_typeface_name": {
+    "line": 369,
+    "reason": "",
+    "status": "ported"
+   },
+   "format_font_sets_the_east_asian_and_complex_script_typefaces": {
+    "line": 330,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_text_formatting_replace_font_tests": {
+  "src": "crates/engine/src/cmd/text/formatting.rs",
+  "tests": {
+   "nothing_to_replace_is_no_undo_step_and_bad_names_fail": {
+    "line": 361,
+    "reason": "",
+    "status": "ported"
+   },
+   "replaces_runs_tables_notes_and_theme_and_undoes": {
+    "line": 339,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_text_ime_ime_surrounding_tests": {
+  "src": "crates/engine/src/cmd/text/ime.rs",
+  "tests": {
+   "a_non_composing_ime_deletion_is_one_undo_step": {
+    "line": 470,
+    "reason": "",
+    "status": "ported"
+   },
+   "byte_counts_round_inward_to_whole_characters": {
+    "line": 388,
+    "reason": "",
+    "status": "ported"
+   },
+   "out_of_range_counts_clamp_instead_of_truncating": {
+    "line": 455,
+    "reason": "does not compile against the adapter: cannot find `caret` in `super`",
+    "status": "not applicable"
+   },
+   "paragraph_marks_are_deletable_logical_text": {
+    "line": 409,
+    "reason": "",
+    "status": "ported"
+   },
+   "selected_text_survives_the_requested_characters_or_bytes_around_it": {
+    "line": 367,
+    "reason": "",
+    "status": "ported"
+   },
+   "soft_line_breaks_read_as_newlines": {
+    "line": 437,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_cmd_three_d_tests": {
+  "src": "crates/engine/src/cmd/three_d.rs",
+  "tests": {
+   "known_presets_round_trip": {
+    "line": 417,
+    "reason": "does not compile against the adapter: cannot find struct, variant or union type `Bevel` in this scope",
+    "status": "not applicable"
+   },
+   "unknown_presets_from_a_file_are_not_written_back": {
+    "line": 394,
+    "reason": "does not compile against the adapter: cannot find type `Shape3d` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_cmd_transition_tests": {
+  "src": "crates/engine/src/cmd/transition.rs",
+  "tests": {
+   "invalid_index_params_are_rejected_not_defaulted_to_selection": {
+    "line": 225,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_compare_tests": {
+  "src": "crates/engine/src/compare.rs",
+  "tests": {
+   "a_flipped_shape_that_changed_shape_reports_both": {
+    "line": 716,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_flipped_shape_with_new_alt_text_reports_both": {
+    "line": 701,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_moved_and_rotated_shape_reports_both": {
+    "line": 689,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_rejected_positional_revision_does_not_become_a_deletion_when_a_slide_is_inserted": {
+    "line": 948,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_rejected_positional_revision_stays_rejected_after_a_slide_is_inserted": {
+    "line": 918,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_reset_slide_is_not_rotated_against_its_earlier_copy": {
+    "line": 672,
+    "reason": "",
+    "status": "ported"
+   },
+   "accept_one_then_all_makes_the_decks_equal_and_undoes": {
+    "line": 802,
+    "reason": "",
+    "status": "ported"
+   },
+   "accepted_slides_keep_sections_and_custom_shows_in_step": {
+    "line": 824,
+    "reason": "does not compile against the adapter: cannot find function `slide_title` in module `super`",
+    "status": "not applicable"
+   },
+   "accepting_an_inherited_box_takes_the_files_box": {
+    "line": 756,
+    "reason": "",
+    "status": "ported"
+   },
+   "an_accepted_slide_keeps_its_cell_picture_background_and_sound": {
+    "line": 649,
+    "reason": "does not compile against the adapter: cannot find function `adopt` in module `super`",
+    "status": "not applicable"
+   },
+   "an_inherited_rotation_counts_when_compared": {
+    "line": 728,
+    "reason": "",
+    "status": "ported"
+   },
+   "each_change_says_which_side_it_is_on": {
+    "line": 784,
+    "reason": "",
+    "status": "ported"
+   },
+   "lists_inserted_deleted_and_changed_slides": {
+    "line": 577,
+    "reason": "",
+    "status": "ported"
+   },
+   "many_inserted_slides_and_same_named_pictures_compare_by_index": {
+    "line": 593,
+    "reason": "does not compile against the adapter: cannot find `ChangeKind` in `super`",
+    "status": "not applicable"
+   },
+   "reject_keeps_the_open_deck_and_accept_all_skips_rejected_revisions": {
+    "line": 851,
+    "reason": "does not compile against the adapter: cannot find function `slide_title` in module `super`",
+    "status": "not applicable"
+   },
+   "rejecting_one_revision_keeps_the_others_in_order": {
+    "line": 884,
+    "reason": "",
+    "status": "ported"
+   },
+   "unrelated_decks_match_by_position_and_bad_input_fails": {
+    "line": 895,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_drawtable_tests": {
+  "src": "crates/engine/src/drawtable.rs",
+  "tests": {
+   "eraser_merges_neighbours_and_keeps_text": {
+    "line": 248,
+    "reason": "does not compile against the adapter: cannot find function `erase_at` in this scope",
+    "status": "not applicable"
+   },
+   "grid_is_capped": {
+    "line": 265,
+    "reason": "does not compile against the adapter: cannot find value `MAX_GRID` in this scope",
+    "status": "not applicable"
+   },
+   "pencil_refuses_a_row_past_the_cell_cap": {
+    "line": 277,
+    "reason": "does not compile against the adapter: cannot find function `draw_line` in this scope",
+    "status": "not applicable"
+   },
+   "pencil_splits_only_the_cells_it_crosses": {
+    "line": 232,
+    "reason": "does not compile against the adapter: cannot find function `draw_line` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_file_access_tests": {
+  "src": "crates/engine/src/file_access.rs",
+  "tests": {
+   "a_case_sensitive_folder_keeps_a_differently_cased_name_out": {
+    "line": 487,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_missing_root_is_an_error_and_none_is_no_confinement": {
+    "line": 415,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "a_sibling_with_the_same_prefix_is_outside": {
+    "line": 382,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "any_configured_root_grants_access": {
+    "line": 371,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "commands_do_not_touch_the_file_system_themselves": {
+    "line": 565,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "device_names": {
+    "line": 554,
+    "reason": "does not compile against the adapter: cannot find function `is_device_name` in this scope",
+    "status": "not applicable"
+   },
+   "host_backed_reads_preserve_roots_regular_files_and_size_validation": {
+    "line": 295,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "links_are_followed_before_comparing": {
+    "line": 435,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "names_are_compared_exactly": {
+    "line": 472,
+    "reason": "does not compile against the adapter: cannot find function `inside` in this scope",
+    "status": "not applicable"
+   },
+   "parent_traversal_is_resolved_or_refused": {
+    "line": 391,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "paths_inside_the_roots_pass_and_others_dont": {
+    "line": 355,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "relative_paths_resolve_against_the_working_directory": {
+    "line": 406,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "scopes_nest_and_stay_on_their_thread": {
+    "line": 532,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   },
+   "windows_finds_the_real_case_and_refuses_devices": {
+    "line": 513,
+    "reason": "needs helper `folders`, which does not compile: cannot find type `AutomationRoots` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_gif_export_tests": {
+  "src": "crates/engine/src/gif_export.rs",
+  "tests": {
+   "exports_one_frame_per_visible_slide": {
+    "line": 285,
+    "reason": "exports animated GIF, which the adapter does not offer",
+    "status": "not applicable"
+   },
+   "gif_is_also_a_save_format_and_inferred_from_the_path": {
+    "line": 412,
+    "reason": "exports animated GIF, which the adapter does not offer",
+    "status": "not applicable"
+   },
+   "hostile_params_are_errors_not_panics": {
+    "line": 336,
+    "reason": "exports animated GIF, which the adapter does not offer",
+    "status": "not applicable"
+   },
+   "presets_ranges_hidden_slides_and_play_once": {
+    "line": 309,
+    "reason": "needs helper `decode`, which does not compile: cannot find module or crate `image` in this scope",
+    "status": "not applicable"
+   },
+   "sizes_are_bounded": {
+    "line": 390,
+    "reason": "does not compile against the adapter: cannot find value `MAX_WIDTH` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_guard_tests": {
+  "src": "crates/engine/src/guard.rs",
+  "tests": {
+   "a_command_that_fails_after_editing_leaves_the_document_alone": {
+    "line": 121,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_failed_picture_change_adds_no_media": {
+    "line": 137,
+    "reason": "",
+    "status": "ported"
+   },
+   "a_panicking_command_is_an_error_and_keeps_the_document": {
+    "line": 77,
+    "reason": "does not compile against the adapter: method `guarded` is private",
+    "status": "not applicable"
+   },
+   "a_panicking_command_keeps_the_remembered_point_type": {
+    "line": 98,
+    "reason": "does not compile against the adapter: method `guarded` is private",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_icons_tests": {
+  "src": "crates/engine/src/icons.rs",
+  "tests": {
+   "change_shape_clears_icon_identity_until_undone": {
+    "line": 258,
+    "reason": "does not compile against the adapter: function `edit_shapes` is private",
+    "status": "not applicable"
+   },
+   "every_icon_converts_and_a_second_subpath_keeps_its_own_origin": {
+    "line": 147,
+    "reason": "does not compile against the adapter: cannot find function `icons` in this scope",
+    "status": "not applicable"
+   },
+   "insert_icon_strokes_the_outline_and_round_trips_through_pptx": {
+    "line": 168,
+    "reason": "does not compile against the adapter: cannot find value `VIEW` in this scope",
+    "status": "not applicable"
+   },
+   "missing_icon_alt_text_is_reported_after_round_trips": {
+    "line": 221,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_format` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_inkshape_tests": {
+  "src": "crates/engine/src/inkshape.rs",
+  "tests": {
+   "ink_to_shape_command_converts_and_undoes": {
+    "line": 150,
+    "reason": "does not compile against the adapter: cannot find module or crate `deckcraft_color` in this scope",
+    "status": "not applicable"
+   },
+   "rectangles_ellipses_triangles_and_lines": {
+    "line": 119,
+    "reason": "does not compile against the adapter: cannot find function `recognize` in this scope",
+    "status": "not applicable"
+   },
+   "scribbles_dots_and_garbage_stay_ink": {
+    "line": 138,
+    "reason": "does not compile against the adapter: cannot find function `recognize` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_io_tests": {
+  "src": "crates/engine/src/io.rs",
+  "tests": {
+   "read_file_rejects_directory": {
+    "line": 112,
+    "reason": "does not compile against the adapter: cannot find function `read_file` in this scope",
+    "status": "not applicable"
+   },
+   "write_file_overwrites_file_with_name_near_the_length_limit": {
+    "line": 145,
+    "reason": "does not compile against the adapter: cannot find function `write_file` in this scope",
+    "status": "not applicable"
+   },
+   "write_file_preserves_permissions_and_writes_content": {
+    "line": 119,
+    "reason": "does not compile against the adapter: cannot find function `write_file` in this scope",
+    "status": "not applicable"
+   },
+   "write_file_to_the_write_root_itself_creates_no_sibling_outside_it": {
+    "line": 159,
+    "reason": "does not compile against the adapter: cannot find function `write_file` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_keys_tests": {
+  "src": "crates/engine/src/keys.rs",
+  "tests": {
+   "keys_drive_editing": {
+    "line": 374,
+    "reason": "",
+    "status": "ported"
+   },
+   "shortcut_parsing": {
+    "line": 364,
+    "reason": "does not compile against the adapter: cannot find function `shortcut_matches` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_media_refs_tests": {
+  "src": "crates/engine/src/media_refs.rs",
+  "tests": {
+   "every_kind_of_reference_is_found": {
+    "line": 376,
+    "reason": "needs helper `pf`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   },
+   "kept_parts_of_unmodelled_objects_are_references": {
+    "line": 397,
+    "reason": "does not compile against the adapter: cannot find function `shapes_media` in this scope",
+    "status": "not applicable"
+   },
+   "visit_mut_rewrites_every_reference": {
+    "line": 387,
+    "reason": "needs helper `pf`, which does not compile: cannot find type `PictureFill` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_recovery_tests": {
+  "src": "crates/engine/src/recovery.rs",
+  "tests": {
+   "another_running_instance_keeps_its_entries": {
+    "line": 319,
+    "reason": "does not compile against the adapter: cannot find type `File` in this scope",
+    "status": "not applicable"
+   },
+   "corrupt_entries_are_skipped": {
+    "line": 359,
+    "reason": "does not compile against the adapter: cannot find function `open` in this scope",
+    "status": "not applicable"
+   },
+   "hostile_recovery_folders_dont_stall_start_up": {
+    "line": 396,
+    "reason": "does not compile against the adapter: cannot find function `save` in this scope",
+    "status": "not applicable"
+   },
+   "instance_identity_is_stable_nonzero_and_json_safe": {
+    "line": 268,
+    "reason": "does not compile against the adapter: cannot find value `UID_MASK` in this scope",
+    "status": "not applicable"
+   },
+   "recovers_unsaved_presentations": {
+    "line": 278,
+    "reason": "does not compile against the adapter: cannot find function `save` in this scope",
+    "status": "not applicable"
+   },
+   "the_recovery_folder_is_owner_only": {
+    "line": 373,
+    "reason": "does not compile against the adapter: cannot find function `save` in this scope",
+    "status": "not applicable"
+   },
+   "uids_are_unique_beyond_this_process": {
+    "line": 310,
+    "reason": "does not compile against the adapter: cannot find value `UID_MASK` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_sounds_tests": {
+  "src": "crates/engine/src/sounds.rs",
+  "tests": {
+   "every_builtin_sound_is_a_playable_wav": {
+    "line": 96,
+    "reason": "does not compile against the adapter: cannot find value `BUILTIN` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_templates_tests": {
+  "src": "crates/engine/src/templates.rs",
+  "tests": {
+   "a_starter_round_trips_through_pptx": {
+    "line": 326,
+    "reason": "does not compile against the adapter: cannot find function `build` in this scope",
+    "status": "not applicable"
+   },
+   "briefing_keeps_notes_columns_and_outline_levels": {
+    "line": 281,
+    "reason": "",
+    "status": "ported"
+   },
+   "every_starter_opens_on_its_theme_and_is_a_clean_document": {
+    "line": 264,
+    "reason": "does not compile against the adapter: cannot find function `starters` in this scope",
+    "status": "not applicable"
+   },
+   "pitch_comparison_fills_both_columns": {
+    "line": 297,
+    "reason": "does not compile against the adapter: cannot find function `build` in this scope",
+    "status": "not applicable"
+   },
+   "search_matches_name_summary_and_theme": {
+    "line": 306,
+    "reason": "does not compile against the adapter: cannot find function `matching` in this scope",
+    "status": "not applicable"
+   },
+   "unknown_blank_and_theme_are_refused": {
+    "line": 314,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ },
+ "inline_thesaurus_tests": {
+  "src": "crates/engine/src/thesaurus.rs",
+  "tests": {
+   "commands_look_up_and_replace_the_word_at_the_caret": {
+    "line": 98,
+    "reason": "",
+    "status": "ported"
+   },
+   "data_is_well_formed": {
+    "line": 84,
+    "reason": "does not compile against the adapter: cannot find value `DATA` in this scope",
+    "status": "not applicable"
+   },
+   "senses_endings_and_case": {
+    "line": 68,
+    "reason": "does not compile against the adapter: cannot find function `lookup` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "inline_tools_tests": {
+  "src": "crates/engine/src/tools.rs",
+  "tests": {
+   "resize_corner_and_flip": {
+    "line": 383,
+    "reason": "does not compile against the adapter: cannot find type `Vec2` in this scope",
+    "status": "not applicable"
+   },
+   "resize_rotated_keeps_opposite_corner": {
+    "line": 398,
+    "reason": "does not compile against the adapter: cannot find type `Point` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "it_it_chart_native": {
+  "src": "crates/engine/tests/it/chart_native.rs",
+  "tests": {
+   "editing_chart_after_native_reopen_does_not_export_a_stale_workbook": {
+    "line": 116,
+    "reason": "needs helper `source`, which does not compile: cannot find struct, variant or union type `ChartKept` in this scope",
+    "status": "not applicable"
+   },
+   "pptx_native_edit_save_reopen_keeps_chart_parts": {
+    "line": 85,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "it_it_insert_metafile": {
+  "src": "crates/engine/tests/it/insert_metafile.rs",
+  "tests": {
+   "a_metafile_inserted_without_a_rect_takes_its_own_frame_size": {
+    "line": 64,
+    "reason": "needs helper `two_rects`, which does not compile: cannot find type `Op` in this scope",
+    "status": "not applicable"
+   },
+   "a_photo_album_lays_out_a_metafile_with_its_own_aspect": {
+    "line": 112,
+    "reason": "needs helper `two_rects`, which does not compile: cannot find type `Op` in this scope",
+    "status": "not applicable"
+   },
+   "a_plain_wmf_without_a_frame_keeps_the_fallback_size": {
+    "line": 96,
+    "reason": "does not compile against the adapter: cannot find function `base64_encode` in this scope",
+    "status": "not applicable"
+   },
+   "standalone_emf_and_wmf_files_insert_as_pictures_and_save_as_metafile_parts": {
+    "line": 22,
+    "reason": "does not compile against the adapter: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "it_it_show_clicks": {
+  "src": "crates/engine/tests/it/show_clicks.rs",
+  "tests": {
+   "a_game_board_hides_the_tiles_already_played": {
+    "line": 206,
+    "reason": "needs helper `link_to`, which does not compile: cannot find type `Hyperlink` in this scope",
+    "status": "not applicable"
+   },
+   "a_score_ring_goes_round": {
+    "line": 239,
+    "reason": "needs helper `Show`, which does not compile: cannot find type `ShowState` in this scope",
+    "status": "not applicable"
+   },
+   "hidden_shapes_stay_hidden_and_dead_when_the_show_comes_back": {
+    "line": 186,
+    "reason": "needs helper `link_to`, which does not compile: cannot find type `Hyperlink` in this scope",
+    "status": "not applicable"
+   },
+   "saved_trigger_reveals_then_hides_on_separate_clicks": {
+    "line": 62,
+    "reason": "needs helper `Show`, which does not compile: cannot find type `ShowState` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "it_show_paragraph_builds": {
+  "src": "crates/engine/tests/show_paragraph_builds.rs",
+  "tests": {
+   "a_build_by_second_level_paragraphs_takes_a_click_per_paragraph": {
+    "line": 147,
+    "reason": "needs helper `with_timing`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "a_by_paragraph_build_on_blank_text_saves_as_a_whole_shape_effect": {
+    "line": 224,
+    "reason": "needs helper `slide_xml`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "a_by_paragraph_build_with_sub_points_survives_saving": {
+    "line": 194,
+    "reason": "needs helper `with_timing`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "a_paragraph_build_split_by_another_shapes_effect_takes_powerpoints_clicks": {
+    "line": 131,
+    "reason": "needs helper `with_timing`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "a_paragraph_with_its_own_duration_keeps_its_own_effect": {
+    "line": 250,
+    "reason": "needs helper `with_timing`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "a_reversed_build_keeps_its_order": {
+    "line": 243,
+    "reason": "needs helper `with_timing`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "a_whole_first_level_build_still_reads_as_one_by_paragraph_animation": {
+    "line": 186,
+    "reason": "needs helper `with_timing`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   },
+   "paragraph_effects_save_as_powerpoint_writes_them_and_read_back_unchanged": {
+    "line": 202,
+    "reason": "needs helper `with_timing`, which does not compile: cannot find module or crate `zip` in this scope",
+    "status": "not applicable"
+   }
+  }
+ },
+ "soak_tests": {
+  "src": "crates/engine/src/soak_tests.rs",
+  "tests": {
+   "soak_long": {
+    "line": 207,
+    "reason": "needs helper `check`, which does not compile: cannot find type `VecDeque` in this scope",
+    "status": "not applicable"
+   },
+   "soak_random_edits_keep_the_document_valid": {
+    "line": 197,
+    "reason": "needs helper `check`, which does not compile: cannot find type `VecDeque` in this scope",
+    "status": "not applicable"
+   },
+   "undo_stack_stays_bounded_and_drains": {
+    "line": 217,
+    "reason": "",
+    "status": "ported"
+   }
+  }
+ }
+}
