@@ -262,8 +262,9 @@ pub fn story_paragraphs(core: &DocumentCore) -> Vec<StoryParagraph> {
     out
 }
 
-/// Outline headings (개요 paragraphs) with their 0-based page, as the engine
-/// numbers them; empty when the document has none.
+/// Outline headings (개요 paragraphs) with their 0-based page, from the
+/// engine's outline navigation; empty when the document has none. Titles
+/// carry no number, as consumers such as the Org export number them.
 pub fn outline(core: &DocumentCore) -> Result<Vec<OutlineEntry>, String> {
     let json = core
         .get_outline_navigation_native()
@@ -278,11 +279,9 @@ pub fn outline(core: &DocumentCore) -> Result<Vec<OutlineEntry>, String> {
         .iter()
         .filter_map(|item| {
             let title = item.get("title")?.as_str()?.trim();
-            let number = item.get("number").and_then(serde_json::Value::as_str).unwrap_or("").trim();
             let level = item.get("level").and_then(serde_json::Value::as_u64).map_or(1, |l| l.clamp(1, 9) as u8);
             let page = item.get("page").and_then(serde_json::Value::as_u64).map_or(0, |p| p.saturating_sub(1) as u32);
-            let title = if number.is_empty() { title.to_string() } else { format!("{number} {title}") };
-            (!title.is_empty()).then_some(OutlineEntry { level, title, page })
+            (!title.is_empty()).then(|| OutlineEntry { level, title: title.to_string(), page })
         })
         .collect())
 }
