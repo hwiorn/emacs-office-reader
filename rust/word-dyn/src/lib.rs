@@ -211,6 +211,13 @@ fn execute(doc: &Doc, id: String, params: Option<String>) -> Result<String> {
     })
 }
 
+/// The UI requests commands on DOC queued since the last call, as a JSON array string; the
+/// queue is emptied.
+#[defun]
+fn take_ui_requests(doc: &Doc) -> Result<String> {
+    with_mut(doc, |d| Ok(serde_json::Value::Array(d.take_ui_requests()).to_string()))
+}
+
 /// Type TEXT at the caret of DOC (replacing the selection); return the new caret.
 #[defun]
 fn insert_text<'e>(env: &'e Env, doc: &Doc, text: String) -> Result<Value<'e>> {

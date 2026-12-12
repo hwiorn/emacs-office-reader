@@ -291,3 +291,12 @@ fn edit_relayout_render_latency() {
     }
     assert!(worst < 500.0, "an edit shows within half a second: {worst:.1} ms");
 }
+
+#[test]
+fn ui_requests_queued_by_a_command_are_returned_once() {
+    let mut doc = open();
+    assert_eq!(doc.take_ui_requests(), Vec::<serde_json::Value>::new());
+    doc.execute("view.arrangeAll", &json!({})).unwrap();
+    assert_eq!(doc.take_ui_requests(), vec![json!({"windows": "arrange"})]);
+    assert!(doc.take_ui_requests().is_empty(), "taking empties the queue");
+}

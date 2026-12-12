@@ -257,6 +257,24 @@ fn execute(doc: &mut Deck, id: String, params: String) -> Result<String> {
     with(doc, |d| d.execute(&id, &params))
 }
 
+/// Keep DOC's AutoRecover files in the folder DIR (created on the first save), so the
+/// `file.recovery.*` commands work.
+#[defun]
+fn set_recovery_dir(doc: &mut Deck, dir: String) -> Result<()> {
+    with(doc, |d| {
+        d.set_recovery_dir(&dir);
+        Ok(())
+    })
+}
+
+/// The UI requests the last `execute` on DOC queued, as a JSON array string:
+/// `{kind: "dialog", id, params}`, `pane`, `startShow`, `message`, `pickFile`, `media`.
+/// The queue is emptied.
+#[defun]
+fn take_ui_requests(doc: &mut Deck) -> Result<String> {
+    with(doc, |d| d.take_ui_requests())
+}
+
 /// Every engine command of DOC as a JSON string: [{id, label, menu, shortcut, params, enabled}].
 #[defun]
 fn commands(doc: &mut Deck) -> Result<String> {
