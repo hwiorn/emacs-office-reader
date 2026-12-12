@@ -91,6 +91,13 @@ make test                # command map, Lisp (ERT) and Rust tests
 =[patch.crates-io]= sets); =rust/office-common= holds the shared helpers
 (panic containment, PNG, offsets, JSON, the session pattern).
 
+The spreadsheet and presentation engines' own test cases run against the
+adapters too: =tools/port-upstream-tests.py= copies the applicable gridcraft
+and deckcraft tests into =rust/grid-dyn/tests/upstream/= and
+=rust/deck-dyn/src/upstream/=, and
+[[file:docs/plans/2026-12-12-upstream-test-port-grid-deck.md][the inventory]]
+(=tools/upstream-inventory.py=) records what was ported and why the rest was not.
+
 * Using it
 
 Keys, menus, the header-line tool strip, right-click menus, the ribbon

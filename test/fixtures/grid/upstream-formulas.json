@@ -1,0 +1,6862 @@
+{
+"cases": [
+{
+"formula": "=DATE(10000,1,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:625",
+"test": "construct"
+},
+{
+"formula": "=DATE(-1,1,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:626",
+"test": "construct"
+},
+{
+"formula": "=DATE(1900,1,-5)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:627",
+"test": "construct"
+},
+{
+"formula": "=TIME(12,0,0)",
+"expect": 0.5,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:628",
+"test": "construct"
+},
+{
+"formula": "=TIME(0,-1,0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:630",
+"test": "construct"
+},
+{
+"formula": "=TIME(0,0,-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:635",
+"test": "time_negative"
+},
+{
+"formula": "=YEAR(46302.75)",
+"expect": 2026.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:641",
+"test": "parts"
+},
+{
+"formula": "=MONTH(46302.75)",
+"expect": 10.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:642",
+"test": "parts"
+},
+{
+"formula": "=DAY(46302.75)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:643",
+"test": "parts"
+},
+{
+"formula": "=HOUR(46302.75)",
+"expect": 18.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:644",
+"test": "parts"
+},
+{
+"formula": "=HOUR(0.9999999)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:647",
+"test": "parts"
+},
+{
+"formula": "=YEAR(\"2020-05-06\")",
+"expect": 2020.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:648",
+"test": "parts"
+},
+{
+"formula": "=DAY(0)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:649",
+"test": "parts"
+},
+{
+"formula": "=MONTH(60)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:650",
+"test": "parts"
+},
+{
+"formula": "=DAY(60)",
+"expect": 29.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:651",
+"test": "parts"
+},
+{
+"formula": "=YEAR(-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:652",
+"test": "parts"
+},
+{
+"formula": "=YEAR(\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/date.rs:653",
+"test": "parts"
+},
+{
+"formula": "=WEEKDAY(46302)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:661",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKDAY(46302,2)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:662",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKDAY(46302,3)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:663",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKDAY(46302,13)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:664",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKDAY(46302,16)",
+"expect": 5.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:665",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKDAY(46302,17)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:666",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKDAY(46302,4)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:667",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKDAY(1)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:668",
+"test": "weekdays"
+},
+{
+"formula": "=WEEKNUM(1,3)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:679",
+"test": "weekdays"
+},
+{
+"formula": "=EOMONTH(1,-12)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:690",
+"test": "month_math"
+},
+{
+"formula": "=EDATE(1,1000000000000)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:691",
+"test": "month_math"
+},
+{
+"formula": "=DATEVALUE(\"1900-02-29\")",
+"expect": 60.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:709",
+"test": "fictitious_1900_02_29"
+},
+{
+"formula": "=DATEVALUE(\"2/29/1900\")",
+"expect": 60.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:710",
+"test": "fictitious_1900_02_29"
+},
+{
+"formula": "=DATEVALUE(\"3/1/1900\")",
+"expect": 61.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:711",
+"test": "fictitious_1900_02_29"
+},
+{
+"formula": "=DATEVALUE(\"2/29/1901\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/date.rs:712",
+"test": "fictitious_1900_02_29"
+},
+{
+"formula": "=EOMONTH(60,0)",
+"expect": 59.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:715",
+"test": "fictitious_1900_02_29"
+},
+{
+"formula": "=EDATE(0,0)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:727",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EDATE(0,1)",
+"expect": 31.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:728",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EDATE(0,12)",
+"expect": 366.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:729",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EOMONTH(0,1)",
+"expect": 59.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:730",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EDATE(31,1)",
+"expect": 59.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:731",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EOMONTH(59,0)",
+"expect": 59.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:732",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EOMONTH(0,0)",
+"expect": 31.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:734",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EOMONTH(0,-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:735",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EDATE(59,1)",
+"expect": 88.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:736",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EDATE(60,1)",
+"expect": 89.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:737",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EDATE(61,-1)",
+"expect": 32.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:738",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=EOMONTH(31,0)",
+"expect": 31.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:739",
+"test": "edate_eomonth_early_1900"
+},
+{
+"formula": "=DATEVALUE(\"2020-01-01\")",
+"expect": 43831.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:760",
+"test": "text_conversion"
+},
+{
+"formula": "=DATEVALUE(\"1/2/2020 10:00\")",
+"expect": 43832.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:761",
+"test": "text_conversion"
+},
+{
+"formula": "=DATEVALUE(\"hello\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/date.rs:763",
+"test": "text_conversion"
+},
+{
+"formula": "=DATEVALUE(\"123\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/date.rs:764",
+"test": "text_conversion"
+},
+{
+"formula": "=DATEVALUE(43831)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/date.rs:765",
+"test": "text_conversion"
+},
+{
+"formula": "=TIMEVALUE(\"6:00 PM\")",
+"expect": 0.75,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:766",
+"test": "text_conversion"
+},
+{
+"formula": "=TIMEVALUE(\"1/2/2020 12:00\")",
+"expect": 0.5,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:767",
+"test": "text_conversion"
+},
+{
+"formula": "=TIMEVALUE(\"x\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/date.rs:768",
+"test": "text_conversion"
+},
+{
+"formula": "=DAYS(\"2021-02-01\",\"2021-03-15\")",
+"expect": -42.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:791",
+"test": "day_counts"
+},
+{
+"formula": "=NETWORKDAYS.INTL(1,10,\"1111111\")",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/date.rs:814",
+"test": "working_days"
+},
+{
+"formula": "=WORKDAY.INTL(1,10,\"1111111\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/date.rs:816",
+"test": "working_days"
+},
+{
+"formula": "=NETWORKDAYS.INTL(1,10,8)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/date.rs:817",
+"test": "working_days"
+},
+{
+"formula": "=SORTBY({1;2;3},{1;2})",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1236",
+"test": "sortby"
+},
+{
+"formula": "=SORTBY({1;2},{1;2},0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1237",
+"test": "sortby"
+},
+{
+"formula": "=UNIQUE({1;1},FALSE,TRUE)",
+"expect": "#CALC!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1267",
+"test": "unique"
+},
+{
+"formula": "=SEQUENCE(0)",
+"expect": "#CALC!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1277",
+"test": "sequence_and_rand"
+},
+{
+"formula": "=SEQUENCE(-1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1278",
+"test": "sequence_and_rand"
+},
+{
+"formula": "=SEQUENCE(1000000,1000000)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1279",
+"test": "sequence_and_rand"
+},
+{
+"formula": "=SEQUENCE(\"x\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1280",
+"test": "sequence_and_rand"
+},
+{
+"formula": "=WRAPROWS({1},0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1327",
+"test": "wrapping"
+},
+{
+"formula": "=EXPAND({1},10000000,10000)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/dynamic.rs:1356",
+"test": "take_drop_choose_expand"
+},
+{
+"formula": "=BIN2DEC(1100100)",
+"expect": 100.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:409",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2DEC(1111111111)",
+"expect": -1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:410",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2HEX(11111011,4)",
+"expect": "00FB",
+"source": "crates/functions/src/engineering.rs:411",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2HEX(1110)",
+"expect": "E",
+"source": "crates/functions/src/engineering.rs:412",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2HEX(1111111111)",
+"expect": "FFFFFFFFFF",
+"source": "crates/functions/src/engineering.rs:413",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2OCT(1001,3)",
+"expect": "011",
+"source": "crates/functions/src/engineering.rs:414",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2OCT(1111111111)",
+"expect": "7777777777",
+"source": "crates/functions/src/engineering.rs:415",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2BIN(9,4)",
+"expect": "1001",
+"source": "crates/functions/src/engineering.rs:416",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2BIN(-100)",
+"expect": "1110011100",
+"source": "crates/functions/src/engineering.rs:417",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2BIN(-1,0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:418",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2HEX(-1,11)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:419",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2OCT(-1,-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:420",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2BIN(-1,1)",
+"expect": "1111111111",
+"source": "crates/functions/src/engineering.rs:422",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2HEX(-1,10)",
+"expect": "FFFFFFFFFF",
+"source": "crates/functions/src/engineering.rs:423",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2BIN(512)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:424",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2HEX(100,4)",
+"expect": "0064",
+"source": "crates/functions/src/engineering.rs:425",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2HEX(-54)",
+"expect": "FFFFFFFFCA",
+"source": "crates/functions/src/engineering.rs:426",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2HEX(28)",
+"expect": "1C",
+"source": "crates/functions/src/engineering.rs:427",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2HEX(64,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:428",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2OCT(58,3)",
+"expect": "072",
+"source": "crates/functions/src/engineering.rs:429",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2OCT(-100)",
+"expect": "7777777634",
+"source": "crates/functions/src/engineering.rs:430",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2BIN(\"F\",8)",
+"expect": "00001111",
+"source": "crates/functions/src/engineering.rs:431",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2BIN(\"B7\")",
+"expect": "10110111",
+"source": "crates/functions/src/engineering.rs:432",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2BIN(\"FFFFFFFE00\")",
+"expect": "1000000000",
+"source": "crates/functions/src/engineering.rs:433",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2BIN(\"200\")",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:434",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2DEC(\"A5\")",
+"expect": 165.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:435",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2DEC(\"FFFFFFFF5B\")",
+"expect": -165.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:436",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2DEC(\"3DA408B9\")",
+"expect": 1034160313.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:437",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2OCT(\"F\",3)",
+"expect": "017",
+"source": "crates/functions/src/engineering.rs:438",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2OCT(\"3B4E\")",
+"expect": "35516",
+"source": "crates/functions/src/engineering.rs:439",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2OCT(\"FFFFFFFF00\")",
+"expect": "7777777400",
+"source": "crates/functions/src/engineering.rs:440",
+"test": "base_conversions"
+},
+{
+"formula": "=OCT2BIN(3,3)",
+"expect": "011",
+"source": "crates/functions/src/engineering.rs:441",
+"test": "base_conversions"
+},
+{
+"formula": "=OCT2BIN(7777777000)",
+"expect": "1000000000",
+"source": "crates/functions/src/engineering.rs:442",
+"test": "base_conversions"
+},
+{
+"formula": "=OCT2DEC(54)",
+"expect": 44.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:443",
+"test": "base_conversions"
+},
+{
+"formula": "=OCT2DEC(7777777533)",
+"expect": -165.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:444",
+"test": "base_conversions"
+},
+{
+"formula": "=OCT2HEX(100,4)",
+"expect": "0040",
+"source": "crates/functions/src/engineering.rs:445",
+"test": "base_conversions"
+},
+{
+"formula": "=OCT2HEX(7777777533)",
+"expect": "FFFFFFFF5B",
+"source": "crates/functions/src/engineering.rs:446",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2DEC(102)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:447",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2DEC(\"GG\")",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:463",
+"test": "base_conversions"
+},
+{
+"formula": "=BIN2DEC(\"11111111111\")",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:464",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2BIN(\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:465",
+"test": "base_conversions"
+},
+{
+"formula": "=DEC2BIN(9.7)",
+"expect": "1001",
+"source": "crates/functions/src/engineering.rs:466",
+"test": "base_conversions"
+},
+{
+"formula": "=HEX2DEC(\"ff\")",
+"expect": 255.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:467",
+"test": "base_conversions"
+},
+{
+"formula": "=BITAND(1,5)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:472",
+"test": "bits"
+},
+{
+"formula": "=BITAND(13,25)",
+"expect": 9.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:473",
+"test": "bits"
+},
+{
+"formula": "=BITOR(23,10)",
+"expect": 31.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:474",
+"test": "bits"
+},
+{
+"formula": "=BITXOR(5,3)",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:475",
+"test": "bits"
+},
+{
+"formula": "=BITLSHIFT(4,2)",
+"expect": 16.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:476",
+"test": "bits"
+},
+{
+"formula": "=BITRSHIFT(13,2)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:477",
+"test": "bits"
+},
+{
+"formula": "=BITRSHIFT(13,-2)",
+"expect": 52.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:478",
+"test": "bits"
+},
+{
+"formula": "=BITAND(-1,5)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:479",
+"test": "bits"
+},
+{
+"formula": "=BITAND(1.5,5)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:480",
+"test": "bits"
+},
+{
+"formula": "=BITLSHIFT(1,54)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:481",
+"test": "bits"
+},
+{
+"formula": "=BITRSHIFT(-1,100)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:497",
+"test": "bits"
+},
+{
+"formula": "=CONVERT(1,\"lbm\",\"kg\")",
+"expect": 0.45359237,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:502",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(68,\"F\",\"C\")",
+"expect": 20.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:503",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(100,\"C\",\"F\")",
+"expect": 212.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:504",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(0,\"C\",\"K\")",
+"expect": 273.15,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:505",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"in\",\"cm\")",
+"expect": 2.54,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:506",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"mi\",\"km\")",
+"expect": 1.609344,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:507",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"gal\",\"l\")",
+"expect": 3.785411784,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:508",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"byte\",\"bit\")",
+"expect": 8.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:509",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"kibyte\",\"byte\")",
+"expect": 1024.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:510",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"m2\",\"ft2\")",
+"expect": 10.763910416709722,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:512",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"km2\",\"m2\")",
+"expect": 1000000.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:513",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"hr\",\"mn\")",
+"expect": 60.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:514",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"atm\",\"Pa\")",
+"expect": 101325.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:515",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"ha\",\"m^2\")",
+"expect": 10000.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:516",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"cal\",\"J\")",
+"expect": 4.1868,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:517",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"mm\",\"m\")",
+"expect": 0.001,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:518",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(6,\"ft\",\"yd\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:519",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"cup\",\"tsp\")",
+"expect": 48.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:520",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(2.5,\"ft\",\"sec\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/engineering.rs:521",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"xyz\",\"m\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/engineering.rs:522",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"kft\",\"m\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/engineering.rs:523",
+"test": "convert_units"
+},
+{
+"formula": "=CONVERT(1,\"LBM\",\"kg\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/engineering.rs:524",
+"test": "convert_units"
+},
+{
+"formula": "=DELTA(5,4)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:529",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=DELTA(5,5)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:530",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=DELTA(0.5)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:531",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=GESTEP(5,4)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:532",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=GESTEP(-4)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:533",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=ERF(0.745)",
+"expect": 0.70792892,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:534",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=ERF(1)",
+"expect": 0.842700792949715,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:535",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=ERF(0,1.5)",
+"expect": 0.966105146475311,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:536",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=ERF.PRECISE(1)",
+"expect": 0.842700792949715,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:537",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=ERFC(1)",
+"expect": 0.157299207050285,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:538",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=ERFC.PRECISE(-1)",
+"expect": 1.842700792949715,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:539",
+"test": "delta_gestep_erf"
+},
+{
+"formula": "=COMPLEX(3,4)",
+"expect": "3+4i",
+"source": "crates/functions/src/engineering.rs:544",
+"test": "complex_numbers"
+},
+{
+"formula": "=COMPLEX(3,4,\"j\")",
+"expect": "3+4j",
+"source": "crates/functions/src/engineering.rs:545",
+"test": "complex_numbers"
+},
+{
+"formula": "=COMPLEX(0,1)",
+"expect": "i",
+"source": "crates/functions/src/engineering.rs:546",
+"test": "complex_numbers"
+},
+{
+"formula": "=COMPLEX(0,-1)",
+"expect": "-i",
+"source": "crates/functions/src/engineering.rs:547",
+"test": "complex_numbers"
+},
+{
+"formula": "=COMPLEX(1.5,-2)",
+"expect": "1.5-2i",
+"source": "crates/functions/src/engineering.rs:548",
+"test": "complex_numbers"
+},
+{
+"formula": "=COMPLEX(3,0)",
+"expect": "3",
+"source": "crates/functions/src/engineering.rs:549",
+"test": "complex_numbers"
+},
+{
+"formula": "=COMPLEX(0,0)",
+"expect": "0",
+"source": "crates/functions/src/engineering.rs:550",
+"test": "complex_numbers"
+},
+{
+"formula": "=COMPLEX(1,1,\"k\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:551",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMABS(\"5+12i\")",
+"expect": 13.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:552",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMREAL(\"6-9i\")",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:553",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMAGINARY(\"3+4i\")",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:554",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMAGINARY(\"-j\")",
+"expect": -1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:555",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMAGINARY(\"4\")",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:556",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMREAL(7)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:557",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMARGUMENT(\"3+4i\")",
+"expect": 0.9272952180016122,
+"tol": 1e-09,
+"source": "crates/functions/src/engineering.rs:558",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMARGUMENT(\"0\")",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:559",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMCONJUGATE(\"3+4i\")",
+"expect": "3-4i",
+"source": "crates/functions/src/engineering.rs:560",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMDIV(\"-238+240i\",\"10+24i\")",
+"expect": "5+12i",
+"source": "crates/functions/src/engineering.rs:561",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMDIV(\"1+i\",\"0\")",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:562",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMPRODUCT(\"3+4i\",\"5-3i\")",
+"expect": "27+11i",
+"source": "crates/functions/src/engineering.rs:563",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMPRODUCT(\"1+2i\",30)",
+"expect": "30+60i",
+"source": "crates/functions/src/engineering.rs:564",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMSUM(\"3+4i\",\"5-3i\")",
+"expect": "8+i",
+"source": "crates/functions/src/engineering.rs:565",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMSUB(\"13+4i\",\"5+3i\")",
+"expect": "8+i",
+"source": "crates/functions/src/engineering.rs:567",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMSUM(\"1+i\",\"1+j\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:568",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMABS(\"abc\")",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:569",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMABS(TRUE)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:570",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMSQRT(\"4\")",
+"expect": "2",
+"source": "crates/functions/src/engineering.rs:606",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMSQRT(\"-2i\")",
+"expect": "1-i",
+"source": "crates/functions/src/engineering.rs:607",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMPOWER(\"2+3i\",3)",
+"expect": "-46+9i",
+"source": "crates/functions/src/engineering.rs:608",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMSECH(\"0\")",
+"expect": "1",
+"source": "crates/functions/src/engineering.rs:618",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMCSCH(\"0\")",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:619",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMCSCH(\"13+5j\")",
+"expect": "1.28233995888454E-06+4.33496947416312E-06j",
+"source": "crates/functions/src/engineering.rs:622",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMEXP(\"-13+25j\")",
+"expect": "2.24044486393732E-06-2.99158552811404E-07j",
+"source": "crates/functions/src/engineering.rs:623",
+"test": "complex_numbers"
+},
+{
+"formula": "=IMSECH(\"7+25j\")",
+"expect": "0.00180771853884451+0.000241377759972715j",
+"source": "crates/functions/src/engineering.rs:624",
+"test": "complex_numbers"
+},
+{
+"formula": "=BESSELJ(1.9,2)",
+"expect": 0.329925829,
+"tol": 1e-06,
+"source": "crates/functions/src/engineering.rs:637",
+"test": "bessel"
+},
+{
+"formula": "=BESSELY(2.5,1)",
+"expect": 0.145918138,
+"tol": 1e-06,
+"source": "crates/functions/src/engineering.rs:638",
+"test": "bessel"
+},
+{
+"formula": "=BESSELI(1.5,1)",
+"expect": 0.981666428,
+"tol": 1e-06,
+"source": "crates/functions/src/engineering.rs:639",
+"test": "bessel"
+},
+{
+"formula": "=BESSELK(1.5,1)",
+"expect": 0.277387804,
+"tol": 1e-06,
+"source": "crates/functions/src/engineering.rs:640",
+"test": "bessel"
+},
+{
+"formula": "=BESSELJ(1,0)",
+"expect": 0.7651976865579666,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:641",
+"test": "bessel"
+},
+{
+"formula": "=BESSELJ(1,1)",
+"expect": 0.4400505857449335,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:642",
+"test": "bessel"
+},
+{
+"formula": "=BESSELJ(-1,1)",
+"expect": -0.4400505857449335,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:643",
+"test": "bessel"
+},
+{
+"formula": "=BESSELY(1,0)",
+"expect": 0.08825696421567696,
+"tol": 1e-11,
+"source": "crates/functions/src/engineering.rs:644",
+"test": "bessel"
+},
+{
+"formula": "=BESSELY(1,1)",
+"expect": -0.7812128213002887,
+"tol": 1e-11,
+"source": "crates/functions/src/engineering.rs:645",
+"test": "bessel"
+},
+{
+"formula": "=BESSELI(1,0)",
+"expect": 1.2660658777520084,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:646",
+"test": "bessel"
+},
+{
+"formula": "=BESSELI(1,1)",
+"expect": 0.5651591039924851,
+"tol": 1e-12,
+"source": "crates/functions/src/engineering.rs:647",
+"test": "bessel"
+},
+{
+"formula": "=BESSELK(1,0)",
+"expect": 0.4210244382407083,
+"tol": 1e-11,
+"source": "crates/functions/src/engineering.rs:648",
+"test": "bessel"
+},
+{
+"formula": "=BESSELK(1,1)",
+"expect": 0.6019072301972346,
+"tol": 1e-11,
+"source": "crates/functions/src/engineering.rs:649",
+"test": "bessel"
+},
+{
+"formula": "=BESSELJ(1,-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:650",
+"test": "bessel"
+},
+{
+"formula": "=BESSELY(0,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:651",
+"test": "bessel"
+},
+{
+"formula": "=BESSELK(-1,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:652",
+"test": "bessel"
+},
+{
+"formula": "=BESSELJ(\"x\",1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/engineering.rs:653",
+"test": "bessel"
+},
+{
+"formula": "=PMT(0,10,1000)",
+"expect": -100.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:13",
+"test": "tvm"
+},
+{
+"formula": "=PMT(0.1,0,1000)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:14",
+"test": "tvm"
+},
+{
+"formula": "=FV(0.01,12,-1000)",
+"expect": 12682.50301,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:16",
+"test": "tvm"
+},
+{
+"formula": "=FV(0,10,-100)",
+"expect": 1000.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:17",
+"test": "tvm"
+},
+{
+"formula": "=NPER(0.01,-100,-1000,10000,1)",
+"expect": 59.6738657,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:19",
+"test": "tvm"
+},
+{
+"formula": "=NPER(0.01,-100,-1000,10000)",
+"expect": 60.0821229,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:20",
+"test": "tvm"
+},
+{
+"formula": "=NPER(0.01,-100,-1000)",
+"expect": -9.57859404,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:21",
+"test": "tvm"
+},
+{
+"formula": "=IPMT(0.1,3,3,8000)",
+"expect": -292.4471299,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:23",
+"test": "tvm"
+},
+{
+"formula": "=IPMT(0.1,4,3,8000)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:24",
+"test": "tvm"
+},
+{
+"formula": "=PPMT(0.08,10,10,200000)",
+"expect": -27598.05346,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:26",
+"test": "tvm"
+},
+{
+"formula": "=RATE(48,-200,8000)",
+"expect": 0.0077014725,
+"tol": 1e-07,
+"source": "crates/functions/src/financial/tests.rs:27",
+"test": "tvm"
+},
+{
+"formula": "=CUMIPMT(0,360,125000,1,1,0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:32",
+"test": "tvm"
+},
+{
+"formula": "=CUMIPMT(0.01,360,125000,1,1,2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:33",
+"test": "tvm"
+},
+{
+"formula": "=PMT(-2,3,100)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:225",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(-1,3,100)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:226",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(-2,2.5,100)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:227",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(0.1,10000,100)",
+"expect": -10.0,
+"tol": 1e-12,
+"source": "crates/functions/src/financial/tests.rs:228",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(5,1000,100)",
+"expect": -500.0,
+"tol": 1e-12,
+"source": "crates/functions/src/financial/tests.rs:229",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(1e-300,10,100)",
+"expect": -10.0,
+"tol": 1e-12,
+"source": "crates/functions/src/financial/tests.rs:230",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(1e-12,10,100)",
+"expect": -10.000000000055001,
+"tol": 1e-15,
+"source": "crates/functions/src/financial/tests.rs:231",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(1e-300,10,1000000000000)",
+"expect": -100000000000.0,
+"tol": 1e-15,
+"source": "crates/functions/src/financial/tests.rs:232",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(-0.999,5,100)",
+"expect": -9.990000000000092e-14,
+"tol": 1e-15,
+"source": "crates/functions/src/financial/tests.rs:233",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(0.05,-10,100)",
+"expect": 7.950457496545667,
+"tol": 1e-15,
+"source": "crates/functions/src/financial/tests.rs:234",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(-1e-17,1,1e+18,-1e+18)",
+"expect": 10.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:235",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(-0.5,60,1e+18)",
+"expect": -0.4336808689942018,
+"tol": 1e-06,
+"source": "crates/functions/src/financial/tests.rs:236",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=PMT(0.05,10,100,50,1)",
+"expect": -16.119701185541427,
+"tol": 1e-15,
+"source": "crates/functions/src/financial/tests.rs:237",
+"test": "pmt_edge_cases_follow_excel"
+},
+{
+"formula": "=NPV(0.1,-10000,3000,4200,6800)",
+"expect": 1188.443412,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:278",
+"test": "cash_flows"
+},
+{
+"formula": "=NPV(0.08,{8000;9200;10000;12000;14500})",
+"expect": 41922.06155,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:279",
+"test": "cash_flows"
+},
+{
+"formula": "=NPV(-1,1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:280",
+"test": "cash_flows"
+},
+{
+"formula": "=IRR({-70000;12000;15000;18000;21000;26000})",
+"expect": 0.086630948,
+"tol": 1e-07,
+"source": "crates/functions/src/financial/tests.rs:283",
+"test": "cash_flows"
+},
+{
+"formula": "=IRR({-70000;12000;15000},-0.1)",
+"expect": -0.44350694,
+"tol": 1e-07,
+"source": "crates/functions/src/financial/tests.rs:284",
+"test": "cash_flows"
+},
+{
+"formula": "=IRR({1;2})",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:285",
+"test": "cash_flows"
+},
+{
+"formula": "=MIRR({-120000;39000;30000;21000},0.1,0.12)",
+"expect": -0.048044655,
+"tol": 1e-07,
+"source": "crates/functions/src/financial/tests.rs:293",
+"test": "cash_flows"
+},
+{
+"formula": "=MIRR({1;2},0.1,0.1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:294",
+"test": "cash_flows"
+},
+{
+"formula": "=MIRR({-10000;-3400;-6500;-1000},0.07,0.01)",
+"expect": -1.0,
+"tol": 1e-12,
+"source": "crates/functions/src/financial/tests.rs:295",
+"test": "cash_flows"
+},
+{
+"formula": "=FVSCHEDULE(1,{0.09,0.11,0.1})",
+"expect": 1.33089,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:296",
+"test": "cash_flows"
+},
+{
+"formula": "=EFFECT(0.0525,4)",
+"expect": 0.0535426673707584,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:297",
+"test": "cash_flows"
+},
+{
+"formula": "=EFFECT(-0.1,4)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:298",
+"test": "cash_flows"
+},
+{
+"formula": "=NOMINAL(0.053543,4)",
+"expect": 0.052500319,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:299",
+"test": "cash_flows"
+},
+{
+"formula": "=ISPMT(0.1,1,0,1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:301",
+"test": "cash_flows"
+},
+{
+"formula": "=PDURATION(0.025,2000,2200)",
+"expect": 3.859866163,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:302",
+"test": "cash_flows"
+},
+{
+"formula": "=PDURATION(0,2000,2200)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:303",
+"test": "cash_flows"
+},
+{
+"formula": "=RRI(96,10000,11000)",
+"expect": 0.0009933,
+"tol": 0.0001,
+"source": "crates/functions/src/financial/tests.rs:304",
+"test": "cash_flows"
+},
+{
+"formula": "=DOLLARDE(1.02,16)",
+"expect": 1.125,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:305",
+"test": "cash_flows"
+},
+{
+"formula": "=DOLLARDE(1.1,32)",
+"expect": 1.3125,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:306",
+"test": "cash_flows"
+},
+{
+"formula": "=DOLLARFR(1.125,16)",
+"expect": 1.02,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:307",
+"test": "cash_flows"
+},
+{
+"formula": "=DOLLARFR(1.125,32)",
+"expect": 1.04,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:308",
+"test": "cash_flows"
+},
+{
+"formula": "=DOLLARDE(1.02,0)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:309",
+"test": "cash_flows"
+},
+{
+"formula": "=DOLLARDE(1.02,-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:310",
+"test": "cash_flows"
+},
+{
+"formula": "=SLN(30000,7500,10)",
+"expect": 2250.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:328",
+"test": "depreciation"
+},
+{
+"formula": "=SLN(30000,7500,0)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:329",
+"test": "depreciation"
+},
+{
+"formula": "=SYD(30000,7500,10,1)",
+"expect": 4090.909091,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:330",
+"test": "depreciation"
+},
+{
+"formula": "=SYD(30000,7500,10,10)",
+"expect": 409.0909091,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:331",
+"test": "depreciation"
+},
+{
+"formula": "=DDB(2400,300,3650,1)",
+"expect": 1.315068493,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:338",
+"test": "depreciation"
+},
+{
+"formula": "=DDB(2400,300,120,1,2)",
+"expect": 40.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:339",
+"test": "depreciation"
+},
+{
+"formula": "=DDB(2400,300,10,1,2)",
+"expect": 480.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:340",
+"test": "depreciation"
+},
+{
+"formula": "=DDB(2400,300,10,2,1.5)",
+"expect": 306.0,
+"tol": 1e-12,
+"source": "crates/functions/src/financial/tests.rs:341",
+"test": "depreciation"
+},
+{
+"formula": "=DDB(2400,300,10,10)",
+"expect": 22.1225472,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:342",
+"test": "depreciation"
+},
+{
+"formula": "=DDB(2400,300,10,11)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:343",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,3650,0,1)",
+"expect": 1.315068493,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:344",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,120,0,1)",
+"expect": 40.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:345",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,10,0,1)",
+"expect": 480.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:346",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,120,6,18)",
+"expect": 396.3060533,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:347",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,120,6,18,1.5)",
+"expect": 311.8089367,
+"tol": 1e-08,
+"source": "crates/functions/src/financial/tests.rs:348",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,10,0,0.875,1.5)",
+"expect": 315.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:349",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,10,0,10)",
+"expect": 2100.0,
+"tol": 1e-09,
+"source": "crates/functions/src/financial/tests.rs:351",
+"test": "depreciation"
+},
+{
+"formula": "=VDB(2400,300,10,5,4)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:352",
+"test": "depreciation"
+},
+{
+"formula": "=ODDFPRICE(-5,1e+20,0,10000000000,0.05,0.05,100,2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:489",
+"test": "odd_periods_survive_hostile_input"
+},
+{
+"formula": "=PMT(\"abc\",1,1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:521",
+"test": "lifting"
+},
+{
+"formula": "=PMT(#N/A,1,1)",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/financial/tests.rs:522",
+"test": "lifting"
+},
+{
+"formula": "=ISBLANK(\"\")",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:504",
+"test": "is_functions"
+},
+{
+"formula": "=ISERR(#N/A)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:505",
+"test": "is_functions"
+},
+{
+"formula": "=ISERR(#DIV/0!)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:506",
+"test": "is_functions"
+},
+{
+"formula": "=ISERROR(#N/A)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:507",
+"test": "is_functions"
+},
+{
+"formula": "=ISERROR(1)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:508",
+"test": "is_functions"
+},
+{
+"formula": "=ISNA(#N/A)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:509",
+"test": "is_functions"
+},
+{
+"formula": "=ISNA(#VALUE!)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:510",
+"test": "is_functions"
+},
+{
+"formula": "=ISNUMBER(1)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:511",
+"test": "is_functions"
+},
+{
+"formula": "=ISNUMBER(\"1\")",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:512",
+"test": "is_functions"
+},
+{
+"formula": "=ISTEXT(\"a\")",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:513",
+"test": "is_functions"
+},
+{
+"formula": "=ISNONTEXT(\"a\")",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:515",
+"test": "is_functions"
+},
+{
+"formula": "=ISLOGICAL(FALSE)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:516",
+"test": "is_functions"
+},
+{
+"formula": "=ISLOGICAL(0)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:517",
+"test": "is_functions"
+},
+{
+"formula": "=ISEVEN(-2.5)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:518",
+"test": "is_functions"
+},
+{
+"formula": "=ISODD(3.9)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:519",
+"test": "is_functions"
+},
+{
+"formula": "=ISODD(-3)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:520",
+"test": "is_functions"
+},
+{
+"formula": "=ISEVEN(\"x\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:521",
+"test": "is_functions"
+},
+{
+"formula": "=ISEVEN(TRUE)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:522",
+"test": "is_functions"
+},
+{
+"formula": "=TYPE(1)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:531",
+"test": "type_error_n"
+},
+{
+"formula": "=TYPE(\"a\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:532",
+"test": "type_error_n"
+},
+{
+"formula": "=TYPE(TRUE)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:533",
+"test": "type_error_n"
+},
+{
+"formula": "=TYPE(#REF!)",
+"expect": 16.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:534",
+"test": "type_error_n"
+},
+{
+"formula": "=TYPE({1,2})",
+"expect": 64.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:535",
+"test": "type_error_n"
+},
+{
+"formula": "=ERROR.TYPE(#DIV/0!)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:538",
+"test": "type_error_n"
+},
+{
+"formula": "=ERROR.TYPE(#N/A)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:539",
+"test": "type_error_n"
+},
+{
+"formula": "=ERROR.TYPE(1)",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/info.rs:540",
+"test": "type_error_n"
+},
+{
+"formula": "=NA()",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/info.rs:541",
+"test": "type_error_n"
+},
+{
+"formula": "=N(7)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:542",
+"test": "type_error_n"
+},
+{
+"formula": "=N(TRUE)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:543",
+"test": "type_error_n"
+},
+{
+"formula": "=N(\"7\")",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:544",
+"test": "type_error_n"
+},
+{
+"formula": "=N(#NUM!)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/info.rs:545",
+"test": "type_error_n"
+},
+{
+"formula": "=N({3,4})",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:546",
+"test": "type_error_n"
+},
+{
+"formula": "=AND(TRUE,1)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:555",
+"test": "logical"
+},
+{
+"formula": "=AND(TRUE,0)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:556",
+"test": "logical"
+},
+{
+"formula": "=AND(\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:559",
+"test": "logical"
+},
+{
+"formula": "=AND(\"TRUE\")",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:560",
+"test": "logical"
+},
+{
+"formula": "=OR(FALSE,#DIV/0!)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/info.rs:561",
+"test": "logical"
+},
+{
+"formula": "=OR(FALSE,2)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:562",
+"test": "logical"
+},
+{
+"formula": "=OR(FALSE,FALSE)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:563",
+"test": "logical"
+},
+{
+"formula": "=XOR(TRUE,TRUE)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:564",
+"test": "logical"
+},
+{
+"formula": "=XOR(TRUE,TRUE,TRUE)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:565",
+"test": "logical"
+},
+{
+"formula": "=NOT(FALSE)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:566",
+"test": "logical"
+},
+{
+"formula": "=NOT(5)",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:567",
+"test": "logical"
+},
+{
+"formula": "=NOT(\"x\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:568",
+"test": "logical"
+},
+{
+"formula": "=TRUE()",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/info.rs:569",
+"test": "logical"
+},
+{
+"formula": "=FALSE()",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:570",
+"test": "logical"
+},
+{
+"formula": "=IF(TRUE,\"y\",\"n\")",
+"expect": "y",
+"source": "crates/functions/src/info.rs:575",
+"test": "conditionals"
+},
+{
+"formula": "=IF(0,\"y\",\"n\")",
+"expect": "n",
+"source": "crates/functions/src/info.rs:576",
+"test": "conditionals"
+},
+{
+"formula": "=IF(FALSE,\"y\")",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/info.rs:577",
+"test": "conditionals"
+},
+{
+"formula": "=IF(#REF!,1,2)",
+"expect": "#REF!",
+"error": true,
+"source": "crates/functions/src/info.rs:579",
+"test": "conditionals"
+},
+{
+"formula": "=IFS(FALSE,\"a\",TRUE,\"b\")",
+"expect": "b",
+"source": "crates/functions/src/info.rs:584",
+"test": "conditionals"
+},
+{
+"formula": "=IFS(FALSE,\"a\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/info.rs:585",
+"test": "conditionals"
+},
+{
+"formula": "=IFERROR(#DIV/0!,9)",
+"expect": 9.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:586",
+"test": "conditionals"
+},
+{
+"formula": "=IFERROR(3,9)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:587",
+"test": "conditionals"
+},
+{
+"formula": "=IFNA(#N/A,1)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:590",
+"test": "conditionals"
+},
+{
+"formula": "=IFNA(#VALUE!,1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:591",
+"test": "conditionals"
+},
+{
+"formula": "=SWITCH(2,1,\"one\",2,\"two\")",
+"expect": "two",
+"source": "crates/functions/src/info.rs:592",
+"test": "conditionals"
+},
+{
+"formula": "=SWITCH(3,1,\"one\",\"other\")",
+"expect": "other",
+"source": "crates/functions/src/info.rs:593",
+"test": "conditionals"
+},
+{
+"formula": "=SWITCH(3,1,\"one\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/info.rs:594",
+"test": "conditionals"
+},
+{
+"formula": "=SWITCH(\"B\",\"a\",\"x\",\"b\",\"y\")",
+"expect": "y",
+"source": "crates/functions/src/info.rs:595",
+"test": "conditionals"
+},
+{
+"formula": "=CHOOSE(2,\"a\",\"b\",\"c\")",
+"expect": "b",
+"source": "crates/functions/src/info.rs:596",
+"test": "conditionals"
+},
+{
+"formula": "=CHOOSE(4,\"a\",\"b\",\"c\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:597",
+"test": "conditionals"
+},
+{
+"formula": "=CHOOSE(0,\"a\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:598",
+"test": "conditionals"
+},
+{
+"formula": "=HYPERLINK(\"http://x.com\")",
+"expect": "http://x.com",
+"source": "crates/functions/src/info.rs:605",
+"test": "web_and_cube"
+},
+{
+"formula": "=HYPERLINK(\"http://x.com\",\"Click\")",
+"expect": "Click",
+"source": "crates/functions/src/info.rs:606",
+"test": "web_and_cube"
+},
+{
+"formula": "=HYPERLINK(\"http://x.com\",5)",
+"expect": 5.0,
+"tol": 1e-09,
+"source": "crates/functions/src/info.rs:607",
+"test": "web_and_cube"
+},
+{
+"formula": "=HYPERLINK(1)",
+"expect": "1",
+"source": "crates/functions/src/info.rs:609",
+"test": "web_and_cube"
+},
+{
+"formula": "=HYPERLINK(1.5)",
+"expect": "1.5",
+"source": "crates/functions/src/info.rs:610",
+"test": "web_and_cube"
+},
+{
+"formula": "=HYPERLINK(TRUE)",
+"expect": "TRUE",
+"source": "crates/functions/src/info.rs:611",
+"test": "web_and_cube"
+},
+{
+"formula": "=HYPERLINK(#DIV/0!)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/info.rs:613",
+"test": "web_and_cube"
+},
+{
+"formula": "=ENCODEURL(\"a b&c/é\")",
+"expect": "a%20b%26c%2F%C3%A9",
+"source": "crates/functions/src/info.rs:614",
+"test": "web_and_cube"
+},
+{
+"formula": "=WEBSERVICE(\"http://x\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:615",
+"test": "web_and_cube"
+},
+{
+"formula": "=FILTERXML(\"<a/>\",\"//a\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/info.rs:616",
+"test": "web_and_cube"
+},
+{
+"formula": "=CUBEVALUE(\"conn\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/info.rs:617",
+"test": "web_and_cube"
+},
+{
+"formula": "=CUBESETCOUNT(\"set\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/info.rs:618",
+"test": "web_and_cube"
+},
+{
+"formula": "=LOOKUP(4,{1,3,5},{10,30,50})",
+"expect": 30.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:646",
+"test": "lookup_fn"
+},
+{
+"formula": "=LOOKUP(5,{1,3,5},{10;30;50})",
+"expect": 50.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:647",
+"test": "lookup_fn"
+},
+{
+"formula": "=LOOKUP(0,{1,3,5})",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/lookup.rs:648",
+"test": "lookup_fn"
+},
+{
+"formula": "=MATCH(2,{1,2,2,2,3},1)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:687",
+"test": "approximate_match_follows_bisection"
+},
+{
+"formula": "=MATCH(20,{40,20,20,10},-1)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:688",
+"test": "approximate_match_follows_bisection"
+},
+{
+"formula": "=MATCH(TRUE,{1,TRUE},0)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:715",
+"test": "match_fn"
+},
+{
+"formula": "=XMATCH(\"a?c\",{\"xyz\",\"abc\"},2)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:784",
+"test": "xmatch"
+},
+{
+"formula": "=MATCH(0,{0},0)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:845",
+"test": "lookups_compare_numbers_exactly"
+},
+{
+"formula": "=INDEX({5,6,7},2)",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:881",
+"test": "index"
+},
+{
+"formula": "=INDEX({5;6;7},3)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:882",
+"test": "index"
+},
+{
+"formula": "=INDEX(9,1,1)",
+"expect": 9.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:883",
+"test": "index"
+},
+{
+"formula": "=ROWS(1)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/lookup.rs:892",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(1,1)",
+"expect": "$A$1",
+"source": "crates/functions/src/lookup.rs:895",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(2,3,2)",
+"expect": "C$2",
+"source": "crates/functions/src/lookup.rs:896",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(2,3,3)",
+"expect": "$C2",
+"source": "crates/functions/src/lookup.rs:897",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(2,28,4)",
+"expect": "AB2",
+"source": "crates/functions/src/lookup.rs:898",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(2,3,1,FALSE)",
+"expect": "R2C3",
+"source": "crates/functions/src/lookup.rs:899",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(2,3,4,FALSE)",
+"expect": "R[2]C[3]",
+"source": "crates/functions/src/lookup.rs:900",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(1,1,1,TRUE,\"Sheet1\")",
+"expect": "Sheet1!$A$1",
+"source": "crates/functions/src/lookup.rs:901",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(1,1,1,TRUE,\"My Sheet\")",
+"expect": "'My Sheet'!$A$1",
+"source": "crates/functions/src/lookup.rs:902",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(1048576,16384)",
+"expect": "$XFD$1048576",
+"source": "crates/functions/src/lookup.rs:921",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(0,1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/lookup.rs:922",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(1,16385)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/lookup.rs:923",
+"test": "shape_and_address"
+},
+{
+"formula": "=ADDRESS(1,1,5)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/lookup.rs:924",
+"test": "shape_and_address"
+},
+{
+"formula": "=PERCENTOF(25,200)",
+"expect": 0.125,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:18",
+"test": "percentof"
+},
+{
+"formula": "=PERCENTOF(1,{5,-5})",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:19",
+"test": "percentof"
+},
+{
+"formula": "=PERCENTOF(\"abc\",1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:21",
+"test": "percentof"
+},
+{
+"formula": "=SUM(1,2,\"3\",TRUE)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:26",
+"test": "sums"
+},
+{
+"formula": "=SUM(\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:29",
+"test": "sums"
+},
+{
+"formula": "=SUMSQ(3,4)",
+"expect": 25.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:32",
+"test": "sums"
+},
+{
+"formula": "=SUMPRODUCT({1,2},{\"x\",3})",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:40",
+"test": "sums"
+},
+{
+"formula": "=ROUND(2.675,2)",
+"expect": 2.68,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:72",
+"test": "rounding"
+},
+{
+"formula": "=ROUND(-1.5,0)",
+"expect": -2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:73",
+"test": "rounding"
+},
+{
+"formula": "=ROUND(1234.567,-2)",
+"expect": 1200.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:74",
+"test": "rounding"
+},
+{
+"formula": "=ROUND(2.15,1)",
+"expect": 2.2,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:75",
+"test": "rounding"
+},
+{
+"formula": "=ROUNDUP(3.2,0)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:76",
+"test": "rounding"
+},
+{
+"formula": "=ROUNDUP(-3.14259,1)",
+"expect": -3.2,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:77",
+"test": "rounding"
+},
+{
+"formula": "=ROUNDUP(31415.92654,-2)",
+"expect": 31500.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:78",
+"test": "rounding"
+},
+{
+"formula": "=ROUNDDOWN(-3.9,0)",
+"expect": -3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:79",
+"test": "rounding"
+},
+{
+"formula": "=ROUNDDOWN(2.71989,3)",
+"expect": 2.719,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:80",
+"test": "rounding"
+},
+{
+"formula": "=ROUNDDOWN(31415.92654,-2)",
+"expect": 31400.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:81",
+"test": "rounding"
+},
+{
+"formula": "=TRUNC(8.987,2)",
+"expect": 8.98,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:90",
+"test": "rounding"
+},
+{
+"formula": "=TRUNC(-8.9)",
+"expect": -8.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:91",
+"test": "rounding"
+},
+{
+"formula": "=INT(-8.9)",
+"expect": -9.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:92",
+"test": "rounding"
+},
+{
+"formula": "=INT(8.9)",
+"expect": 8.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:93",
+"test": "rounding"
+},
+{
+"formula": "=MROUND(10,3)",
+"expect": 9.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:94",
+"test": "rounding"
+},
+{
+"formula": "=MROUND(-10,-3)",
+"expect": -9.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:95",
+"test": "rounding"
+},
+{
+"formula": "=MROUND(1.3,0.2)",
+"expect": 1.4,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:96",
+"test": "rounding"
+},
+{
+"formula": "=MROUND(5,-2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:97",
+"test": "rounding"
+},
+{
+"formula": "=CEILING(2.5,1)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:98",
+"test": "rounding"
+},
+{
+"formula": "=CEILING(-2.5,-2)",
+"expect": -4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:99",
+"test": "rounding"
+},
+{
+"formula": "=CEILING(-2.5,2)",
+"expect": -2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:100",
+"test": "rounding"
+},
+{
+"formula": "=CEILING(1.5,0.1)",
+"expect": 1.5,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:101",
+"test": "rounding"
+},
+{
+"formula": "=CEILING(0.234,0.01)",
+"expect": 0.24,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:102",
+"test": "rounding"
+},
+{
+"formula": "=CEILING(2.5,-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:103",
+"test": "rounding"
+},
+{
+"formula": "=ECMA.CEILING(1.5,1)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:105",
+"test": "rounding"
+},
+{
+"formula": "=ECMA.CEILING(-2.5,-2)",
+"expect": -4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:106",
+"test": "rounding"
+},
+{
+"formula": "=ECMA.CEILING(2.5,0)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:107",
+"test": "rounding"
+},
+{
+"formula": "=ECMA.CEILING(1.5,-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:108",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR(3.7,2)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:109",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR(-2.5,-2)",
+"expect": -2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:110",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR(-2.5,2)",
+"expect": -4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:111",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR(2.5,-2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:112",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR(2.5,0)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:113",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR(1.58,0.1)",
+"expect": 1.5,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:114",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR(0.234,0.01)",
+"expect": 0.23,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:115",
+"test": "rounding"
+},
+{
+"formula": "=CEILING.MATH(24.3,5)",
+"expect": 25.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:116",
+"test": "rounding"
+},
+{
+"formula": "=CEILING.MATH(6.7)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:117",
+"test": "rounding"
+},
+{
+"formula": "=CEILING.MATH(-8.1,2)",
+"expect": -8.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:118",
+"test": "rounding"
+},
+{
+"formula": "=CEILING.MATH(-5.5,2,-1)",
+"expect": -6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:119",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR.MATH(24.3,5)",
+"expect": 20.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:120",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR.MATH(6.7)",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:121",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR.MATH(-8.1,2)",
+"expect": -10.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:122",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR.MATH(-5.5,2,-1)",
+"expect": -4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:123",
+"test": "rounding"
+},
+{
+"formula": "=CEILING.PRECISE(-4.6,2)",
+"expect": -4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:124",
+"test": "rounding"
+},
+{
+"formula": "=CEILING.PRECISE(4.3,-2)",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:125",
+"test": "rounding"
+},
+{
+"formula": "=ISO.CEILING(4.3,0)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:126",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR.PRECISE(-3.2,-1)",
+"expect": -4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:127",
+"test": "rounding"
+},
+{
+"formula": "=FLOOR.PRECISE(3.2)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:128",
+"test": "rounding"
+},
+{
+"formula": "=EVEN(1.5)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:129",
+"test": "rounding"
+},
+{
+"formula": "=EVEN(3)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:130",
+"test": "rounding"
+},
+{
+"formula": "=EVEN(2)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:131",
+"test": "rounding"
+},
+{
+"formula": "=EVEN(-1)",
+"expect": -2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:132",
+"test": "rounding"
+},
+{
+"formula": "=EVEN(0)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:133",
+"test": "rounding"
+},
+{
+"formula": "=ODD(1.5)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:134",
+"test": "rounding"
+},
+{
+"formula": "=ODD(3)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:135",
+"test": "rounding"
+},
+{
+"formula": "=ODD(2)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:136",
+"test": "rounding"
+},
+{
+"formula": "=ODD(-1)",
+"expect": -1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:137",
+"test": "rounding"
+},
+{
+"formula": "=ODD(-2)",
+"expect": -3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:138",
+"test": "rounding"
+},
+{
+"formula": "=ODD(0)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:139",
+"test": "rounding"
+},
+{
+"formula": "=MOD(1125899999999.99,1)",
+"expect": 0.989990234375,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:158",
+"test": "mod_quotient_limit"
+},
+{
+"formula": "=MOD(3,2)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:163",
+"test": "arithmetic"
+},
+{
+"formula": "=MOD(-3,2)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:164",
+"test": "arithmetic"
+},
+{
+"formula": "=MOD(3,-2)",
+"expect": -1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:165",
+"test": "arithmetic"
+},
+{
+"formula": "=MOD(-3,-2)",
+"expect": -1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:166",
+"test": "arithmetic"
+},
+{
+"formula": "=MOD(5.5,1)",
+"expect": 0.5,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:167",
+"test": "arithmetic"
+},
+{
+"formula": "=MOD(1,0)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:168",
+"test": "arithmetic"
+},
+{
+"formula": "=QUOTIENT(5,2)",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:169",
+"test": "arithmetic"
+},
+{
+"formula": "=QUOTIENT(-10,3)",
+"expect": -3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:170",
+"test": "arithmetic"
+},
+{
+"formula": "=QUOTIENT(1,0)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:171",
+"test": "arithmetic"
+},
+{
+"formula": "=ABS(-4)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:172",
+"test": "arithmetic"
+},
+{
+"formula": "=SIGN(-0.0001)",
+"expect": -1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:173",
+"test": "arithmetic"
+},
+{
+"formula": "=SIGN(0)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:174",
+"test": "arithmetic"
+},
+{
+"formula": "=SQRT(16)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:175",
+"test": "arithmetic"
+},
+{
+"formula": "=SQRT(-16)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:176",
+"test": "arithmetic"
+},
+{
+"formula": "=SQRTPI(1)",
+"expect": 1.772453850905516,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:177",
+"test": "arithmetic"
+},
+{
+"formula": "=POWER(5,2)",
+"expect": 25.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:178",
+"test": "arithmetic"
+},
+{
+"formula": "=POWER(4,1.25)",
+"expect": 5.656854249492381,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:179",
+"test": "arithmetic"
+},
+{
+"formula": "=POWER(-2,3)",
+"expect": -8.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:180",
+"test": "arithmetic"
+},
+{
+"formula": "=POWER(0,0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:181",
+"test": "arithmetic"
+},
+{
+"formula": "=POWER(0,-1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:182",
+"test": "arithmetic"
+},
+{
+"formula": "=POWER(10,400)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:184",
+"test": "arithmetic"
+},
+{
+"formula": "=LOG(8,2)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:186",
+"test": "arithmetic"
+},
+{
+"formula": "=LOG(10)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:187",
+"test": "arithmetic"
+},
+{
+"formula": "=LOG(81,3)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:188",
+"test": "arithmetic"
+},
+{
+"formula": "=LN(0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:189",
+"test": "arithmetic"
+},
+{
+"formula": "=LOG(10,1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:190",
+"test": "arithmetic"
+},
+{
+"formula": "=LOG10(-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:191",
+"test": "arithmetic"
+},
+{
+"formula": "=LOG10(100000)",
+"expect": 5.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:193",
+"test": "arithmetic"
+},
+{
+"formula": "=SQRT(\"16\")",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:195",
+"test": "arithmetic"
+},
+{
+"formula": "=SQRT(\"x\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:196",
+"test": "arithmetic"
+},
+{
+"formula": "=FACT(5)",
+"expect": 120.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:201",
+"test": "combinatorics"
+},
+{
+"formula": "=FACT(1.9)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:202",
+"test": "combinatorics"
+},
+{
+"formula": "=FACT(0)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:203",
+"test": "combinatorics"
+},
+{
+"formula": "=FACT(-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:204",
+"test": "combinatorics"
+},
+{
+"formula": "=FACT(171)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:205",
+"test": "combinatorics"
+},
+{
+"formula": "=FACTDOUBLE(6)",
+"expect": 48.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:206",
+"test": "combinatorics"
+},
+{
+"formula": "=FACTDOUBLE(7)",
+"expect": 105.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:207",
+"test": "combinatorics"
+},
+{
+"formula": "=FACTDOUBLE(-1)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:208",
+"test": "combinatorics"
+},
+{
+"formula": "=FACTDOUBLE(-2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:209",
+"test": "combinatorics"
+},
+{
+"formula": "=COMBIN(8,2)",
+"expect": 28.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:210",
+"test": "combinatorics"
+},
+{
+"formula": "=COMBIN(8.9,2.9)",
+"expect": 28.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:211",
+"test": "combinatorics"
+},
+{
+"formula": "=COMBIN(2,3)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:212",
+"test": "combinatorics"
+},
+{
+"formula": "=COMBIN(60,30)",
+"expect": 1.1826458156486142e+17,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:213",
+"test": "combinatorics"
+},
+{
+"formula": "=COMBINA(4,3)",
+"expect": 20.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:214",
+"test": "combinatorics"
+},
+{
+"formula": "=COMBINA(10,3)",
+"expect": 220.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:215",
+"test": "combinatorics"
+},
+{
+"formula": "=PERMUT(100,3)",
+"expect": 970200.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:216",
+"test": "combinatorics"
+},
+{
+"formula": "=PERMUT(3,2)",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:217",
+"test": "combinatorics"
+},
+{
+"formula": "=PERMUT(2,3)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:218",
+"test": "combinatorics"
+},
+{
+"formula": "=PERMUTATIONA(3,2)",
+"expect": 9.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:219",
+"test": "combinatorics"
+},
+{
+"formula": "=GCD(24,36)",
+"expect": 12.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:220",
+"test": "combinatorics"
+},
+{
+"formula": "=GCD(5,0)",
+"expect": 5.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:221",
+"test": "combinatorics"
+},
+{
+"formula": "=GCD(7,1)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:222",
+"test": "combinatorics"
+},
+{
+"formula": "=GCD(-1,5)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:223",
+"test": "combinatorics"
+},
+{
+"formula": "=GCD({12,18,30})",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:224",
+"test": "combinatorics"
+},
+{
+"formula": "=LCM(24,36)",
+"expect": 72.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:225",
+"test": "combinatorics"
+},
+{
+"formula": "=LCM(5,2)",
+"expect": 10.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:226",
+"test": "combinatorics"
+},
+{
+"formula": "=LCM(5,0)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:227",
+"test": "combinatorics"
+},
+{
+"formula": "=MULTINOMIAL(2,3,4)",
+"expect": 1260.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:228",
+"test": "combinatorics"
+},
+{
+"formula": "=MULTINOMIAL(-1,2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:229",
+"test": "combinatorics"
+},
+{
+"formula": "=COS(0)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:249",
+"test": "trig"
+},
+{
+"formula": "=SIN(10000000000)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:251",
+"test": "trig"
+},
+{
+"formula": "=ACOS(1.5)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:253",
+"test": "trig"
+},
+{
+"formula": "=ACOT(2)",
+"expect": 0.463647609000806,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:254",
+"test": "trig"
+},
+{
+"formula": "=ACOTH(6)",
+"expect": 0.168236118310606,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:255",
+"test": "trig"
+},
+{
+"formula": "=ACOTH(0.5)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:256",
+"test": "trig"
+},
+{
+"formula": "=COT(30)",
+"expect": -0.156119952161659,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:257",
+"test": "trig"
+},
+{
+"formula": "=COT(0)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:258",
+"test": "trig"
+},
+{
+"formula": "=COTH(2)",
+"expect": 1.037314720727548,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:259",
+"test": "trig"
+},
+{
+"formula": "=CSC(15)",
+"expect": 1.537780562208209,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:260",
+"test": "trig"
+},
+{
+"formula": "=CSCH(1.5)",
+"expect": 0.469642440595653,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:261",
+"test": "trig"
+},
+{
+"formula": "=SEC(45)",
+"expect": 1.9035944070146,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:262",
+"test": "trig"
+},
+{
+"formula": "=SECH(45)",
+"expect": 5.725037161098787e-20,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:263",
+"test": "trig"
+},
+{
+"formula": "=ATAN2(0,0)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:266",
+"test": "trig"
+},
+{
+"formula": "=ASINH(-2.5)",
+"expect": -1.647231146371096,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:267",
+"test": "trig"
+},
+{
+"formula": "=ACOSH(10)",
+"expect": 2.993222846126381,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:268",
+"test": "trig"
+},
+{
+"formula": "=ACOSH(0.5)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:269",
+"test": "trig"
+},
+{
+"formula": "=ATANH(0.5)",
+"expect": 0.549306144334055,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:270",
+"test": "trig"
+},
+{
+"formula": "=ATANH(1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:271",
+"test": "trig"
+},
+{
+"formula": "=SINH(1)",
+"expect": 1.175201193643801,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:272",
+"test": "trig"
+},
+{
+"formula": "=RADIANS(270)",
+"expect": 4.71238898038469,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:274",
+"test": "trig"
+},
+{
+"formula": "=ROMAN(499)",
+"expect": "CDXCIX",
+"source": "crates/functions/src/math/tests.rs:279",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(499,1)",
+"expect": "LDVLIV",
+"source": "crates/functions/src/math/tests.rs:280",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(499,2)",
+"expect": "XDIX",
+"source": "crates/functions/src/math/tests.rs:281",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(499,3)",
+"expect": "VDIV",
+"source": "crates/functions/src/math/tests.rs:282",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(499,4)",
+"expect": "ID",
+"source": "crates/functions/src/math/tests.rs:283",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(499,FALSE)",
+"expect": "ID",
+"source": "crates/functions/src/math/tests.rs:284",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(1999)",
+"expect": "MCMXCIX",
+"source": "crates/functions/src/math/tests.rs:285",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(3999)",
+"expect": "MMMCMXCIX",
+"source": "crates/functions/src/math/tests.rs:286",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(0)",
+"expect": "",
+"source": "crates/functions/src/math/tests.rs:287",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(4000)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:288",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(-1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:289",
+"test": "number_systems"
+},
+{
+"formula": "=ARABIC(\"LVII\")",
+"expect": 57.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:290",
+"test": "number_systems"
+},
+{
+"formula": "=ARABIC(\"mcmxii\")",
+"expect": 1912.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:291",
+"test": "number_systems"
+},
+{
+"formula": "=ARABIC(\"\")",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:292",
+"test": "number_systems"
+},
+{
+"formula": "=ARABIC(\"-XIV\")",
+"expect": -14.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:293",
+"test": "number_systems"
+},
+{
+"formula": "=ARABIC(\"ABC\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:294",
+"test": "number_systems"
+},
+{
+"formula": "=BASE(7,2)",
+"expect": "111",
+"source": "crates/functions/src/math/tests.rs:295",
+"test": "number_systems"
+},
+{
+"formula": "=BASE(100,16)",
+"expect": "64",
+"source": "crates/functions/src/math/tests.rs:296",
+"test": "number_systems"
+},
+{
+"formula": "=BASE(15,2,10)",
+"expect": "0000001111",
+"source": "crates/functions/src/math/tests.rs:297",
+"test": "number_systems"
+},
+{
+"formula": "=BASE(0,36)",
+"expect": "0",
+"source": "crates/functions/src/math/tests.rs:298",
+"test": "number_systems"
+},
+{
+"formula": "=BASE(7,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:299",
+"test": "number_systems"
+},
+{
+"formula": "=BASE(-7,2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:300",
+"test": "number_systems"
+},
+{
+"formula": "=DECIMAL(\"FF\",16)",
+"expect": 255.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:301",
+"test": "number_systems"
+},
+{
+"formula": "=DECIMAL(\"111\",2)",
+"expect": 7.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:302",
+"test": "number_systems"
+},
+{
+"formula": "=DECIMAL(\"zap\",36)",
+"expect": 45745.0,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:303",
+"test": "number_systems"
+},
+{
+"formula": "=DECIMAL(\"12\",2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:304",
+"test": "number_systems"
+},
+{
+"formula": "=ROMAN(495,2)",
+"expect": "XDV",
+"source": "crates/functions/src/math/tests.rs:333",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(495,3)",
+"expect": "VD",
+"source": "crates/functions/src/math/tests.rs:334",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(1499,2)",
+"expect": "MXDIX",
+"source": "crates/functions/src/math/tests.rs:335",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(999,0)",
+"expect": "CMXCIX",
+"source": "crates/functions/src/math/tests.rs:336",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(999,1)",
+"expect": "LMVLIV",
+"source": "crates/functions/src/math/tests.rs:337",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(999,4)",
+"expect": "IM",
+"source": "crates/functions/src/math/tests.rs:338",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(995,4)",
+"expect": "VM",
+"source": "crates/functions/src/math/tests.rs:339",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(99,1)",
+"expect": "VCIV",
+"source": "crates/functions/src/math/tests.rs:340",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=ROMAN(99,4)",
+"expect": "IC",
+"source": "crates/functions/src/math/tests.rs:341",
+"test": "roman_forms_two_and_three_match_excel"
+},
+{
+"formula": "=MMULT({\"x\"},{1})",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:453",
+"test": "matrices"
+},
+{
+"formula": "=MDETERM({1,2})",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:464",
+"test": "matrices"
+},
+{
+"formula": "=MINVERSE({1,2;2,4})",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:471",
+"test": "matrices"
+},
+{
+"formula": "=MINVERSE({1,2;0,0})",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:473",
+"test": "matrices"
+},
+{
+"formula": "=MUNIT(0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:494",
+"test": "matrices"
+},
+{
+"formula": "=MUNIT(1000000)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/math/tests.rs:495",
+"test": "matrices"
+},
+{
+"formula": "=ROUND({1.25},1)",
+"expect": 1.3,
+"tol": 1e-09,
+"source": "crates/functions/src/math/tests.rs:523",
+"test": "lifting"
+},
+{
+"formula": "=MEDIAN(1e+308)",
+"expect": 1e+308,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:43",
+"test": "median_midpoint_keeps_small_values_and_argument_semantics"
+},
+{
+"formula": "=MEDIAN(\"4\",TRUE)",
+"expect": 2.5,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:44",
+"test": "median_midpoint_keeps_small_values_and_argument_semantics"
+},
+{
+"formula": "=MEDIAN(\"invalid\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:46",
+"test": "median_midpoint_keeps_small_values_and_argument_semantics"
+},
+{
+"formula": "=MEDIAN(#N/A,1e+308)",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:47",
+"test": "median_midpoint_keeps_small_values_and_argument_semantics"
+},
+{
+"formula": "=AVERAGE(1,2,6)",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:55",
+"test": "averages_and_counts"
+},
+{
+"formula": "=AVERAGE(\"4\",TRUE)",
+"expect": 2.5,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:60",
+"test": "averages_and_counts"
+},
+{
+"formula": "=AVERAGE(\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:61",
+"test": "averages_and_counts"
+},
+{
+"formula": "=COUNT(#DIV/0!)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:64",
+"test": "averages_and_counts"
+},
+{
+"formula": "=COUNTA(1,\"\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:66",
+"test": "averages_and_counts"
+},
+{
+"formula": "=MODE.MULT(1,TRUE,TRUE,2)",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:130",
+"test": "mode_skips_typed_text_and_logicals"
+},
+{
+"formula": "=STDEV.S(1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:143",
+"test": "spread"
+},
+{
+"formula": "=STDEV.P(1)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:144",
+"test": "spread"
+},
+{
+"formula": "=HARMEAN(TRUE)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:165",
+"test": "spread"
+},
+{
+"formula": "=HARMEAN({0})",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:167",
+"test": "spread"
+},
+{
+"formula": "=HARMEAN({-1})",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:168",
+"test": "spread"
+},
+{
+"formula": "=STANDARDIZE(42,40,1.5)",
+"expect": 1.333333333,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:177",
+"test": "spread"
+},
+{
+"formula": "=STANDARDIZE(42,40,0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:178",
+"test": "spread"
+},
+{
+"formula": "=MIN()",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:185",
+"test": "min_max_order"
+},
+{
+"formula": "=NORM.DIST(42,40,0,TRUE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:656",
+"test": "normal"
+},
+{
+"formula": "=NORM.INV(1,0,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:659",
+"test": "normal"
+},
+{
+"formula": "=NORM.S.DIST(1.333333,TRUE)",
+"expect": 0.908788726,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:660",
+"test": "normal"
+},
+{
+"formula": "=NORM.S.DIST(0,FALSE)",
+"expect": 0.39894228,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:661",
+"test": "normal"
+},
+{
+"formula": "=NORMSDIST(1.333333)",
+"expect": 0.908788726,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:662",
+"test": "normal"
+},
+{
+"formula": "=NORMSINV(0.975)",
+"expect": 1.959963985,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:664",
+"test": "normal"
+},
+{
+"formula": "=PHI(0.75)",
+"expect": 0.301137432,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:665",
+"test": "normal"
+},
+{
+"formula": "=GAUSS(2)",
+"expect": 0.477249868,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:666",
+"test": "normal"
+},
+{
+"formula": "=FISHER(0.75)",
+"expect": 0.972955075,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:667",
+"test": "normal"
+},
+{
+"formula": "=FISHER(1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:669",
+"test": "normal"
+},
+{
+"formula": "=CONFIDENCE.NORM(0.05,2.5,50)",
+"expect": 0.692951912,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:670",
+"test": "normal"
+},
+{
+"formula": "=CONFIDENCE(0.05,2.5,50)",
+"expect": 0.692951912,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:671",
+"test": "normal"
+},
+{
+"formula": "=CONFIDENCE.T(0.05,1,50)",
+"expect": 0.284196855,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:672",
+"test": "normal"
+},
+{
+"formula": "=CONFIDENCE.T(0.05,1,1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:673",
+"test": "normal"
+},
+{
+"formula": "=T.DIST(0,6e+307,FALSE)",
+"expect": 0.3989422804,
+"tol": 1e-10,
+"source": "crates/functions/src/stat/tests.rs:686",
+"test": "t_chi_f"
+},
+{
+"formula": "=T.DIST(8,3,FALSE)",
+"expect": 0.00073691,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:688",
+"test": "t_chi_f"
+},
+{
+"formula": "=TDIST(-1,60,2)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:692",
+"test": "t_chi_f"
+},
+{
+"formula": "=T.DIST(1,0,TRUE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:693",
+"test": "t_chi_f"
+},
+{
+"formula": "=T.INV.2T(0.05,10)",
+"expect": 2.228138852,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:697",
+"test": "t_chi_f"
+},
+{
+"formula": "=TINV(0.05,10)",
+"expect": 2.228138852,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:698",
+"test": "t_chi_f"
+},
+{
+"formula": "=CHISQ.DIST.RT(18.307,10)",
+"expect": 0.0500006,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:708",
+"test": "t_chi_f"
+},
+{
+"formula": "=CHIDIST(18.307,10)",
+"expect": 0.0500006,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:709",
+"test": "t_chi_f"
+},
+{
+"formula": "=CHISQ.INV(0.93,1)",
+"expect": 3.283020287,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:710",
+"test": "t_chi_f"
+},
+{
+"formula": "=CHISQ.INV(0.6,2)",
+"expect": 1.832581464,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:711",
+"test": "t_chi_f"
+},
+{
+"formula": "=CHISQ.DIST(-1,1,TRUE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:714",
+"test": "t_chi_f"
+},
+{
+"formula": "=F.DIST(15.2069,6,4,TRUE)",
+"expect": 0.99,
+"tol": 1e-06,
+"source": "crates/functions/src/stat/tests.rs:719",
+"test": "t_chi_f"
+},
+{
+"formula": "=F.DIST(15.2069,6,4,FALSE)",
+"expect": 0.0012238,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:720",
+"test": "t_chi_f"
+},
+{
+"formula": "=F.DIST.RT(15.2069,6,4)",
+"expect": 0.01,
+"tol": 1e-06,
+"source": "crates/functions/src/stat/tests.rs:721",
+"test": "t_chi_f"
+},
+{
+"formula": "=FDIST(15.2069,6,4)",
+"expect": 0.01,
+"tol": 1e-06,
+"source": "crates/functions/src/stat/tests.rs:722",
+"test": "t_chi_f"
+},
+{
+"formula": "=F.DIST(1,0,4,TRUE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:729",
+"test": "t_chi_f"
+},
+{
+"formula": "=F.DIST(0,10000000000,1,FALSE)",
+"expect": 0.0,
+"tol": 0.0,
+"source": "crates/functions/src/stat/tests.rs:734",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.DIST.RT(0,1,10000000000)",
+"expect": 1.0,
+"tol": 0.0,
+"source": "crates/functions/src/stat/tests.rs:735",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.DIST(0.01,1000000000,1,TRUE)",
+"expect": 1.52397e-23,
+"tol": 1e-28,
+"source": "crates/functions/src/stat/tests.rs:736",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.DIST(1,10000000000,10000000000,TRUE)",
+"expect": 0.5,
+"tol": 0.0,
+"source": "crates/functions/src/stat/tests.rs:737",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.DIST(1000000,10000000000,1,TRUE)",
+"expect": 0.999202115,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:738",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.INV(0.5,10000000000,1)",
+"expect": 2.198110953542527,
+"tol": 2e-06,
+"source": "crates/functions/src/stat/tests.rs:739",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.DIST.RT(0,9999999999,1)",
+"expect": 1.0,
+"tol": 0.0,
+"source": "crates/functions/src/stat/tests.rs:740",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.DIST.RT(0,10000000001,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:741",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=F.DIST.RT(0,1,10000000001)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:742",
+"test": "f_distributions_accept_ten_billion_degrees"
+},
+{
+"formula": "=T.DIST(0,-1,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:751",
+"test": "t_dist_zero_degrees_error_depends_on_mode"
+},
+{
+"formula": "=T.DIST(0,100000000,FALSE)",
+"expect": 0.398942279404077,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:758",
+"test": "t_density_is_stable_for_large_degrees"
+},
+{
+"formula": "=T.DIST(0,10000000000,FALSE)",
+"expect": 0.3989422803914591,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:759",
+"test": "t_density_is_stable_for_large_degrees"
+},
+{
+"formula": "=T.DIST(1,1e+16,FALSE)",
+"expect": 0.24197072451914337,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:760",
+"test": "t_density_is_stable_for_large_degrees"
+},
+{
+"formula": "=T.INV(-0.1,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:765",
+"test": "t_inv_zero_probability_returns_div0"
+},
+{
+"formula": "=T.INV(0,1)",
+"expect": "#DIV/0!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:766",
+"test": "t_inv_zero_probability_returns_div0"
+},
+{
+"formula": "=T.INV(1,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:768",
+"test": "t_inv_zero_probability_returns_div0"
+},
+{
+"formula": "=T.INV(1.1,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:769",
+"test": "t_inv_zero_probability_returns_div0"
+},
+{
+"formula": "=T.INV(0,0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:770",
+"test": "t_inv_zero_probability_returns_div0"
+},
+{
+"formula": "=T.INV.2T(0,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:771",
+"test": "t_inv_zero_probability_returns_div0"
+},
+{
+"formula": "=BINOM.DIST(6,10,0.5,FALSE)",
+"expect": 0.205078125,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:794",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST(6,10,0.5,TRUE)",
+"expect": 0.828125,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:795",
+"test": "discrete"
+},
+{
+"formula": "=BINOMDIST(6,10,0.5,FALSE)",
+"expect": 0.205078125,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:796",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST(1,2147483646,0,FALSE)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:797",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST(1,2147483646.9,0,FALSE)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:798",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST(1,2147483647,0,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:799",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST(1,2147483647.9,0,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:800",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST(11,10,0.5,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:801",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST.RANGE(2147483646,0,1)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:802",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST.RANGE(2147483646.9,0,1)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:803",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST.RANGE(2147483647,0,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:804",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST.RANGE(2147483647.9,0,1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:805",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST.RANGE(60,0.75,48)",
+"expect": 0.083974967,
+"tol": 1e-06,
+"source": "crates/functions/src/stat/tests.rs:806",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.DIST.RANGE(60,0.75,45,50)",
+"expect": 0.523629793,
+"tol": 1e-06,
+"source": "crates/functions/src/stat/tests.rs:807",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.INV(6,0.5,0.75)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:808",
+"test": "discrete"
+},
+{
+"formula": "=CRITBINOM(6,0.5,0.75)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:809",
+"test": "discrete"
+},
+{
+"formula": "=BINOM.INV(1000000000,0.5,0.5)",
+"expect": 500000000.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:810",
+"test": "discrete"
+},
+{
+"formula": "=POISSON.DIST(2,5,TRUE)",
+"expect": 0.124652,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:811",
+"test": "discrete"
+},
+{
+"formula": "=POISSON.DIST(2,5,FALSE)",
+"expect": 0.084224,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:812",
+"test": "discrete"
+},
+{
+"formula": "=POISSON(2,5,FALSE)",
+"expect": 0.084224,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:813",
+"test": "discrete"
+},
+{
+"formula": "=POISSON.DIST(-1,5,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:814",
+"test": "discrete"
+},
+{
+"formula": "=HYPGEOM.DIST(1,4,8,20,TRUE)",
+"expect": 0.4654,
+"tol": 0.0001,
+"source": "crates/functions/src/stat/tests.rs:815",
+"test": "discrete"
+},
+{
+"formula": "=HYPGEOM.DIST(1,4,8,20,FALSE)",
+"expect": 0.3633,
+"tol": 0.0001,
+"source": "crates/functions/src/stat/tests.rs:816",
+"test": "discrete"
+},
+{
+"formula": "=HYPGEOMDIST(1,4,8,20)",
+"expect": 0.363261094,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:817",
+"test": "discrete"
+},
+{
+"formula": "=HYPGEOMDIST(5,4,8,20)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:818",
+"test": "discrete"
+},
+{
+"formula": "=HYPGEOM.DIST(2,1,1,3,FALSE)",
+"expect": 0.0,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:828",
+"test": "hypgeom_dist_out_of_support_clamps"
+},
+{
+"formula": "=HYPGEOM.DIST(2,1,1,3,TRUE)",
+"expect": 1.0,
+"tol": 1e-12,
+"source": "crates/functions/src/stat/tests.rs:829",
+"test": "hypgeom_dist_out_of_support_clamps"
+},
+{
+"formula": "=HYPGEOM.DIST(1,1,1,3,TRUE)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:832",
+"test": "hypgeom_dist_out_of_support_clamps"
+},
+{
+"formula": "=HYPGEOM.DIST(0,4,8,10,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:835",
+"test": "hypgeom_dist_out_of_support_clamps"
+},
+{
+"formula": "=HYPGEOM.DIST(0,4,8,10,TRUE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:836",
+"test": "hypgeom_dist_out_of_support_clamps"
+},
+{
+"formula": "=HYPGEOM.DIST(1,5,2,3,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:840",
+"test": "hypgeom_dist_out_of_support_clamps"
+},
+{
+"formula": "=EXPON.DIST(0.2,0,TRUE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:848",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA.DIST(10.00001131,9,2,FALSE)",
+"expect": 0.032639,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:849",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA.DIST(10.00001131,9,2,TRUE)",
+"expect": 0.068094,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:850",
+"test": "continuous"
+},
+{
+"formula": "=GAMMADIST(10.00001131,9,2,TRUE)",
+"expect": 0.068094,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:851",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA.INV(0.068094,9,2)",
+"expect": 10.0000112,
+"tol": 1e-06,
+"source": "crates/functions/src/stat/tests.rs:852",
+"test": "continuous"
+},
+{
+"formula": "=GAMMAINV(0.068094,9,2)",
+"expect": 10.0000112,
+"tol": 1e-06,
+"source": "crates/functions/src/stat/tests.rs:853",
+"test": "continuous"
+},
+{
+"formula": "=GAMMALN(4)",
+"expect": 1.791759469,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:854",
+"test": "continuous"
+},
+{
+"formula": "=GAMMALN.PRECISE(4.5)",
+"expect": 2.453736571,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:855",
+"test": "continuous"
+},
+{
+"formula": "=GAMMALN(0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:856",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA(2.5)",
+"expect": 1.329340388,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:857",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA(-0.75)",
+"expect": -4.834146544,
+"tol": 1e-08,
+"source": "crates/functions/src/stat/tests.rs:858",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA(-1)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:859",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA(0)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:860",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(0,1,1,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:863",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(1,1,1,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:864",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(0,0.5,2,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:865",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(1,2,0.5,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:866",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(0,2,1,FALSE)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:867",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(1,1,2,FALSE)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:868",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(0,1,1,TRUE)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:869",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(1,1,1,TRUE)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:870",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(2,1,2,FALSE,2,6)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:871",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(6,2,1,FALSE,2,6)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:872",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(4,1,1,FALSE,2,6)",
+"expect": 0.25,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:873",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(2,1,1,TRUE,2,6)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:874",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(6,1,1,TRUE,2,6)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:875",
+"test": "continuous"
+},
+{
+"formula": "=BETA.DIST(4,8,10,TRUE,1,3)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:879",
+"test": "continuous"
+},
+{
+"formula": "=WEIBULL.DIST(105,20,100,TRUE)",
+"expect": 0.929581,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:880",
+"test": "continuous"
+},
+{
+"formula": "=WEIBULL.DIST(105,20,100,FALSE)",
+"expect": 0.035589,
+"tol": 0.0001,
+"source": "crates/functions/src/stat/tests.rs:881",
+"test": "continuous"
+},
+{
+"formula": "=WEIBULL(105,20,100,TRUE)",
+"expect": 0.929581,
+"tol": 1e-05,
+"source": "crates/functions/src/stat/tests.rs:882",
+"test": "continuous"
+},
+{
+"formula": "=GAMMA.DIST(0,0.5,1,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:894",
+"test": "gamma_density_at_zero_shape_one_is_num"
+},
+{
+"formula": "=GAMMA.DIST(0,2,1,FALSE)",
+"expect": 0.0,
+"tol": 0.0,
+"source": "crates/functions/src/stat/tests.rs:895",
+"test": "gamma_density_at_zero_shape_one_is_num"
+},
+{
+"formula": "=GAMMA.DIST(0,1,2,TRUE)",
+"expect": 0.0,
+"tol": 0.0,
+"source": "crates/functions/src/stat/tests.rs:896",
+"test": "gamma_density_at_zero_shape_one_is_num"
+},
+{
+"formula": "=GAMMA.DIST(-0.1,1,2,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:899",
+"test": "gamma_density_at_zero_shape_one_is_num"
+},
+{
+"formula": "=WEIBULL.DIST(-0.1,1,1,FALSE)",
+"expect": "#NUM!",
+"error": true,
+"source": "crates/functions/src/stat/tests.rs:910",
+"test": "weibull_density_at_zero_is_zero"
+},
+{
+"formula": "=POISSON.DIST(0,0,FALSE)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:1167",
+"test": "binom_and_poisson_edge_cases"
+},
+{
+"formula": "=POISSON.DIST(4,0,FALSE)",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:1168",
+"test": "binom_and_poisson_edge_cases"
+},
+{
+"formula": "=POISSON.DIST(4,0,TRUE)",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:1169",
+"test": "binom_and_poisson_edge_cases"
+},
+{
+"formula": "=BINOM.DIST(6.9,10.9,0.5,FALSE)",
+"expect": 0.205078125,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:1172",
+"test": "binom_and_poisson_edge_cases"
+},
+{
+"formula": "=BINOM.INV(10000,0.5,0.5)",
+"expect": 5000.0,
+"tol": 1e-09,
+"source": "crates/functions/src/stat/tests.rs:1180",
+"test": "binom_and_poisson_edge_cases"
+},
+{
+"formula": "=NUMBERVALUE(\"5%%\")",
+"expect": 0.0005,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1174",
+"test": "numbervalue_percent_signs"
+},
+{
+"formula": "=NUMBERVALUE(\"1,5%\",\",\",\".\")",
+"expect": 0.015,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1175",
+"test": "numbervalue_percent_signs"
+},
+{
+"formula": "=BAHTTEXT(\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1209",
+"test": "bahttext"
+},
+{
+"formula": "=CONCATENATE(\"a\",1.5,TRUE)",
+"expect": "a1.5TRUE",
+"source": "crates/functions/src/text.rs:1217",
+"test": "concat_family"
+},
+{
+"formula": "=TEXTJOIN(\"-\",TRUE,{\"a\",\"\",\"b\"},\"c\")",
+"expect": "a-b-c",
+"source": "crates/functions/src/text.rs:1219",
+"test": "concat_family"
+},
+{
+"formula": "=TEXTJOIN(\"-\",FALSE,{\"a\",\"\",\"b\"})",
+"expect": "a--b",
+"source": "crates/functions/src/text.rs:1220",
+"test": "concat_family"
+},
+{
+"formula": "=CONCAT(\"a\",#N/A)",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/text.rs:1222",
+"test": "concat_family"
+},
+{
+"formula": "=TEXTJOIN({\",\",#N/A},TRUE,\"a\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/text.rs:1255",
+"test": "textjoin_stops_at_the_text_cap"
+},
+{
+"formula": "=TEXTJOIN({1,\";\"},FALSE,\"a\",\"b\",\"c\",\"d\")",
+"expect": "a1b;c1d",
+"source": "crates/functions/src/text.rs:1257",
+"test": "textjoin_stops_at_the_text_cap"
+},
+{
+"formula": "=LEFT(\"Hello\")",
+"expect": "H",
+"source": "crates/functions/src/text.rs:1266",
+"test": "slicing"
+},
+{
+"formula": "=LEFT(\"Hello\",3)",
+"expect": "Hel",
+"source": "crates/functions/src/text.rs:1267",
+"test": "slicing"
+},
+{
+"formula": "=LEFT(\"Hello\",99)",
+"expect": "Hello",
+"source": "crates/functions/src/text.rs:1268",
+"test": "slicing"
+},
+{
+"formula": "=LEFT(\"Hello\",-1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1269",
+"test": "slicing"
+},
+{
+"formula": "=RIGHT(\"Hello\",2)",
+"expect": "lo",
+"source": "crates/functions/src/text.rs:1270",
+"test": "slicing"
+},
+{
+"formula": "=RIGHT(\"héllo\",4)",
+"expect": "éllo",
+"source": "crates/functions/src/text.rs:1271",
+"test": "slicing"
+},
+{
+"formula": "=MID(\"Hello\",2,3)",
+"expect": "ell",
+"source": "crates/functions/src/text.rs:1272",
+"test": "slicing"
+},
+{
+"formula": "=MID(\"Hello\",10,3)",
+"expect": "",
+"source": "crates/functions/src/text.rs:1273",
+"test": "slicing"
+},
+{
+"formula": "=MID(\"Hello\",0,3)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1274",
+"test": "slicing"
+},
+{
+"formula": "=LEN(\"héllo\")",
+"expect": 5.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1275",
+"test": "slicing"
+},
+{
+"formula": "=LEN(123.45)",
+"expect": 6.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1276",
+"test": "slicing"
+},
+{
+"formula": "=LEFT(12345,2)",
+"expect": "12",
+"source": "crates/functions/src/text.rs:1278",
+"test": "slicing"
+},
+{
+"formula": "=UPPER(\"abc\")",
+"expect": "ABC",
+"source": "crates/functions/src/text.rs:1283",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=LOWER(\"ABC\")",
+"expect": "abc",
+"source": "crates/functions/src/text.rs:1284",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=UPPER(\"Straße\")",
+"expect": "STRAßE",
+"source": "crates/functions/src/text.rs:1285",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=LOWER(\"İ\")",
+"expect": "i",
+"source": "crates/functions/src/text.rs:1286",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=PROPER(\"İSTANBUL\")",
+"expect": "Istanbul",
+"source": "crates/functions/src/text.rs:1287",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=PROPER(\"ß\")",
+"expect": "ß",
+"source": "crates/functions/src/text.rs:1288",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=PROPER(\"ÉCOLE\")",
+"expect": "École",
+"source": "crates/functions/src/text.rs:1289",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=PROPER(\"this is a TITLE\")",
+"expect": "This Is A Title",
+"source": "crates/functions/src/text.rs:1299",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=PROPER(\"2-way street's\")",
+"expect": "2-Way Street'S",
+"source": "crates/functions/src/text.rs:1300",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=TRIM(\"  a   b  c \")",
+"expect": "a b c",
+"source": "crates/functions/src/text.rs:1301",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=CLEAN(\"a\u0007b\nc\")",
+"expect": "abc",
+"source": "crates/functions/src/text.rs:1302",
+"test": "case_and_cleanup"
+},
+{
+"formula": "=SUBSTITUTE(\"a-b-c\",\"-\",\"+\")",
+"expect": "a+b+c",
+"source": "crates/functions/src/text.rs:1307",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=SUBSTITUTE(\"a-b-c\",\"-\",\"+\",2)",
+"expect": "a-b+c",
+"source": "crates/functions/src/text.rs:1308",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=SUBSTITUTE(\"a-b-c\",\"-\",\"+\",5)",
+"expect": "a-b-c",
+"source": "crates/functions/src/text.rs:1309",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=SUBSTITUTE(\"a\",\"a\",\"b\",0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1310",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=SUBSTITUTE(\"abc\",\"\",\"x\")",
+"expect": "abc",
+"source": "crates/functions/src/text.rs:1311",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=REPLACE(\"abcdef\",2,3,\"XY\")",
+"expect": "aXYef",
+"source": "crates/functions/src/text.rs:1312",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=REPLACE(\"abc\",10,1,\"Z\")",
+"expect": "abcZ",
+"source": "crates/functions/src/text.rs:1313",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=REPT(\"ab\",3)",
+"expect": "ababab",
+"source": "crates/functions/src/text.rs:1314",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=REPT(\"ab\",0)",
+"expect": "",
+"source": "crates/functions/src/text.rs:1315",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=REPT(\"ab\",-1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1316",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=REPT(\"ab\",20000)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1317",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=REPT(\"ab\",1e+300)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1318",
+"test": "substitute_replace_rept"
+},
+{
+"formula": "=FIND(\"b\",\"abcb\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1323",
+"test": "find_search"
+},
+{
+"formula": "=FIND(\"b\",\"abcb\",3)",
+"expect": 4.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1324",
+"test": "find_search"
+},
+{
+"formula": "=FIND(\"B\",\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1325",
+"test": "find_search"
+},
+{
+"formula": "=FIND(\"\",\"abc\")",
+"expect": 1.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1326",
+"test": "find_search"
+},
+{
+"formula": "=FIND(\"a\",\"abc\",0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1327",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"B\",\"abc\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1328",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"c*\",\"abcd\")",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1329",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"?d\",\"abcd\")",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1330",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"~*\",\"a*b\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1331",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"z\",\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1332",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"a\",\"abc\",5)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1333",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"b\",\"İb\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1334",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"B\",\"İb\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1335",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"b?\",\"aİbc\")",
+"expect": 3.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1336",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"i\",\"aİbc\")",
+"expect": 2.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1337",
+"test": "find_search"
+},
+{
+"formula": "=SEARCH(\"b\",\"aİbc\",4)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1338",
+"test": "find_search"
+},
+{
+"formula": "=EXACT(\"a\",\"A\")",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/text.rs:1343",
+"test": "find_search"
+},
+{
+"formula": "=EXACT(\"a\",\"a\")",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/text.rs:1344",
+"test": "find_search"
+},
+{
+"formula": "=CHAR(65)",
+"expect": "A",
+"source": "crates/functions/src/text.rs:1349",
+"test": "codes"
+},
+{
+"formula": "=CHAR(128)",
+"expect": "€",
+"source": "crates/functions/src/text.rs:1350",
+"test": "codes"
+},
+{
+"formula": "=CHAR(0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1351",
+"test": "codes"
+},
+{
+"formula": "=CHAR(256)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1352",
+"test": "codes"
+},
+{
+"formula": "=CODE(\"A\")",
+"expect": 65.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1353",
+"test": "codes"
+},
+{
+"formula": "=CODE(\"€\")",
+"expect": 128.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1354",
+"test": "codes"
+},
+{
+"formula": "=CODE(\"\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1355",
+"test": "codes"
+},
+{
+"formula": "=UNICHAR(9731)",
+"expect": "☃",
+"source": "crates/functions/src/text.rs:1356",
+"test": "codes"
+},
+{
+"formula": "=UNICODE(\"☃\")",
+"expect": 9731.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1363",
+"test": "codes"
+},
+{
+"formula": "=UNICHAR(0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1364",
+"test": "codes"
+},
+{
+"formula": "=UNICHAR(1114112)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1365",
+"test": "codes"
+},
+{
+"formula": "=UNICHAR(55296)",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/text.rs:1366",
+"test": "codes"
+},
+{
+"formula": "=VALUE(\"1,234.5\")",
+"expect": 1234.5,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1390",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"50%\")",
+"expect": 0.5,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1391",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"$10\")",
+"expect": 10.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1392",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"12:00\")",
+"expect": 0.5,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1393",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"2020-01-01\")",
+"expect": 43831.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1394",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"abc\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1395",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"$(5)\")",
+"expect": -5.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1397",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"$ (1,000.50)\")",
+"expect": -1000.5,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1398",
+"test": "numbers_from_text"
+},
+{
+"formula": "=VALUE(\"(5)%\")",
+"expect": -0.05,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1399",
+"test": "numbers_from_text"
+},
+{
+"formula": "=NUMBERVALUE(\"2.500,27\",\",\",\".\")",
+"expect": 2500.27,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1403",
+"test": "numbers_from_text"
+},
+{
+"formula": "=NUMBERVALUE(\"3.5%\")",
+"expect": 0.035,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1404",
+"test": "numbers_from_text"
+},
+{
+"formula": "=NUMBERVALUE(\" 1 000 \")",
+"expect": 1000.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1405",
+"test": "numbers_from_text"
+},
+{
+"formula": "=NUMBERVALUE(\"\")",
+"expect": 0.0,
+"tol": 1e-09,
+"source": "crates/functions/src/text.rs:1406",
+"test": "numbers_from_text"
+},
+{
+"formula": "=NUMBERVALUE(\"1.2.3\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1407",
+"test": "numbers_from_text"
+},
+{
+"formula": "=NUMBERVALUE(\"1.5\",\",\",\" \")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1408",
+"test": "numbers_from_text"
+},
+{
+"formula": "=NUMBERVALUE(\"1,5\",\".\",\" \")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1409",
+"test": "numbers_from_text"
+},
+{
+"formula": "=FIXED(1234.567,1)",
+"expect": "1,234.6",
+"source": "crates/functions/src/text.rs:1410",
+"test": "numbers_from_text"
+},
+{
+"formula": "=FIXED(1234.567,-1)",
+"expect": "1,230",
+"source": "crates/functions/src/text.rs:1411",
+"test": "numbers_from_text"
+},
+{
+"formula": "=FIXED(-1234.567,1,TRUE)",
+"expect": "-1234.6",
+"source": "crates/functions/src/text.rs:1412",
+"test": "numbers_from_text"
+},
+{
+"formula": "=FIXED(44.332)",
+"expect": "44.33",
+"source": "crates/functions/src/text.rs:1413",
+"test": "numbers_from_text"
+},
+{
+"formula": "=FIXED(2.675,2)",
+"expect": "2.68",
+"source": "crates/functions/src/text.rs:1414",
+"test": "numbers_from_text"
+},
+{
+"formula": "=DOLLAR(1234.567)",
+"expect": "$1,234.57",
+"source": "crates/functions/src/text.rs:1415",
+"test": "numbers_from_text"
+},
+{
+"formula": "=DOLLAR(-1234.567,1)",
+"expect": "($1,234.6)",
+"source": "crates/functions/src/text.rs:1416",
+"test": "numbers_from_text"
+},
+{
+"formula": "=DOLLAR(0.5,0)",
+"expect": "$1",
+"source": "crates/functions/src/text.rs:1417",
+"test": "numbers_from_text"
+},
+{
+"formula": "=USDOLLAR(1)",
+"expect": "$1.00",
+"source": "crates/functions/src/text.rs:1418",
+"test": "numbers_from_text"
+},
+{
+"formula": "=USDOLLAR(-1234.567,1)",
+"expect": "($1,234.6)",
+"source": "crates/functions/src/text.rs:1419",
+"test": "numbers_from_text"
+},
+{
+"formula": "=T(\"x\")",
+"expect": "x",
+"source": "crates/functions/src/text.rs:1432",
+"test": "numbers_from_text"
+},
+{
+"formula": "=T(1)",
+"expect": "",
+"source": "crates/functions/src/text.rs:1433",
+"test": "numbers_from_text"
+},
+{
+"formula": "=FIXED(1e+192,0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1439",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=FIXED(-1e+191,0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1441",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=FIXED(1e+190,1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1443",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=DOLLAR(1e+190,0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1446",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=DOLLAR(-1e+189,0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1448",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=DOLLAR(1.23456789e+188,2)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1450",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=DOLLAR(-1.23456789e+186,2)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1451",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=DOLLAR(1e+190,-1)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1453",
+"test": "fixed_and_dollar_output_limits"
+},
+{
+"formula": "=DOLLAR(-0.0001,0)",
+"expect": "($0)",
+"source": "crates/functions/src/text.rs:1458",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(-0.0001,2)",
+"expect": "($0.00)",
+"source": "crates/functions/src/text.rs:1459",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(0,0)",
+"expect": "$0",
+"source": "crates/functions/src/text.rs:1460",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(0.0001,0)",
+"expect": "$0",
+"source": "crates/functions/src/text.rs:1462",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(-0.0001,-1)",
+"expect": "$0",
+"source": "crates/functions/src/text.rs:1463",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(-4,-1)",
+"expect": "$0",
+"source": "crates/functions/src/text.rs:1464",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(-5,-1)",
+"expect": "($10)",
+"source": "crates/functions/src/text.rs:1465",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(-0.4,0)",
+"expect": "($0)",
+"source": "crates/functions/src/text.rs:1466",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=DOLLAR(-0.5,0)",
+"expect": "($1)",
+"source": "crates/functions/src/text.rs:1467",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=FIXED(-0.0001,0)",
+"expect": "0",
+"source": "crates/functions/src/text.rs:1468",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero"
+},
+{
+"formula": "=TEXTBEFORE(\"Red riding hood\",\" \")",
+"expect": "Red",
+"source": "crates/functions/src/text.rs:1473",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"Red riding hood\",\" \",2)",
+"expect": "Red riding",
+"source": "crates/functions/src/text.rs:1474",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"Red riding hood\",\" \",-1)",
+"expect": "Red riding",
+"source": "crates/functions/src/text.rs:1475",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"Red riding hood\",\" \")",
+"expect": "riding hood",
+"source": "crates/functions/src/text.rs:1476",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"Red riding hood\",\" \",-1)",
+"expect": "hood",
+"source": "crates/functions/src/text.rs:1477",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"abc\",\"x\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/text.rs:1478",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"abc\",\"x\",1,0,0,\"none\")",
+"expect": "none",
+"source": "crates/functions/src/text.rs:1479",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"aXb\",\"x\",1,1)",
+"expect": "b",
+"source": "crates/functions/src/text.rs:1480",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"aXb\",\"x\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/text.rs:1481",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"abc\",\"x\",1,0,1)",
+"expect": "abc",
+"source": "crates/functions/src/text.rs:1482",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"abc\",\"b\",0)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1484",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"abc\",\"\")",
+"expect": "",
+"source": "crates/functions/src/text.rs:1485",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"abc\",\"\")",
+"expect": "abc",
+"source": "crates/functions/src/text.rs:1486",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"aaa\",\"aa\",-1)",
+"expect": "a",
+"source": "crates/functions/src/text.rs:1488",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"aaa\",\"aa\",-1)",
+"expect": "",
+"source": "crates/functions/src/text.rs:1489",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"aaaa\",\"aa\",-2)",
+"expect": "",
+"source": "crates/functions/src/text.rs:1490",
+"test": "before_after"
+},
+{
+"formula": "=TEXTBEFORE(\"AaA\",\"aa\",-1,1)",
+"expect": "A",
+"source": "crates/functions/src/text.rs:1491",
+"test": "before_after"
+},
+{
+"formula": "=TEXTAFTER(\"aaa\",\"aa\",1)",
+"expect": "a",
+"source": "crates/functions/src/text.rs:1492",
+"test": "before_after"
+},
+{
+"formula": "=VALUETOTEXT(\"a\"\"b\")",
+"expect": "a\"b",
+"source": "crates/functions/src/text.rs:1542",
+"test": "to_text"
+},
+{
+"formula": "=VALUETOTEXT(\"ab\",1)",
+"expect": "\"ab\"",
+"source": "crates/functions/src/text.rs:1543",
+"test": "to_text"
+},
+{
+"formula": "=VALUETOTEXT(1.5,1)",
+"expect": "1.5",
+"source": "crates/functions/src/text.rs:1544",
+"test": "to_text"
+},
+{
+"formula": "=VALUETOTEXT(#DIV/0!)",
+"expect": "#DIV/0!",
+"source": "crates/functions/src/text.rs:1545",
+"test": "to_text"
+},
+{
+"formula": "=VALUETOTEXT(1,2)",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1546",
+"test": "to_text"
+},
+{
+"formula": "=REGEXTEST(\"abc123\",\"[0-9]+\")",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/text.rs:1554",
+"test": "regex"
+},
+{
+"formula": "=REGEXTEST(\"ABC\",\"abc\")",
+"expect": false,
+"bool": true,
+"source": "crates/functions/src/text.rs:1555",
+"test": "regex"
+},
+{
+"formula": "=REGEXTEST(\"ABC\",\"abc\",1)",
+"expect": true,
+"bool": true,
+"source": "crates/functions/src/text.rs:1556",
+"test": "regex"
+},
+{
+"formula": "=REGEXTEST(\"a\",\"(\")",
+"expect": "#VALUE!",
+"error": true,
+"source": "crates/functions/src/text.rs:1557",
+"test": "regex"
+},
+{
+"formula": "=REGEXEXTRACT(\"tel 555-1234 or 555-9876\",\"[0-9]{3}-[0-9]{4}\")",
+"expect": "555-1234",
+"source": "crates/functions/src/text.rs:1558",
+"test": "regex"
+},
+{
+"formula": "=REGEXEXTRACT(\"abc\",\"z\")",
+"expect": "#N/A",
+"error": true,
+"source": "crates/functions/src/text.rs:1563",
+"test": "regex"
+},
+{
+"formula": "=REGEXREPLACE(\"a1b22c\",\"[0-9]+\",\"#\")",
+"expect": "a#b#c",
+"source": "crates/functions/src/text.rs:1564",
+"test": "regex"
+},
+{
+"formula": "=REGEXREPLACE(\"a1b22c\",\"[0-9]+\",\"#\",2)",
+"expect": "a1b#c",
+"source": "crates/functions/src/text.rs:1565",
+"test": "regex"
+},
+{
+"formula": "=REGEXREPLACE(\"a1b22c\",\"[0-9]+\",\"#\",-2)",
+"expect": "a#b22c",
+"source": "crates/functions/src/text.rs:1566",
+"test": "regex"
+},
+{
+"formula": "=REGEXREPLACE(\"ab\",\"(a)\",\"$1x\")",
+"expect": "axb",
+"source": "crates/functions/src/text.rs:1568",
+"test": "regex"
+}
+],
+"tests": [
+{
+"file": "crates/functions/src/database.rs",
+"test": "dget_and_empty",
+"asserts": 10,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/database.rs",
+"test": "dget_skips_empty_fields",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/database.rs",
+"test": "empty_string_criterion",
+"asserts": 1,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/database.rs",
+"test": "matching_stops_asking_computed_criteria_when_exhausted",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/database.rs",
+"test": "orchard",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/database.rs",
+"test": "selection_work_is_bounded",
+"asserts": 3,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/database.rs",
+"test": "simple_criteria",
+"asserts": 9,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "construct",
+"asserts": 6,
+"extracted": 5
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "date_lifting",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "date_text_arguments_use_the_workbook_date_system",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "datedif_units",
+"asserts": 10,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "day_counts",
+"asserts": 8,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "edate_eomonth_early_1900",
+"asserts": 12,
+"extracted": 12
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "fictitious_1900_02_29",
+"asserts": 13,
+"extracted": 5
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "isoweek_at_calendar_start",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "month_math",
+"asserts": 8,
+"extracted": 2
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "parts",
+"asserts": 15,
+"extracted": 11,
+"volatile": 2
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "system_1904",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "text_conversion",
+"asserts": 9,
+"extracted": 8
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "time_negative",
+"asserts": 2,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "weekdays",
+"asserts": 17,
+"extracted": 9
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "workday_over_many_consecutive_holidays",
+"asserts": 1,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "working_days",
+"asserts": 22,
+"extracted": 3
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "yearfrac_bases",
+"asserts": 11,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "yearfrac_basis0_feb_end_to_31",
+"asserts": 7,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/date.rs",
+"test": "yearfrac_rejects_negative_fractional_basis",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "filter",
+"asserts": 4,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "groupby",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "groupby_subtotals_past_the_size_limit_are_refused_before_they_are_built",
+"asserts": 1,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "groupby_total_depth_adds_subtotals",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "output_size_checked_before_padding",
+"asserts": 1,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "pivotby",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "pivotby_size_check_counts_column_header_rows",
+"asserts": 1,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "pivotby_totals_with_many_groups",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "sequence_and_rand",
+"asserts": 5,
+"extracted": 4,
+"volatile": 1
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "sort",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "sort_drops_repeated_sort_indices",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "sort_orders_numbers_exactly",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "sortby",
+"asserts": 2,
+"extracted": 2
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "stacking",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "take_drop_choose_expand",
+"asserts": 6,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "unique",
+"asserts": 1,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "unique_keeps_rows_containing_separator_apart",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/dynamic.rs",
+"test": "wrapping",
+"asserts": 2,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/engineering.rs",
+"test": "base_conversions",
+"asserts": 45,
+"extracted": 43
+},
+{
+"file": "crates/functions/src/engineering.rs",
+"test": "bessel",
+"asserts": 17,
+"extracted": 17
+},
+{
+"file": "crates/functions/src/engineering.rs",
+"test": "bits",
+"asserts": 17,
+"extracted": 11
+},
+{
+"file": "crates/functions/src/engineering.rs",
+"test": "complex_numbers",
+"asserts": 36,
+"extracted": 34
+},
+{
+"file": "crates/functions/src/engineering.rs",
+"test": "convert_units",
+"asserts": 23,
+"extracted": 22
+},
+{
+"file": "crates/functions/src/engineering.rs",
+"test": "delta_gestep_erf",
+"asserts": 11,
+"extracted": 11
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "documented_errors",
+"asserts": 4,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "interpolation_lookahead_work_is_linear",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "interpolation_preserves_gaps_and_endpoint_values",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "monthly_dates_missing_points_and_duplicates",
+"asserts": 5,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "seasonal_series_is_detected_and_continued",
+"asserts": 4,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "series_completes_a_long_gap_at_the_missing_point_limit",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "straight_line_forecasts_exactly",
+"asserts": 6,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/ets.rs",
+"test": "timelines_continue_past_their_last_point",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "accrintm_equal_dates_accrue_zero",
+"asserts": 7,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "blank_cash_flows_follow_excel_for_xirr_and_xnpv",
+"asserts": 16,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "cash_flows",
+"asserts": 29,
+"extracted": 23
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "coupons",
+"asserts": 8,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "depreciation",
+"asserts": 20,
+"extracted": 18
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "euroconvert",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "irr_follows_excel",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "lifting",
+"asserts": 2,
+"extracted": 2
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "negative_fractional_basis_is_rejected",
+"asserts": 4,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "odd_periods",
+"asserts": 14,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "odd_periods_survive_hostile_input",
+"asserts": 2,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "pmt_edge_cases_follow_excel",
+"asserts": 13,
+"extracted": 13
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "pmt_matches_excel_within_a_few_ulps",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "rate_follows_excel_iteration",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "securities",
+"asserts": 22,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "securities_read_dates_in_the_1904_system",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "tvm",
+"asserts": 23,
+"extracted": 13
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "xirr_follows_excel_bisection",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/financial/tests.rs",
+"test": "xirr_rejects_a_boolean_guess",
+"asserts": 5,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/info.rs",
+"test": "conditionals",
+"asserts": 18,
+"extracted": 17
+},
+{
+"file": "crates/functions/src/info.rs",
+"test": "is_functions",
+"asserts": 21,
+"extracted": 18
+},
+{
+"file": "crates/functions/src/info.rs",
+"test": "logical",
+"asserts": 16,
+"extracted": 14
+},
+{
+"file": "crates/functions/src/info.rs",
+"test": "type_error_n",
+"asserts": 18,
+"extracted": 14,
+"volatile": 2
+},
+{
+"file": "crates/functions/src/info.rs",
+"test": "web_and_cube",
+"asserts": 13,
+"extracted": 12
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "broadcasts_row_and_column",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "lifted_array_results_count_against_the_budget",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "lifted_criteria_aggregates_stop_past_their_work_budget",
+"asserts": 4,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "lifted_lookups_stop_past_their_work_budget",
+"asserts": 7,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "lifted_period_loops_charge_the_text_they_parse",
+"asserts": 1,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "lifted_period_loops_do_not_charge_rejected_calls",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "lifted_period_loops_stop_past_their_work_budget",
+"asserts": 4,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "mismatched_sizes_pad_with_na",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "single_cell_unwraps_and_arity",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "value_arg_table_names_registered_scalar_positions",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lift.rs",
+"test": "value_params_reject_multi_cell_references",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "approximate_match_follows_bisection",
+"asserts": 10,
+"extracted": 2
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "hlookup",
+"asserts": 3,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "index",
+"asserts": 8,
+"extracted": 3
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "lookup_fn",
+"asserts": 7,
+"extracted": 3
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "lookups_compare_numbers_exactly",
+"asserts": 24,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "match_fn",
+"asserts": 14,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "shape_and_address",
+"asserts": 17,
+"extracted": 13
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "vlookup",
+"asserts": 16,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "xlookup",
+"asserts": 18,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "xlookup_binary_search_observed",
+"asserts": 5,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "xmatch",
+"asserts": 6,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/lookup.rs",
+"test": "xmatch_and_xlookup_treat_a_blank_reference_as_blank",
+"asserts": 20,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "arithmetic",
+"asserts": 34,
+"extracted": 30
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "combinatorics",
+"asserts": 29,
+"extracted": 29
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "criteria_cut_inside_a_surrogate_pair",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "criteria_functions",
+"asserts": 20,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "criteria_over_255_chars_are_value_errors_with_one_pair_and_truncated_with_more",
+"asserts": 10,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "criteria_over_255_utf16_units_follow_excel",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "gcd_and_lcm_reject_negative_fractions_before_truncation",
+"asserts": 5,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "lifting",
+"asserts": 1,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "matrices",
+"asserts": 11,
+"extracted": 6
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "minverse_diagonal_skips_off_diagonal_factors",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "minverse_scale_relative",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "minverse_tiny_pivot_keeps_unrelated_entries",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "mod_quotient_limit",
+"asserts": 3,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "number_systems",
+"asserts": 26,
+"extracted": 26
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "percentof",
+"asserts": 5,
+"extracted": 3
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "random",
+"asserts": 1,
+"extracted": 0,
+"volatile": 1
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "roman_forms_two_and_three_match_excel",
+"asserts": 10,
+"extracted": 9
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "rounding",
+"asserts": 62,
+"extracted": 59
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "sumproduct_scalar_arguments",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "sums",
+"asserts": 16,
+"extracted": 4
+},
+{
+"file": "crates/functions/src/math/tests.rs",
+"test": "trig",
+"asserts": 27,
+"extracted": 21
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "aggregate_helper",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "averages_and_counts",
+"asserts": 18,
+"extracted": 5
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "binom_and_poisson_edge_cases",
+"asserts": 6,
+"extracted": 5
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "continuous",
+"asserts": 38,
+"extracted": 30
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "discrete",
+"asserts": 28,
+"extracted": 25
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "f_distributions_accept_ten_billion_degrees",
+"asserts": 9,
+"extracted": 9
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "frequency_and_mode_scale_with_their_inputs",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "frequency_prob",
+"asserts": 5,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "gamma_density_at_zero_shape_one_is_num",
+"asserts": 7,
+"extracted": 4
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "hypgeom_dist_out_of_support_clamps",
+"asserts": 8,
+"extracted": 7
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "linest_drops_collinear_columns",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "linest_family",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "linest_family_caps_regressor_count",
+"asserts": 3,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "linest_noisy_fits_match_exact_rational_least_squares",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "logest_is_linest_of_ln_y",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "median_finite_midpoint_does_not_overflow",
+"asserts": 2,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "median_midpoint_keeps_small_values_and_argument_semantics",
+"asserts": 9,
+"extracted": 4
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "min_max_order",
+"asserts": 16,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "mode_scalar_arguments",
+"asserts": 3,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "mode_skips_typed_text_and_logicals",
+"asserts": 3,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "normal",
+"asserts": 28,
+"extracted": 14
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "pairs_and_regression",
+"asserts": 14,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "percentiles",
+"asserts": 27,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "spread",
+"asserts": 36,
+"extracted": 7
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "t_chi_f",
+"asserts": 40,
+"extracted": 16
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "t_density_is_stable_for_large_degrees",
+"asserts": 3,
+"extracted": 3
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "t_dist_zero_degrees_error_depends_on_mode",
+"asserts": 5,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "t_inv_zero_probability_returns_div0",
+"asserts": 7,
+"extracted": 6
+},
+{
+"file": "crates/functions/src/stat/tests.rs",
+"test": "weibull_density_at_zero_is_zero",
+"asserts": 5,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "bahttext",
+"asserts": 1,
+"extracted": 1
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "before_after",
+"asserts": 19,
+"extracted": 18
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "case_and_cleanup",
+"asserts": 11,
+"extracted": 11
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "codes",
+"asserts": 14,
+"extracted": 12
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "concat_family",
+"asserts": 16,
+"extracted": 4
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "delimiter_matching_stays_bounded",
+"asserts": 4,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero",
+"asserts": 11,
+"extracted": 11
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "find_search",
+"asserts": 20,
+"extracted": 18
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "fixed_and_dollar_output_limits",
+"asserts": 8,
+"extracted": 8
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "numbers_from_text",
+"asserts": 35,
+"extracted": 28
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "numbervalue_percent_signs",
+"asserts": 3,
+"extracted": 2
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "regex",
+"asserts": 11,
+"extracted": 10
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "slicing",
+"asserts": 13,
+"extracted": 12
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "split",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "split_rejects_oversized_padded_grid",
+"asserts": 1,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "substitute_replace_rept",
+"asserts": 12,
+"extracted": 12
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "template_expands_like_regex",
+"asserts": 0,
+"extracted": 0
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "textjoin_stops_at_the_text_cap",
+"asserts": 5,
+"extracted": 2
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "to_text",
+"asserts": 7,
+"extracted": 5
+},
+{
+"file": "crates/functions/src/text.rs",
+"test": "value_observed",
+"asserts": 2,
+"extracted": 0
+}
+]
+}
