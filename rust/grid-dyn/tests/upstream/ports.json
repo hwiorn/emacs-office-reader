@@ -1,0 +1,374 @@
+{
+ "rev": "2acbe102f47facceeb91b65a2cdb3ee64589cba2",
+ "license": "MIT OR Apache-2.0",
+ "crate": "rust/grid-dyn",
+ "out_dir": "rust/grid-dyn/tests/upstream",
+ "prelude": [
+  "use gridcraft_engine::core as gridcraft_core;",
+  "use gridcraft_engine::model as gridcraft_model;",
+  "use gridcraft_engine::model::*;",
+  "use gridcraft_engine::core::{CellError, CellRef, RangeRef, Value};",
+  "use serde_json::json;",
+  "use std::sync::Arc;",
+  "use serde_json::Value as Json;",
+  "use std::io::{Cursor, Read, Write};",
+  "use std::path::{Path, PathBuf};",
+  "",
+  "use crate::common::{Session, T, c, s, v};"
+ ],
+ "provided": [
+  "s",
+  "v",
+  "T",
+  "c"
+ ],
+ "deny": [
+  [
+   "\\.doc_mut\\(\\)",
+   "edits the engine's workbook model directly, which the adapter only offers read-only"
+  ],
+  [
+   "Workbook::new\\(\\)|\\bCalc::|\\bt\\.calc\\b|\\bt\\.wb\\b",
+   "drives the calc crate on a bare Workbook, below the adapter"
+  ],
+  [
+   "python|Python|\\bpy\\b",
+   "Python cells are not part of the adapter"
+  ]
+ ],
+ "modules": [
+  {
+   "src": "crates/calc/src/tests.rs",
+   "module": "calc",
+   "exclude": {
+    "errors_and_cycles": "sets an unparsable formula straight into the cell store, bypassing entry checks; the adapter refuses it on entry (see orgup-an-unclosed-parenthesis-is-closed-and-a-broken-formula-is-refused)"
+   }
+  },
+  {
+   "src": "crates/engine/src/tests.rs",
+   "module": "engine"
+  },
+  {
+   "src": "crates/engine/src/tests/chart_data.rs",
+   "module": "engine_chart_data"
+  },
+  {
+   "src": "crates/engine/src/tests/controls.rs",
+   "module": "engine_controls"
+  },
+  {
+   "src": "crates/engine/src/tests/equation.rs",
+   "module": "engine_equation"
+  },
+  {
+   "src": "crates/engine/src/tests/json_golden.rs",
+   "module": "engine_json_golden"
+  },
+  {
+   "src": "crates/engine/src/tests/objects.rs",
+   "module": "engine_objects"
+  },
+  {
+   "src": "crates/engine/src/tests/seams.rs",
+   "module": "engine_seams"
+  },
+  {
+   "src": "crates/engine/src/cmd/data/tests.rs",
+   "module": "cmd_data"
+  },
+  {
+   "src": "crates/engine/src/cmd/edit/tests.rs",
+   "module": "cmd_edit"
+  },
+  {
+   "src": "crates/engine/src/cmd/pivot/tests.rs",
+   "module": "cmd_pivot"
+  },
+  {
+   "src": "crates/engine/src/cmd/whatif/tests.rs",
+   "module": "cmd_whatif"
+  },
+  {
+   "src": "crates/engine/src/io/tests.rs",
+   "module": "io"
+  },
+  {
+   "src": "crates/engine/tests/legacy_array_functions.rs",
+   "module": "legacy_array_functions"
+  },
+  {
+   "src": "crates/engine/tests/it/autofit_filter_buttons.rs",
+   "module": "it_autofit_filter_buttons"
+  },
+  {
+   "src": "crates/engine/tests/it/cascading_filter_values.rs",
+   "module": "it_cascading_filter_values"
+  },
+  {
+   "src": "crates/engine/tests/it/cf_formula_validate.rs",
+   "module": "it_cf_formula_validate"
+  },
+  {
+   "src": "crates/engine/tests/it/chart_area_stacked100.rs",
+   "module": "it_chart_area_stacked100"
+  },
+  {
+   "src": "crates/engine/tests/it/chart_line_stacked100.rs",
+   "module": "it_chart_line_stacked100"
+  },
+  {
+   "src": "crates/engine/tests/it/chart_workbook_names.rs",
+   "module": "it_chart_workbook_names"
+  },
+  {
+   "src": "crates/engine/tests/it/command_sequence_fuzz.rs",
+   "module": "it_command_sequence_fuzz"
+  },
+  {
+   "src": "crates/engine/tests/it/cross_sheet_cut.rs",
+   "module": "it_cross_sheet_cut"
+  },
+  {
+   "src": "crates/engine/tests/it/csv_export_budget.rs",
+   "module": "it_csv_export_budget"
+  },
+  {
+   "src": "crates/engine/tests/it/ctrl_shift_arrow_active_line.rs",
+   "module": "it_ctrl_shift_arrow_active_line"
+  },
+  {
+   "src": "crates/engine/tests/it/custom_filter_blanks.rs",
+   "module": "it_custom_filter_blanks"
+  },
+  {
+   "src": "crates/engine/tests/it/custom_view_freeze.rs",
+   "module": "it_custom_view_freeze"
+  },
+  {
+   "src": "crates/engine/tests/it/defined_name_scope.rs",
+   "module": "it_defined_name_scope"
+  },
+  {
+   "src": "crates/engine/tests/it/dynamicmetadata.rs",
+   "module": "it_dynamicmetadata"
+  },
+  {
+   "src": "crates/engine/tests/it/extreme_selection_moves.rs",
+   "module": "it_extreme_selection_moves"
+  },
+  {
+   "src": "crates/engine/tests/it/filter_whitespace.rs",
+   "module": "it_filter_whitespace"
+  },
+  {
+   "src": "crates/engine/tests/it/font_scheme_minor.rs",
+   "module": "it_font_scheme_minor"
+  },
+  {
+   "src": "crates/engine/tests/it/format_as_table_restyle.rs",
+   "module": "it_format_as_table_restyle"
+  },
+  {
+   "src": "crates/engine/tests/it/hidden_sheet_navigation.rs",
+   "module": "it_hidden_sheet_navigation"
+  },
+  {
+   "src": "crates/engine/tests/it/ink_roundtrip.rs",
+   "module": "it_ink_roundtrip"
+  },
+  {
+   "src": "crates/engine/tests/it/line_count_overflow.rs",
+   "module": "it_line_count_overflow"
+  },
+  {
+   "src": "crates/engine/tests/it/long_operator_chains.rs",
+   "module": "it_long_operator_chains"
+  },
+  {
+   "src": "crates/engine/tests/it/merged_selection_keys.rs",
+   "module": "it_merged_selection_keys"
+  },
+  {
+   "src": "crates/engine/tests/it/offset_overflow.rs",
+   "module": "it_offset_overflow"
+  },
+  {
+   "src": "crates/engine/tests/it/percent_entry.rs",
+   "module": "it_percent_entry"
+  },
+  {
+   "src": "crates/engine/tests/it/pivot_header_spaces.rs",
+   "module": "it_pivot_header_spaces"
+  },
+  {
+   "src": "crates/engine/tests/it/pivot_unknown_func.rs",
+   "module": "it_pivot_unknown_func"
+  },
+  {
+   "src": "crates/engine/tests/it/pivotchart_link.rs",
+   "module": "it_pivotchart_link"
+  },
+  {
+   "src": "crates/engine/tests/it/range_fill_formats.rs",
+   "module": "it_range_fill_formats"
+  },
+  {
+   "src": "crates/engine/tests/it/recently_used.rs",
+   "module": "it_recently_used"
+  },
+  {
+   "src": "crates/engine/tests/it/row_autofit.rs",
+   "module": "it_row_autofit"
+  },
+  {
+   "src": "crates/engine/tests/it/sheet_copy_spill.rs",
+   "module": "it_sheet_copy_spill"
+  },
+  {
+   "src": "crates/engine/tests/it/sheet_name_quoting.rs",
+   "module": "it_sheet_name_quoting"
+  },
+  {
+   "src": "crates/engine/tests/it/sparse_clear_invalidation.rs",
+   "module": "it_sparse_clear_invalidation"
+  },
+  {
+   "src": "crates/engine/tests/it/stored_list_shape.rs",
+   "module": "it_stored_list_shape"
+  },
+  {
+   "src": "crates/engine/tests/it/structural_edit_rewrite.rs",
+   "module": "it_structural_edit_rewrite"
+  },
+  {
+   "src": "crates/engine/tests/it/subtotal_filter_roundtrip.rs",
+   "module": "it_subtotal_filter_roundtrip"
+  },
+  {
+   "src": "crates/engine/tests/it/table_resize_overlap.rs",
+   "module": "it_table_resize_overlap"
+  },
+  {
+   "src": "crates/engine/tests/it/table_style_looks.rs",
+   "module": "it_table_style_looks"
+  },
+  {
+   "src": "crates/engine/tests/it/table_total_row_last_row.rs",
+   "module": "it_table_total_row_last_row"
+  },
+  {
+   "src": "crates/engine/tests/it/trace_error.rs",
+   "module": "it_trace_error"
+  },
+  {
+   "src": "crates/engine/tests/it/workbook_author.rs",
+   "module": "it_workbook_author"
+  },
+  {
+   "src": "crates/engine/tests/it/wrap_row_height.rs",
+   "module": "it_wrap_row_height"
+  },
+  {
+   "src": "crates/engine/src/cmd/analysis.rs",
+   "module": "inline_analysis",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/data/filter.rs",
+   "module": "inline_filter",
+   "inner": "unicode_filter_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/extra/data.rs",
+   "module": "inline_extra_data",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/forecast.rs",
+   "module": "inline_forecast",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/format.rs",
+   "module": "inline_format",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/formulas.rs",
+   "module": "inline_formulas",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/formulas.rs",
+   "module": "inline_argument_help",
+   "inner": "argument_help_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/insert.rs",
+   "module": "inline_insert",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/review.rs",
+   "module": "inline_review",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/review.rs",
+   "module": "inline_review_edit_range",
+   "inner": "edit_range_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/stash.rs",
+   "module": "inline_stash",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/view.rs",
+   "module": "inline_view",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/fill.rs",
+   "module": "inline_fill",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cf.rs",
+   "module": "inline_cf",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/outline.rs",
+   "module": "inline_outline",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/selection.rs",
+   "module": "inline_selection",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/tables.rs",
+   "module": "inline_tables",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/tables.rs",
+   "module": "inline_table_styles",
+   "inner": "style_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/spelling.rs",
+   "module": "inline_spelling",
+   "inner": "tests"
+  }
+ ],
+ "main_header": [
+  "//! gridcraft's own engine tests, run against the adapter.  `common` wraps `GridDoc` as the",
+  "//! `Session` the upstream tests expect; every other module is generated from an upstream file",
+  "//! by tools/port-upstream-tests.py (see ports.json for what was ported and what was not)."
+ ],
+ "engine_crate": "gridcraft_engine",
+ "main_file": "main.rs"
+}

@@ -29,6 +29,28 @@
     (should (string-match-p "def hello(name):" text))
     (should (string-match-p "인용문입니다" text))))
 
+(ert-deftest ore-word-engine-formats-write-opendocument-and-rtf ()
+  "ODT, OTT, FODT and RTF go through the Word engine and reopen with the same outline."
+  (ore-test--module 'word)
+  (dolist (spec '((odt "PK" "mimetypeapplication/vnd.oasis.opendocument.text")
+                  (ott "PK" "mimetypeapplication/vnd.oasis.opendocument.text-template")
+                  (fodt "<?xml" "office:document")
+                  (rtf "{\\rtf1" nil)))
+    (pcase-let* ((`(,format ,magic ,marker) spec)
+                 (file (ore-test--export format))
+                 (bytes (with-temp-buffer
+                          (set-buffer-multibyte nil)
+                          (insert-file-contents-literally file)
+                          (buffer-string)))
+                 (doc (office-reader-word-dyn-open file))
+                 (outline (mapcar (lambda (e) (cons (nth 0 e) (nth 1 e)))
+                                  (office-reader-word-dyn-outline doc))))
+      (should (string-suffix-p (format ".%s" format) file))
+      (should (string-prefix-p magic bytes))
+      (when marker (should (string-search marker bytes)))
+      (should (member '(1 . "소개 Introduction") outline))
+      (should (string-match-p "인용문입니다" (office-reader-word-dyn-text doc))))))
+
 (ert-deftest ore-docx-lists-tables-and-math ()
   (let* ((doc (office-reader-word-dyn-open (ore-test--docx)))
          (lines (ore-test--lines (office-reader-word-dyn-text doc))))
@@ -373,7 +395,7 @@
          (keys (mapcar #'car (nth 2 entry))))
     (should (eq (car entry) ?O))
     (should (equal (sort (copy-sequence keys) #'<)
-                   (sort (string-to-list "dDpPsSxXeEhHwWmM") #'<)))
+                   (sort (string-to-list "dDpPoOtTfFrRsSxXeEhHwWmM") #'<)))
     (dolist (item (nth 2 entry))
       (should (functionp (nth 2 item))))))
 

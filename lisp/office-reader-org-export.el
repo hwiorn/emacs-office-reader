@@ -888,7 +888,8 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
       (apply #'office-reader-org-export--word doc "file.properties" params))))
 
 (defun office-reader-org-export--to-word (file subtreep visible-only ext-plist)
-  "Write the current Org buffer to FILE; the extension makes it a DOCX or a PDF."
+  "Write the current Org buffer to FILE through the Word engine.
+The extension picks the format: DOCX, PDF, ODT, OTT, FODT or RTF."
   (office-reader-require-module 'word)
   (let* ((office-reader-org-export--markers nil)
          (office-reader-org-export--running-text nil)
@@ -2139,7 +2140,9 @@ Return the pictures RUNS refer to."
 
 (defconst office-reader-org-export--menu
   (append
-   (cl-loop for (key format description) in '((?d docx "DOCX") (?p pdf "PDF") (?s pptx "PPTX")
+   (cl-loop for (key format description) in '((?d docx "DOCX") (?p pdf "PDF") (?o odt "ODT")
+                                              (?t ott "OTT (ODT template)") (?f fodt "FODT (flat ODT)")
+                                              (?r rtf "RTF") (?s pptx "PPTX")
                                               (?x xlsx "XLSX") (?e epub "EPUB") (?h hwpx "HWPX")
                                               (?w hwp "HWP"))
             collect (list key (format "As %s file" description)

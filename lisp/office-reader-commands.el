@@ -410,6 +410,7 @@ and copy under CUA) takes effect only while there is a selection, as in
           (pcase-dolist (`(,layer ,key ,_id ,prop) (office-reader-command-map--row-bindings row))
             (pcase layer
               ('main (dolist (map maps) (office-reader-commands--bind map key command)))
+              ('view-only (office-reader-commands--bind view key command))
               ('cua (when office-reader-cua-keys
                       (dolist (map maps) (push (list map key command) late))))
               ('hancom (when office-reader-hancom-keys

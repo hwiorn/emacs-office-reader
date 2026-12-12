@@ -1,0 +1,340 @@
+{
+ "rev": "463487f03a420816f4add2f60741a9f4be4a2a9d",
+ "license": "MIT OR Apache-2.0",
+ "crate": "rust/deck-dyn",
+ "out_dir": "rust/deck-dyn/src/upstream",
+ "prelude": [
+  "use deckcraft_engine::geom as deckcraft_geom;",
+  "use deckcraft_engine::model as deckcraft_model;",
+  "use deckcraft_engine::model::*;",
+  "use deckcraft_engine::{Mods, PointerEvent, PointerKind, ToolKind, cmd, command_specs, find_command, model, sample, tools};",
+  "use deckcraft_engine::{DocState, History, Target, TextSel};",
+  "use serde_json::{Value, json};",
+  "use std::io::{Cursor, Read, Write};",
+  "use std::path::{Path, PathBuf};",
+  "use std::sync::Arc;",
+  "",
+  "use super::common::{Session, session};"
+ ],
+ "provided": [
+  "session"
+ ],
+ "deny": [
+  [
+   "\\bgif\\b|\\bGif\\b",
+   "exports animated GIF, which the adapter does not offer"
+  ]
+ ],
+ "modules": [
+  {
+   "src": "crates/engine/src/tests.rs",
+   "module": "engine"
+  },
+  {
+   "src": "crates/engine/src/tests_keys.rs",
+   "module": "engine_keys"
+  },
+  {
+   "src": "crates/engine/tests/show_paragraph_builds.rs",
+   "module": "it_show_paragraph_builds"
+  },
+  {
+   "src": "crates/engine/tests/it/chart_native.rs",
+   "module": "it_it_chart_native"
+  },
+  {
+   "src": "crates/engine/tests/it/insert_metafile.rs",
+   "module": "it_it_insert_metafile"
+  },
+  {
+   "src": "crates/engine/tests/it/show_clicks.rs",
+   "module": "it_it_show_clicks"
+  },
+  {
+   "src": "crates/engine/src/cmd.rs",
+   "module": "inline_cmd_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/compare.rs",
+   "module": "inline_compare_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/drawtable.rs",
+   "module": "inline_drawtable_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/file_access.rs",
+   "module": "inline_file_access_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/gif_export.rs",
+   "module": "inline_gif_export_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/guard.rs",
+   "module": "inline_guard_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/icons.rs",
+   "module": "inline_icons_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/inkshape.rs",
+   "module": "inline_inkshape_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/io.rs",
+   "module": "inline_io_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/keys.rs",
+   "module": "inline_keys_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/media_refs.rs",
+   "module": "inline_media_refs_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/recovery.rs",
+   "module": "inline_recovery_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/soak_tests.rs",
+   "module": "soak_tests"
+  },
+  {
+   "src": "crates/engine/src/sounds.rs",
+   "module": "inline_sounds_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/templates.rs",
+   "module": "inline_templates_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/thesaurus.rs",
+   "module": "inline_thesaurus_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/tools.rs",
+   "module": "inline_tools_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/animation.rs",
+   "module": "inline_cmd_animation_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/background.rs",
+   "module": "inline_cmd_background_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/color_at_tests.rs",
+   "module": "cmd_color_at_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/compress.rs",
+   "module": "inline_cmd_compress_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/find.rs",
+   "module": "inline_cmd_find_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/format.rs",
+   "module": "inline_cmd_format_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/guides_tests.rs",
+   "module": "cmd_guides_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/ideas.rs",
+   "module": "inline_cmd_ideas_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/insert.rs",
+   "module": "inline_cmd_insert_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/inspect.rs",
+   "module": "inline_cmd_inspect_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/media.rs",
+   "module": "inline_cmd_media_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/merge.rs",
+   "module": "inline_cmd_merge_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/reuse.rs",
+   "module": "inline_cmd_reuse_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/review.rs",
+   "module": "inline_cmd_review_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/review.rs",
+   "module": "inline_cmd_review_spelling_change_range_tests",
+   "inner": "spelling_change_range_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/review.rs",
+   "module": "inline_cmd_review_accessibility_contrast_tests",
+   "inner": "accessibility_contrast_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/richclip.rs",
+   "module": "inline_cmd_richclip_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/ruler_tests.rs",
+   "module": "cmd_ruler_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/selection_tests.rs",
+   "module": "cmd_selection_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/shape.rs",
+   "module": "inline_cmd_shape_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/slide.rs",
+   "module": "inline_cmd_slide_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/smartart.rs",
+   "module": "inline_cmd_smartart_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/text.rs",
+   "module": "inline_cmd_text_font_script_tests",
+   "inner": "font_script_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/three_d.rs",
+   "module": "inline_cmd_three_d_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/transition.rs",
+   "module": "inline_cmd_transition_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/design/browse_theme_tests.rs",
+   "module": "cmd_design_browse_theme_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/design/master_view_tests.rs",
+   "module": "cmd_design_master_view_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/design/slide_setup.rs",
+   "module": "inline_cmd_design_slide_setup_header_footer_date_tests",
+   "inner": "header_footer_date_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/design/slide_setup.rs",
+   "module": "inline_cmd_design_slide_setup_table_scale_tests",
+   "inner": "table_scale_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/design/tests.rs",
+   "module": "cmd_design_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/shape/appearance.rs",
+   "module": "inline_cmd_shape_appearance_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/shape/size.rs",
+   "module": "inline_cmd_shape_size_size_position_tests",
+   "inner": "size_position_tests",
+   "exclude": {
+    "no_fields_opens_the_dialog_without_editing": "reads the dialog request after a later command; the adapter clears the UI request queue before every command (rust/deck-dyn/src/tests.rs requests_of_an_earlier_command_do_not_leak_into_the_next_one)"
+   }
+  },
+  {
+   "src": "crates/engine/src/cmd/insert/album.rs",
+   "module": "inline_cmd_insert_album_seed_tests",
+   "inner": "seed_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/insert/icon_and_picture_tests.rs",
+   "module": "cmd_insert_icon_and_picture_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/insert/picture.rs",
+   "module": "inline_cmd_insert_picture_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/review/spatial_order.rs",
+   "module": "inline_cmd_review_spatial_order_tests",
+   "inner": "tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/text/caret.rs",
+   "module": "inline_cmd_text_caret_select_paragraph_tests",
+   "inner": "select_paragraph_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/text/editing.rs",
+   "module": "inline_cmd_text_editing_rtl_promote_tests",
+   "inner": "rtl_promote_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/text/formatting.rs",
+   "module": "inline_cmd_text_formatting_replace_font_tests",
+   "inner": "replace_font_tests"
+  },
+  {
+   "src": "crates/engine/src/cmd/text/ime.rs",
+   "module": "inline_cmd_text_ime_ime_surrounding_tests",
+   "inner": "ime_surrounding_tests"
+  }
+ ],
+ "main_header": [
+  "//! deckcraft's own engine tests, run against the adapter.  `common` wraps `Deck` as the",
+  "//! `Session` the upstream tests expect; every other module is generated from an upstream file",
+  "//! by tools/port-upstream-tests.py (see ports.json for what was ported and what was not)."
+ ],
+ "engine_crate": "deckcraft_engine",
+ "main_file": "mod.rs"
+}

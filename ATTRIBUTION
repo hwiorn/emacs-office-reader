@@ -33,6 +33,26 @@ Test fixtures
 - test/fixtures/hwp/sample.hwpx -- from emacs-hwp-reader's test suite.
 - test/fixtures/hwp/blank2010.hwp -- the blank HWP 2010 document from the
   rhwp repository (MIT).
+- test/fixtures/grid/upstream-formulas.json, rust/grid-dyn/tests/upstream/,
+  rust/deck-dyn/src/upstream/ and the scenarios in test/office-reader-grid-upstream-test.el,
+  test/office-reader-deck-upstream-test.el -- test cases taken from the gridcraft and deckcraft
+  repositories (MIT OR Apache-2.0, https://github.com/storytold); the upstream file and test
+  name of each is recorded in docs/plans/2026-12-12-upstream-test-port-grid-deck.md.
+
+Test material from the engines (EPUB and PDF)
+---------------------------------------------
+- rbook 0.7.13 (https://github.com/devinsterling/rbook, Apache-2.0): test/fixtures/epub/rbook-*.epub
+  are its test books (tests/ebooks), and the test cases of rust/epub-dyn/tests/upstream.rs and
+  test/office-reader-epub-upstream-test.el follow its test suite.
+- reed-pro (https://github.com/s4rt4/reed-pro, GPL-3.0) and the foliate-js CFI tests it carries
+  (MIT, John Factotum): the validator, packaging, structural and CFI cases of the same two test
+  files follow its tests; no file was copied.
+- pdfcraft rev ea4796d (https://github.com/hwiorn/pdfcraft, MIT OR Apache-2.0):
+  test/fixtures/pdf/openssl-signed.pdf and x509-rsa-sha1.pdf are its signing test data; the
+  cases of rust/pdf-dyn/tests/upstream.rs and test/office-reader-pdf-upstream-test.el follow
+  its automation, cos, sign, annot and render test suites.
+- Origin and licence per file: test/fixtures/epub/SOURCES.md, test/fixtures/pdf/SOURCES.md.
+  Inventory of the upstream cases: docs/plans/2026-12-12-upstream-test-port.md.
 
 Syntax reference
 ----------------

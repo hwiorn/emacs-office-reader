@@ -91,6 +91,13 @@ make test                # command map, Lisp (ERT) and Rust tests
 =[patch.crates-io]= sets); =rust/office-common= holds the shared helpers
 (panic containment, PNG, offsets, JSON, the session pattern).
 
+The spreadsheet and presentation engines' own test cases run against the
+adapters too: =tools/port-upstream-tests.py= copies the applicable gridcraft
+and deckcraft tests into =rust/grid-dyn/tests/upstream/= and
+=rust/deck-dyn/src/upstream/=, and
+[[file:docs/plans/2026-12-12-upstream-test-port-grid-deck.md][the inventory]]
+(=tools/upstream-inventory.py=) records what was ported and why the rest was not.
+
 * Using it
 
 Keys, menus, the header-line tool strip, right-click menus, the ribbon
@@ -124,6 +131,14 @@ Key layers: plain Emacs keys always work; macOS Office keys sit on Cmd
 | edit | =<tab>= / =S-<tab>=                               | next / previous table cell                               |
 | edit | mouse click / drag / double / triple click        | caret, selection, word, paragraph                        |
 | both | right click, =S-<f10>=, =<menu>=                  | context menu for the object under the mouse              |
+| both | =C-x C-q=                                         | switch between reading and editing                       |
+
+The view keys are the same in all three formats (a test checks them
+against the keymaps).  Differences: in DOCX and PDF =SPC= / =DEL= scroll
+the page before turning it; in PDF =T= opens the page organizer and =d=
+inverts the page colours.  Every command of every format, with its menu
+path, keys per layer and right-click targets, is listed in
+[[file:docs/command-map/][docs/command-map/]] (one Org file per format).
 
 PDF has no caret: the mouse selects glyphs, a drag draws comments and
 fields, a click on a form field fills it.  Editing a line of existing text
