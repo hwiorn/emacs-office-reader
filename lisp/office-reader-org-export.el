@@ -312,7 +312,7 @@ EXT-PLIST are as for `org-export-as'."
                           new))))
           (format "<img src=\"%s\" alt=\"%s\"/>" href (org-html-encode-plain-text alt)))
       (office-reader-org-export--check-attributes
-       attrs '(:width :height :scale :rel-width :style :p-style :anchor) "image")
+       attrs '(:width :scale :rel-width) "image")
       (office-reader-org-export--marker 'image file attrs alt))))
 
 (defun office-reader-org-export--html-link (link desc info)
@@ -376,6 +376,23 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
         (push (nreverse cells) grid)))
     (nreverse grid)))
 
+(defun office-reader-org-export--table-tokens (attrs column columns)
+  "Tokens for the first-row cell COLUMN (of COLUMNS): its width and the table style."
+  (let* ((widths (let ((w (plist-get attrs :widths)))
+                   (and w (mapcar #'string-to-number
+                                  (split-string (org-strip-quotes (format "%s" w)) "[ ,]+" t)))))
+         (rel (plist-get attrs :rel-width))
+         (total (* office-reader-org-export-text-width (if rel (/ (float rel) 100) 1))))
+    (when (and widths (/= (length widths) columns))
+      (office-reader-org-export--error "table :widths has %d numbers for %d columns"
+                                       (length widths) columns))
+    (concat
+     (and (= column 0) (plist-get attrs :style)
+          (office-reader-org-export--marker 'table-style (format "%s" (plist-get attrs :style))))
+     (cond (widths (office-reader-org-export--marker
+                    'column-width (/ (* total (nth column widths)) (apply #'+ widths))))
+           (rel (office-reader-org-export--marker 'column-width (/ total columns)))))))
+
 (defun office-reader-org-export--html-table (table _contents info)
   "TABLE as an HTML grid; the caption becomes a token ahead of it."
   (let* ((attrs (office-reader-org-export--attributes table (office-reader-org-export--attr-key)))
@@ -383,31 +400,33 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
          (epub (eq office-reader-org-export--target 'epub))
          (caption (and (not epub) (office-reader-org-export--caption-marker table "Table" t)))
          (grid (office-reader-org-export--table-grid table info span)))
-    (office-reader-org-export--check-attributes
-     attrs '(:span :style :widths :rel-width :width) "table")
+    (office-reader-org-export--check-attributes attrs '(:span :style :widths :rel-width) "table")
     (concat
      (and caption (format "<p>%s</p>\n" caption))
      "<table border=\"1\">\n"
      (and epub (org-export-get-caption table)
           (format "<caption>%s</caption>\n" (org-export-data (org-export-get-caption table) info)))
-     (mapconcat
-      (lambda (row)
-        (concat "<tr>"
-                (mapconcat
-                 (lambda (cell)
-                   (when cell
+     (cl-loop
+      for row in grid for r from 0
+      concat
+      (concat "<tr>"
+                (cl-loop
+                 for cell in row for c from 0
+                 concat
+                 (when cell
                      (pcase-let ((`(,text ,align ,header ,colspan ,rowspan) cell))
-                       (format "<%s%s%s%s>%s</%s>"
+                       (format "<%s%s%s%s>%s%s</%s>"
                                (if header "th" "td")
                                (if (> colspan 1) (format " colspan=\"%d\"" colspan) "")
                                (if (> rowspan 1) (format " rowspan=\"%d\"" rowspan) "")
                                (if epub
                                    (format " style=\"text-align: %s\"" align)
                                  (format " align=\"%s\"" align))
+                               (if (and (= r 0) (not epub))
+                                   (office-reader-org-export--table-tokens attrs c (length row))
+                                 "")
                                text (if header "th" "td")))))
-                 row "")
                 "</tr>\n"))
-      grid "")
      "</table>\n")))
 
 (defun office-reader-org-export--toc-keyword (keyword)
@@ -684,6 +703,12 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
                 :focus `(:story "body" :path ,(vector (1+ at)) :off 0))
                (office-reader-org-export--word doc "text.backspace"))
            (office-reader-org-export--word doc "references.caption" :label label :text text))))
+      ('table-style
+       (office-reader-org-export--word-take doc token)
+       (office-reader-org-export--word doc "table.style" :style (car payload)))
+      ('column-width
+       (office-reader-org-export--word-take doc token)
+       (office-reader-org-export--word doc "table.columnWidth" :width (car payload)))
       ('toc-list
        (office-reader-org-export--word-take doc token)
        (let* ((label (pcase (car payload) ("tables" "Table") ("figures" "Figure") (_ "Listing")))

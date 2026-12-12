@@ -115,6 +115,16 @@
     (should (= 2 (ore-test--count "<m:oMath>" document)))
     (should (string-match-p "w:br w:type=\"page\"" document))
     (should (string-match-p "SEQ Table" document))
+    (let* ((first-table (progn (string-match "<w:tblGrid>\\(.*?\\)</w:tblGrid>" document)
+                               (match-string 1 document)))
+           (widths (mapcar #'string-to-number
+                           (let (found (start 0))
+                             (while (string-match "w:w=\"\\([0-9]+\\)\"" first-table start)
+                               (push (match-string 1 first-table) found)
+                               (setq start (match-end 0)))
+                             (nreverse found)))))
+      (should (= 4 (length widths)))
+      (should (< (* 2.5 (nth 1 widths)) (nth 0 widths) (* 3.5 (nth 1 widths)))))
     (should (string-match-p "SEQ Figure" document))
     (should (cl-some (lambda (m) (string-prefix-p "word/media/" m)) (ore-test--unzip-list file)))
     (should (string-match-p "https://example.org/office" (ore-test--unzip file "word/_rels/document.xml.rels")))
@@ -350,8 +360,17 @@
     (should (string-match-p "<hp:equation" section))
     (should (string-match-p "<hp:pic " section))
     (should (cl-some (lambda (m) (string-prefix-p "BinData/" m)) (ore-test--unzip-list file)))
-    (should (string-match-p "<hh:bold" header))
-    (should (string-match-p "<hh:italic" header))))
+    (cl-flet ((char-properties (text)
+                (should (string-match (format "charPrIDRef=\"\\([0-9]+\\)\"[^>]*><hp:t>%s</hp:t>" text)
+                                      section))
+                (let ((id (match-string 1 section)))
+                  (should (string-match (format "<hh:charPr id=\"%s\".*?</hh:charPr>" id) header))
+                  (match-string 0 header))))
+      (let ((bold (char-properties "굵게")) (italic (char-properties "기울임")))
+        (should (string-match-p "<hh:bold" bold))
+        (should-not (string-match-p "<hh:italic" bold))
+        (should (string-match-p "<hh:italic" italic))
+        (should-not (string-match-p "<hh:bold" italic))))))
 
 (ert-deftest ore-hwp-binary-format-saves-and-reopens ()
   (let* ((doc (ore-test--hwp-doc 'hwp))
@@ -359,6 +378,29 @@
     (should (string-match-p "소개 Introduction" text))
     (should (string-match-p "사과" text))
     (should (equal (office-reader-hwp-dyn-source-format doc) 'hwp))))
+
+(ert-deftest ore-unsupported-attributes-are-errors-naming-the-key ()
+  (ore-test--module 'word)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "attr.org" dir)))
+    (with-temp-file org (insert "* H\n#+ATTR_DOCX: :anchor page\n[[file:figure.png]]\n"))
+    (with-current-buffer (find-file-noselect org)
+      (unwind-protect
+          (should (string-match-p ":anchor"
+                                  (error-message-string
+                                   (should-error (office-reader-org-export-to-file 'docx)))))
+        (set-buffer-modified-p nil)
+        (kill-buffer)))))
+
+(ert-deftest ore-docx-table-style-attribute-applies-the-style ()
+  (ore-test--module 'word)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "style.org" dir)))
+    (with-temp-file org (insert "#+ATTR_DOCX: :style GridTable4AccentBlue\n| a | b |\n| 1 | 2 |\n"))
+    (let ((file (with-current-buffer (find-file-noselect org)
+                  (unwind-protect (office-reader-org-export-to-file 'docx)
+                    (set-buffer-modified-p nil) (kill-buffer)))))
+      (should (string-match-p "<w:tblStyle w:val=\"GridTable4AccentBlue\"" (ore-test--unzip file "word/document.xml"))))))
 
 ;;;; Dispatcher, batch and tools
 

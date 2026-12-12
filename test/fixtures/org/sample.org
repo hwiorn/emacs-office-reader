@@ -37,7 +37,7 @@
 * 표와 그림 Tables and Figures
 #+NAME: fruit
 #+CAPTION: 과일 가격표 Fruit prices
-#+ATTR_DOCX: :span t
+#+ATTR_DOCX: :span t :widths "3 1 1 1"
 | 이름 | 수량 | 가격 | 합계 |
 |------+------+------+------|
 | 사과 |    3 |  1.5 |  4.5 |
