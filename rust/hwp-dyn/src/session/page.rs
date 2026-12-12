@@ -220,8 +220,11 @@ impl HwpSession {
                 if !p.cell_path.is_empty() {
                     return Err("a column break cannot go inside a table cell".into());
                 }
-                Ok(Done::json(&engine(core.insert_column_break_native(p.section as usize, p.paragraph as usize, p.scalar_offset as usize))?)?
-                    .at(super::body(p.section, p.paragraph + 1, 0)))
+                let done = Done::json(&engine(core.insert_column_break_native(p.section as usize, p.paragraph as usize, p.scalar_offset as usize))?)?;
+                // The new paragraph is where the caret belongs; with no column
+                // or page left to hold it the caret stays where it was.
+                let next = super::body(p.section, p.paragraph + 1, 0);
+                Ok(if core.native_caret_rect(&next).is_ok() { done.at(next) } else { done })
             }),
             "page:col-1" => self.set_columns("One Column", 1, 0, true, 0),
             "page:col-2" => self.set_columns("Two Columns", 2, 0, true, 850),

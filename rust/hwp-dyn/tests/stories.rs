@@ -312,3 +312,27 @@ fn table_fits_the_page_and_takes_column_widths() {
     run(&mut s, "table:column-widths", json!({"widths": [8000, 12000]}));
     run(&mut s, "table:fit-page", json!({}));
 }
+
+#[test]
+fn column_break_in_a_single_column_keeps_a_caret() {
+    let mut s = typed("한 단");
+    run(&mut s, "page:column-break", json!({}));
+    assert!(s.caret_rect().unwrap().is_some());
+    s.insert_text("뒤").unwrap();
+}
+
+#[test]
+fn memo_markers_are_drawn_and_can_be_hidden() {
+    let mut s = typed("메모 대상");
+    cmd(&mut s, "selectParagraph");
+    run(&mut s, "insert:memo-here", json!({"text": "메모", "author": "갑"}));
+    let shown = s.render_page(0, 1.0, 0, false).unwrap().bytes;
+    run(&mut s, "view:memo-visibility", json!({}));
+    let hidden = s.render_page(0, 1.0, 0, false).unwrap().bytes;
+    assert_ne!(shown, hidden, "the marker changes the page image");
+    run(&mut s, "view:memo-guides", json!({}));
+    let guided = s.render_page(0, 1.0, 0, false).unwrap().bytes;
+    assert_ne!(guided, hidden);
+    assert_ne!(guided, shown, "leader lines add to the marker");
+    assert_eq!(s.query("view").unwrap()["memos"], true);
+}

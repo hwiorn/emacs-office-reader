@@ -1,7 +1,7 @@
 #+TITLE: Command map — hwp
 #+SUBTITLE: engine edwardkim/rhwp rhwp-studio @ c200afa55c4a8f27ba8ea7530d95bb05f072fd68
 
-Summary: visible 237, hidden 34, tool strip 21, with context menu 118
+Summary: visible 259, hidden 28, tool strip 21, with context menu 140
 
 * Commands
 ** (no menu)
@@ -10,6 +10,7 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 차트 데이터 편집 | Edit chart data | | | | | | | | chart | | =insert:chart-data-edit= |
 | 수식 편집 | Edit equation | | | | | | | | equation | | =insert:equation-edit= |
 | 캡션 넣기 | Insert Caption | | | | | | | | picture, shape, equation, chart | | =insert:caption-toggle= |
+| 주석 닫기 | Close | | | | | | | | footnote, endnote | | =insert:note-close= |
 | 리본 메뉴 | Ribbon Menu | | | | =?= | | | motion: =?= | | | =ui.ribbon-view-key= |
 | 바로 가기 메뉴 | Context Menu | | | =<menu>= | =S-<f10>= | | | | | | =ui.context-menu= |
 | 다음 쪽 | Next Page | | | =SPC= | =n= | | | motion: =J= | page, page-thumbnail | | =ui.page-next= |
@@ -83,6 +84,7 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 모두 선택 | Select All | =s-a= | =C-a= | | =C-x h= | =C-a= | | | text, page | | =edit:select-all= |
 | 찾기 | Find | =s-f= | =C-f= | | =C-s= | =C-f= | | | | ✓ | =edit:find= |
 | 찾아 바꾸기 | Replace | | =C-h= | | =M-%= | =C-<f2>= | | | | | =edit:find-replace= |
+| 모두 바꾸기 | Replace All | | | | =C-M-%= | | | | text | | =ui.replace-all= |
 | 다시 찾기 | Find Again | =s-g= | =<f3>= | | =C-c C-s= | =C-l= | | | | | =edit:find-again= |
 | 찾아가기 | Go To | =s-G= | | | =M-g g= | =M-g= | | | | | =edit:goto= |
 | 문서 비교 | Compare Documents | | | | | =M-S-v= | | | | | =edit:compare-documents= |
@@ -134,6 +136,7 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 한 수준 증가 | Promote One Level | | | | =C-c C-<right>= | =C-<kp-subtract>= | | | paragraph | | =format:level-increase= |
 | 한 수준 감소 | Demote One Level | | | | =C-c C-<left>= | =C-<kp-add>= | | | paragraph | | =format:level-decrease= |
 | 개체 속성 | Object Properties | | | | | | | | picture, shape, equation, chart, table | | =format:object-properties= |
+| 문단 번호 새로 시작 | Restart Numbering | | | | | | | | text | | =ui.numbering-restart= |
 
 ** Format › Character Effects
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -165,6 +168,11 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 각주 | Footnote | =M-s-f= | =C-M-f= | | =C-c C-x f= | =C-n n= | | | text | | =insert:footnote= |
 | 미주 | Endnote | =M-s-e= | =C-M-d= | | =C-c C-x n= | =C-n e= | | | text | | =insert:endnote= |
 | 주석 모양 | Endnote Styles | | | | | | | | footnote, endnote | | =insert:endnote-shape= |
+| 주석 고치기 | Edit Note | | | | | | | | footnote, endnote | | =ui.note-edit= |
+| 글상자 글 고치기 | Edit Text Box | | | | | | | | shape | | =ui.textbox-edit= |
+| 덧말 넣기 | Insert Ruby | | | | | =C-n d= | | | text, selection | | =ui.ruby= |
+| 글자 겹침 | Character Overlap | | | | | | | | text, selection | | =ui.char-overlap= |
+| 메모 답글 | Reply to Memo | | | | | | | | memo | | =ui.memo-reply= |
 | 메모 넣기 | Insert memo | =M-s-a= | =C-M-m= | | =C-c C-x m= | =C-n m= | | | text, selection, memo | | =insert:comment= |
 | 여기에 메모 넣기 | Insert memo | | | | | | | | text | | =insert:memo-here= |
 
@@ -209,6 +217,9 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 새 번호로 시작 | Restart Numbering | | | | | | | | page-number, page | | =page:new-page-num= |
 | 현재 쪽만 감추기 | Hide on Current Page Only | | | | | | | | page, header-footer, page-number | | =page:hide-current= |
 | 감추기 | Hide | | | | | =C-m s= | | | page | | =page:hide= |
+| 바탕쪽 만들기 | Create Master Page | | | | | | | | page | | =ui.master-page-create= |
+| 바탕쪽 고치기 | Edit Master Page | | | | | | | | page | | =ui.master-page-edit= |
+| 바탕쪽 지우기 | Delete Master Page | | | | | | | | page | | =ui.master-page-delete= |
 
 ** Page › Columns
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -227,7 +238,12 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 머리말 | Header | | | | | =C-n h= | | | page, header-footer | | =page:header-create= |
+| 머리말/꼬리말 닫기 | Close Header/Footer | | | | | =S-<escape>= | | | header-footer | | =page:headerfooter-close= |
+| 머리말 고치기 | Edit Header | | | | | | | | header-footer | | =ui.header-edit= |
+| 꼬리말 고치기 | Edit Footer | | | | | | | | header-footer | | =ui.footer-edit= |
 | 머리말/꼬리말 지우기 | Delete Header/Footer | | | | | | | | header-footer | | =page:headerfooter-delete= |
+| 이전 머리말/꼬리말 | Previous Header/Footer | | | | | | | | header-footer | | =page:headerfooter-prev= |
+| 다음 머리말/꼬리말 | Next Header/Footer | | | | | | | | header-footer | | =page:headerfooter-next= |
 | 머리말/꼬리말 현재 쪽 감추기 | Hide Header/Footer on This Page | | | | | | | | header-footer | | =page:hide-headerfooter= |
 | 쪽 번호 넣기 | Insert Page Number | | | | | | | | header-footer, page-number | | =page:insert-field-pagenum= |
 | 전체 쪽수 넣기 | Insert Total Pages | | | | | | | | header-footer, page-number | | =page:insert-field-totalpage= |
@@ -253,6 +269,8 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 행/열 바꿈 붙이기 | Paste Transposed | | | | | | | | table-cell, cell-block | | =table:transpose-paste= |
 | 표 나누기 | Split Table | | | | | =C-m a= | | | table, table-cell | | =table:split= |
 | 표 붙이기 | Attach Tables | | | | | =C-m z= | | | table | | =table:attach= |
+| 표를 쪽 폭에 맞추기 | Fit Table to Page | | | | | | | | table, table-cell | | =ui.table-fit-page= |
+| 열 너비 정하기 | Table Column Widths | | | | | | | | table, table-cell | | =ui.table-column-widths= |
 | 표 지우기 | Delete Table | | | | | | | | table | | =table:delete= |
 | 캡션 넣기 | Insert Caption | | | | | | | | table | | =table:caption-toggle= |
 | 계산식 | Formula | | | | | =C-m f= | | | table-cell, cell-block | | =table:formula= |
@@ -283,6 +301,7 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 아래쪽에 줄 추가하기 | Insert Row Below | | | | =C-c C-r= | | | | table-cell, cell-block | | =table:insert-row-below= |
 | 왼쪽에 칸 추가하기 | Insert Column Left | | | | | | | | table-cell, cell-block | | =table:insert-col-left= |
 | 오른쪽에 칸 추가하기 | Insert Column Right | | | | =C-c C-c= | | | | table-cell, cell-block | | =table:insert-col-right= |
+| 칸 안에 표 넣기 | Table in Cell | | | | | | | | table-cell | | =ui.nested-table= |
 
 ** Tools
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -294,6 +313,7 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 ** Tools › Bookmarks
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 책갈피 목록 | Bookmarks | | | | | | | | bookmark | | =ui.bookmark-manage= |
 | 책갈피 설정(Emacs) | Set Emacs Bookmark | | | | =C-x r m= | | | motion: =m= | | | =ui.bookmark-set= |
 | 책갈피로 이동(Emacs) | Jump to Emacs Bookmark | | | | =C-x r b= | | | motion: ='= | | | =ui.bookmark-jump= |
 
@@ -307,6 +327,8 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | 문단 부호 | Paragraph Marks | | | | =C-c C-v t= | | | | | | =view:para-mark= |
 | 투명 선 | Transparent Line | | | | =C-c C-v b= | =M-v t= | | | table | | =view:border-transparent= |
 | 잘림 보기 | Show Overflow | | | | | | | | | | =view:toggle-clip= |
+| 메모 보이기/숨기기 | Show or hide memos | | | | | | | | memo | | =view:memo-visibility= |
+| 메모 안내선 | Show comment leader lines | | | | | | | | memo | | =view:memo-guides= |
 | 메모 내용 보기 | Memo list | | | | | | | | memo | | =view:memo-list= |
 | 격자 보기 | Show Grid | | | | | | | | | | =view:toggle-grid= |
 | 격자 설정 | Grid Settings | | | | | | | | | | =view:grid-settings= |
@@ -342,7 +364,6 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | =file:page-setup= | Page Setup | duplicate of page:setup (same dialog, same F7 key) |
 | =file:export-doc= | Export as Word document (.doc) | rhwp writes HWP, HWPX, HML, HTML and PDF but has no Word .doc writer; the studio's .doc entry is not backed by the engine |
 | =file:about= | About | web app about dialog; Emacs package info covers it |
-| =insert:note-close= | Close | footnote and endnote text is typed when the note is inserted (rhwp's native editor cannot place a caret in a note body), so there is no note editing session to close |
 | =insert:para-band= | Paragraph Band | rhwp-studio stub (canExecute always false) |
 | =insert:caption-top= | Caption - Above | rhwp-studio stub (canExecute always false) |
 | =insert:caption-lt= | Caption - Top Left | rhwp-studio stub (canExecute always false) |
@@ -353,14 +374,9 @@ Summary: visible 237, hidden 34, tool strip 21, with context menu 118
 | =insert:caption-rb= | Caption - Bottom Right | rhwp-studio stub (canExecute always false) |
 | =insert:caption-bottom= | Caption - Below | rhwp-studio stub (canExecute always false) |
 | =insert:caption-none= | No caption | rhwp-studio stub (canExecute always false) |
-| =page:col-left= | Columns - Left | rhwp sets column count, type and spacing only; it has no call for unequal column widths, so the left/right layouts render the same as two equal columns |
-| =page:col-right= | Columns - Right | rhwp sets column count, type and spacing only; it has no call for unequal column widths, so the left/right layouts render the same as two equal columns |
-| =page:headerfooter-close= | Close Header/Footer | header and footer text is typed when it is created (rhwp's native editor cannot place a caret in a header or footer), so there is no header/footer editing session to close |
-| =page:headerfooter-prev= | Previous Header/Footer | there is no header/footer editing session to step through; rhwp's native editor cannot place a caret in a header or footer |
-| =page:headerfooter-next= | Next Header/Footer | there is no header/footer editing session to step through; rhwp's native editor cannot place a caret in a header or footer |
+| =page:col-left= | Columns - Left | rhwp's renderer lays out unequal ColumnDef widths, but its only column call (set_column_def_native) sets count, type and spacing and clears the widths, and the document model is not reachable from outside the crate, so the left/right layouts cannot be written |
+| =page:col-right= | Columns - Right | rhwp's renderer lays out unequal ColumnDef widths, but its only column call (set_column_def_native) sets count, type and spacing and clears the widths, and the document model is not reachable from outside the crate, so the left/right layouts cannot be written |
 | =view:form-mode= | Form Mode | rhwp has no form-mode state; the studio keeps this flag in the web UI only |
-| =view:memo-visibility= | Show or hide memos | memo side panel visibility is a web-UI layer; rhwp's page renderer draws no memos to show or hide (Memo List shows them) |
-| =view:memo-guides= | Show comment leader lines | memo leader lines belong to the web-UI memo panel; rhwp's page renderer draws none |
 | =view:theme-system= | System | web UI chrome theme; Emacs themes style the frame |
 | =view:theme-light= | Light | web UI chrome theme; Emacs themes style the frame |
 | =view:theme-dark= | Dark | web UI chrome theme; Emacs themes style the frame |

@@ -510,8 +510,10 @@
   :context (table))
  (:id "view:toggle-clip" :ko "잘림 보기" :mode both)
  (:id "view:form-mode" :hidden "rhwp has no form-mode state; the studio keeps this flag in the web UI only")
- (:id "view:memo-visibility" :hidden "memo side panel visibility is a web-UI layer; rhwp's page renderer draws no memos to show or hide (Memo List shows them)")
- (:id "view:memo-guides" :hidden "memo leader lines belong to the web-UI memo panel; rhwp's page renderer draws none")
+ (:id "view:memo-visibility" :ko "메모 보이기/숨기기" :mode both :menu ("View")
+  :context (memo))
+ (:id "view:memo-guides" :ko "메모 안내선" :mode both :menu ("View")
+  :context (memo))
  (:id "view:memo-list" :ko "메모 내용 보기" :mode both
   :context (memo))
  (:id "view:toggle-grid" :ko "격자 보기" :mode both)

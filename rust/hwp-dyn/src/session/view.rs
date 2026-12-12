@@ -26,6 +26,10 @@ pub(super) struct ViewState {
     pub show_overflow: bool,
     pub grid: bool,
     pub grid_mm: (f64, f64),
+    /// Memo markers in the page margin.
+    pub memos: bool,
+    /// Leader lines from each memo marker to the right margin.
+    pub memo_guides: bool,
 }
 
 impl Default for ViewState {
@@ -37,6 +41,8 @@ impl Default for ViewState {
             show_overflow: false,
             grid: false,
             grid_mm: (5.0, 5.0),
+            memos: true,
+            memo_guides: false,
         }
     }
 }
@@ -49,6 +55,39 @@ impl ViewState {
 }
 
 pub(super) const PIXELS_PER_MM: f64 = 96.0 / 25.4;
+
+const MEMO_FILL: [u8; 3] = [0xff, 0xd8, 0x4d];
+const MEMO_EDGE: [u8; 3] = [0x8a, 0x6d, 0x00];
+
+/// Paint a `w` x `h` rectangle of `color` at (`x`, `y`) (pixels), clipped to the image.
+fn fill_rect(rgba: &mut [u8], width: usize, height: usize, x: i64, y: i64, w: i64, h: i64, color: [u8; 3]) {
+    for py in y.max(0)..(y + h).min(height as i64) {
+        for px in x.max(0)..(x + w).min(width as i64) {
+            let at = (py as usize * width + px as usize) * 4;
+            rgba[at..at + 3].copy_from_slice(&color);
+        }
+    }
+}
+
+/// Draw a memo marker (a yellow note with a dark edge) at each anchor, a
+/// leader line to the right margin when `guides` is on. Anchors are page
+/// pixels at scale 1: left edge and top of the memo's first character.
+pub(super) fn draw_memos(rgba: &mut [u8], width: usize, height: usize, scale: f64, anchors: &[(f64, f64)], guides: bool) {
+    let side = (12.0 * scale).max(6.0) as i64;
+    let edge = (scale.round() as i64).max(1);
+    for &(x, y) in anchors {
+        let left = (x * scale) as i64 - side - 2 * edge;
+        let top = (y * scale) as i64;
+        if guides {
+            let line = (width as i64 - side * 2).max(left + side);
+            fill_rect(rgba, width, height, left + side, top + side / 2, line - left - side, edge, MEMO_EDGE);
+            fill_rect(rgba, width, height, line, top, side * 2, side, MEMO_EDGE);
+            fill_rect(rgba, width, height, line + edge, top + edge, side * 2 - 2 * edge, side - 2 * edge, MEMO_FILL);
+        }
+        fill_rect(rgba, width, height, left, top, side, side, MEMO_EDGE);
+        fill_rect(rgba, width, height, left + edge, top + edge, side - 2 * edge, side - 2 * edge, MEMO_FILL);
+    }
+}
 
 /// Blend a light grid over `rgba` (RGBA, `width` x `height`), one line every
 /// `step_x` / `step_y` pixels.
@@ -159,6 +198,11 @@ impl HwpSession {
             "view:border-transparent" => self.toggle_view(|v| v.transparent_borders = !v.transparent_borders),
             "view:toggle-clip" => self.toggle_view(|v| v.show_overflow = !v.show_overflow),
             "view:toggle-grid" => self.toggle_view(|v| v.grid = !v.grid),
+            "view:memo-visibility" => self.toggle_view(|v| v.memos = !v.memos),
+            "view:memo-guides" => self.toggle_view(|v| {
+                v.memo_guides = !v.memo_guides;
+                v.memos |= v.memo_guides;
+            }),
             "view:grid-settings" => {
                 let width = params.get("width_mm").and_then(Value::as_f64);
                 let height = params.get("height_mm").and_then(Value::as_f64);
@@ -198,6 +242,34 @@ impl HwpSession {
         Some(result)
     }
 
+    /// Where the memos of `page` start, in page pixels: the left edge and top of
+    /// the first character each memo covers. Memos whose place the engine
+    /// cannot address (text boxes, notes) have no marker.
+    pub(super) fn memo_anchors(&self, page: u32) -> Vec<(f64, f64)> {
+        let Ok(Value::Array(memos)) = parse_json(&self.core().get_memo_list_json()) else {
+            return Vec::new();
+        };
+        memos
+            .iter()
+            .filter_map(|memo| {
+                let number = |key: &str| memo.get(key).and_then(Value::as_u64).map(|v| v as u32);
+                let mut position = super::body(number("sectionIndex")?, number("paraIndex")?, number("startCharIdx")?);
+                for entry in memo.get("path").and_then(Value::as_array).into_iter().flatten() {
+                    if entry.get("type").and_then(Value::as_str) != Some("cell") {
+                        return None;
+                    }
+                    let at = |key: &str| entry.get(key).and_then(Value::as_u64).map(|v| v as u32);
+                    position.cell_path.push(rhwp::document_core::native_interaction::NativeCellPathEntry {
+                        control: at("controlIndex")?,
+                        cell: at("cellIndex")?,
+                        paragraph: at("paraIndex")?,
+                    });
+                }
+                self.core().native_caret_rect(&position).ok().filter(|rect| rect.page == page).map(|rect| (rect.x, rect.y))
+            })
+            .collect()
+    }
+
     /// Read-only answers Lisp needs to fill its prompts.
     pub fn query(&self, name: &str) -> Result<Value, String> {
         match name {
@@ -214,6 +286,8 @@ impl HwpSession {
                 "showOverflow": self.view.show_overflow,
                 "grid": self.view.grid,
                 "gridMm": [self.view.grid_mm.0, self.view.grid_mm.1],
+                "memos": self.view.memos,
+                "memoGuides": self.view.memo_guides,
             })),
             other => Err(format!("unknown HWP query `{other}`")),
         }

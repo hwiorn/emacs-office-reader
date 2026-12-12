@@ -214,6 +214,8 @@ const SUPPORTED_COMMANDS: &[&str] = &[
     "view:border-transparent",
     "view:toggle-clip",
     "view:memo-list",
+    "view:memo-visibility",
+    "view:memo-guides",
     "view:toggle-grid",
     "view:grid-settings",
 ];
@@ -566,6 +568,16 @@ impl HwpSession {
                 frame.pixels.height as usize,
                 mm_x * view::PIXELS_PER_MM * scale,
                 mm_y * view::PIXELS_PER_MM * scale,
+            );
+        }
+        if self.view.memos {
+            view::draw_memos(
+                &mut rgba,
+                frame.pixels.width as usize,
+                frame.pixels.height as usize,
+                scale,
+                &self.memo_anchors(page),
+                self.view.memo_guides,
             );
         }
         let raster = Rgba::new(frame.pixels.width as u32, frame.pixels.height as u32, rgba)?;

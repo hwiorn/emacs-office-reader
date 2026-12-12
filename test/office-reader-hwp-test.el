@@ -660,5 +660,22 @@
       (office-reader-run-command "ui.memo-reply"))
     (should (= 2 (length (plist-get (office-reader-execute "view:memo-list") :result))))))
 
+(ert-deftest orh-ime-preedit-is-drawn-at-the-caret-inside-a-story ()
+  (orh-test--require-module)
+  (orh-test--visiting (orh-test--copy "blank2010.hwp")
+    (office-reader-toggle-read-only)
+    (office-reader-insert-text "본문")
+    (dolist (open '(("page:header-create" :text "" :apply_to 0)
+                    ("insert:footnote" :text "")
+                    ("insert:textbox")))
+      (office-reader-execute (car open) (cdr open))
+      (let* ((caret (orh-test--caret))
+             (svg (office-reader-edit-svg (cons 'png "x") 600 800 1.0 0 caret nil "한")))
+        (should (string-match "<g class=\"preedit\"><rect x=\"\\([0-9.]+\\)\" y=\"\\([0-9.]+\\)\"" svg))
+        (should (< (abs (- (string-to-number (match-string 1 svg)) (plist-get caret :x))) 0.2))
+        (should (< (abs (- (string-to-number (match-string 2 svg)) (plist-get caret :y))) 0.2)))
+      (office-reader-run-command "page:headerfooter-close")
+      (office-reader-undo))))
+
 (provide 'office-reader-hwp-test)
 ;;; office-reader-hwp-test.el ends here
