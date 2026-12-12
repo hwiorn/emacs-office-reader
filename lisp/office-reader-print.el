@@ -119,9 +119,10 @@ workbook, the layout of a presentation).  An EPUB has no PDF."
   "Print the text of the open EPUB in COPIES copies with `lpr-region'."
   (let ((lpr-switches (append (if (listp lpr-switches) lpr-switches (list lpr-switches))
                               (office-reader-print--copies-switches copies))))
-    (with-temp-buffer
-      (insert (office-reader-formats-epub-text))
-      (lpr-region (point-min) (point-max)))))
+    (let ((text (office-reader-formats-epub-text)))
+      (with-temp-buffer
+        (insert text)
+        (lpr-region (point-min) (point-max))))))
 
 ;;;###autoload
 (defun office-reader-print (&optional pages copies options)

@@ -162,6 +162,46 @@ and bookmarks are kept; =office-reader-epub-read-aloud= reads with =say=
 preview; text typed in the preview is written to the source.  Saving
 rewrites only changed archive entries.
 
+** Saving, exporting and printing
+
+=M-x office-reader-save-as= lists every document format the engine of the
+current buffer writes (Word: DOCX, DOCM, DOTX, ODT, RTF; Excel: XLSX, XLSM,
+XLTX, CSV, TSV; PowerPoint: PPTX, PPSX, POTX; HWP and HWPX; PDF; EPUB 2 or 3)
+with a one-line description, asks that format's options and the file name
+(the default extension is added).  Formats the engines cannot write (DOC,
+XLS, PPT, ODP, ODS, PDF/A-1b, PDF/UA, PDF/X, EPUB 2 to 3 conversion) are not
+offered; docs/save-formats.md gives the audit and the reason for each.
+
+=M-x office-reader-export= writes copies and leaves the buffer on its own
+file: PDF (page range; slides, notes or handouts; sheets; PDF/A-2b and 3b,
+optimised with a chosen PDF version, encrypted, flattened, some pages),
+PNG, JPEG or TIFF per page or slide with DPI or scale, an animated GIF of a
+deck, text, HTML, Markdown and PDF converted to Word or PowerPoint.
+Option labels and names follow the language environment
+(=office-reader-formats-language=).  Programs call =office-reader-formats-save=
+with a registry id from =office-reader-save-formats=.
+
+In a grid, =M-x office-reader-grid-import-text= is the Text Import Wizard for
+CSV, TSV and other delimited text.  It detects the encoding (BOM, UTF-8,
+UTF-16, CP949 or EUC-KR for Korean, Windows-1252) and the delimiter (tab,
+comma, semicolon, pipe, space) and previews the first rows; keys change the
+encoding (=e=), delimiter (=d=, any string), consecutive delimiters (=c=),
+text qualifier (=Q=), header (=h=), skipped rows (=s=), the format of each
+column (=f=: General, Text, Date with its order, Number with its decimal
+separator, Skip) and the target (=t=: a new workbook, or the current sheet at
+a cell as one undo step); =RET= imports.  Saving as CSV or TSV
+(=office-reader-save-as=) writes the active sheet or every sheet
+(=book-Sheet.csv=) with the delimiter, encoding (UTF-8 with or without BOM,
+UTF-16, CP949, EUC-KR, Latin-1 and more), line ends and quoting you choose;
+formulas are saved as their values.
+
+=M-x office-reader-print= prints any format: the engine makes the PDF (with
+unsaved edits), a page range keeps only those pages, and the PDF goes to the
+printer through =lpr-command=, =lpr-switches= and =printer-name= (copies use
+=-n= for lp and =-#= for lpr).  An EPUB's text goes through =lpr-region=.  A
+prefix argument also asks the PDF options (which sheets, which slide layout).
+=M-x office-reader-print-preview= opens the same PDF.
+
 ** Highlights and annotations
 
 Two kinds ([[file:docs/specs/2026-12-12-annotations-design.md][design]]):
