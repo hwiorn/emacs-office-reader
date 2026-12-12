@@ -51,7 +51,8 @@
 
 (defconst oex--failure-patterns
   (rx (or "not implemented" "has no engine tool" "unknown command" "no engine command"
-          "missing `" "is required" (seq "has no form" eos) "has no handler" "does not support"))
+          "missing `" "is required" (seq "has no form" eos) "has no handler" "does not support"
+          "did not finish"))
   "Messages that mean a row does not run.
 A value the engine refuses (`invalid parameters ...: no such object') or a state
 it cannot act in is a refusal, not a failure.")
@@ -153,13 +154,21 @@ it cannot act in is a refusal, not a failure.")
               ((symbol-function 'read-file-name) (lambda (&rest _) oex--png))
               ((symbol-function 'y-or-n-p) (lambda (&rest _) nil))
               ((symbol-function 'yes-or-no-p) (lambda (&rest _) nil))
+              ((symbol-function 'read-passwd) (lambda (&rest _) "secret"))
+              ((symbol-function 'read-from-minibuffer) (lambda (_prompt &optional initial &rest _) (or initial "1")))
+              ((symbol-function 'read-char) (lambda (&rest _) ?y))
+              ((symbol-function 'read-key) (lambda (&rest _) ?y))
+              ((symbol-function 'read-event) (lambda (&rest _) ?y))
+              ((symbol-function 'read-char-choice) (lambda (_prompt chars &rest _) (car chars)))
+              ((symbol-function 'read-directory-name) (lambda (&rest _) temporary-file-directory))
+              ((symbol-function 'completing-read-multiple) (lambda (&rest _) nil))
               ((symbol-function 'browse-url) #'ignore)
               ((symbol-function 'find-file) #'ignore)
               ((symbol-function 'pop-to-buffer) (lambda (buffer &rest _) (set-buffer buffer)))
               ((symbol-function 'message) #'ignore))
       (let ((office-reader-params-field-reader #'oex--sample))
         (condition-case err
-            (progn
+            (with-timeout (20 (setq outcome "the row did not finish in 20 s (waiting for input?)"))
               (office-reader-run-engine-command format id)
               (dotimes (_ 3)
                 (dolist (form (oex--forms))
