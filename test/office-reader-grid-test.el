@@ -157,6 +157,15 @@
     (office-reader-grid--cycle-reference)
     (should (equal (buffer-string) "=$A$1+$B$2+C3"))))
 
+(ert-deftest orgrid-tab-binding-reaches-terminal-frames ()
+  "A terminal sends TAB (C-i), never <tab>, so the Office key needs both."
+  (let ((map (make-sparse-keymap)))
+    (office-reader-commands--bind map "<tab>" #'ignore)
+    (should (eq (keymap-lookup map "TAB") #'ignore))
+    (should (eq (keymap-lookup map "<tab>") #'ignore))
+    (office-reader-commands--bind map "C-M-<tab>" #'ignore)
+    (should-not (keymap-lookup map "C-M-TAB"))))
+
 ;;;; With the module
 
 (ert-deftest orgrid-find-file-draws-the-grid-read-only ()
