@@ -226,5 +226,19 @@
     (should (= 150 (round (* 100 (office-reader-current-scale)))))
     (should-error (office-reader-zoom-set 0) :type 'user-error)))
 
+(ert-deftest orr-deck-recovery-saves-an-edited-deck-and-lists-it ()
+  (let ((office-reader-deck-recovery-directory (make-temp-file "orr-recovery" t)))
+    (orr-test--visiting deck "sample.pptx"
+      (office-reader-deck--autosave (current-buffer))
+      (should-not (directory-files office-reader-deck-recovery-directory nil "\\`[^.]"))
+      (office-reader-execute "slide.new" (list :layout "titleOnly" :title "Unsaved"))
+      (office-reader-deck--autosave (current-buffer))
+      (should (directory-files office-reader-deck-recovery-directory nil "\\`[^.]"))
+      (should (plist-get (car (office-reader-deck--json
+                               (office-reader-deck-dyn-execute office-reader--doc
+                                                               "file.recovery.list" "{}")))
+                         :uid))
+      (should (timerp office-reader-deck--recovery-timer)))))
+
 (provide 'office-reader-results-test)
 ;;; office-reader-results-test.el ends here

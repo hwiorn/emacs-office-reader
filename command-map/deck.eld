@@ -42,7 +42,7 @@
  (:id "file.properties"
   :ko "속성"
   :mode both)
- (:id "file.recovery.save" :hidden "engine auto-recover primitive; nothing runs it yet because the deck module sets no recovery folder (Emacs auto-save stays off in office-reader buffers)")
+ (:id "file.recovery.save" :hidden "run by the deck's own idle timer, because Emacs auto-save stays off in office-reader buffers")
  (:id "file.recovery.list" :hidden "data query behind file.recovery.open")
  (:id "file.recovery.open"
   :ko "저장되지 않은 프레젠테이션 복구"

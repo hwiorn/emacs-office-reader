@@ -709,7 +709,7 @@ Summary: visible 316, hidden 55, tool strip 23, with context menu 116
 | =file.saveBytes= | Save to Data | adapter-internal: serialises to bytes for the host |
 | =file.render= | Render Slide | render primitive used by the display layer |
 | =slide.colorAt= | Color At | pixel query used by the eyedropper in colour dialogs |
-| =file.recovery.save= | Save AutoRecover Information | engine auto-recover primitive; nothing runs it yet because the deck module sets no recovery folder (Emacs auto-save stays off in office-reader buffers) |
+| =file.recovery.save= | Save AutoRecover Information | run by the deck's own idle timer, because Emacs auto-save stays off in office-reader buffers |
 | =file.recovery.list= | Recovered Presentations | data query behind file.recovery.open |
 | =slide.go= | Go to Slide | superseded by ui.goto-slide, which prompts for the number and calls it |
 | =slide.selectRange= | Select Slide Range | driven by Shift+click in the thumbnail pane (office-reader-deck-thumbnails-click) |

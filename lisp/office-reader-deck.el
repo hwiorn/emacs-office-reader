@@ -35,6 +35,7 @@
 
 (declare-function office-reader-deck-dyn-open "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-new "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-set-recovery-dir "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-size "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-sections "office-reader-deck-dyn")
@@ -482,6 +483,43 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
     (with-selected-window window
       (office-reader-deck--show-deck-layout))))
 
+;;;; Recovery
+
+(defcustom office-reader-deck-recovery-directory
+  (locate-user-emacs-file "office-reader/deck-recovery/")
+  "Folder where edited presentations are saved for recovery after a crash."
+  :type 'directory :group 'office-reader)
+
+(defcustom office-reader-deck-recovery-interval 30
+  "Seconds of idle time after which an edited presentation is saved for recovery."
+  :type 'number :group 'office-reader)
+
+(defvar-local office-reader-deck--recovery-timer nil
+  "Repeating idle timer that saves the edited presentation for recovery.")
+
+(defun office-reader-deck--autosave (buffer)
+  "Save BUFFER's presentation for recovery when it is being edited and modified."
+  (when (and (buffer-live-p buffer) (buffer-local-value 'office-reader--doc buffer))
+    (with-current-buffer buffer
+      (when (and (not buffer-read-only) (buffer-modified-p))
+        (condition-case err
+            (office-reader-deck-dyn-execute office-reader--doc "file.recovery.save" "{}")
+          (rust-error (message "office-reader: recovery save failed: %s"
+                               (error-message-string err))))))))
+
+(defun office-reader-deck--enable-recovery ()
+  "Give the engine its recovery folder and save for recovery while idle."
+  (office-reader-deck-dyn-set-recovery-dir
+   office-reader--doc (expand-file-name office-reader-deck-recovery-directory))
+  (unless (timerp office-reader-deck--recovery-timer)
+    (setq office-reader-deck--recovery-timer
+          (run-with-idle-timer office-reader-deck-recovery-interval t
+                               #'office-reader-deck--autosave (current-buffer)))
+    (add-hook 'kill-buffer-hook
+              (lambda () (when (timerp office-reader-deck--recovery-timer)
+                           (cancel-timer office-reader-deck--recovery-timer)))
+              nil t)))
+
 ;;;; Loading
 
 (defun office-reader-deck--load ()
@@ -504,6 +542,7 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
     (office-reader-deck-dyn-set-edit-view office-reader--doc nil)
     (set-buffer-modified-p nil)
     (office-reader--install-keymap)
+    (office-reader-deck--enable-recovery)
     (office-reader-deck--redisplay)
     (office-reader-deck--refresh-panes t)))
 
