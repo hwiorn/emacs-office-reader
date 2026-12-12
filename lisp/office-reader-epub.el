@@ -2019,4 +2019,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 
 (provide 'office-reader-epub)
 (require 'office-reader-epub-reading)
+(require 'office-reader-epub-props)
 ;;; office-reader-epub.el ends here

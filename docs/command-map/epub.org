@@ -1,7 +1,7 @@
 #+TITLE: Command map — epub
 #+SUBTITLE: engine rbook 0.7.13 (no command catalog; ui.* rows only) @ 0.7.13
 
-Summary: visible 64, hidden 0, tool strip 7, with context menu 23
+Summary: visible 65, hidden 0, tool strip 7, with context menu 23
 
 * Commands
 ** (no menu)
@@ -119,6 +119,11 @@ Summary: visible 64, hidden 0, tool strip 7, with context menu 23
 | 소리 내어 읽기 일시 중지/계속 | Pause/resume reading aloud | | | | =C-c C-a p= | | | | | | =ui.read-aloud-pause= |
 | 소리 내어 읽기 중지 | Stop reading aloud | | | | =C-c C-a q= | | | | | | =ui.read-aloud-stop= |
 | 다음 문장 읽기 | Read next sentence | | | | =C-c C-a n= | | | | | | =ui.read-aloud-next-sentence= |
+
+** View › Show
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 속성 창 | Properties Pane | | | | =C-c C-e= | | | | | | =ui.properties-pane= |
 
 * Hidden
 | id | Engine label | Reason |

@@ -31,6 +31,8 @@
   :menu ("View") :keys (:emacs "c") :mode view)
  (:id "ui.restore-position" :ko "마지막 읽은 위치로 이동" :en "Go to last read position"
   :menu ("View" "Navigation") :keys (:emacs "C-c C-l") :mode view)
+ (:id "ui.properties-pane" :ko "속성 창" :en "Properties Pane" :keys (:emacs "C-c C-e")
+  :menu ("View" "Show") :mode both)
  (:id "ui.quit-window" :ko "창 닫기" :en "Quit window" :keys (:emacs "q") :evil (:motion "q") :mode view)
 
  ;; ---------------------------------------------------------------- Table of contents, links, footnotes
