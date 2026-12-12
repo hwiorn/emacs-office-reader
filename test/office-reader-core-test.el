@@ -96,7 +96,13 @@
 (ert-deftest orc-menu-bar-context-menu-and-tool-strip ()
   (let* ((table (office-reader-commands-table 'hwp))
          (view (plist-get table :view)))
-    (should (keymapp (keymap-lookup view "<menu-bar> <office-reader>")))
+    (let ((tabs (cl-loop for event in (cdr (keymap-lookup view "<menu-bar>"))
+                         when (and (consp event) (string-prefix-p "office-reader-tab-"
+                                                                  (symbol-name (car event))))
+                         collect (cadr event))))
+      (should (> (length tabs) 3))
+      (should (equal tabs (delete-dups (copy-sequence tabs))))
+      (should (equal (seq-take tabs 3) (quote ("File" "Edit" "Format")))))
     (with-temp-buffer
       (setq office-reader-format 'hwp)
       (setq buffer-read-only nil)

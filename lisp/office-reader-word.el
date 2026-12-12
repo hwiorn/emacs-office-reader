@@ -285,6 +285,12 @@ It holds the changed pages, the page count and the edit state."
       (setq office-reader-word--note-return before))
     (apply #'office-reader-word--result doc :result result
            (and (member id '("edit.copy" "edit.cut")) (list :text (plist-get result :text))))))
+(cl-defmethod office-reader-backend-ui-requests ((_ (eql word)) doc)
+  (mapcar (lambda (request)
+            (cl-list* :kind (substring (symbol-name (car request)) 1) request))
+          (office-reader-word--json (office-reader-word-dyn-take-ui-requests doc))))
+(cl-defmethod office-reader-backend-toggle-source ((_ (eql word)) doc)
+  (office-reader-word--call doc "format.state"))
 (cl-defmethod office-reader-backend-undo ((_ (eql word)) doc)
   (office-reader-word-dyn-undo doc)
   (office-reader-word--result doc))
@@ -592,31 +598,6 @@ to the next note reference.  In view mode, list the notes."
         ("file.save" . office-reader-save)
         ("file.saveAs" . office-reader-write-file)
         ("file.info" . office-reader-document-info)))
-
-(defun office-reader-word--required-params-p (description)
-  "Non-nil when engine params DESCRIPTION names an argument that is not optional."
-  (and description (string-match-p "\"[A-Za-z]+\": " description)))
-
-(defun office-reader-word--read-params (id description)
-  "Read the JSON arguments of engine command ID described by DESCRIPTION."
-  (let ((json (read-string (format "%s arguments, JSON (%s): " id
-                                   (truncate-string-to-width description 70 nil nil "…"))
-                           "{}")))
-    (json-parse-string json :object-type 'plist :array-type 'array
-                       :null-object :null :false-object :false)))
-
-(setf (alist-get 'word office-reader-engine-params)
-      (let ((catalog (make-hash-table :test #'equal)))
-        (dolist (cmd (office-reader-command-map--engine-commands
-                      (office-reader-command-map--read-engine 'word)))
-          (puthash (alist-get 'id cmd) (alist-get 'params cmd) catalog))
-        (cl-loop for row in (office-reader-command-map-rows 'word)
-                 for id = (plist-get row :id)
-                 for description = (gethash id catalog)
-                 when (and (not (plist-get row :hidden))
-                           (office-reader-word--required-params-p description))
-                 collect (let ((id id) (description description))
-                           (cons id (lambda () (office-reader-word--read-params id description)))))))
 
 ;;;; Mode
 

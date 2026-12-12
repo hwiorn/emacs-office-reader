@@ -1305,16 +1305,47 @@ Buffer-local window change hooks pass the window, global ones the frame."
   "Function that applies an engine command's result plist to the buffer.
 Formats that are not paged, such as the grid, set their own.")
 
+(defvar office-reader-execute-functions nil
+  "Abnormal hook run after an engine command ran and its result was applied.
+Each function takes (ID PARAMS RESULT REQUESTS) in the document buffer, where
+REQUESTS are the UI requests the command queued; `office-reader-results' uses
+it to open the dialogs the command asked for and to show the data it returned.")
+
+(cl-defgeneric office-reader-backend-ui-requests (_format _doc)
+  "UI requests the last engine command queued, as a list of plists.
+Each has a `:kind' (\"dialog\", \"message\", ...); reading them empties the
+queue.  Backends without such requests return nil."
+  nil)
+
+(cl-defgeneric office-reader-backend-command-enabled (_format _doc)
+  "Hash table of engine command id to whether the engine enables it, or nil.
+nil means the engine reports no state and every command is enabled."
+  nil)
+
+(cl-defgeneric office-reader-backend-toggle-source (_format _doc)
+  "Plist of the engine's formatting state at the caret, for toggle commands.
+Keys are read through `office-reader-commands--toggles'; nil when unknown."
+  nil)
+
+(defun office-reader-enabled-table (commands)
+  "Hash table of id to enabled state from the engine catalog COMMANDS (plists)."
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (command commands table)
+      (puthash (plist-get command :id) (not (eq (plist-get command :enabled) :false)) table))))
+
 (defun office-reader-execute (id &optional params)
   "Run engine command ID with PARAMS (plist) and apply the result."
   (office-reader--require-doc)
-  (funcall
-   office-reader-apply-result-function
-   (condition-case err
-       (office-reader-backend-execute office-reader-format office-reader--doc id params)
-     (rust-error
-      (user-error "office-reader: %s command %s failed: %s"
-                  office-reader-format id (error-message-string err))))))
+  (let* ((raw (condition-case err
+                  (office-reader-backend-execute office-reader-format office-reader--doc
+                                                 id params)
+                (rust-error
+                 (user-error "office-reader: %s command %s failed: %s"
+                             office-reader-format id (error-message-string err)))))
+         (requests (office-reader-backend-ui-requests office-reader-format office-reader--doc))
+         (result (funcall office-reader-apply-result-function raw)))
+    (run-hook-with-args 'office-reader-execute-functions id params result requests)
+    result))
 
 (defun office-reader-undo ()
   "Undo the last edit in the engine."

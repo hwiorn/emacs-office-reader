@@ -134,5 +134,68 @@
     (should (equal (sort (copy-sequence counts) (lambda (a b) (string< (car a) (car b))))
                    '((deck . 332) (grid . 393) (word . 685))))))
 
+(defmacro office-reader-params-test--with-answers (answers &rest body)
+  "Run BODY with the minibuffer readers answering from ANSWERS in order."
+  (declare (indent 1))
+  `(let ((answers ,answers) (asked nil))
+     (cl-letf (((symbol-function 'read-string)
+                (lambda (prompt &rest _) (push prompt asked) (pop answers)))
+               ((symbol-function 'completing-read)
+                (lambda (prompt &rest _) (push prompt asked) (pop answers))))
+       (list (progn ,@body) (nreverse asked)))))
+
+(ert-deftest office-reader-params-test-ask-reads-only-required-fields ()
+  (pcase-let ((`(,params ,asked)
+               (office-reader-params-test--with-answers '("hello" "true")
+                 (office-reader-params-ask
+                  (office-reader-params-parse "{\"text\": string, \"raw\"?: bool, flag: bool}")))))
+    (should (equal params '(:text "hello" :flag t)))
+    (should (equal asked '("text: " "flag: ")))))
+
+(ert-deftest office-reader-params-test-ask-coerces-by-type ()
+  (pcase-let ((`(,params ,_)
+               (office-reader-params-test--with-answers '("12" "1.5" "a, b" "{\"x\": 1}" "A1:B2" "off")
+                 (office-reader-params-ask
+                  (office-reader-params-parse
+                   "{n: index, f: pt, names: [word], obj: {x}, ref, on: bool}")))))
+    (should (equal (plist-get params :n) 12))
+    (should (equal (plist-get params :f) 1.5))
+    (should (equal (plist-get params :names) ["a" "b"]))
+    (should (equal (plist-get params :obj) '(:x 1)))
+    (should (equal (plist-get params :ref) "A1:B2"))
+    (should (eq (plist-get params :on) :false))))
+
+(ert-deftest office-reader-params-test-ask-rejects-a-non-number ()
+  (should-error (office-reader-params-test--with-answers '("abc")
+                  (office-reader-params-ask (office-reader-params-parse "{n: pt}")))
+                :type 'user-error))
+
+(ert-deftest office-reader-params-test-ask-which-of-a-one-of-group ()
+  (pcase-let ((`(,params ,asked)
+               (office-reader-params-test--with-answers '("data" "QUJD")
+                 (office-reader-params-ask
+                  (office-reader-params-parse "{path? | data: base64}")))))
+    (should (equal params '(:data "QUJD")))
+    (should (string-match-p "path, data" (car asked)))))
+
+(ert-deftest office-reader-params-test-ask-one-of-satisfied-by-defaults ()
+  (pcase-let ((`(,params ,asked)
+               (office-reader-params-test--with-answers nil
+                 (office-reader-params-ask
+                  (office-reader-params-parse "{path? | data: base64}") '(:path "/x")))))
+    (should-not params)
+    (should-not asked)))
+
+(ert-deftest office-reader-params-test-ask-which-alternative ()
+  (pcase-let ((`(,params ,_)
+               (office-reader-params-test--with-answers '("all" "true")
+                 (office-reader-params-ask (office-reader-params-parse "{index} | {all: true}")))))
+    (should (equal params '(:all t)))))
+
+(ert-deftest office-reader-params-test-field-reader-hook-replaces-prompting ()
+  (let ((office-reader-params-field-reader (lambda (field _default) (plist-get field :name))))
+    (should (equal (office-reader-params-ask (office-reader-params-parse "{a: string, b: string}"))
+                   '(:a "a" :b "b")))))
+
 (provide 'office-reader-params-test)
 ;;; office-reader-params-test.el ends here

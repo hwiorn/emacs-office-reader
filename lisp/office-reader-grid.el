@@ -106,6 +106,15 @@ nil follows Excel, where Enter moves to the next cell."
 (cl-defmethod office-reader-backend-execute ((_ (eql grid)) doc id params)
   (office-reader-grid--json
    (office-reader-grid-dyn-execute doc id (and params (json-serialize params)))))
+(cl-defmethod office-reader-backend-ui-requests ((_ (eql grid)) doc)
+  (office-reader-grid--json (office-reader-grid-dyn-take-ui-requests doc)))
+(cl-defmethod office-reader-backend-command-enabled ((_ (eql grid)) doc)
+  (office-reader-enabled-table (office-reader-grid--json (office-reader-grid-dyn-commands doc))))
+(cl-defmethod office-reader-backend-toggle-source ((_ (eql grid)) doc)
+  (plist-get (office-reader-grid--json
+              (office-reader-grid-dyn-execute
+               doc "cell.get" (json-serialize (list :cell (office-reader-grid-active-ref)))))
+             :style))
 (cl-defmethod office-reader-backend-undo ((_ (eql grid)) doc)
   (office-reader-grid--json (office-reader-grid-dyn-undo doc nil)))
 (cl-defmethod office-reader-backend-redo ((_ (eql grid)) doc)

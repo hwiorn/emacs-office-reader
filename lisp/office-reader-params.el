@@ -261,5 +261,113 @@ member has a type and the segment is a bare word."
     (or (plist-get schema :one-of)
         (cl-some (lambda (f) (plist-get f :required)) (plist-get schema :fields)))))
 
+;;;; Asking
+
+(defvar office-reader-params-field-reader nil
+  "Function (FIELD DEFAULT) returning the value of FIELD, or nil to prompt.
+Bound by callers that fill parameters without a person at the minibuffer;
+the value is what the engine takes (a string, number, `t', `:false', a vector
+or a plist).")
+
+(defun office-reader-params-key (name)
+  "The plist key for the parameter NAME."
+  (intern (concat ":" name)))
+
+(defun office-reader-params--parse-json (text)
+  "Parse TEXT as JSON into plists and vectors, signalling a `user-error'."
+  (condition-case nil
+      (json-parse-string text :object-type 'plist :array-type 'array
+                         :null-object :null :false-object :false)
+    (error (user-error "Not valid JSON: %s" text))))
+
+(defun office-reader-params-coerce (field text)
+  "The value of FIELD for the user's input TEXT."
+  (let ((text (string-trim text)))
+    (if (and (string-empty-p text) (plist-get field :nullable))
+        :null
+      (pcase (plist-get field :type)
+        ('bool (if (member (downcase text) '("true" "yes" "t" "on" "1")) t :false))
+        ((or 'number 'int)
+         (unless (string-match-p (rx bos (? ?-) (+ digit) (? ?. (+ digit)) eos) text)
+           (user-error "%s must be a number" (plist-get field :name)))
+         (let ((n (string-to-number text)))
+           (if (eq (plist-get field :type) 'int) (round n) n)))
+        ('array
+         (vconcat (mapcar (lambda (item)
+                            (if (eq (plist-get field :items) 'string)
+                                item
+                              (office-reader-params-coerce '(:type number) item)))
+                          (split-string text "[, ]+" t))))
+        ('json (office-reader-params--parse-json text))
+        ('any (condition-case nil
+                  (office-reader-params--parse-json text)
+                (user-error text)))
+        (_ text)))))
+
+(defun office-reader-params--prompt (field)
+  "The minibuffer prompt for FIELD."
+  (format "%s%s: " (plist-get field :name)
+          (pcase (plist-get field :type)
+            ('array " (comma separated)")
+            ('json " (JSON)")
+            (_ ""))))
+
+(defun office-reader-params-read-field (field &optional default)
+  "Ask for the value of FIELD in the minibuffer; DEFAULT is the initial one."
+  (or (and office-reader-params-field-reader
+           (funcall office-reader-params-field-reader field default))
+      (let ((prompt (office-reader-params--prompt field))
+            (initial (and default (not (eq default :null))
+                          (if (stringp default) default (json-serialize default)))))
+        (pcase (plist-get field :type)
+          ('bool (office-reader-params-coerce
+                  field (completing-read prompt '("true" "false") nil t
+                                         (and (eq default t) "true"))))
+          ('enum (completing-read prompt (plist-get field :choices) nil t initial))
+          ((or 'number 'int)
+           (office-reader-params-coerce field (read-string prompt initial)))
+          (_ (office-reader-params-coerce field (read-string prompt initial)))))))
+
+(defun office-reader-params--field-named (schema name)
+  "The field of SCHEMA called NAME."
+  (cl-find name (plist-get schema :fields)
+           :key (lambda (f) (plist-get f :name)) :test #'equal))
+
+(defun office-reader-params--alternative-label (schema)
+  "A short label naming the fields of the alternative SCHEMA."
+  (mapconcat (lambda (f) (plist-get f :name)) (plist-get schema :fields) " + "))
+
+(defun office-reader-params-ask (schema &optional defaults)
+  "Ask for the parameters SCHEMA requires and return them as a plist.
+DEFAULTS is a plist of values already known; they are offered as initial input
+and not asked again when SCHEMA does not require them."
+  (if-let* ((alternatives (plist-get schema :alternatives)))
+      (let* ((labels (mapcar (lambda (a) (cons (office-reader-params--alternative-label a) a))
+                             alternatives))
+             (choice (completing-read "Parameters: " (mapcar #'car labels) nil t)))
+        (office-reader-params-ask (cdr (assoc choice labels)) defaults))
+    (let ((params nil))
+      (dolist (field (plist-get schema :fields))
+        (let ((key (office-reader-params-key (plist-get field :name))))
+          (when (and (plist-get field :required)
+                     (not (plist-member params key)))
+            (setq params (plist-put params key
+                                    (office-reader-params-read-field
+                                     field (plist-get defaults key)))))))
+      (dolist (group (plist-get schema :one-of))
+        (unless (cl-some (lambda (name)
+                           (let ((key (office-reader-params-key name)))
+                             (or (plist-member params key) (plist-member defaults key))))
+                         group)
+          (let* ((name (if (cdr group)
+                           (completing-read (format "Give one of (%s): " (string-join group ", "))
+                                            group nil t)
+                         (car group)))
+                 (field (office-reader-params--field-named schema name)))
+            (setq params (plist-put params (office-reader-params-key name)
+                                    (office-reader-params-read-field
+                                     field (plist-get defaults (office-reader-params-key name))))))))
+      params)))
+
 (provide 'office-reader-params)
 ;;; office-reader-params.el ends here
