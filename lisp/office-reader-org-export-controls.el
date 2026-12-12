@@ -974,7 +974,7 @@ Each item of such a list is a row and the items of its sub-list are the cells."
      :color :bold :background :border :valign :caption-position :category :list-table)
     ((word . paragraph) :style :align :font :size :color :bold :background :page-break)
     ((deck . image) :width :height :align)
-    ((deck . table) :span :font :size :color :bold :background :list-table)
+    ((deck . table) :span :list-table)
     ((deck . paragraph) :notes)
     ((grid . table) :chart :freeze :colwidths :number-format :sheet :font :size :color :bold
      :background :align :valign :wrap :formula :list-table)

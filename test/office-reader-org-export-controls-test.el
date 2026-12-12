@@ -238,6 +238,30 @@
     (should (string-match-p "This becomes the notes" (plist-get slide :notes)))
     (should (string-match-p "Acme" (ore-test--unzip file "ppt/slides/slide1.xml")))))
 
+;;;; Picture and paragraph attributes in the other targets
+
+(ert-deftest ore-ctl-pptx-picture-size-and-alignment ()
+  (ore-test--module 'deck)
+  (let* ((file (ore-test--export-text
+                'pptx "#+TITLE: D\n* S\n#+ATTR_PPTX: :width 4 :height 2 :align right\n[[./figure.png]]\n"))
+         (xml (ore-test--unzip file "ppt/slides/slide2.xml")))
+    (should (string-match-p "<a:ext cx=\"144000[0-9]\" cy=\"72000[0-9]\"/>" xml))
+    (let ((x (and (string-match "<a:off x=\"\\([0-9]+\\)\" y=\"[0-9]+\"/><a:ext cx=\"144000" xml)
+                  (string-to-number (match-string 1 xml)))))
+      ;; a 4 cm picture right-aligned in the 840 pt wide body area starts at 786.6 pt
+      (should (< (abs (- x (* 786.6 12700))) 20000)))))
+
+(ert-deftest ore-ctl-epub-attributes-become-css ()
+  (ore-test--module 'epub)
+  (let* ((file (ore-test--export-text
+                'epub (concat "* A\n#+ATTR_EPUB: :color #CC0000 :bold t :align center\nRed centred.\n\n"
+                              "#+ATTR_EPUB: :width 4 :align center\n[[./figure.png]]\n\n"
+                              "#+ATTR_EPUB: :background #EEEEEE :style grid\n| a | b |\n")))
+         (xhtml (ore-test--unzip file "EPUB/text/chapter-1.xhtml")))
+    (should (string-match-p "<p style=\"color: #CC0000; font-weight: bold; text-align: center\"" xhtml))
+    (should (string-match-p "<img [^>]*style=\"width: 113\\.4pt; display: block; margin-left: auto; margin-right: auto\"" xhtml))
+    (should (string-match-p "<table [^>]*style=\"background-color: #EEEEEE\" class=\"grid\"" xhtml))))
+
 ;;;; XLSX
 
 (ert-deftest ore-ctl-xlsx-freeze-widths-formats-and-sheet-names ()
