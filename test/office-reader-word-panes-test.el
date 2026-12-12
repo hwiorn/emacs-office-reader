@@ -110,7 +110,8 @@
     (office-reader-toggle-read-only)
     (office-reader-execute "review.trackChanges" '(:value t))
     (orwp-test--select "Summarise" 0 0)
-    (execute-kbd-macro "NEW ")
+    ;; One insertion (typing could straddle a second and make two revisions).
+    (office-reader-execute "text.insert" '(:text "NEW "))
     (let ((pane (orwp-test--pane 'changes)))
       (should (= 1 (length (orwp-test--ids pane))))
       (should (string-match-p "insert" (orwp-test--row-text pane 0)))

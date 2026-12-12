@@ -822,9 +822,10 @@ Buffer-local window change hooks pass the window, global ones the frame."
   (interactive)
   (office-reader--require-doc)
   (let* ((page (office-reader-current-page))
+         ;; Read the HTML here: the format and document are local to this buffer.
+         (html (office-reader-backend-page-html office-reader-format office-reader--doc page))
          (text (with-temp-buffer
-                 (office-reader--insert-html
-                  (office-reader-backend-page-html office-reader-format office-reader--doc page))
+                 (office-reader--insert-html html)
                  (string-trim (buffer-substring-no-properties (point-min) (point-max))))))
     (kill-new text)
     (message "Copied page %d text (%d characters)" (1+ page) (length text))

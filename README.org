@@ -124,6 +124,14 @@ Key layers: plain Emacs keys always work; macOS Office keys sit on Cmd
 | edit | =<tab>= / =S-<tab>=                               | next / previous table cell                               |
 | edit | mouse click / drag / double / triple click        | caret, selection, word, paragraph                        |
 | both | right click, =S-<f10>=, =<menu>=                  | context menu for the object under the mouse              |
+| both | =C-x C-q=                                         | switch between reading and editing                       |
+
+The view keys are the same in all three formats (a test checks them
+against the keymaps).  Differences: in DOCX and PDF =SPC= / =DEL= scroll
+the page before turning it; in PDF =T= opens the page organizer and =d=
+inverts the page colours.  Every command of every format, with its menu
+path, keys per layer and right-click targets, is listed in
+[[file:docs/command-map/][docs/command-map/]] (one Org file per format).
 
 PDF has no caret: the mouse selects glyphs, a drag draws comments and
 fields, a click on a form field fills it.  Editing a line of existing text
