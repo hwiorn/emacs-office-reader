@@ -1,4 +1,4 @@
-//! A new EPUB 3 package built in memory: `new` of the Lisp API starts a
+//! A new EPUB 2 or 3 package built in memory: `new` of the Lisp API starts a
 //! book with these files, after which the editing functions apply.
 
 use crate::store::EPUB_MIME;
@@ -10,8 +10,11 @@ use zip::{CompressionMethod, ZipWriter};
 /// What a new book holds. `chapters` are complete XHTML documents, written
 /// to `EPUB/text/chapter-N.xhtml` (N from 1) and spined in order; `nav_list`
 /// is the `<ol>` of the table of contents, linking to those files as
-/// `text/chapter-N.xhtml#id`.
+/// `text/chapter-N.xhtml#id`.  `version` is `2.0` or `3.0`: a 2.0 package has
+/// no navigation document but an NCX, and `nav_list` is then the content of
+/// the NCX `<navMap>`.
 pub struct Seed {
+    pub version: String,
     pub title: String,
     pub language: String,
     pub identifier: String,
@@ -38,6 +41,7 @@ fn package(seed: &Seed) -> String {
         .iter()
         .map(|c| format!("    <dc:creator>{}</dc:creator>\n", escape_text(c)))
         .collect();
+    let epub3 = seed.version != "2.0";
     let items: String = (0..seed.chapters.len())
         .map(|i| {
             format!(
@@ -50,27 +54,57 @@ fn package(seed: &Seed) -> String {
     let refs: String = (0..seed.chapters.len()).map(|i| format!("    <itemref idref=\"chapter-{}\"/>\n", i + 1)).collect();
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"book-id\" xml:lang=\"{lang}\">\n\
+<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"{version}\" unique-identifier=\"book-id\" xml:lang=\"{lang}\">\n\
   <metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n\
     <dc:identifier id=\"book-id\">{id}</dc:identifier>\n\
     <dc:title>{title}</dc:title>\n\
     <dc:language>{lang}</dc:language>\n\
-{creators}\
-    <meta property=\"dcterms:modified\">{modified}</meta>\n\
+{creators}{modified}\
   </metadata>\n\
   <manifest>\n\
-    <item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>\n\
+{navigation_item}\
     <item id=\"style\" href=\"style.css\" media-type=\"text/css\"/>\n\
 {items}\
   </manifest>\n\
-  <spine>\n\
+  <spine{toc}>\n\
 {refs}\
   </spine>\n\
 </package>\n",
+        version = if epub3 { "3.0" } else { "2.0" },
         lang = escape_attr(&seed.language),
         id = escape_text(&seed.identifier),
         title = escape_text(&seed.title),
-        modified = modified_stamp(),
+        modified = if epub3 {
+            format!("    <meta property=\"dcterms:modified\">{}</meta>\n", modified_stamp())
+        } else {
+            String::new()
+        },
+        navigation_item = if epub3 {
+            "    <item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>\n"
+        } else {
+            "    <item id=\"ncx\" href=\"toc.ncx\" media-type=\"application/x-dtbncx+xml\"/>\n"
+        },
+        toc = if epub3 { "" } else { " toc=\"ncx\"" },
+    )
+}
+
+fn ncx(seed: &Seed) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+<ncx xmlns=\"http://www.daisy.org/z3986/2005/ncx/\" version=\"2005-1\" xml:lang=\"{lang}\">\n\
+<head>\n\
+<meta name=\"dtb:uid\" content=\"{id}\"/>\n\
+<meta name=\"dtb:depth\" content=\"1\"/>\n\
+<meta name=\"dtb:totalPageCount\" content=\"0\"/>\n\
+<meta name=\"dtb:maxPageNumber\" content=\"0\"/>\n\
+</head>\n\
+<docTitle><text>{title}</text></docTitle>\n\
+<navMap>\n{map}\n</navMap>\n\
+</ncx>\n",
+        lang = escape_attr(&seed.language),
+        id = escape_attr(&seed.identifier),
+        title = escape_text(&seed.title),
+        map = seed.nav_list,
     )
 }
 
@@ -110,6 +144,9 @@ fn modified_stamp() -> String {
 
 /// The archive bytes of a new book for `seed`.
 pub fn build(seed: &Seed) -> Result<Vec<u8>, String> {
+    if seed.version != "2.0" && seed.version != "3.0" {
+        return Err(format!("EPUB version {} is not 2.0 or 3.0", seed.version));
+    }
     if seed.chapters.is_empty() {
         return Err("a new EPUB needs at least one chapter".into());
     }
@@ -123,7 +160,11 @@ pub fn build(seed: &Seed) -> Result<Vec<u8>, String> {
     put("mimetype", stored, EPUB_MIME)?;
     put("META-INF/container.xml", deflated, CONTAINER_XML.as_bytes())?;
     put("EPUB/package.opf", deflated, package(seed).as_bytes())?;
-    put("EPUB/nav.xhtml", deflated, navigation(seed).as_bytes())?;
+    if seed.version == "2.0" {
+        put("EPUB/toc.ncx", deflated, ncx(seed).as_bytes())?;
+    } else {
+        put("EPUB/nav.xhtml", deflated, navigation(seed).as_bytes())?;
+    }
     put("EPUB/style.css", deflated, seed.stylesheet.as_bytes())?;
     for (i, xhtml) in seed.chapters.iter().enumerate() {
         put(&format!("EPUB/{}", chapter_name(i)), deflated, xhtml.as_bytes())?;

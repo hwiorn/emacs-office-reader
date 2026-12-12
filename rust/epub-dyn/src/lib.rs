@@ -122,7 +122,9 @@ fn string_list(env: &Env, list: Value<'_>) -> Result<Vec<String>> {
 /// strings, CHAPTERS a list of complete XHTML documents (spine order, files
 /// `EPUB/text/chapter-N.xhtml`), NAV-LIST the `<ol>` of the table of contents
 /// (links `text/chapter-N.xhtml#ID`) and STYLESHEET the text of
-/// `EPUB/style.css`.  Return a document handle; `save` writes it.
+/// `EPUB/style.css`.  VERSION is \"2.0\" or \"3.0\"; a 2.0 book has an NCX
+/// instead of the navigation document and NAV-LIST is then the content of the
+/// NCX `<navMap>`.  Return a document handle; `save` writes it.
 #[defun(user_ptr)]
 fn new(
     env: &Env,
@@ -133,11 +135,12 @@ fn new(
     chapters: Value<'_>,
     nav_list: String,
     stylesheet: String,
+    version: String,
 ) -> Result<Book> {
     let creators = string_list(env, creators)?;
     let chapters = string_list(env, chapters)?;
     guard(|| {
-        let bytes = seed::build(&seed::Seed { title, language, identifier, creators, chapters, nav_list, stylesheet })?;
+        let bytes = seed::build(&seed::Seed { version, title, language, identifier, creators, chapters, nav_list, stylesheet })?;
         Book::from_bytes(bytes)
     })
 }
