@@ -6,7 +6,7 @@
 
 (require 'ert)
 (require 'cl-lib)
-(require 'office-reader-org-export-test)
+(require 'office-reader-org-export-test-util)
 
 (defun ore-test--content-type (file pattern)
   "Non-nil when the [Content_Types].xml of the package FILE matches PATTERN."

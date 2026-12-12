@@ -8,7 +8,7 @@
 (require 'ert)
 (require 'cl-lib)
 (require 'json)
-(require 'office-reader-org-export-test)
+(require 'office-reader-org-export-test-util)
 
 (defun ore-test--org-file (text)
   "A fixture directory copy holding a new Org file with TEXT; return its name."
