@@ -944,4 +944,6 @@ from command-map/hwp.eld; `office-reader-hwp-mode-map' and
   (define-obsolete-function-alias (car pair) (cdr pair) "office-reader 0.1.0"))
 
 (provide 'office-reader-hwp)
+
+(require 'office-reader-hwp-props)
 ;;; office-reader-hwp.el ends here

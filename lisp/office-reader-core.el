@@ -1853,6 +1853,15 @@ Backends return it only where the engine provides it."
   :doc "Mouse map of the zoom percentage in the mode line."
   "<mode-line> <mouse-1>" #'office-reader-zoom-set)
 
+(defun office-reader-status-button (text help command)
+  "TEXT as a mode-line button with HELP that runs COMMAND on mouse-1."
+  (propertize text
+              'mouse-face 'mode-line-highlight
+              'help-echo help
+              'local-map (let ((map (make-sparse-keymap)))
+                           (define-key map [mode-line mouse-1] command)
+                           map)))
+
 (defun office-reader--mode-line ()
   "Mode-line position: page, clickable zoom, view and read/edit state, status."
   (concat (format " P%d/%d" (1+ (office-reader-current-page)) (max 1 office-reader--page-count))

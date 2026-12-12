@@ -531,6 +531,7 @@
  (:id "tool:options" :hidden "web preferences dialog; Emacs customize group replaces it")
 
  ;;; ---------------------------------------------------------------- ui: read/edit, palette, menus, undo history
+ (:id "ui.properties-pane" :ko "속성 창" :en "Properties Pane" :keys (:emacs "C-c C-e") :menu ("View" "Show") :mode both)
  (:id "ui.toggle-read-only" :ko "읽기 전용/편집 전환" :en "Toggle Read-Only/Edit" :mode both
   :menu ("Edit") :strip t
   :keys (:emacs "C-x C-q")
