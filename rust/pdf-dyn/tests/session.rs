@@ -260,3 +260,17 @@ fn a_view_only_call_refuses_every_tool_that_edits_and_leaves_the_document_as_it_
     assert!(printed.is_ok(), "comment_list runs: {printed:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn an_attachment_is_saved_back_byte_for_byte() {
+    let (dir, path) = scratch("four-pages.pdf", "attach");
+    let mut s = PdfSession::open(&path, None).unwrap();
+    let payload = dir.join("note.txt");
+    std::fs::write(&payload, "첨부 파일\n").unwrap();
+    exec(&mut s, "attachment_add", json!({"path": payload.to_str().unwrap(), "name": "note.txt"}));
+    let out = dir.join("out.txt");
+    s.save_attachment("note.txt", &out).unwrap();
+    assert_eq!(std::fs::read(&out).unwrap(), "첨부 파일\n".as_bytes());
+    assert!(s.save_attachment("missing.txt", &out).is_err());
+    let _ = std::fs::remove_dir_all(dir);
+}

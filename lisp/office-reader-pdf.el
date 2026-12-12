@@ -2073,4 +2073,5 @@ bindings that win over them."
   (office-reader-build-module 'pdf))
 
 (provide 'office-reader-pdf)
+(require 'office-reader-pdf-panels)
 ;;; office-reader-pdf.el ends here

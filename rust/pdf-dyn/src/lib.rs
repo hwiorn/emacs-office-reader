@@ -153,6 +153,12 @@ fn execute(doc: &Doc, tool: String, params: String) -> Result<String> {
     with_mut(doc, |s| s.execute(&tool, &params))
 }
 
+/// Write the document attachment NAME of DOC (as `doc_info' lists it) to the file PATH.
+#[defun]
+fn save_attachment(doc: &Doc, name: String, path: String) -> Result<()> {
+    with_mut(doc, |s| s.save_attachment(&name, Path::new(&path)))
+}
+
 /// Like `execute' for a document that may not be edited: a tool that changes DOC is taken back
 /// and signals an error naming `C-x C-q'.
 #[defun]

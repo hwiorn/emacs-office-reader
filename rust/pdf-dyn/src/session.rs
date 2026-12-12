@@ -388,6 +388,19 @@ impl PdfSession {
         Err(refusal(tool))
     }
 
+    /// Write the bytes of the document attachment `name` (as `doc_info` lists it) to `path`.
+    pub fn save_attachment(&self, name: &str, path: &Path) -> Result<(), String> {
+        let doc = self.document()?;
+        let attachment = doc
+            .info
+            .attachments
+            .iter()
+            .find(|a| a.name == name)
+            .ok_or_else(|| format!("no attachment named {name}"))?;
+        let data = pdfcraft_render::attachment_data(&doc.bytes, doc.password.as_deref(), attachment)?;
+        std::fs::write(path, data).map_err(|e| format!("cannot write {}: {e}", path.display()))
+    }
+
     /// Call a tool and record what it did to the undo history.
     fn recorded(&mut self, tool: &str, args: Value) -> Result<Value, String> {
         let (depth, generation) = self
