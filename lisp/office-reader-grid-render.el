@@ -464,9 +464,16 @@ frozen column divider FC."
     w))
 
 (defun office-reader-grid--decorate (str flags width)
-  "STR of WIDTH columns with the filter button or comment mark of FLAGS."
+  "STR of WIDTH columns with the filter button and comment mark of FLAGS.
+A cell that has both shows both when it is at least three columns wide."
   (cond
    ((< width 2) str)
+   ((and (/= 0 (logand flags 4)) (/= 0 (logand flags 1)) (>= width 3))
+    (concat (truncate-string-to-width str (- width 2) nil ?\s)
+            (propertize "◥" 'face 'office-reader-grid-comment
+                        'office-reader-grid-comment t)
+            (propertize "▾" 'face 'office-reader-grid-filter-button
+                        'office-reader-grid-filter t)))
    ((/= 0 (logand flags 4))
     (concat (truncate-string-to-width str (1- width) nil ?\s)
             (propertize "▾" 'face 'office-reader-grid-filter-button

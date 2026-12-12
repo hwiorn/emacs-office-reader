@@ -166,6 +166,18 @@
     (office-reader-commands--bind map "C-M-<tab>" #'ignore)
     (should-not (keymap-lookup map "C-M-TAB"))))
 
+(ert-deftest orgrid-comment-mark-stays-on-filter-header-cells ()
+  (let ((both (office-reader-grid--decorate "Item" 5 8))
+        (filter-only (office-reader-grid--decorate "Item" 4 8))
+        (comment-only (office-reader-grid--decorate "Item" 1 8)))
+    (should (= (string-width both) 8))
+    (should (equal (substring-no-properties both) "Item  ◥▾"))
+    (should (get-text-property 6 'office-reader-grid-comment both))
+    (should (get-text-property 7 'office-reader-grid-filter both))
+    (should-not (string-search "◥" filter-only))
+    (should (string-search "◥" comment-only))
+    (should (string-search "▾" (office-reader-grid--decorate "Item" 5 2)))))
+
 ;;;; With the module
 
 (ert-deftest orgrid-find-file-draws-the-grid-read-only ()
