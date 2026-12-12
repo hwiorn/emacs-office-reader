@@ -1718,6 +1718,25 @@ CURSOR is how many characters into TEXT the input method's cursor stands."
       (with-current-buffer office-reader--compose-source
         (office-reader--set-preedit text cursor)))))
 
+;; Quail edits its buffer inside `with-silent-modifications', which before
+;; Emacs 31 (bug#70541) also turned off the change hooks the page's preedit
+;; follows.  While composing on a page, its translation runs with them on.
+(defun office-reader--quail-with-hooks (orig &rest args)
+  "Run ORIG with ARGS and the change hooks on, as Emacs 31's quail does."
+  (let ((inhibit-modification-hooks nil))
+    (apply orig args)))
+
+(defun office-reader--quail-hooks-on ()
+  "Keep the change hooks on inside quail's translation loops."
+  (dolist (fn '(quail-start-translation quail-start-conversion))
+    (when (fboundp fn)
+      (advice-add fn :around #'office-reader--quail-with-hooks '((depth . 100))))))
+
+(defun office-reader--quail-hooks-off ()
+  "Undo `office-reader--quail-hooks-on'."
+  (dolist (fn '(quail-start-translation quail-start-conversion))
+    (advice-remove fn #'office-reader--quail-with-hooks)))
+
 (defun office-reader--input-method (key)
   "Run the activated input method on KEY, composing on the page.
 The input method works in a scratch buffer whose text the page draws as
@@ -1738,7 +1757,9 @@ events it returns are typed as usual."
           (dolist (input inputs)
             (set (make-local-variable (car input)) (cdr input)))
           (add-hook 'after-change-functions #'office-reader--compose-changed nil t)
+          (office-reader--quail-hooks-on)
           (unwind-protect (setq events (funcall real key))
+            (office-reader--quail-hooks-off)
             (setq committed (buffer-string))
             (erase-buffer)
             (kill-local-variable 'after-change-functions)))
