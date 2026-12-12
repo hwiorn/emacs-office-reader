@@ -1,0 +1,72 @@
+#!/bin/sh
+# org2office-merge [-r] [-f] [-n] [-b] PATH...
+#
+# Fill the office templates named by #+TEMPLATE: in Org files (documents from
+# templates, one per #+MERGE_SOURCE: record), like org2office does for
+# exports: an output newer than its Org file and its template is left alone.
+#
+#   PATH     an Org file, or with -r a directory searched for *.org files
+#            that hold a #+TEMPLATE: line
+#   -r       recurse into directories
+#   -f       rebuild even when the output is up to date
+#   -n       dry run: print which Org source fills each placeholder, write
+#            nothing; the status is 1 when a placeholder has no source
+#   -b       run the named Babel source blocks first
+#
+# EMACS names the Emacs to run (default: emacs).
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+lisp="$here/../lisp"
+emacs=${EMACS:-emacs}
+recursive=0 force=0 dry=0 babel=0 paths=""
+
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+for arg in "$@"; do
+  case "$arg" in
+    -r) recursive=1 ;;
+    -f) force=1 ;;
+    -n) dry=1 ;;
+    -b) babel=1 ;;
+    -h|--help) usage ;;
+    -*) echo "org2office-merge: unknown option $arg" >&2; usage ;;
+    *) paths="$paths
+$arg" ;;
+  esac
+done
+[ -n "$paths" ] || usage
+
+status=0
+options=""
+[ "$force" = 1 ] && options="$options --force"
+[ "$dry" = 1 ] && options="$options --dry-run"
+[ "$babel" = 1 ] && options="$options --babel"
+
+each_file() {
+  oldifs=$IFS; IFS='
+'
+  for path in $paths; do
+    IFS=$oldifs
+    if [ -d "$path" ]; then
+      if [ "$recursive" = 1 ]; then
+        find "$path" -name '*.org' -type f
+      else
+        find "$path" -maxdepth 1 -name '*.org' -type f
+      fi
+    else
+      echo "$path"
+    fi
+  done
+}
+
+for file in $(each_file); do
+  if ! grep -q '^#+[Tt][Ee][Mm][Pp][Ll][Aa][Tt][Ee]:' "$file"; then
+    echo "$file: no #+TEMPLATE:, skipped" >&2
+    continue
+  fi
+  # shellcheck disable=SC2086
+  "$emacs" --batch -Q -L "$lisp" -l office-reader-org-template "$file" \
+    -f office-reader-org-template-batch $options || status=1
+done
+exit $status
