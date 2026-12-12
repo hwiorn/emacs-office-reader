@@ -5,15 +5,18 @@
 
 ;;; Commentary:
 
-;; An Org export backend, `office', that writes DOCX, PDF, PPTX, XLSX, EPUB,
-;; HWPX and HWP through the dynamic modules of this package: no pandoc, no
-;; LibreOffice.  It continues the editing and saving the modules already do:
+;; An Org export backend, `office', that writes every extension the engines
+;; of this package write (`office-reader-org-export-targets': DOCX, PDF, PPTX,
+;; XLSX, EPUB, HWPX, HWP and more) through the dynamic modules: no pandoc, no
+;; LibreOffice.  Fine-grained control keywords, attributes and headline
+;; properties are in office-reader-org-export-controls.el.  It continues the editing and saving the modules already do:
 ;; open a document, edit it, and export the Org source the same way.
 ;;
 ;;   C-c C-e O d    to DOCX          C-c C-e O D    to DOCX and open
 ;;   C-c C-e O p    to PDF           C-c C-e O s    to PPTX
 ;;   C-c C-e O x    to XLSX          C-c C-e O e    to EPUB
 ;;   C-c C-e O h    to HWPX          C-c C-e O w    to HWP
+;;   C-c C-e O m    to any other target, chosen with completion
 ;;
 ;; In batch mode (see `office-reader-org-export-batch'):
 ;;

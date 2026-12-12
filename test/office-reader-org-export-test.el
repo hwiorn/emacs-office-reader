@@ -545,6 +545,24 @@
     (should (= 0 (car (ore-test--tool "-r" dir))))
     (should (file-exists-p (expand-file-name "nested.xlsx" sub)))))
 
+(ert-deftest ore-tool-builds-every-target-and-keeps-multi-file-outputs-current ()
+  (ore-test--module 'grid)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "sample.org" dir)))
+    (should (= 0 (car (ore-test--tool "csv" "xlsx-pdf" org))))
+    (should (file-exists-p (expand-file-name "sample-fruit.csv" dir)))
+    (should (file-exists-p (expand-file-name "sample.pdf" dir)))
+    (let ((again (ore-test--tool "csv" org)))
+      (should (string-match-p "up to date" (cdr again))))))
+
+(ert-deftest ore-tool-lists-exactly-the-targets ()
+  (let ((listed (with-temp-buffer
+                  (insert-file-contents (expand-file-name "tools/org2office" ore-test--fixtures-root))
+                  (re-search-forward "^formats=\"\\([^\"]*\\)\"")
+                  (split-string (match-string 1) "[ \n]+" t)))
+        (known (mapcar (lambda (target) (symbol-name (car target))) office-reader-org-export-targets)))
+    (should (equal (sort (copy-sequence listed) #'string<) (sort (copy-sequence known) #'string<)))))
+
 (ert-deftest ore-makefile-rules-build-office-files-from-org ()
   (ore-test--module 'grid)
   (unless (executable-find "make") (ert-skip "make is missing"))

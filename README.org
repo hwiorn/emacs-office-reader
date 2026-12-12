@@ -165,28 +165,52 @@ rewrites only changed archive entries.
 ** Org export
 
 Org documents export to office files through the same engines (no pandoc,
-no LibreOffice): DOCX, PDF, PPTX, XLSX, EPUB, HWPX and HWP
-([[file:docs/specs/2026-12-12-org-export-design.md][design, element mapping and keywords]]).
+no LibreOffice).  Every extension an engine really writes is a target
+([[file:docs/specs/2026-12-12-org-export-design.md][design, element mapping, keywords and the ox-odt mapping]]):
+
+| Engine | Targets (ids for =office-reader-org-export-to-file=, =#+EXPORT_FORMAT:=, =tools/org2office=) |
+|-
+| Word | =docx= =docm= =dotx= =dotm= =odt= =ott= =fodt= =rtf= =html= =md= =txt= =tex= =xml= =wordml2003= =pdf= =png= (a file per page) |
+| Deck | =pptx= =ppsx= =potx= =slides-pdf= =notes-pdf= =handouts-pdf= =slides-png= =slides-jpg= =slides-gif= =outline-md= =outline-rtf= =outline-txt= |
+| Grid | =xlsx= =xlsm= =xltx= =xltm= =csv= =tsv= (a file per table) =xlsx-json= =xlsx-html= =xlsx-pdf= |
+| EPUB | =epub= =epub3= =epub2= |
+| HWP | =hwpx= =hwp= =hwp-pdf= =hwp-html= =hwp-txt= |
+
+(ODS and ODP are not targets yet.)
 
 #+begin_src elisp
 (with-eval-after-load 'ox (require 'office-reader-org-export))
 ;; C-c C-e O d  DOCX   p PDF   s PPTX   x XLSX   e EPUB   h HWPX   w HWP
 ;; (the capital letter exports and opens the file)
+;; C-c C-e O m  any other target, with completion (M: and open)
 #+end_src
 
 Headings, emphasis, lists, tables (spans, widths, alignment, captions),
 pictures, footnotes, links, code, quotes and LaTeX equations carry over;
-=#+TOC:=, =#+PAGEBREAK:=, =#+DOCX_TEMPLATE:=, =#+PPTX_TEMPLATE:=,
-=#+HWP_TEMPLATE:=, =#+PPTX_SLIDE_LEVEL:=, =#+ATTR_DOCX:= and
-=#+ATTR_XLSX: :chart= steer the result.  Level-one headings are slides,
-Org tables are sheets (with =#+TBLFM:= translated to formulas), top-level
-headings are EPUB chapters.  What an element cannot become is an error
-naming it, not a silent loss.
+=#+TOC:=, =#+PAGEBREAK:= and the templates steer the result.  Level-one
+headings are slides, Org tables are sheets (with =#+TBLFM:= translated to
+formulas), top-level headings are EPUB chapters.
+
+Fine-grained control follows ox-odt and ox-latex.  A keyword, an attribute
+or a headline property that no engine can honour is an error naming it,
+never a silent loss; another target's keyword is ignored, so one file exports
+to several formats.
+
+| Control | Keywords, attributes, properties |
+|-
+| Page (Word, HWP) | =#+PAGE_SIZE:= =#+PAGE_MARGINS:= =#+PAGE_ORIENTATION:= =#+FONT:= =#+FONT_SIZE:= (fallbacks) or =#+DOCX_PAGE_SIZE:= =#+DOCX_MARGINS:= =#+DOCX_ORIENTATION:= =#+DOCX_FONT:= =#+DOCX_FONT_SIZE:= (=HWP_= likewise) |
+| Word | =#+DOCX_LANGUAGE:= =#+DOCX_HEADER:= =#+DOCX_FOOTER:= (=\{page\}=, =\{pages\}=) =#+DOCX_STYLE:= =#+DOCX_COLUMNS:= =#+DOCX_LINE_SPACING:= =#+DOCX_TOC_LEVELS:=; headline =:DOCX_SECTION:= =:DOCX_PAGE_BREAK_BEFORE:= =:DOCX_STYLE:= |
+| PDF (every .pdf target) | =#+PDF_A:= =#+PDF_VERSION:= =#+PDF_PASSWORD:= =#+PDF_OWNER_PASSWORD:= =#+PDF_PERMISSIONS:= =#+PDF_CIPHER:= |
+| PPTX | =#+PPTX_THEME:= =#+PPTX_SIZE:= =#+PPTX_SLIDE_LEVEL:= =#+PPTX_LAYOUT:= =#+PPTX_TRANSITION:= =#+PPTX_BACKGROUND:= =#+PPTX_FOOTER:= =#+PPTX_SLIDE_NUMBERS:=; headline =:PPTX_LAYOUT:= =:PPTX_BACKGROUND:= =:PPTX_TRANSITION:= =:PPTX_NOTES:= =:PPTX_HIDDEN:= |
+| XLSX | =#+XLSX_FREEZE:= =#+XLSX_COLUMN_WIDTHS:= =#+XLSX_NUMBER_FORMATS:= =#+XLSX_SHEET_NAMES:=; headline =:XLSX_SHEET:= and the same per headline; =#+ATTR_XLSX:= =:chart :freeze :colwidths :number-format :sheet :formula :font :size :color :bold :background :align :valign :wrap= |
+| EPUB | =#+EPUB_VERSION:= =#+EPUB_COVER:= =#+EPUB_LANGUAGE:= |
+| Elements | =#+ATTR_DOCX:= =#+ATTR_PPTX:= =#+ATTR_EPUB:= =#+ATTR_HWP:= with =:style :width :height :align :font :size :color :bold :background :border :valign :colwidths :widths :span :caption-position :anchor :notes= where the target can honour them |
+| ox-odt | =#+ODT_STYLES_FILE:= (a .docx .dotx .ott .odt template) =#+ODT_PREFERRED_OUTPUT_FORMAT:= =#+ODT_DOCUMENT_PROPERTIES:= =#+ODT_ENDNOTE_REGEXP:=, =#+ATTR_ODT:= (=:style :p-style :width :height :scale :rel-width :widths :list-table :caption-position :category :page-break=), =#+begin_header= =#+begin_footer=; ODF-only keys are errors or warnings as the design document lists |
 
 From a shell, like orgmk, rebuilding only what is stale:
 
 #+begin_src sh
-emacs --batch -l office-reader-org-export report.org -f office-reader-org-export-batch docx pdf
+emacs --batch -l office-reader-org-export report.org -f office-reader-org-export-batch docx slides-pdf
 tools/org2office -r docs/            # formats from each file's #+EXPORT_FORMAT:
 make -f tools/org2office.mk report.docx slides.pptx
 #+end_src
