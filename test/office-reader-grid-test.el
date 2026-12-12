@@ -39,7 +39,9 @@
   (dolist (win (window-list nil 'no-minibuf))
     (when (and (window-live-p win) (window-parameter win 'window-side))
       (delete-window win)))
-  (select-window (window-main-window))
+  ;; An earlier test may have deleted the window the frame still calls its main one.
+  (let ((main (window-main-window)))
+    (select-window (if (window-live-p main) main (frame-first-window))))
   (delete-other-windows))
 
 (defmacro orgrid-test--visiting (file &rest body)

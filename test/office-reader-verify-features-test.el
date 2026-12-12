@@ -655,7 +655,7 @@
 (dolist (format '(hwp pdf word))
   (eval
    `(ert-deftest ,(intern (format "orv-feature/%s/readme/should-bind-every-view-key-the-readme-lists" format)) ()
-      ,@(unless (eq format 'hwp) '(:expected-result :failed))
+      ;; README's view-key table applies to all three paged formats.
       (orv-require ',format)
       (orv-visiting (orv-copy ',format)
         (let ((missing (cl-remove-if
