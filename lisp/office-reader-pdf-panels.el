@@ -21,6 +21,9 @@
 (require 'office-reader-core)
 (require 'office-reader-pdf)
 
+(declare-function office-reader-pdf-dyn-save-attachment "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-save-revision "office-reader-pdf-dyn")
+
 (defvar-local office-reader-pdf-panel--source nil
   "Document buffer a panel shows and edits.")
 

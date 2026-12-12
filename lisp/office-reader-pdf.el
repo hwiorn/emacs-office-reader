@@ -43,6 +43,11 @@
 (declare-function office-reader-pdf-dyn-execute-view "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-save-attachment "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-save-revision "office-reader-pdf-dyn")
+(declare-function office-reader-pdf--follow-link-at "office-reader-pdf-objects")
+(declare-function office-reader-pdf--content-at "office-reader-pdf-objects")
+(declare-function office-reader-pdf--content-press "office-reader-pdf-objects")
+(declare-function office-reader-pdf-apply-preferences "office-reader-pdf-objects")
+(declare-function office-reader-pdf--initial-preferences "office-reader-pdf-objects")
 (declare-function office-reader-pdf-dyn-tools "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-undo "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-redo "office-reader-pdf-dyn")
@@ -65,7 +70,8 @@
   (undo nil :documentation "Labels of the engine's undo steps, newest first.")
   (redo nil :documentation "Labels of undone steps, newest first.")
   (layout nil :documentation "Page layout plist (:columns :cover :gaps :continuous), or nil for one page.")
-  (images (make-hash-table :test #'equal) :documentation "Page PNGs of the composite layouts."))
+  (content nil :documentation "The selected added text or image: its `content_list' plist, or nil.")
+  (images (make-hash-table :test #'equal) :documentation "Page PNGs of the composite layouts and cached lists."))
 
 (defvar office-reader-pdf--states (make-hash-table :test #'eq :weakness 'key)
   "Adapter state of each open document.")
@@ -82,18 +88,62 @@
   (json-parse-string string :object-type 'plist :array-type 'list
                      :null-object nil :false-object nil))
 
+(defcustom office-reader-pdf-author ""
+  "Author name written into the comments, replies and status changes you make.
+Empty uses the engine's default."
+  :type 'string :group 'office-reader)
+
+(defcustom office-reader-pdf-javascript t
+  "Non-nil runs the JavaScript of form fields (Acrobat's Enable JavaScript)."
+  :type 'boolean :group 'office-reader
+  :set (lambda (symbol value)
+         (set-default symbol value)
+         (when (fboundp 'office-reader-pdf-apply-preferences)
+           (office-reader-pdf-apply-preferences))))
+
+(defcustom office-reader-pdf-reading-colors 'off
+  "Colours the document is read in (Acrobat's Replace Document Colors).
+`custom' uses `office-reader-pdf-reading-text-color' on
+`office-reader-pdf-reading-background-color'.  A view setting: the file does not change."
+  :type '(choice (const off) (const black-on-white) (const white-on-black)
+                 (const yellow-on-black) (const green-on-black) (const custom))
+  :group 'office-reader
+  :set (lambda (symbol value)
+         (set-default symbol value)
+         (when (fboundp 'office-reader-pdf-apply-preferences)
+           (office-reader-pdf-apply-preferences))))
+
+(defcustom office-reader-pdf-reading-text-color "#ffffff"
+  "Text colour of the `custom' reading colours, as #RRGGBB."
+  :type 'string :group 'office-reader)
+
+(defcustom office-reader-pdf-reading-background-color "#000000"
+  "Background colour of the `custom' reading colours, as #RRGGBB."
+  :type 'string :group 'office-reader)
+
 (defvar office-reader-pdf--view-only nil
   "Non-nil while engine tools run for a read-only buffer: a tool that edits is refused.")
+
+(defun office-reader-pdf--with-author (tool params)
+  "PARAMS of TOOL with `office-reader-pdf-author' as the author when the tool takes one."
+  (if (and (not (string-empty-p office-reader-pdf-author))
+           (not (plist-member params :author))
+           (plist-member (plist-get (plist-get (office-reader-pdf--tool tool) :input_schema)
+                                    :properties)
+                         :author))
+      (append params (list :author office-reader-pdf-author))
+    params))
 
 (defun office-reader-pdf--call (doc tool params)
   "Run engine TOOL on DOC with PARAMS and parse the result.
 PARAMS is a plist with vectors for arrays.  With `office-reader-pdf--view-only'
 a tool that changes DOC is taken back by the engine and signals an error."
-  (office-reader-pdf--json
-   (funcall (if office-reader-pdf--view-only
-                #'office-reader-pdf-dyn-execute-view
-              #'office-reader-pdf-dyn-execute)
-            doc tool (if params (json-serialize params) "{}"))))
+  (let ((params (office-reader-pdf--with-author tool params)))
+    (office-reader-pdf--json
+     (funcall (if office-reader-pdf--view-only
+                  #'office-reader-pdf-dyn-execute-view
+                #'office-reader-pdf-dyn-execute)
+              doc tool (if params (json-serialize params) "{}")))))
 
 (defvar office-reader-pdf--tools nil
   "Engine tools by name: plists (:command :read_only :input_schema ...).")
@@ -140,15 +190,17 @@ a tool that changes DOC is taken back by the engine and signals an error."
 (defun office-reader-pdf--state-plist (doc)
   "Edit-state plist of DOC for the core: no caret, selection and history flags."
   (list :caret nil
-        :collapsed (null (office-reader-pdf--range
-                          (office-reader-pdf--state-selection (office-reader-pdf--state doc))))
+        :collapsed (and (null (office-reader-pdf--range
+                               (office-reader-pdf--state-selection (office-reader-pdf--state doc))))
+                        (null (office-reader-pdf--state-content (office-reader-pdf--state doc))))
         :canUndo (and (office-reader-pdf-dyn-undo-label doc) t)
         :canRedo (and (office-reader-pdf-dyn-redo-label doc) t)))
 
 (defun office-reader-pdf--changed (doc state)
   "Result plist after DOC changed: every page re-renders; STATE plist merged in."
   (let ((count (office-reader-pdf-dyn-page-count doc)))
-    (setf (office-reader-pdf--state-selection (office-reader-pdf--state doc)) nil)
+    (setf (office-reader-pdf--state-selection (office-reader-pdf--state doc)) nil
+          (office-reader-pdf--state-content (office-reader-pdf--state doc)) nil)
     (clrhash (office-reader-pdf--state-images (office-reader-pdf--state doc)))
     (append (list :changedPages (number-sequence 0 (1- (max count office-reader--page-count 1)))
                   :pageCount count)
@@ -1064,9 +1116,11 @@ ID itself is the tool when it names one."
 
 (cl-defmethod office-reader-backend-open ((_ (eql pdf)) file password)
   (condition-case err
-      (if password
-          (office-reader-pdf-dyn-open-with-password (expand-file-name file) password)
-        (office-reader-pdf-dyn-open (expand-file-name file)))
+      (let ((doc (if password
+                     (office-reader-pdf-dyn-open-with-password (expand-file-name file) password)
+                   (office-reader-pdf-dyn-open (expand-file-name file)))))
+        (office-reader-pdf--initial-preferences doc)
+        doc)
     (rust-error
      (if (string-match-p "password\\|encrypt" (error-message-string err))
          (signal 'office-reader-password-required (list file))
@@ -1146,9 +1200,11 @@ ID itself is the tool when it names one."
                        (list page glyph glyph))))
     (office-reader-pdf--state-plist doc)))
 (cl-defmethod office-reader-backend-selection-rects ((_ (eql pdf)) doc)
-  (when-let* ((sel (office-reader-pdf--selected doc)))
-    (mapcar (lambda (r) (office-reader-pdf--rect-plist (plist-get sel :page) r))
-            (plist-get sel :rects))))
+  (if-let* ((sel (office-reader-pdf--selected doc)))
+      (mapcar (lambda (r) (office-reader-pdf--rect-plist (plist-get sel :page) r))
+              (plist-get sel :rects))
+    (when-let* ((item (office-reader-pdf--state-content (office-reader-pdf--state doc))))
+      (list (office-reader-pdf--rect-plist (1- (plist-get item :page)) (plist-get item :rect))))))
 
 (cl-defmethod office-reader-backend-execute ((_ (eql pdf)) doc id params)
   (let ((tool (office-reader-pdf--tool-for id)))
@@ -1231,32 +1287,63 @@ ID itself is the tool when it names one."
                                                                (frame-char-width)))))))))))
   (office-reader-pdf--rebase-scroll))
 
+(defun office-reader-pdf--track-drag (page)
+  "Follow the mouse until it is released; the last position on PAGE, (X . Y), or nil."
+  (let (last ev)
+    (track-mouse
+      (while (progn (setq ev (read-event)) (mouse-movement-p ev))
+        (when-let* ((point (office-reader-pdf--locate ev page)))
+          (setq last (cons (nth 1 point) (nth 2 point))))))
+    last))
+
+(defun office-reader-pdf--click-p (state)
+  "Non-nil when the last drag recorded in STATE stayed within 3 points of where it began."
+  (let ((points (office-reader-pdf--state-drag state)))
+    (cl-every (lambda (p) (and (< (abs (- (car p) (car (car points)))) 3)
+                               (< (abs (- (cdr p) (cdr (car points)))) 3)))
+              points)))
+
 (defun office-reader-pdf-mouse-select (event)
   "Select text by dragging from EVENT; the drag also shapes drawn comments.
-In edit mode, a click on a form field fills the field instead.  With the hand
-tool the drag pans the page."
+In edit mode, a click on a form field fills the field instead, and a press on
+an added text box or image selects it: dragging moves it, dragging from its
+lower right corner resizes it.  In a read-only document a click on a link
+follows it.  With the hand tool the drag pans the page."
   (interactive "e")
   (office-reader--require-doc)
   (if (eq office-reader-pdf--tool 'hand)
       (office-reader-pdf--pan event)
     (let* ((hit (office-reader-pdf--locate event))
-           (field (and hit (office-reader-editing-p)
-                       (office-reader-pdf--field-at (nth 0 hit) (nth 1 hit) (nth 2 hit)))))
-      (if field
-          (office-reader-pdf-fill-field (plist-get field :name))
-        (when (office-reader-pdf--press event nil)
-          (let ((state (office-reader-pdf--state office-reader--doc))
-                (page (car hit)))
-            (track-mouse
-              (let (ev)
-                (while (progn (setq ev (read-event)) (mouse-movement-p ev))
-                  (when-let* ((point (office-reader-pdf--locate ev page)))
-                    (setf (office-reader-pdf--state-drag state)
-                          (append (office-reader-pdf--state-drag state)
-                                  (list (cons (nth 1 point) (nth 2 point)))))
-                    (office-reader--apply-result
-                     (office-reader-backend-hit-test 'pdf office-reader--doc page
-                                                     (nth 1 point) (nth 2 point) t))))))))))))
+           (editing (office-reader-editing-p))
+           (field (and hit editing
+                       (office-reader-pdf--field-at (nth 0 hit) (nth 1 hit) (nth 2 hit))))
+           (item (and hit editing (not field)
+                      (office-reader-pdf--content-at (nth 0 hit) (nth 1 hit) (nth 2 hit)))))
+      (cond
+       (field (office-reader-pdf-fill-field (plist-get field :name)))
+       (item (office-reader-pdf--content-press hit item))
+       ((office-reader-pdf--press event nil)
+        (let ((state (office-reader-pdf--state office-reader--doc))
+              (page (car hit)))
+          (track-mouse
+            (let (ev)
+              (while (progn (setq ev (read-event)) (mouse-movement-p ev))
+                (when-let* ((point (office-reader-pdf--locate ev page)))
+                  (setf (office-reader-pdf--state-drag state)
+                        (append (office-reader-pdf--state-drag state)
+                                (list (cons (nth 1 point) (nth 2 point)))))
+                  (office-reader--apply-result
+                   (office-reader-backend-hit-test 'pdf office-reader--doc page
+                                                   (nth 1 point) (nth 2 point) t))))))
+          (when (and (not editing) (office-reader-pdf--click-p state))
+            (office-reader-pdf--follow-link-at hit))))))))
+
+(defun office-reader-pdf-mouse-follow-link (event)
+  "Follow the link under the mouse EVENT, also in edit mode."
+  (interactive "e")
+  (office-reader--require-doc)
+  (office-reader-pdf--follow-link-at
+   (or (office-reader-pdf--locate event) (user-error "Click on a page"))))
 
 (defun office-reader-pdf-mouse-extend-selection (event)
   "Extend the text selection to EVENT."
@@ -2037,6 +2124,7 @@ Run again to bring the interface back."
   "<mouse-1>" #'ignore
   "<drag-mouse-1>" #'ignore
   "S-<down-mouse-1>" #'office-reader-pdf-mouse-extend-selection
+  "C-<down-mouse-1>" #'office-reader-pdf-mouse-follow-link
   "<double-mouse-1>" #'office-reader-pdf-mouse-select-word
   "<down-mouse-3>" #'office-reader-pdf-context-menu
   "<mouse-3>" #'ignore
@@ -2076,4 +2164,5 @@ bindings that win over them."
 
 (provide 'office-reader-pdf)
 (require 'office-reader-pdf-panels)
+(require 'office-reader-pdf-objects)
 ;;; office-reader-pdf.el ends here
