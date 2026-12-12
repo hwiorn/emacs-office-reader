@@ -1,0 +1,144 @@
+;;; office-reader-org-export-test.el --- Tests for the Org export backend  -*- lexical-binding: t; -*-
+
+;; Exports test/fixtures/org/sample.org to every format through the package's
+;; own engines, reopens the result with the same modules and asserts its
+;; structure.  Tests of a format skip when that module is not built, unless
+;; OFFICE_READER_REQUIRE_MODULES lists it.
+
+(require 'ert)
+(require 'cl-lib)
+(require 'json)
+(require 'org)
+(require 'office-reader)
+(require 'office-reader-org-export)
+
+(defconst ore-test--fixtures
+  (expand-file-name "fixtures/org/" (file-name-directory (or load-file-name buffer-file-name))))
+
+(defun ore-test--module (format)
+  "Load FORMAT's module, or skip unless OFFICE_READER_REQUIRE_MODULES lists it."
+  (let ((ready (or (featurep (office-reader-module-feature format))
+                   (office-reader-module-path format))))
+    (if (member (symbol-name format)
+                (split-string (or (getenv "OFFICE_READER_REQUIRE_MODULES") "") "[ ,]+" t))
+        (should ready)
+      (unless ready
+        (ert-skip (format "office-reader-%s-dyn is not built" format))))
+    (office-reader-require-module format)))
+
+(defun ore-test--workdir ()
+  "A fresh directory holding a copy of the fixtures; return its name."
+  (let ((dir (make-temp-file "ore-test" t)))
+    (copy-directory ore-test--fixtures dir nil t t)
+    (file-name-as-directory dir)))
+
+(defun ore-test--export (format &optional name)
+  "Export the sample (or fixture NAME) to FORMAT in a scratch copy; return the file."
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name (or name "sample.org") dir)))
+    (with-current-buffer (find-file-noselect org)
+      (unwind-protect
+          (office-reader-org-export-to-file format)
+        (set-buffer-modified-p nil)
+        (kill-buffer)))))
+
+(defun ore-test--unzip (file member)
+  "Contents of archive MEMBER of FILE, or skip when unzip is missing."
+  (unless (executable-find "unzip") (ert-skip "unzip is missing"))
+  (with-temp-buffer
+    (set-buffer-multibyte nil)
+    (call-process "unzip" nil t nil "-p" file member)
+    (decode-coding-string (buffer-string) 'utf-8)))
+
+(defun ore-test--unzip-list (file)
+  "Member names of the archive FILE."
+  (unless (executable-find "unzip") (ert-skip "unzip is missing"))
+  (with-temp-buffer
+    (call-process "unzip" nil t nil "-Z1" file)
+    (split-string (buffer-string) "\n" t)))
+
+(defun ore-test--count (regexp string)
+  (let ((n 0) (start 0))
+    (while (string-match regexp string start)
+      (setq n (1+ n) start (match-end 0)))
+    n))
+
+(defun ore-test--lines (text)
+  (split-string text "\n"))
+
+;;;; DOCX and PDF
+
+(defun ore-test--docx ()
+  (ore-test--module 'word)
+  (ore-test--export 'docx))
+
+(ert-deftest ore-docx-headings-and-text ()
+  (let* ((file (ore-test--docx))
+         (doc (office-reader-word-dyn-open file))
+         (text (office-reader-word-dyn-text doc))
+         (outline (mapcar (lambda (e) (cons (nth 0 e) (nth 1 e)))
+                          (office-reader-word-dyn-outline doc))))
+    (should (string-suffix-p ".docx" file))
+    (should (member '(1 . "소개 Introduction") outline))
+    (should (member '(2 . "목록 Lists") outline))
+    (should (member '(1 . "표와 그림 Tables and Figures") outline))
+    (should (member '(2 . "수식 Math") outline))
+    (should (string-match-p "굵게, 기울임, 밑줄, 취소선, 코드, verbatim 서식과" text))
+    (should (string-match-p "오피스 내보내기 Export Sample" text))
+    (should (string-match-p "def hello(name):" text))
+    (should (string-match-p "인용문입니다" text))))
+
+(ert-deftest ore-docx-lists-tables-and-math ()
+  (let* ((doc (office-reader-word-dyn-open (ore-test--docx)))
+         (lines (ore-test--lines (office-reader-word-dyn-text doc))))
+    (should (member "사과 apple" lines))
+    (should (member "중첩 항목 nested" lines))
+    (should (member "첫째 first" lines))
+    (should (cl-some (lambda (l) (string-prefix-p "용어" l)) lines))
+    (should (member "이름\t수량\t가격\t합계" lines))
+    (should (member "사과\t3\t1.5\t4.5" lines))
+    (should (cl-some (lambda (l) (string-match-p "\\`Table 1" l)) lines))
+    (should (cl-some (lambda (l) (string-match-p "\\`Figure 1" l)) lines))))
+
+(ert-deftest ore-docx-real-footnotes-toc-equations-and-image ()
+  (let* ((file (ore-test--docx))
+         (document (ore-test--unzip file "word/document.xml"))
+         (footnotes (ore-test--unzip file "word/footnotes.xml")))
+    (should (= 2 (ore-test--count "<w:footnoteReference " document)))
+    (should (string-match-p "첫 번째 각주 본문입니다" footnotes))
+    (should (string-match-p "이름 있는 각주 본문입니다" footnotes))
+    (should (string-match-p "TOC " document))
+    (should (= 2 (ore-test--count "<m:oMath>" document)))
+    (should (string-match-p "w:br w:type=\"page\"" document))
+    (should (string-match-p "SEQ Table" document))
+    (should (string-match-p "SEQ Figure" document))
+    (should (cl-some (lambda (m) (string-prefix-p "word/media/" m)) (ore-test--unzip-list file)))
+    (should (string-match-p "https://example.org/office" (ore-test--unzip file "word/_rels/document.xml.rels")))
+    (should (string-match-p "홍길동" (ore-test--unzip file "docProps/core.xml")))))
+
+(ert-deftest ore-docx-missing-image-is-an-error-naming-the-file ()
+  (ore-test--module 'word)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "missing.org" dir)))
+    (with-temp-file org (insert "* H\n[[file:nope.png]]\n"))
+    (with-current-buffer (find-file-noselect org)
+      (unwind-protect
+          (let ((err (should-error (office-reader-org-export-to-file 'docx))))
+            (should (string-match-p "nope\\.png" (error-message-string err))))
+        (set-buffer-modified-p nil)
+        (kill-buffer)))))
+
+(ert-deftest ore-pdf-has-the-text-and-pages ()
+  (ore-test--module 'word)
+  (ore-test--module 'pdf)
+  (let* ((file (ore-test--export 'pdf))
+         (doc (office-reader-pdf-dyn-open file))
+         (text (mapconcat (lambda (i) (office-reader-pdf-dyn-text doc i))
+                          (number-sequence 0 (1- (office-reader-pdf-dyn-page-count doc)))
+                          "\n")))
+    (should (>= (office-reader-pdf-dyn-page-count doc) 2))
+    (should (string-match-p "Introduction" text))
+    (should (string-match-p "𝑎2+𝑏2=𝑐2" (replace-regexp-in-string "[ \n]" "" text)))))
+
+(provide 'office-reader-org-export-test)
+;;; office-reader-org-export-test.el ends here

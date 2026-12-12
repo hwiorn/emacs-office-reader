@@ -1,0 +1,85 @@
+#+TITLE: 오피스 내보내기 Export Sample
+#+AUTHOR: 홍길동
+#+LANGUAGE: ko
+#+DATE: 2026-12-12
+#+PPTX_SLIDE_LEVEL: 1
+#+OPTIONS: toc:nil num:nil
+
+#+TOC: headlines 2
+
+* 소개 Introduction
+이 문서는 *굵게*, /기울임/, _밑줄_, +취소선+, ~코드~, =verbatim= 서식과
+[[https://example.org/office][외부 링크]]를 포함합니다. Water is H_{2}O and x^2 grows.[fn:1]
+두 번째 각주는 여기에 있습니다.[fn:note: 이름 있는 각주 본문입니다.]
+
+#+BEGIN_NOTES
+발표자 노트: 소개 슬라이드의 말씀 자료입니다.
+#+END_NOTES
+
+** 목록 Lists
+- 사과 apple
+  - 중첩 항목 nested
+- 배 pear
+- 귤 tangerine
+
+순서 있는 목록은 다음과 같습니다.
+
+1. 첫째 first
+2. 둘째 second
+
+용어 목록:
+
+- 용어 :: 설명입니다 definition text
+- Term :: Another definition
+
+#+PAGEBREAK:
+
+* 표와 그림 Tables and Figures
+#+NAME: fruit
+#+CAPTION: 과일 가격표 Fruit prices
+#+ATTR_DOCX: :span t
+| 이름 | 수량 | 가격 | 합계 |
+|------+------+------+------|
+| 사과 |    3 |  1.5 |  4.5 |
+| 배   |    4 |  2.0 |  8.0 |
+| 합계 | <    |      |  12.5 |
+#+TBLFM: @2$4..@3$4=$2*$3;%.1f::@4$4=vsum(@2$4..@3$4);%.1f
+
+#+ATTR_XLSX: :chart column
+#+CAPTION: 분기 매출 Quarterly sales
+| 분기 | 매출 |
+|------+------|
+| Q1   |  100 |
+| Q2   |  140 |
+| Q3   |  120 |
+
+#+CAPTION: 파란 그림 Blue figure
+#+ATTR_DOCX: :width 8cm
+[[file:figure.png]]
+
+** 수식 Math
+인라인 수식 \(E = mc^2\) 과 별도 수식:
+
+\begin{equation}
+a^2 + b^2 = c^2
+\end{equation}
+
+* 코드와 인용 Code and Quotes
+#+BEGIN_SRC python
+def hello(name):
+    return f"안녕 {name}"
+#+END_SRC
+
+#+BEGIN_EXAMPLE
+plain example
+  indented
+#+END_EXAMPLE
+
+#+BEGIN_QUOTE
+인용문입니다. A quoted paragraph.
+#+END_QUOTE
+
+* Footnote section
+마지막 문단입니다.
+
+[fn:1] 첫 번째 각주 본문입니다.
