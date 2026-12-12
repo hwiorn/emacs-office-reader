@@ -663,6 +663,7 @@ icons spread the same glyphs, or use their own list when it has that many.")
                      (str (office-reader-grid--decorate
                            (if bar (office-reader-grid--apply-bar body bar) body)
                            (if shown flags 0) total))
+                     (decorated (or bar icon spark))
                      (cell-face (if link (list 'office-reader-grid-hyperlink face) face))
                      (anchor-key (and merge (office-reader-grid--key (aref merge 0) (aref merge 1))))
                      (span-beg pos)
@@ -676,11 +677,20 @@ icons spread the same glyphs, or use their own list when it has that many.")
                                (office-reader-grid--slice str offset
                                                           (+ offset w (if (= k span-end) 0 1))))
                  do (let ((beg pos))
-                      (emit (propertize (copy-sequence piece)
-                                        'face cell-face
-                                        'office-reader-grid-cell
-                                        (or anchor-key (office-reader-grid--key r ck))
-                                        'office-reader-grid-hyperlink link))
+                      (emit (if decorated
+                                ;; Bar, icon and sparkline faces stay on top of the cell's.
+                                (let ((out (propertize (copy-sequence piece)
+                                                       'office-reader-grid-cell
+                                                       (or anchor-key (office-reader-grid--key r ck))
+                                                       'office-reader-grid-hyperlink link)))
+                                  (when cell-face
+                                    (add-face-text-property 0 (length out) cell-face t out))
+                                  out)
+                              (propertize (copy-sequence piece)
+                                          'face cell-face
+                                          'office-reader-grid-cell
+                                          (or anchor-key (office-reader-grid--key r ck))
+                                          'office-reader-grid-hyperlink link)))
                       (unless merge
                         (puthash (office-reader-grid--key r ck) (cons beg pos) cell-pos))
                       (setq offset (+ offset w 1))))

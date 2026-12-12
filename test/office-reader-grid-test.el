@@ -590,3 +590,73 @@
                    (list 'mouse-1 (list (selected-window) 'mode-line '(0 . 0) 0)))))
       (should (= 1.5 office-reader-grid--zoom))
       (should (string-match-p "150%" (office-reader-grid--mode-line))))))
+
+(defun orgrid-test--built (inputs &rest commands)
+  "Path of an xlsx built in the module: INPUTS ((CELL TEXT)...), then COMMANDS (ID . PLIST)."
+  (orgrid-test--require-module)
+  (let ((doc (office-reader-grid-dyn-new))
+        (file (make-temp-file "org-built" nil ".xlsx")))
+    (pcase-dolist (`(,cell ,text) inputs)
+      (office-reader-grid-dyn-execute doc "cell.set" (json-serialize (list :cell cell :input text))))
+    (pcase-dolist (`(,id . ,params) commands)
+      (office-reader-grid-dyn-execute doc id (json-serialize params)))
+    (office-reader-grid-dyn-save doc file 'xlsx)
+    file))
+
+(defconst orgrid-test--numbers
+  '(("A1" "N") ("A2" "10") ("A3" "20") ("A4" "30") ("A5" "40"))
+  "A header and four numbers in column A.")
+
+(defun orgrid-test--cell-prop (ref prop &optional offset)
+  "Text property PROP of the character OFFSET (default 0) into cell REF."
+  (pcase-let ((`(,row . ,col) (office-reader-grid-parse-a1 ref)))
+    (get-text-property (+ (car (office-reader-grid-layout-cell-bounds
+                                office-reader-grid--layout row col))
+                          (or offset 0))
+                       prop)))
+
+
+;;;; Data bars, icon sets and sparklines
+
+(ert-deftest orgrid-data-bars-fill-part-of-the-cell ()
+  (let ((file (orgrid-test--built
+               orgrid-test--numbers
+               '("home.conditionalFormat" :range "A2:A5" :rule (:type "dataBar")))))
+    (orgrid-test--visiting file
+      (let ((low (orgrid-test--cell-prop "A2" 'office-reader-grid-data-bar))
+            (high (orgrid-test--cell-prop "A5" 'office-reader-grid-data-bar)))
+        (should (and (numberp low) (numberp high) (> high low)))
+        (should-not (orgrid-test--cell-prop "A1" 'office-reader-grid-data-bar))
+        (should (equal (orgrid-test--cell-text "A5") "40"))
+        (let ((face (orgrid-test--cell-prop "A5" 'face)))
+          (should (cl-some (lambda (f) (and (consp f) (plist-get f :background)))
+                           (if (keywordp (car-safe face)) (list face) face))))))))
+
+(ert-deftest orgrid-icon-sets-prefix-the-value-with-a-glyph ()
+  (let ((file (orgrid-test--built
+               orgrid-test--numbers
+               '("home.conditionalFormat" :range "A2:A5"
+                 :rule (:type "iconSet" :set "3Arrows")))))
+    (orgrid-test--visiting file
+      (should (equal (orgrid-test--cell-prop "A2" 'office-reader-grid-icon) '("3Arrows" . 0)))
+      (should (string-match-p "\\`▼ +10\\'" (orgrid-test--cell-text "A2")))
+      (should (string-match-p "\\`▲ +40\\'" (orgrid-test--cell-text "A5")))
+      (let ((face (orgrid-test--cell-prop "A5" 'face)))
+        (should (equal (plist-get (if (keywordp (car-safe face)) face (car-safe face)) :foreground)
+                       "#5cb85c"))))))
+
+(ert-deftest orgrid-sparklines-draw-block-characters-in-their-cell ()
+  (let ((file (orgrid-test--built
+               orgrid-test--numbers
+               '("insert.sparkline" :range "A2:A5" :location "C2" :type "line"))))
+    (orgrid-test--visiting file
+      (should (equal (string-trim (orgrid-test--cell-text "C2")) "▁▃▆█"))
+      (should (equal (orgrid-test--cell-prop "C2" 'office-reader-grid-sparkline) "line")))))
+
+(ert-deftest orgrid-win-loss-sparklines-mark-gains-and-losses ()
+  (let ((file (orgrid-test--built
+               '(("A1" "3") ("B1" "-2") ("C1" "5"))
+               '("insert.sparkline" :range "A1:C1" :location "E1" :type "winLoss"))))
+    (orgrid-test--visiting file
+      (should (equal (string-trim (orgrid-test--cell-text "E1")) "▀▄▀")))))
+
