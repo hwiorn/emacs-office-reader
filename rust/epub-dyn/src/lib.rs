@@ -329,6 +329,13 @@ fn set_spine_item(env: &Env, doc: Value<'_>, index: usize, linear: Value<'_>, pr
     with_mut(handle(doc)?, |b| b.set_spine_item(index, linear.is_not_nil(), &properties))
 }
 
+/// Archive paths of the images the manifest of DOC lists.
+#[defun]
+fn images<'e>(env: &'e Env, doc: Value<'_>) -> Result<Value<'e>> {
+    let images = with_ref(handle(doc)?, |b| b.images())?;
+    strings(env, &images)
+}
+
 /// Archive path of the cover image of DOC, or nil.
 #[defun]
 fn cover<'e>(env: &'e Env, doc: Value<'_>) -> Result<Value<'e>> {

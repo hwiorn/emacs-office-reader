@@ -448,6 +448,16 @@ impl Book {
         })
     }
 
+    /// Archive paths of the images the manifest lists.
+    pub fn images(&self) -> Result<Vec<String>, String> {
+        let opf = self.opf()?;
+        Ok(package_items(&opf, &self.opf_path)
+            .into_iter()
+            .filter(|i| i.media_type.starts_with("image/"))
+            .map(|i| i.path)
+            .collect())
+    }
+
     /// Archive path of the cover image: the manifest item with the
     /// `cover-image` property, else the item the EPUB 2 `cover` meta names.
     pub fn cover(&self) -> Result<Option<String>, String> {

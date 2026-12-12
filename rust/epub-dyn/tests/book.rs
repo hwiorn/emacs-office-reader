@@ -434,6 +434,7 @@ fn spine_item_and_cover_edits_are_undoable_steps() {
 
     assert_eq!(book.cover().unwrap(), None);
     let image = "EPUB/media/file0.png".to_string();
+    assert!(book.images().unwrap().contains(&image));
     book.set_cover(Some(&image)).unwrap();
     assert_eq!(book.cover().unwrap(), Some(image));
     assert_eq!(book.undo_labels()[0], "Set cover");
