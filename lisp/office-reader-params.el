@@ -93,13 +93,16 @@ Quotes, brackets, braces and parentheses nest."
 ;;;; Types
 
 (defun office-reader-params--alternatives (text)
-  "The leading `a|b|\"c\"' alternatives of TEXT as a list of strings, or nil."
-  (when (string-match
+  "The leading `a|b|\"c\"' alternatives of TEXT as a list of strings, or nil.
+Alternatives that go on in another form (`\"a\" | {theme}', `\"a\"|\"b\"|…') are an
+open set, not a choice, and give nil."
+  (when (and (string-match
          (rx bos (* space)
              (group (or (seq ?\" (* (not ?\")) ?\") (+ (any alnum ?_ ?- ?.)))
                     (+ (* space) ?| (* space)
                        (or (seq ?\" (* (not ?\")) ?\") (+ (any alnum ?_ ?- ?.))))))
          text)
+             (not (string-match-p (rx bos (* space) (or ?| ?… "...")) (substring text (match-end 0)))))
     (mapcar (lambda (alt) (string-trim (string-trim alt) "\"" "\""))
             (split-string (match-string 1 text) (rx (* space) ?| (* space))))))
 
@@ -148,6 +151,8 @@ Quotes, brackets, braces and parentheses nest."
          ((cdr alts) (list :type 'json :nullable nullable))
          (t (append (office-reader-params--classify (car alts))
                     (list :nullable nullable))))))
+     ((and (string-match-p "|" text) (string-match-p (rx bos (? ?\") (any alnum ?# ?_)) text))
+      (list :type 'any))
      ((string-match (rx bos (? ?\") (group (+ (any alnum ?_ ?. ?-)))) text)
       (list :type (office-reader-params--word-type (match-string 1 text))))
      (t (list :type 'string)))))

@@ -31,6 +31,7 @@
 (require 'office-reader-core)
 (require 'office-reader-commands)
 (require 'office-reader-grid-render)
+(require 'office-reader-grid-dialogs)
 
 (declare-function office-reader-grid-dyn-open "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-new "office-reader-grid-dyn")

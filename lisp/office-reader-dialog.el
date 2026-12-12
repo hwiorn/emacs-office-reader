@@ -231,9 +231,10 @@ runs the command, :undo takes one run back; both run in SOURCE."
             office-reader-dialog--previewed nil
             office-reader-dialog--source source)
       (office-reader-dialog--build title schema defaults))
-    (select-window (display-buffer-in-side-window
-                    buffer (append '((window-parameters (no-delete-other-windows . t)))
-                                   office-reader-dialog-window-parameters)))
+    (save-current-buffer
+      (select-window (display-buffer-in-side-window
+                      buffer (append '((window-parameters (no-delete-other-windows . t)))
+                                     office-reader-dialog-window-parameters))))
     buffer))
 
 (defun office-reader-dialog--close ()

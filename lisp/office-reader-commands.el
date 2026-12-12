@@ -149,16 +149,32 @@ Customize."
         (cdr (assoc choice labels)))
     schema))
 
+(defun office-reader-commands--dialog-command-p (format id)
+  "Non-nil when the engine's label for ID of FORMAT ends in an ellipsis.
+Office marks the commands that open a dialog that way; the engine opens it
+when the command runs without parameters."
+  (string-suffix-p "\u2026" (or (alist-get 'label (gethash id (office-reader-commands--engine-index
+                                                              format)))
+                                 "")))
+
 (defun office-reader-commands--ask-and-run (format id label)
-  "Ask for the parameters command ID of FORMAT needs from its signature, then run it.
-A command with parameters it can do without runs straight away."
+  "Run command ID of FORMAT, asking for the parameters it needs from its signature.
+A command with parameters it can do without runs straight away; one that
+the engine shows a dialog for runs bare so the dialog opens, and is asked for
+only when the engine refuses.  One required field is asked in the
+minibuffer, several in a form."
   (let ((schema (office-reader-commands-schema format id)))
-    (if (not (office-reader-params-required-p schema))
-        (office-reader-execute id nil)
+    (cond
+     ((not (office-reader-params-required-p schema))
+      (office-reader-execute id nil))
+     ((and (office-reader-commands--dialog-command-p format id)
+           (condition-case nil (progn (office-reader-execute id nil) t)
+             (user-error nil))))
+     (t
       (let ((schema (office-reader-commands--choose-alternative schema)))
         (if (office-reader-commands--form-p schema)
             (office-reader-results-open-form format id nil label schema)
-          (office-reader-execute id (office-reader-params-ask schema)))))))
+          (office-reader-execute id (office-reader-params-ask schema))))))))
 
 (defun office-reader-run-engine-command (format id)
   "Run engine command ID of FORMAT in the current buffer."

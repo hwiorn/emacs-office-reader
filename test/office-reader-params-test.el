@@ -105,6 +105,12 @@
   (let ((schema (office-reader-params-parse "{range?, id}")))
     (should (eq (plist-get (office-reader-params-test--field schema "id") :type) 'any))))
 
+(ert-deftest office-reader-params-test-open-alternatives-are-not-a-choice ()
+  (let ((schema (office-reader-params-parse
+                 "{color: \"#C00000\" | \"auto\" | {theme: 4}, name: \"Good\"|\"Bad\"|…}")))
+    (should (eq (plist-get (office-reader-params-test--field schema "color") :type) 'any))
+    (should (eq (plist-get (office-reader-params-test--field schema "name") :type) 'any))))
+
 (ert-deftest office-reader-params-test-nullable-union ()
   (let ((schema (office-reader-params-parse "{\"color\": \"RRGGBB\" | null}")))
     (should (eq (plist-get (office-reader-params-test--field schema "color") :type) 'string))

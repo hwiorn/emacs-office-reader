@@ -28,6 +28,9 @@
 (require 'office-reader-params)
 (require 'office-reader-dialog)
 
+(declare-function office-reader-run-command "office-reader-commands")
+(declare-function office-reader-deck-goto "office-reader-deck")
+
 (defvar office-reader-results-inhibit nil
   "Non-nil while a form previews a command: results are not shown.")
 
@@ -59,11 +62,12 @@ result.  A dialog without an entry gets the form of its command's schema.")
   "Run command ID with PARAMS, as a form's OK does."
   (office-reader-execute id params))
 
-(defun office-reader-results-open-form (format id params title schema &optional defaults)
+(defun office-reader-results-open-form (format id params title schema &optional defaults build)
   "Open the form for SCHEMA that runs command ID of FORMAT with PARAMS plus its values.
-TITLE labels the form; DEFAULTS seeds its fields.  A command that edits the
-document previews live."
-  (let* ((merge (lambda (form) (append form params)))
+TITLE labels the form; DEFAULTS seeds its fields; BUILD, when given, turns the
+form's plist into the command's params (default: the plist itself).  A command
+that edits the document previews live."
+  (let* ((merge (lambda (form) (append (if build (funcall build form) form) params)))
          (mutating (and office-reader-dialog-mutating-function
                         (funcall office-reader-dialog-mutating-function format id)))
          (buffer (current-buffer)))
@@ -78,7 +82,7 @@ document previews live."
                                     (office-reader-results--run id (funcall merge form))))
                          :undo (lambda ()
                                  (let ((office-reader-results-inhibit t))
-                                   (office-reader-undo))))))))
+                                   (office-reader-run-command "edit.undo"))))))))
 
 (defun office-reader-results--schema-dialog (format id params request)
   "Open the form of command ID's own schema for the dialog REQUEST."
@@ -224,6 +228,13 @@ document previews live."
     (if-let* ((jumper (alist-get office-reader-format office-reader-results-issue-jumpers)))
         (funcall jumper issue)
       (user-error "office-reader: %s cannot jump to an issue" office-reader-format))))
+
+(defun office-reader-results--jump-to-slide (issue)
+  "Show the slide of the spelling ISSUE."
+  (office-reader-deck-goto (or (plist-get issue :slide) 0)))
+
+(setf (alist-get 'deck office-reader-results-issue-jumpers)
+      #'office-reader-results--jump-to-slide)
 
 (defvar-keymap office-reader-results-issues-mode-map
   :doc "Keys of the issues list."
