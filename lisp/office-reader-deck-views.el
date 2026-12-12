@@ -278,15 +278,23 @@ HIDDEN is the list of hidden slide indices."
             paragraphs)))
 
 (defun office-reader-deck-outline--read-deck ()
-  "The deck as a list of plists (:index :title-id :body-id :title :body)."
-  (cl-loop for index below office-reader--page-count
-           for shapes = (office-reader-deck--slide-shapes index)
-           for title = (office-reader-deck-outline--placeholder shapes '("title" "ctrTitle"))
-           for body = (office-reader-deck-outline--placeholder shapes '("body" "obj" "subTitle"))
-           collect (list :index index
-                         :title-id (plist-get title :id) :title (or (plist-get title :text) "")
-                         :body-id (plist-get body :id)
-                         :body (and body (office-reader-deck-outline--body-lines (plist-get body :id))))))
+  "The deck as a list of plists (:index :title-id :body-id :title :body).
+`shape.inspect' reads the engine's current slide, so each slide is made
+current in turn, and the original one again at the end."
+  (let ((doc (office-reader-deck--doc))
+        (original (office-reader-deck--current)))
+    (unwind-protect
+        (cl-loop for index below office-reader--page-count
+                 for shapes = (progn (office-reader-deck-dyn-goto-slide doc index)
+                                     (office-reader-deck--slide-shapes index))
+                 for title = (office-reader-deck-outline--placeholder shapes '("title" "ctrTitle"))
+                 for body = (office-reader-deck-outline--placeholder shapes '("body" "obj" "subTitle"))
+                 collect (list :index index
+                               :title-id (plist-get title :id) :title (or (plist-get title :text) "")
+                               :body-id (plist-get body :id)
+                               :body (and body (office-reader-deck-outline--body-lines
+                                                (plist-get body :id)))))
+      (office-reader-deck-dyn-goto-slide doc original))))
 
 (defun office-reader-deck-outline--fill ()
   "Fill the outline buffer from the deck, unless it holds unapplied edits."

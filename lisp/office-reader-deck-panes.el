@@ -305,8 +305,10 @@ point goes there."
 
 (defun office-reader-deck-comment--step (id)
   "Run comment.next or comment.prev (ID), then show that comment."
-  (let* ((raw (office-reader-deck--exec id (list :slide (office-reader-deck--current)
-                                                 :index office-reader-deck--comment-index)))
+  (let* ((raw (office-reader-deck--exec
+               id (append (list :slide (office-reader-deck--current))
+                          (and office-reader-deck--comment-index
+                               (list :index office-reader-deck--comment-index)))))
          (slide (plist-get raw :slide)))
     (when slide
       (office-reader-deck-goto slide)
@@ -538,8 +540,7 @@ point goes there."
 (defun office-reader-deck-properties--field (name label value apply)
   "Add the field NAME labelled LABEL with VALUE; APPLY gets the new text when it changed."
   (widget-insert (format "%-12s " label))
-  (let ((widget (widget-create 'editable-field :size 18 :format "%v" (or value ""))))
-    (widget-insert "\n")
+  (let ((widget (widget-create 'editable-field :size 18 :format "%v\n" (or value ""))))
     (push (list name widget (or value "") apply) office-reader-deck-properties--fields)))
 
 (defun office-reader-deck-properties--exec (id &optional params)
@@ -646,14 +647,17 @@ point goes there."
           (list :duration (round (office-reader-deck-properties--number text "Duration")))))))))
 
 (defun office-reader-deck-properties-apply ()
-  "Apply the fields that were edited to the selected shapes or the slide."
+  "Apply the fields that were edited to the selected shapes or the slide.
+The new values are read before the first command runs, since each command
+refills the pane."
   (interactive)
-  (let ((changed (cl-remove-if (lambda (f) (equal (string-trim (widget-value (nth 1 f)))
-                                                    (string-trim (nth 2 f))))
-                               (reverse office-reader-deck-properties--fields))))
+  (let ((edits (cl-loop for field in (reverse office-reader-deck-properties--fields)
+                        for text = (string-trim (widget-value (nth 1 field)))
+                        unless (equal text (string-trim (nth 2 field)))
+                        collect (cons (nth 3 field) text))))
     (set-buffer-modified-p nil)
-    (dolist (field changed)
-      (funcall (nth 3 field) (string-trim (widget-value (nth 1 field)))))
+    (dolist (edit edits)
+      (funcall (car edit) (cdr edit)))
     (office-reader-deck-pane-refresh)))
 
 (defun office-reader-deck-properties--fill ()
@@ -662,9 +666,12 @@ point goes there."
     (let ((inhibit-read-only t)
           (position (point))
           (ids (office-reader-deck-pane--in-deck (office-reader-deck--selected-ids))))
-      (erase-buffer)
+      (let ((inhibit-modification-hooks t))   ; widget.el objects to deleting several fields at once
+        (erase-buffer))
       (remove-overlays)
-      (setq office-reader-deck-properties--fields nil)
+      (setq office-reader-deck-properties--fields nil
+            widget-field-list nil
+            widget-field-new nil)
       (if ids
           (office-reader-deck-properties--shape-fields ids)
         (office-reader-deck-properties--slide-fields))

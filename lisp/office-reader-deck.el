@@ -496,17 +496,16 @@ available; decorations with a note show it on hover."
          (index office-reader--current-page)
          (win (or (office-reader-deck--main-window) (selected-window))))
     (erase-buffer)
+    (setq office-reader-deck--decorations (office-reader-deck-overlay--decorations index))
     (if (not (office-reader--can-display-images-p))
-        (progn (setq office-reader-deck--display-width nil
-                     office-reader-deck--decorations nil)
+        (progn (setq office-reader-deck--display-width nil)
                (insert (office-reader-deck--text-view index)))
       (let* ((backing (office-reader--backing-scale win))
              (width (office-reader-deck--fit-width win))
              (png (office-reader-deck--render index (round (* width backing))))
              (editing (not buffer-read-only))
-             (decorations (office-reader-deck-overlay--decorations index)))
-        (setq office-reader-deck--display-width width
-              office-reader-deck--decorations decorations)
+             (decorations office-reader-deck--decorations))
+        (setq office-reader-deck--display-width width)
         (insert (propertize " " 'display
                             (office-reader-deck--image-spec
                              png backing
@@ -1537,18 +1536,29 @@ Dragging one of several selected slides moves them all."
 (defconst office-reader-deck--show-tools '(pointer pen highlighter laser eraser)
   "Tools of a slide show; all but `pointer' act while the left button is down.")
 
+(defun office-reader-deck--segment-distance-squared (p a b)
+  "Squared distance of point P to the segment from A to B; all are (X . Y)."
+  (let* ((dx (- (car b) (car a))) (dy (- (cdr b) (cdr a)))
+         (len2 (+ (* dx dx) (* dy dy)))
+         (u (if (zerop len2) 0.0
+              (max 0.0 (min 1.0 (/ (+ (* (- (car p) (car a)) dx) (* (- (cdr p) (cdr a)) dy))
+                                   (float len2))))))
+         (qx (- (car p) (+ (car a) (* u dx)))) (qy (- (cdr p) (+ (cdr a) (* u dy)))))
+    (+ (* qx qx) (* qy qy))))
+
 (defun office-reader-deck--show-erase-near (points)
   "Remove the strokes of the shown slide that pass within 20 pixels of POINTS."
   (let* ((index office-reader-deck--show-index)
-         (ink (gethash index office-reader-deck--show-ink))
          (near (lambda (stroke)
-                 (cl-some (lambda (q)
-                            (cl-some (lambda (p) (< (+ (expt (- (car p) (car q)) 2)
-                                                       (expt (- (cdr p) (cdr q)) 2))
-                                                    400))
-                                     points))
-                          (if (symbolp (car stroke)) (cdr stroke) stroke)))))
-    (puthash index (cl-remove-if near ink) office-reader-deck--show-ink)
+                 (let ((line (if (symbolp (car stroke)) (cdr stroke) stroke)))
+                   (cl-some (lambda (q)
+                              (cl-loop for (a b) on line
+                                       thereis (< (office-reader-deck--segment-distance-squared
+                                                   q a (or b a))
+                                                  400)))
+                            points)))))
+    (puthash index (cl-remove-if near (gethash index office-reader-deck--show-ink))
+             office-reader-deck--show-ink)
     (office-reader-deck--show-draw)))
 
 (defun office-reader-deck--show-tool-stroke (points temporary)

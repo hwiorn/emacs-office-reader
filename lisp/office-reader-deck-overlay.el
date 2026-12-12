@@ -63,7 +63,7 @@ Those of a comment also carry :comment, the comment's index on the slide.")
 (defvar-local office-reader-deck--click-point nil
   "Reference point (X . Y) of the last right-click on the slide, where a new comment goes.")
 
-(defconst office-reader-deck-overlay--marker-size '(20.0 . 18.0)
+(defconst office-reader-deck-overlay--marker-size '(26.0 . 22.0)
   "Width and height in reference pixels of a comment marker.")
 
 ;;;; Decorations: comments and annotations
