@@ -240,5 +240,57 @@
                          :uid))
       (should (timerp office-reader-deck--recovery-timer)))))
 
+(defun orr-test--menu-item (format id)
+  "The menu item vector of command ID of FORMAT."
+  (let ((entry (cl-find id (office-reader-commands-entries format)
+                        :key (lambda (e) (plist-get e :id)) :test #'equal)))
+    (office-reader-commands--menu-item entry format)))
+
+(defun orr-test--item-enabled-p (item)
+  "Evaluate the :enable form of the menu ITEM."
+  (eval (plist-get (append (cddr (append item nil)) nil) :enable) t))
+
+(ert-deftest orr-menu-items-follow-the-engines-enabled-state ()
+  (orr-test--visiting deck "sample.pptx"
+    (office-reader-execute "slide.go" (list :index 1))
+    (let ((font (orr-test--menu-item 'deck "format.fontDialog")))
+      (should-not (orr-test--item-enabled-p font))
+      (office-reader-execute "selection.select" (list :ids [263]))
+      (should (orr-test--item-enabled-p font)))))
+
+(ert-deftest orr-menu-toggles-show-the-engines-state ()
+  (orr-test--visiting word "sample.docx"
+    (office-reader-run-command "caret.docStart")
+    (let ((bold (orr-test--menu-item 'word "format.bold")))
+      (should (eq (plist-get (cddr (append bold nil)) :style) 'toggle))
+      (should-not (eval (plist-get (cddr (append bold nil)) :selected) t))
+      (office-reader-run-command "caret.wordRight")
+      (office-reader-run-engine-command 'word "format.bold")
+      (should (eval (plist-get (cddr (append bold nil)) :selected) t))
+      (should (string-prefix-p "\u2713 " (office-reader-commands--decorate
+                                          'word (cl-find "format.bold"
+                                                         (office-reader-commands-entries 'word)
+                                                         :key (lambda (e) (plist-get e :id))
+                                                         :test #'equal)))))))
+
+(ert-deftest orr-grid-toggle-reads-the-active-cells-style ()
+  (orr-test--visiting grid "ext.xlsx"
+    (office-reader-grid--select-cell 0 0)
+    (should (office-reader-commands-on-p 'grid "home.bold"))
+    (office-reader-grid--select-cell 1 0)
+    (setq office-reader-commands--state-cache nil)
+    (should-not (office-reader-commands-on-p 'grid "home.bold"))))
+
+(ert-deftest orr-embark-labels-describe-the-object ()
+  (orr-test--visiting grid "ext.xlsx"
+    (office-reader-grid--select-cell 1 2)
+    (should (equal (office-reader-commands-target-label) "cell C2")))
+  (orr-test--visiting deck "sample.pptx"
+    (office-reader-deck-goto 0)
+    (should (equal (office-reader-commands-target-label) "slide 1")))
+  (orr-test--visiting word "sample.docx"
+    (should (string-match-p "\\`text on page 1\\'\\|\\`page 1\\'"
+                            (office-reader-commands-target-label)))))
+
 (provide 'office-reader-results-test)
 ;;; office-reader-results-test.el ends here

@@ -1336,7 +1336,8 @@ Keys are read through `office-reader-commands--toggles'; nil when unknown."
   "Hash table of id to enabled state from the engine catalog COMMANDS (plists)."
   (let ((table (make-hash-table :test #'equal)))
     (dolist (command commands table)
-      (puthash (plist-get command :id) (not (eq (plist-get command :enabled) :false)) table))))
+      (puthash (plist-get command :id)
+               (not (memq (plist-get command :enabled) '(nil :false))) table))))
 
 (defun office-reader-execute (id &optional params)
   "Run engine command ID with PARAMS (plist) and apply the result."

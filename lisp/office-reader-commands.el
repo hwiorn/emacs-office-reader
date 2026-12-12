@@ -284,6 +284,9 @@ means on.")
               office-reader-commands--state-cache cache))
       (cons (nth 1 cache) (nth 2 cache)))))
 
+(add-hook 'office-reader-execute-functions
+          (lambda (&rest _) (setq office-reader-commands--state-cache nil)))
+
 (defun office-reader-commands-enabled-p (format id)
   "Non-nil when the engine of FORMAT enables command ID for the current state."
   (let ((table (car (and (eq format office-reader-format)
