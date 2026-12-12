@@ -148,6 +148,30 @@
     (should (equal '("Elsewhere") (mapcar (lambda (d) (plist-get d :note))
                                           office-reader-deck--decorations)))))
 
+;;;; External annotations
+
+(ert-deftest ordp-annotating-selected-shapes-writes-a-slide-rect-record-and-draws-it ()
+  (ordp-test--editing
+    (let* ((office-reader-annotation-format 'el)
+           (office-reader-annotation-directory (make-temp-file "ordp-ann" t))
+           (id (plist-get (car (office-reader-deck--slide-shapes)) :id)))
+      (setq office-reader-annotation--sidecars nil)
+      (office-reader-execute "selection.select" (list :ids (vector id)))
+      (let* ((anchor (office-reader-annotation-selection 'deck office-reader--doc))
+             (loc (plist-get anchor :location)))
+        (should (= 1 (plist-get loc :slide)))
+        (should (equal "Northern Lights" (plist-get anchor :quote)))
+        (let ((rect (car (plist-get loc :rects))))
+          (should (< (abs (- 120.0 (nth 0 rect))) 0.01))
+          (should (< (abs (- 188.0 (nth 3 rect))) 0.01))))
+      (let ((inhibit-message t))
+        (office-reader-annotate-note "Fix the title"))
+      (let ((record (car (office-reader-annotation-records))))
+        (should (string-match-p "\\`slide=1;rect=120,88,720,188\\'" (plist-get record :location)))
+        (should (equal "Fix the title" (plist-get record :note))))
+      (should (equal '("Fix the title") (mapcar (lambda (d) (plist-get d :note))
+                                                office-reader-deck--decorations))))))
+
 ;;;; Animations, selection and properties
 
 (ert-deftest ordp-animation-pane-lists-reorders-and-times ()
@@ -371,6 +395,41 @@
           (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) t)))
             (office-reader-deck-masters-delete))
           (should-not (member "Renamed layout" (office-reader-deck-pane--in-deck (funcall layouts)))))))))
+
+;;;; Workspaces
+
+(ert-deftest ordp-properties-pane-opens-beside-the-thumbnails-slide-and-notes ()
+  (ordp-test--editing
+    (office-reader-deck-toggle-layout)
+    (should (= 3 (length (window-list))))
+    (ordp-test--open (office-reader-deck-properties-pane))
+    (should (= 4 (length (window-list))))
+    (let ((pane (get-buffer-window (ordp-test--pane 'properties))))
+      (should (eq 'right (window-parameter pane 'window-side)))
+      (should (> (window-pixel-left pane)
+                 (window-pixel-left (get-buffer-window ordp-test--deck)))))
+    (with-current-buffer ordp-test--deck
+      (office-reader-execute "selection.select"
+                             (list :ids (vector (plist-get (car (office-reader-deck--slide-shapes)) :id)))))
+    (with-current-buffer (ordp-test--pane 'properties)
+      (should (string-match-p "Title 1" (buffer-string))))
+    ;; Starting a show from the pane window must not trip over the side window.
+    (let ((office-reader-deck-show-new-frame nil))
+      (with-current-buffer ordp-test--deck (office-reader-deck-show-from-current))
+      (with-current-buffer "*Slide Show: sample.pptx*" (office-reader-deck-show-end)))))
+
+(ert-deftest ordp-notes-page-view-splits-slide-and-notes-evenly ()
+  (ordp-test--editing
+    (office-reader-deck-notes-page-view)
+    (should (= 2 (length (window-list))))
+    (let* ((notes-buffer (buffer-local-value 'office-reader-deck--notes-buffer ordp-test--deck))
+           (main (get-buffer-window ordp-test--deck))
+           (notes (get-buffer-window notes-buffer)))
+      (should (< (abs (- (window-total-height main) (window-total-height notes))) 2))
+      (should (eq notes (selected-window)))
+      (should (equal (office-reader-deck-dyn-notes
+                      (buffer-local-value 'office-reader--doc ordp-test--deck) 0)
+                     (with-current-buffer notes-buffer (buffer-string)))))))
 
 ;;;; Guides
 

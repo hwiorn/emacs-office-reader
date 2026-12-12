@@ -1334,6 +1334,10 @@
   :menu ("Slide Show")
   :keys (:emacs "M-<f5>" :show "v")
   :mode both)
+ (:id "ui.notes-page-view"
+  :ko "슬라이드 노트 페이지 보기"
+  :menu ("View" "Presentation Views")
+  :mode both)
  (:id "ui.focus-thumbnails"
   :ko "슬라이드 축소판 창으로 이동"
   :menu ("View" "Presentation Views")

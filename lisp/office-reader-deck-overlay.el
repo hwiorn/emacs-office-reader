@@ -24,17 +24,16 @@
 (require 'cl-lib)
 (require 'subr-x)
 (require 'office-reader-core)
+(require 'office-reader-annotate)
 
 (defvar office-reader-deck--ref-width)
 (defvar office-reader-deck--px-per-pt)
 (declare-function office-reader-deck--exec "office-reader-deck")
 (declare-function office-reader-deck--current "office-reader-deck")
 (declare-function office-reader-deck--redisplay "office-reader-deck")
-(declare-function office-reader-annotation-records "office-reader-annotate")
-(declare-function office-reader-annotation-location "office-reader-annotate")
-(declare-function office-reader-annotation-color "office-reader-annotate")
-(defvar office-reader-annotations-mode)
-(defvar office-reader-annotation-opacity)
+(declare-function office-reader-deck--selected-ids "office-reader-deck")
+(declare-function office-reader-deck--slide-shapes "office-reader-deck")
+(declare-function office-reader-deck-dyn-shape-rect "office-reader-deck-dyn")
 
 (defcustom office-reader-deck-comment-color "#f2b800"
   "Fill of the comment markers on a slide."
@@ -220,6 +219,37 @@ F converts reference pixels to image pixels.  Nil when no layer is on."
            (and guides (office-reader-deck-overlay-guides-svg guides pt-w pt-h k))
            (and office-reader-deck--show-rulers
                 (office-reader-deck-overlay-rulers-svg pt-w pt-h k))))))))
+
+;;;; Annotation anchors
+
+(defun office-reader-deck-overlay--selection-anchor ()
+  "Anchor (:location :quote) of the selected shapes of the shown slide, in slide points.
+The location is `slide=N' with one `rect=X,Y,W,H' per selected shape; with
+nothing selected it is the slide alone."
+  (let* ((slide (office-reader-deck--current))
+         (ids (office-reader-deck--selected-ids))
+         (shapes (office-reader-deck--slide-shapes slide))
+         (rects (delq nil (mapcar (lambda (id)
+                                    (when-let* ((r (office-reader-deck-dyn-shape-rect
+                                                    office-reader--doc id office-reader-deck--ref-width)))
+                                      (mapcar (lambda (v) (/ v office-reader-deck--px-per-pt)) r)))
+                                  ids))))
+    (list :location (append (list :slide (1+ slide)) (and rects (list :rects rects)))
+          :quote (mapconcat (lambda (id)
+                              (or (plist-get (cl-find id shapes :key (lambda (s) (plist-get s :id))) :text)
+                                  ""))
+                            ids " "))))
+
+(cl-defmethod office-reader-annotation-selection ((_ (eql deck)) _doc)
+  (office-reader-deck-overlay--selection-anchor))
+
+(cl-defmethod office-reader-annotation-goto-location ((_ (eql deck)) location)
+  (office-reader-goto-page (or (plist-get location :slide) 1)))
+
+(define-advice office-reader-annotation--refresh (:after () office-reader-deck-redraw)
+  "Redraw a deck, which keeps no page cache, with the changed annotations."
+  (when (and (derived-mode-p 'office-reader-deck-mode) office-reader--doc)
+    (office-reader-deck--redisplay)))
 
 ;;;; Moving guides
 

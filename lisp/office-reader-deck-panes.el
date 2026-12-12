@@ -582,10 +582,11 @@ point goes there."
   (let* ((id (car ids))
          (ids-vector (vconcat ids))
          (summary (cl-find id (office-reader-deck-properties--shapes) :key (lambda (s) (plist-get s :id))))
-         (detail (office-reader-deck-properties--geometry id)))
+         detail)
     (widget-insert (propertize (if (cdr ids) (format "%d shapes selected\n" (length ids))
                                  (format "%s (%s)\n" (plist-get summary :name) (plist-get summary :kind)))
                                'face 'bold))
+    (office-reader-deck-properties--geometry id)
     (office-reader-deck-properties--field
      :name "Name" (plist-get summary :name)
      (lambda (text) (office-reader-deck-pane--run "shape.rename" (list :id id :name text))))

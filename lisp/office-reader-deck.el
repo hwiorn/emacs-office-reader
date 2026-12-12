@@ -1430,11 +1430,20 @@ Dragging one of several selected slides moves them all."
         (office-reader-deck--refresh-panes t)))
     buf))
 
+(defun office-reader-deck--leave-side-window ()
+  "Select a window that is not a side pane when a side pane is selected.
+Other windows cannot be deleted from a side window."
+  (when (window-parameter (selected-window) 'window-side)
+    (select-window (or (get-buffer-window (current-buffer))
+                       (cl-find-if-not (lambda (w) (window-parameter w 'window-side))
+                                       (window-list))))))
+
 (defun office-reader-deck--show-deck-layout ()
   "Split the selected window into thumbnails, slide and notes."
   (let ((deck (current-buffer))
         (thumbs (office-reader-deck--pane-buffer 'thumbnails))
         (notes (office-reader-deck--pane-buffer 'notes)))
+    (office-reader-deck--leave-side-window)
     (delete-other-windows)
     (let* ((main (selected-window))
            (left (split-window main (- office-reader-deck-thumbnails-width) 'left))
@@ -1471,6 +1480,25 @@ Dragging one of several selected slides moves them all."
   (if (eq office-reader-deck--layout 'deck)
       (office-reader-deck--show-slide-layout)
     (office-reader-deck--show-deck-layout)))
+
+(defun office-reader-deck-notes-page-view ()
+  "Show the slide above its speaker notes, half the window each, with the notes ready to edit."
+  (interactive)
+  (office-reader-deck--doc)
+  (let ((deck (current-buffer))
+        (notes (office-reader-deck--pane-buffer 'notes)))
+    (office-reader-deck--leave-side-window)
+    (delete-other-windows)
+    (let* ((main (selected-window))
+           (bottom (split-window main (- (floor (window-total-height main) 2)) 'below)))
+      (set-window-buffer main deck)
+      (set-window-buffer bottom notes)
+      (select-window bottom))
+    (setq office-reader-deck--layout 'notes)
+    (with-current-buffer deck
+      (office-reader-deck--set-current office-reader--current-page)
+      (office-reader-deck--redisplay)
+      (office-reader-deck--refresh-panes nil))))
 
 (defun office-reader-deck--focus-pane (kind)
   "Select the window of pane KIND, laying out the deck when needed."
@@ -1737,6 +1765,7 @@ Dragging one of several selected slides moves them all."
     (if frame
         (progn (select-frame-set-input-focus frame)
                (switch-to-buffer buf))
+      (office-reader-deck--leave-side-window)
       (delete-other-windows)
       (switch-to-buffer buf))
     (with-current-buffer buf

@@ -39,6 +39,8 @@
                   decorations (cons (* 200.0 office-reader-deck--px-per-pt)
                                     (* 100.0 office-reader-deck--px-per-pt)))
                  1))
+    (should-not (office-reader-deck-overlay-comment-at decorations (cons (+ x0 5) (+ y0 400))))
+    (should-not (office-reader-deck-overlay-comment-at decorations (cons (+ x0 400) (+ y0 5))))
     (should-not (office-reader-deck-overlay-comment-at decorations (cons (+ x0 400) (+ y0 400))))))
 
 (ert-deftest ordo-annotation-decorations-follow-the-slide-and-scale-points ()

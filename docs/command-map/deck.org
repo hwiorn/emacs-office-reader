@@ -1,7 +1,7 @@
 #+TITLE: Command map — deck
 #+SUBTITLE: engine storytold/deckcraft @ 463487f03a420816f4add2f60741a9f4be4a2a9d
 
-Summary: visible 318, hidden 55, tool strip 23, with context menu 116
+Summary: visible 334, hidden 54, tool strip 23, with context menu 116
 
 * Commands
 ** (no menu)
@@ -64,6 +64,11 @@ Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 | 애니메이션 스타일 | Animation Styles | | | | | | | | | | =animation.set= |
 | 효과 옵션 | Effect Options | | | | | | | | | | =animation.options= |
 | 모든 애니메이션 제거 | Remove All Animations | | | | | | | | | | =animation.clear= |
+
+** Animations › Animation Pane
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 애니메이션 창 | Animations on Slide | | | | | | | | | | =animation.get= |
 
 ** Animations › Timing
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -553,6 +558,7 @@ Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 ** Slide Show
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 발표자 보기 | | | | | =M-<f5>= | | =v= | | | | =ui.presenter-view= |
 | 다음 (슬라이드 쇼) | | | | | | | =SPC= =n= =N= =RET= =<right>= =<down>= =<next>= =<mouse-1>= =<wheel-down>= | | | | =ui.show-next= |
 | 이전 (슬라이드 쇼) | | | | | | | =DEL= =p= =P= =<backspace>= =<left>= =<up>= =<prior>= =<wheel-up>= | | | | =ui.show-prev= |
 | 첫 슬라이드 (슬라이드 쇼) | | | | | | | =<home>= | | | | =ui.show-first= |
@@ -562,6 +568,12 @@ Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 | 슬라이드로 이동 (번호+Enter) | | | | | | | =0= =1= =2= =3= =4= =5= =6= =7= =8= =9= | | | | =ui.show-goto= |
 | 모든 슬라이드 보기 | | | | | | | =-= =g= =G= | | | | =ui.show-all-slides= |
 | 펜 | | | | | | | =C-p= | | | | =ui.show-pen= |
+| 형광펜 | | | | | | | =H= | | | | =ui.show-highlighter= |
+| 레이저 포인터 | | | | | | | =C-l= | | | | =ui.show-laser= |
+| 지우개 | | | | | | | =C-e= | | | | =ui.show-eraser= |
+| 슬라이드의 잉크 모두 지우기 | | | | | | | =e= =E= | | | | =ui.show-erase-all= |
+| 확대 (슬라이드 쇼) | | | | | | | =+= === | | | | =ui.show-zoom-in= |
+| 전체 슬라이드 보기 | | | | | | | =z= | | | | =ui.show-zoom-reset= |
 | 화살표 포인터 | | | | | | | =C-a= | | | | =ui.show-pointer= |
 | 쇼 마침 | | | | | | | =<escape>= =q= | | | | =ui.show-end= |
 
@@ -671,10 +683,19 @@ Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 | 유인물 마스터 | Handout Master | | | | | | | | | | =view.handoutMaster= |
 | 슬라이드 노트 마스터 | Notes Master | | | | | | | | | | =view.notesMaster= |
 
+** View › Panes
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 속성 창 | | | | | =C-c C-p= | | | normal: =z p=, motion: =z p= | | | =ui.properties-pane= |
+| 선택 창 | | | | | =C-c C-s= | | | normal: =z s=, motion: =z s= | | | =ui.selection-pane= |
+
 ** View › Presentation Views
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 슬라이드 전체 화면/기본 보기 전환 | | | | | =C-c C-l= | | | normal: =z d=, motion: =z d= | | | =ui.toggle-layout= |
+| 슬라이드 정렬 | | | | | =C-c C-v= | | | normal: =z v=, motion: =z v= | | | =ui.sorter-view= |
+| 개요 보기 | | | | | =C-c C-o= | | | normal: =z o=, motion: =z o= | | | =ui.outline-view= |
+| 슬라이드 노트 페이지 보기 | | | | | | | | | | | =ui.notes-page-view= |
 | 슬라이드 축소판 창으로 이동 | | | | | =C-c C-t= | | | normal: =z t=, motion: =o= | | | =ui.focus-thumbnails= |
 | 슬라이드 노트 창으로 이동 | | | | | =C-c C-n= | | | normal: =z n=, motion: =z n= | | | =ui.focus-notes= |
 
@@ -682,6 +703,9 @@ Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 눈금자 | Ruler | | | | | | | | | | =format.ruler= |
+| 안내선 표시 | | | | | | | | | | | =ui.toggle-guides= |
+| 눈금선 표시 | | | | | | | | | | | =ui.toggle-gridlines= |
+| 눈금자 표시 | | | | | | | | | | | =ui.toggle-rulers= |
 
 ** View › Show › Guides
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -729,7 +753,7 @@ Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 | =picture.styles= | Picture Style Gallery | gallery data query behind picture.style |
 | =picture.recolors= | Recolor Gallery | gallery data query behind picture.recolor |
 | =guide.move= | Move Guide | driven by dragging a guide |
-| =guide.list= | Guides | data query used to draw guides |
+| =guide.list= | Guides | data query behind the guides drawn over the slide (ui.toggle-guides) |
 | =arrange.nudge= | Nudge | called by the ui.nudge-* rows (arrows, hjkl) |
 | =font.used= | Fonts in Presentation | data query behind font.replace |
 | =font.add= | Add Font | adapter-internal: registers font files with the engine |
@@ -751,7 +775,6 @@ Summary: visible 318, hidden 55, tool strip 23, with context menu 116
 | =design.ideas= | Design Ideas | data query behind design.applyIdea |
 | =transition.list= | Transition Gallery | gallery data query behind transition.set |
 | =animation.list= | Animation Gallery | gallery data query behind animation.set |
-| =animation.get= | Animations on Slide | data query behind the animation pane |
 | =table.selectCells= | Select Cells | driven by drag and Shift+arrows in a table |
 | =media.seek= | Seek | driven by scrubbing the media control bar |
 | =media.info= | Media Info | data query behind the media control bar |
