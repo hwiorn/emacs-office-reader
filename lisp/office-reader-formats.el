@@ -40,6 +40,8 @@
 (declare-function office-reader-deck-dyn-execute "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
 (declare-function office-reader-grid-dyn-execute "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-save-ods "office-reader-grid-dyn")
+(declare-function office-reader-deck-dyn-save-odp "office-reader-deck-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-chapter-xhtml "office-reader-epub-dyn")
 (defvar shr-use-fonts)
@@ -871,6 +873,19 @@ Printing, changes and copying limits apply when a permissions password is given.
             (:key :range :type string :default "" :label ("셀 범위 (예: A1:F40, 비우면 전체)" . "Cell range (e.g. A1:F40; blank for all)"))
             (:key :fit :type boolean :default nil :label ("쪽에 맞춤" . "Fit to page")))
  :writer #'office-reader-formats--grid-pdf)
+
+(defun office-reader-formats--grid-save-ods (file _options)
+  "Write a copy of the workbook to FILE as an OpenDocument spreadsheet.
+The engine reads ODS back as values only, so the buffer stays on its own file."
+  (office-reader-require-module 'grid)
+  (office-reader-grid-dyn-save-ods office-reader--doc file)
+  (list file))
+
+(office-reader-register-save-format
+ :id 'grid-ods :format 'grid :kind 'save :extensions '("ods")
+ :label '("OpenDocument 스프레드시트" . "OpenDocument spreadsheet")
+ :description '("수식, 서식, 병합, 이름, 메모, 그림, 차트 포함. 사본으로 저장됩니다" . "keeps formulas, styles, merges, names, comments, pictures and charts; saved as a copy")
+ :writer #'office-reader-formats--grid-save-ods)
 
 ;;;; Deck
 

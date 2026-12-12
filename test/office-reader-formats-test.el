@@ -161,6 +161,14 @@
       ((or "xlsx" "xlsm" "xltx" "xltm" "json")
        (orv-require 'grid)
        (should (> (length (office-reader-grid-dyn-sheets (office-reader-grid-dyn-open file))) 0)))
+      ("ods"
+       (orv-require 'grid)
+       (should (equal (orft--bytes file 4) "PK\3\4"))
+       (should (equal (substring (orft--bytes file 84) 30) "mimetypeapplication/vnd.oasis.opendocument.spreadsheet"))
+       (should (> (length (office-reader-grid-dyn-sheets (office-reader-grid-dyn-open file))) 0)))
+      ("odp"
+       (should (equal (orft--bytes file 4) "PK\3\4"))
+       (should (equal (substring (orft--bytes file 85) 30) "mimetypeapplication/vnd.oasis.opendocument.presentation")))
       ((or "pptx" "ppsx" "potx" "deckcraft")
        (orv-require 'deck)
        (should (> (office-reader-deck-dyn-slide-count (office-reader-deck-dyn-open file)) 0)))
