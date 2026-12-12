@@ -163,5 +163,66 @@
       (should (string-match-p "<w:b/>[^\n]*bold" document))
       (should (string-match-p "Courier New[^\n]*mono" document)))))
 
+;;;; PPTX
+
+(defun ore-test--slide-texts (doc)
+  (cl-loop for i below (office-reader-deck-dyn-slide-count doc)
+           collect (office-reader-deck-dyn-slide-text doc i)))
+
+(defun ore-test--slide-shapes (doc index)
+  "Shapes of slide INDEX as a list of plists."
+  (office-reader-deck-dyn-goto-slide doc index)
+  (let ((json (office-reader-deck-dyn-execute doc "slide.inspect"
+                                              (json-serialize (list :index index)))))
+    (append (plist-get (json-parse-string json :object-type 'plist :array-type 'list) :shapes) nil)))
+
+(ert-deftest ore-pptx-slides-follow-level-one-headings ()
+  (ore-test--module 'deck)
+  (let* ((file (ore-test--export 'pptx))
+         (doc (office-reader-deck-dyn-open file))
+         (texts (ore-test--slide-texts doc)))
+    (should (= 5 (office-reader-deck-dyn-slide-count doc)))
+    (should (string-prefix-p "오피스 내보내기 Export Sample\n홍길동" (nth 0 texts)))
+    (should (string-prefix-p "소개 Introduction\n" (nth 1 texts)))
+    (should (string-prefix-p "표와 그림 Tables and Figures" (nth 2 texts)))
+    (should (string-prefix-p "코드와 인용 Code and Quotes" (nth 3 texts)))
+    (should (string-prefix-p "Footnote section" (nth 4 texts)))
+    ;; deeper headings and lists are bullets of the slide
+    (should (string-match-p "목록 Lists" (nth 1 texts)))
+    (should (string-match-p "중첩 항목 nested" (nth 1 texts)))
+    (should (string-match-p "굵게, 기울임" (nth 1 texts)))
+    (should (string-match-p "def hello" (nth 3 texts)))))
+
+(ert-deftest ore-pptx-notes-tables-and-pictures ()
+  (ore-test--module 'deck)
+  (let* ((doc (office-reader-deck-dyn-open (ore-test--export 'pptx)))
+         (shapes (ore-test--slide-shapes doc 2))
+         (kinds (mapcar (lambda (s) (plist-get s :kind)) shapes)))
+    (should (string-match-p "발표자 노트" (office-reader-deck-dyn-notes doc 1)))
+    (should (= 2 (cl-count "table" kinds :test #'equal)))
+    (should (member "picture" kinds))
+    (let ((cells (apply #'append
+                        (plist-get (plist-get (cl-find "table" shapes :key (lambda (s) (plist-get s :kind))
+                                                       :test #'equal)
+                                              :table)
+                                   :cells))))
+      (should (member "사과" cells))
+      (should (member "12.5" cells)))))
+
+(ert-deftest ore-pptx-slide-level-two-makes-level-one-section-slides ()
+  (ore-test--module 'deck)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "levels.org" dir)))
+    (with-temp-file org
+      (insert "#+PPTX_SLIDE_LEVEL: 2\n* Part\n** Slide A\n- one\n*** Deep\ntext\n** Slide B\n"))
+    (let* ((file (with-current-buffer (find-file-noselect org)
+                   (unwind-protect (office-reader-org-export-to-file 'pptx)
+                     (set-buffer-modified-p nil) (kill-buffer))))
+           (texts (ore-test--slide-texts (office-reader-deck-dyn-open file))))
+      (should (equal (mapcar (lambda (s) (car (split-string s "\n"))) texts)
+                     '("Part" "Slide A" "Slide B")))
+      (should (string-match-p "Deep" (nth 1 texts)))
+      (should (string-match-p "text" (nth 1 texts))))))
+
 (provide 'office-reader-org-export-test)
 ;;; office-reader-org-export-test.el ends here

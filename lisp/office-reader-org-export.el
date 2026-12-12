@@ -212,17 +212,28 @@ Return DEFAULT when VALUE is nil."
 
 (defconst office-reader-org-export--capture-tag 'office-reader-org-export--captured)
 
-(org-export-define-backend 'office-reader-org-export-capture
-  '((root . (lambda (_tree contents _info) contents)))
-  :filters-alist
-  '((:filter-parse-tree
-     . (lambda (tree _backend info)
-         (throw 'office-reader-org-export--captured
-                (funcall office-reader-org-export--walker tree info)))))
-  :options-alist office-reader-org-export--options)
-
 (defvar office-reader-org-export--walker nil
   "Function (TREE INFO) that `office-reader-org-export--with-tree' calls.")
+
+(defun office-reader-org-export--contents (_element contents _info)
+  "Transcode an element to its CONTENTS."
+  contents)
+
+(defun office-reader-org-export--no-contents (_element _contents _info)
+  "Transcode an element to nothing."
+  "")
+
+(defun office-reader-org-export--capture (_body info)
+  "Inner template: hand the parse tree and INFO, now annotated, to the walker.
+Footnote definitions and numbering are only known once the export has
+annotated the tree, which happens after the parse-tree filters; the inner
+template is the first place with a complete INFO."
+  (throw 'office-reader-org-export--captured
+         (funcall office-reader-org-export--walker (plist-get info :parse-tree) info)))
+
+(org-export-define-backend 'office-reader-org-export-capture
+  '((inner-template . office-reader-org-export--capture))
+  :options-alist office-reader-org-export--options)
 
 (defun office-reader-org-export--with-tree (function &optional subtreep visible-only ext-plist)
   "Call FUNCTION with the parse tree and the options of the current Org buffer.
@@ -514,6 +525,10 @@ is reset, which would also drop the emphasis; the pair puts it back."
       contents
     (org-html-plain-list list contents info)))
 
+(defun office-reader-org-export--inner-template (contents _info)
+  "The document body is CONTENTS alone: no table of contents, no footnote section."
+  contents)
+
 (defun office-reader-org-export--html-template (contents info)
   "The whole HTML document: a title paragraph, then CONTENTS."
   (setq office-reader-org-export--info info)
@@ -529,7 +544,7 @@ is reset, which would also drop the emphasis; the pair puts it back."
 (org-export-define-derived-backend 'office-reader-org-export-html 'html
   :translate-alist
   '((headline . office-reader-org-export--html-headline)
-    (section . (lambda (_section contents _info) contents))
+    (section . office-reader-org-export--contents)
     (paragraph . office-reader-org-export--html-paragraph)
     (link . office-reader-org-export--html-link)
     (table . office-reader-org-export--html-table)
@@ -537,7 +552,7 @@ is reset, which would also drop the emphasis; the pair puts it back."
     (latex-fragment . office-reader-org-export--html-latex)
     (latex-environment . office-reader-org-export--html-latex)
     (footnote-reference . office-reader-org-export--html-footnote-reference)
-    (footnote-definition . (lambda (_d _c _i) ""))
+    (footnote-definition . office-reader-org-export--no-contents)
     (src-block . office-reader-org-export--html-code)
     (example-block . office-reader-org-export--html-code)
     (fixed-width . office-reader-org-export--html-code)
@@ -552,7 +567,7 @@ is reset, which would also drop the emphasis; the pair puts it back."
     (superscript . office-reader-org-export--html-inline)
     (item . office-reader-org-export--html-item)
     (plain-list . office-reader-org-export--html-plain-list)
-    (inner-template . (lambda (contents _info) contents))
+    (inner-template . office-reader-org-export--inner-template)
     (template . office-reader-org-export--html-template))
   :options-alist office-reader-org-export--options)
 
@@ -761,9 +776,423 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
             (pcase format
               ((or 'docx 'pdf)
                (office-reader-org-export--to-word format file subtreep visible-only ext-plist))
+              ('pptx (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
               (_ (office-reader-org-export--error "no exporter for %s" format))))
         (when copy (kill-buffer copy)))
       file)))
+
+;;;; Block list (PPTX, XLSX and HWPX)
+
+;; A block is a plist whose :type is one of
+;;   heading  :level :runs :id          paragraph  :runs
+;;   list     :ordered :items           table      :rows :header :name :caption :attrs
+;;   code     :text :caption            quote      :blocks
+;;   image    :file :alt :attrs :caption   math     :latex :display
+;;   notes    :text                     rule / pagebreak
+;; A list item is (:term RUNS :blocks BLOCKS).  A run is (TEXT . PROPS) with
+;; PROPS from :bold :italic :underline :strike :code :sub :sup :link :footnote.
+
+(defun office-reader-org-export--run-props (props key &optional value)
+  "Copy of PROPS with KEY set to VALUE (default t)."
+  (plist-put (copy-sequence props) key (or value t)))
+
+(defun office-reader-org-export--runs (objects info &optional props)
+  "Runs for the Org OBJECTS (a list) under the run properties PROPS."
+  (cl-loop for object in objects
+           append (office-reader-org-export--run object info props)))
+
+(defun office-reader-org-export--run (object info props)
+  "Runs for the single Org OBJECT."
+  (cl-flet ((nested (key) (office-reader-org-export--runs
+                           (org-element-contents object) info
+                           (office-reader-org-export--run-props props key))))
+    (pcase (org-element-type object)
+      ('plain-text (list (cons (replace-regexp-in-string "\n" " " (substring-no-properties object)) props)))
+      ('bold (nested :bold))
+      ('italic (nested :italic))
+      ('underline (nested :underline))
+      ('strike-through (nested :strike))
+      ('subscript (nested :sub))
+      ('superscript (nested :sup))
+      ((or 'code 'verbatim)
+       (list (cons (org-element-property :value object)
+                   (office-reader-org-export--run-props props :code))))
+      ('entity (list (cons (org-element-property :utf-8 object) props)))
+      ('line-break (list (cons "\n" props)))
+      ('latex-fragment
+       (list (cons (office-reader-org-export--latex-body (org-element-property :value object))
+                   (office-reader-org-export--run-props props :math))))
+      ('footnote-reference
+       (let ((definition (org-export-get-footnote-definition object info)))
+         (list (cons "" (office-reader-org-export--run-props
+                         props :footnote
+                         (mapconcat #'office-reader-org-export--plain
+                                    (org-element-contents definition) " "))))))
+      ('link
+       (let ((type (org-element-property :type object)))
+         (cond
+          ((and (equal type "file") (org-export-inline-image-p object org-html-inline-image-rules))
+           (list (cons "" (office-reader-org-export--run-props
+                           props :image
+                           (office-reader-org-export--existing-file
+                            (org-element-property :path object) "image")))))
+          (t
+           (let ((target (if (member type '("http" "https" "ftp" "mailto" "file"))
+                             (org-element-property :raw-link object)
+                           nil))
+                 (inner (org-element-contents object)))
+             (office-reader-org-export--runs
+              (or inner (list (org-element-property :raw-link object))) info
+              (if target (office-reader-org-export--run-props props :link target) props)))))))
+      (_ (if (org-element-contents object)
+             (office-reader-org-export--runs (org-element-contents object) info props)
+           (list (cons (string-trim (org-element-interpret-data object)) props)))))))
+
+(defun office-reader-org-export--runs-text (runs)
+  "Plain text of RUNS."
+  (mapconcat #'car runs ""))
+
+(defun office-reader-org-export--item-blocks (item info)
+  "Block plist for an ITEM of a plain list."
+  (list :term (let ((tag (org-element-property :tag item)))
+                (and tag (office-reader-org-export--runs tag info)))
+        :checkbox (org-element-property :checkbox item)
+        :blocks (office-reader-org-export--block-list (org-element-contents item) info)))
+
+(defun office-reader-org-export--table-block (table info)
+  "Block plist for the Org TABLE."
+  (when (eq (org-element-property :type table) 'table.el)
+    (office-reader-org-export--error "table.el tables are not supported; use an Org table"))
+  (let* ((rows (org-element-map table 'table-row
+                 (lambda (row)
+                   (when (eq (org-element-property :type row) 'standard)
+                     (org-element-map row 'table-cell
+                       (lambda (cell)
+                         (list :runs (office-reader-org-export--runs
+                                      (org-element-contents cell) info)
+                               :align (org-export-table-cell-alignment cell info)))
+                       info)))
+                 info))
+         (caption (org-export-get-caption table)))
+    (list :type 'table :rows rows
+          :header (and (org-export-table-has-header-p table info) t)
+          :name (org-element-property :name table)
+          :tblfm (org-element-property :tblfm table)
+          :caption (and caption (office-reader-org-export--plain caption))
+          :attrs (apply #'append (mapcar (lambda (key) (office-reader-org-export--attributes table key))
+                                         '("DOCX" "PPTX" "HWPX" "XLSX"))))))
+
+(defun office-reader-org-export--block (element info)
+  "Blocks for the Org ELEMENT."
+  (pcase (org-element-type element)
+    ('headline
+     (if (org-export-low-level-p element info)
+         (list (list :type 'paragraph
+                     :runs (office-reader-org-export--runs
+                            (org-element-property :title element) info)))
+       (cons (list :type 'heading
+                   :level (org-export-get-relative-level element info)
+                   :runs (office-reader-org-export--runs (org-element-property :title element) info)
+                   :todo (org-element-property :todo-keyword element)
+                   :id (org-export-get-reference element info))
+             (office-reader-org-export--block-list (org-element-contents element) info))))
+    ((or 'section 'center-block)
+     (office-reader-org-export--block-list (org-element-contents element) info))
+    ('paragraph
+     (let ((caption (org-export-get-caption element)))
+       (if (org-html-standalone-image-p element info)
+           (let ((link (org-element-map element 'link #'identity info t)))
+             (list (list :type 'image
+                         :file (office-reader-org-export--existing-file
+                                (org-element-property :path link) "image")
+                         :alt (or (and (org-element-contents link)
+                                       (office-reader-org-export--plain (org-element-contents link)))
+                                  (file-name-nondirectory (org-element-property :path link)))
+                         :attrs (office-reader-org-export--attributes element "DOCX")
+                         :caption (and caption (office-reader-org-export--plain caption)))))
+         (list (list :type 'paragraph
+                     :runs (office-reader-org-export--runs (org-element-contents element) info))))))
+    ('plain-list
+     (list (list :type 'list
+                 :ordered (eq (org-element-property :type element) 'ordered)
+                 :descriptive (eq (org-element-property :type element) 'descriptive)
+                 :items (mapcar (lambda (item) (office-reader-org-export--item-blocks item info))
+                                (org-element-contents element)))))
+    ('table (list (office-reader-org-export--table-block element info)))
+    ((or 'src-block 'example-block 'fixed-width)
+     (let ((caption (org-export-get-caption element)))
+       (list (list :type 'code
+                   :text (string-trim-right (org-export-format-code-default element info) "\n")
+                   :caption (and caption (office-reader-org-export--plain caption))))))
+    ('quote-block
+     (list (list :type 'quote
+                 :blocks (office-reader-org-export--block-list (org-element-contents element) info))))
+    ('verse-block
+     (list (list :type 'paragraph
+                 :runs (office-reader-org-export--runs (org-element-contents element) info))))
+    ('latex-environment
+     (let ((value (org-element-property :value element)))
+       (list (list :type 'math :display t
+                   :latex (office-reader-org-export--latex-body value)))))
+    ('horizontal-rule (list (list :type 'rule)))
+    ('special-block
+     (if (equal (upcase (org-element-property :type element)) "NOTES")
+         (list (list :type 'notes
+                     :text (string-trim
+                            (mapconcat #'office-reader-org-export--plain
+                                       (org-element-contents element) "\n"))))
+       (office-reader-org-export--block-list (org-element-contents element) info)))
+    ('drawer
+     (when (equal (upcase (org-element-property :drawer-name element)) "NOTES")
+       (list (list :type 'notes
+                   :text (string-trim
+                          (mapconcat #'office-reader-org-export--plain
+                                     (org-element-contents element) "\n"))))))
+    ('keyword
+     (pcase (org-element-property :key element)
+       ("PAGEBREAK" (list (list :type 'pagebreak)))
+       (_ nil)))
+    (_ nil)))
+
+(defun office-reader-org-export--block-list (elements info)
+  "Blocks for the Org ELEMENTS in order."
+  (cl-loop for element in elements
+           append (office-reader-org-export--block element info)))
+
+(defun office-reader-org-export--blocks (tree info)
+  "Block list of the parse TREE."
+  (office-reader-org-export--block-list (org-element-contents tree) info))
+
+(defun office-reader-org-export--document (tree info)
+  "Plist (:title :author :date :blocks :info) of the parse TREE with export INFO."
+  (list :title (office-reader-org-export--title info)
+        :author (let ((author (plist-get info :author)))
+                  (and author (not (string-empty-p (office-reader-org-export--plain author)))
+                       (office-reader-org-export--plain author)))
+        :date (let ((date (org-export-get-date info)))
+                (and date (not (string-empty-p (office-reader-org-export--plain date)))
+                     (office-reader-org-export--plain date)))
+        :language (plist-get info :language)
+        :blocks (office-reader-org-export--blocks tree info)
+        :info info))
+
+(defun office-reader-org-export--read-document (&optional subtreep visible-only ext-plist)
+  "The block list document of the current Org buffer."
+  (office-reader-org-export--with-tree #'office-reader-org-export--document
+                                       subtreep visible-only ext-plist))
+
+;;;; PPTX
+
+(defun office-reader-org-export--deck (doc id &rest params)
+  "Run deck command ID with PARAMS (a plist) on DOC; return its parsed answer."
+  (condition-case err
+      (let ((answer (office-reader-deck-dyn-execute
+                     doc id (and params (apply #'office-reader-org-export--json params)))))
+        (and answer (not (equal answer "null"))
+             (json-parse-string answer :object-type 'plist :array-type 'list)))
+    (rust-error (office-reader-org-export--error "%s failed: %s" id (error-message-string err)))))
+
+(defun office-reader-org-export--pptx-text (runs slide)
+  "Text of RUNS for a bullet of SLIDE; footnotes become [n] marks and notes."
+  (mapconcat
+   (lambda (run)
+     (if-let* ((note (plist-get (cdr run) :footnote)))
+         (let ((n (1+ (length (plist-get slide :footnotes)))))
+           (setf (plist-get slide :footnotes) (append (plist-get slide :footnotes) (list note)))
+           (format "[%d]" n))
+       (car run)))
+   runs ""))
+
+(defun office-reader-org-export--span-grid (rows span)
+  "Cells of table ROWS as lists (CELL COLSPAN ROWSPAN), merged-away cells nil.
+With SPAN, a cell holding `<' joins the cell on its left and `^' the one above."
+  (let (grid)
+    (dolist (row rows)
+      (let (cells)
+        (cl-loop for cell in row for col from 0
+                 for text = (string-trim (office-reader-org-export--runs-text (plist-get cell :runs)))
+                 do (cond
+                     ((and span (equal text "<") (cl-some #'identity cells))
+                      (cl-incf (nth 1 (cl-find-if #'identity cells)))
+                      (push nil cells))
+                     ((and span (equal text "^") grid (cl-some (lambda (r) (nth col r)) grid))
+                      (cl-incf (nth 2 (cl-some (lambda (r) (nth col r)) grid)))
+                      (push nil cells))
+                     (t (push (list cell 1 1) cells))))
+        (push (nreverse cells) grid)))
+    (nreverse grid)))
+
+(defun office-reader-org-export--pptx-add-block (slide block depth)
+  "Add BLOCK to SLIDE; bullets of BLOCK are DEPTH deep."
+  (cl-flet ((bullet (text depth)
+              (let ((text (string-trim text)))
+                (unless (string-empty-p text)
+                  (setf (plist-get slide :bullets)
+                        (append (plist-get slide :bullets) (list (cons (min depth 4) text))))))))
+    (pcase (plist-get block :type)
+      ('paragraph
+       (bullet (office-reader-org-export--pptx-text (plist-get block :runs) slide) depth))
+      ('list
+       (let ((n 0))
+         (dolist (item (plist-get block :items))
+           (cl-incf n)
+           (let* ((blocks (plist-get item :blocks))
+                  (lead (and (eq (plist-get (car blocks) :type) 'paragraph) (car blocks)))
+                  (term (plist-get item :term))
+                  (text (concat (and (plist-get block :ordered) (format "%d. " n))
+                                (and term (concat (office-reader-org-export--pptx-text term slide) ": "))
+                                (and lead (office-reader-org-export--pptx-text
+                                           (plist-get lead :runs) slide)))))
+             (bullet text depth)
+             (dolist (rest (if lead (cdr blocks) blocks))
+               (office-reader-org-export--pptx-add-block slide rest (1+ depth)))))))
+      ('table
+       (setf (plist-get slide :tables) (append (plist-get slide :tables) (list block))))
+      ('image
+       (setf (plist-get slide :images) (append (plist-get slide :images) (list block))))
+      ('code
+       (dolist (line (split-string (plist-get block :text) "\n"))
+         (bullet line depth)))
+      ('quote
+       (dolist (inner (plist-get block :blocks))
+         (office-reader-org-export--pptx-add-block slide inner depth)))
+      ('math (bullet (plist-get block :latex) depth))
+      ('notes
+       (setf (plist-get slide :notes) (append (plist-get slide :notes) (list (plist-get block :text)))))
+      (_ nil))))
+
+(defun office-reader-org-export--pptx-slides (document level)
+  "Slides (plists) of DOCUMENT with a slide at every heading of LEVEL."
+  (let (slides current (depth 0))
+    (cl-flet ((start (title &optional section)
+                (setq current (list :title title :section section :bullets nil :tables nil
+                                    :images nil :notes nil :footnotes nil)
+                      depth 0)
+                (push current slides)))
+      (dolist (block (plist-get document :blocks))
+        (if (eq (plist-get block :type) 'heading)
+            (let ((h (plist-get block :level))
+                  (text (office-reader-org-export--runs-text (plist-get block :runs))))
+              (cond ((< h level) (start text t))
+                    ((= h level) (start text))
+                    (t (unless current (start text))
+                       (unless (equal (plist-get current :title) text)
+                         (office-reader-org-export--pptx-add-block
+                          current (list :type 'paragraph :runs (list (cons text nil))) (- h level 1)))
+                       (setq depth (- h level)))))
+          (unless current (start (or (plist-get document :title) "")))
+          (office-reader-org-export--pptx-add-block current block depth))))
+    (nreverse slides)))
+
+(defun office-reader-org-export--pptx-shape-id (inspect placeholder)
+  "Id of the shape of PLACEHOLDER kind in the slide INSPECT answer."
+  (plist-get (cl-find placeholder (plist-get inspect :shapes)
+                      :key (lambda (s) (plist-get s :placeholder)) :test #'equal)
+             :id))
+
+(defun office-reader-org-export--pptx-media (deck slide index has-body)
+  "Place the pictures and tables of SLIDE (now at INDEX) on DECK.
+They stack in a right column beside the bullets, or fill the body area
+when there are none, scaled to stay inside the slide."
+  (let* ((images (plist-get slide :images))
+         (tables (plist-get slide :tables))
+         (x (if has-body 500 60)) (w (if has-body 400 840))
+         (top 150) (limit 510) (gap 10)
+         (inspect (office-reader-org-export--deck deck "slide.inspect" :index index))
+         (row-height (max 14 (min 24 (/ (float (- limit top)) (max 1 (apply #'+ (mapcar (lambda (tb) (+ 3 (length (plist-get tb :rows)))) tables)))))))
+         (table-total (apply #'+ (mapcar (lambda (tb) (+ gap (* row-height (length (plist-get tb :rows))))) tables)))
+         (picture-room (max 60 (/ (- limit top table-total) (max 1 (length images)))))
+         (y top))
+    (when (and has-body (or images tables))
+      (when-let* ((id (office-reader-org-export--pptx-shape-id inspect "obj")))
+        (office-reader-org-export--deck deck "shape.resize" :w 420 :ids (vector id))))
+    (dolist (image images)
+      (pcase-let* ((file (plist-get image :file))
+                   (`(,pw . ,ph) (office-reader-org-export--image-size file))
+                   (scale (min (/ (float w) pw) (/ (- picture-room gap) ph)))
+                   (iw (* pw scale)) (ih (* ph scale)))
+        (office-reader-org-export--deck deck "insert.picture" :path file :name (plist-get image :alt)
+                                        :rect (vector x y iw ih))
+        (setq y (+ y ih gap))))
+    (dolist (table tables)
+      (let* ((rows (plist-get table :rows))
+             (cols (apply #'max 1 (mapcar #'length rows)))
+             (height (* row-height (length rows)))
+             (answer (office-reader-org-export--deck deck "insert.table" :rows (length rows) :cols cols
+                                                     :rect (vector x y w height)))
+             (id (plist-get answer :id)))
+        (cl-loop for row in (office-reader-org-export--span-grid rows (plist-get (plist-get table :attrs) :span))
+                 for r from 0
+                 do (cl-loop for cell in row for c from 0
+                             when cell
+                             do (office-reader-org-export--deck
+                                 deck "text.set" :id id :cell (vector r c)
+                                 :text (office-reader-org-export--runs-text (plist-get (car cell) :runs)))
+                             and when (or (> (nth 1 cell) 1) (> (nth 2 cell) 1))
+                             do (office-reader-org-export--deck
+                                 deck "table.merge" :id id :from (vector r c)
+                                 :to (vector (+ r (1- (nth 2 cell))) (+ c (1- (nth 1 cell)))))))
+        (setq y (+ y height gap))))))
+
+(defun office-reader-org-export--pptx-build (deck slide)
+  "Append SLIDE to DECK."
+  (let* ((count (office-reader-deck-dyn-slide-count deck))
+         (bullets (plist-get slide :bullets))
+         (title (replace-regexp-in-string "\n" " " (plist-get slide :title)))
+         (has-body (and bullets t)))
+    (office-reader-org-export--deck deck "slide.go" :index (1- count))
+    (cond
+     ((plist-get slide :section)
+      (office-reader-org-export--deck deck "slide.new" :layout "sectionHeader" :title title))
+     (has-body
+      (office-reader-org-export--deck
+       deck "slide.fromOutline" :markdown t
+       :text (concat "# " title "\n"
+                     (mapconcat (lambda (b) (concat (make-string (* 2 (car b)) ?\s) "- " (cdr b)))
+                                bullets "\n"))))
+     (t (office-reader-org-export--deck deck "slide.new" :layout "titleOnly" :title title)))
+    (office-reader-org-export--deck deck "slide.go" :index count)
+    (office-reader-org-export--pptx-media deck slide count has-body)
+    (let ((notes (append (plist-get slide :notes)
+                         (cl-loop for note in (plist-get slide :footnotes) for n from 1
+                                  collect (format "[%d] %s" n note)))))
+      (when notes
+        (office-reader-org-export--deck deck "slide.notes" :index count
+                                        :text (mapconcat #'identity notes "\n"))))))
+
+(defun office-reader-org-export--to-pptx (file subtreep visible-only ext-plist)
+  "Write the current Org buffer to FILE as a presentation."
+  (office-reader-require-module 'deck)
+  (let* ((document (office-reader-org-export--read-document subtreep visible-only ext-plist))
+         (info (plist-get document :info))
+         (level (let ((n (plist-get info :pptx-slide-level)))
+                  (if (stringp n) (string-to-number n) n)))
+         (template (plist-get info :pptx-template))
+         (deck (if template
+                   (office-reader-deck-dyn-open
+                    (office-reader-org-export--existing-file template "PPTX template"))
+                 (office-reader-deck-dyn-new)))
+         (original (office-reader-deck-dyn-slide-count deck))
+         (slides (office-reader-org-export--pptx-slides document level)))
+    (unless (and (integerp level) (> level 0))
+      (office-reader-org-export--error "#+PPTX_SLIDE_LEVEL must be a positive integer"))
+    (when (and (null slides) (not (plist-get document :title)))
+      (office-reader-org-export--error "nothing to export: the document has no headings or text"))
+    (when (plist-get document :title)
+      (office-reader-org-export--deck deck "slide.go" :index (1- original))
+      (office-reader-org-export--deck
+       deck "slide.new" :layout "title" :title (plist-get document :title)
+       :body (mapconcat #'identity
+                        (delq nil (list (plist-get document :author) (plist-get document :date)))
+                        "\n")))
+    (dolist (slide slides)
+      (office-reader-org-export--pptx-build deck slide))
+    (dotimes (_ original)
+      (office-reader-org-export--deck deck "slide.delete" :index 0))
+    (condition-case err
+        (office-reader-deck-dyn-save deck file)
+      (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
+    file))
 
 (provide 'office-reader-org-export)
 ;;; office-reader-org-export.el ends here
