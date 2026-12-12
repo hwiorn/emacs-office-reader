@@ -844,3 +844,25 @@
     (office-reader-execute "formulas.traceDependents" (list :cell "B2"))
     (should (cl-find 'office-reader-grid-trace-dependent
                      (mapcar (lambda (ov) (overlay-get ov 'face)) office-reader-grid--overlays)))))
+
+;;;; Status bar statistics
+
+(ert-deftest orgrid-status-bar-shows-the-chosen-statistics ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (office-reader-grid--call "selection.set" (list :range "B2:C4"))
+    (office-reader-grid--selection-changed)
+    (let ((line (substring-no-properties (office-reader-grid--mode-line))))
+      (should (string-match-p "Average: " line))
+      (should (string-match-p "Sum: " line))
+      (should-not (string-match-p "Min: " line)))
+    (cl-letf (((symbol-function 'completing-read-multiple)
+               (lambda (&rest _) '("Min" "Max"))))
+      (office-reader-run-command "view.statusBar"))
+    (office-reader-grid--selection-changed)
+    (let ((line (substring-no-properties (office-reader-grid--mode-line))))
+      (should (string-match-p "Min: 0\\.8" line))
+      (should (string-match-p "Max: 7" line))
+      (should-not (string-match-p "Sum: " line))
+      (should-not (string-match-p "Average: " line)))
+    (should (get-text-property 2 'local-map (office-reader-grid--mode-line)))))

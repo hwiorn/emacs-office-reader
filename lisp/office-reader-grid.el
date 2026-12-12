@@ -51,6 +51,7 @@
 (declare-function office-reader-grid-dyn-redo "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-undo-history "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-selection "office-reader-grid-dyn")
+(declare-function office-reader-run-command "office-reader-commands")
 (declare-function office-reader-grid-dyn-charts "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-save "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-modified-p "office-reader-grid-dyn")
@@ -460,22 +461,51 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
 
 (defun office-reader-grid--number (n)
   "N as short text."
-  (if (and (numberp n) (= n (ffloor n)) (< (abs n) 1e15))
+  (if (and (numberp n) (= n (ffloor (float n))) (< (abs n) 1e15))
       (format "%d" n)
     (format "%.6g" n)))
+
+(defconst office-reader-grid--aggregates
+  '((:average "Average" :average) (:count "Count" :count)
+    (:numericalCount "Numerical Count" :numeric) (:minimum "Min" :min)
+    (:maximum "Max" :max) (:sum "Sum" :sum))
+  "Status-bar aggregates: engine flag, label and key in `selection.stats'.")
+
+(defvar-local office-reader-grid--status-flags nil
+  "The aggregates `view.statusBar' shows, as its plist of booleans.")
+
+(defun office-reader-grid--status-flags ()
+  "The aggregates shown for a selection, asked from the engine once."
+  (or office-reader-grid--status-flags
+      (setq office-reader-grid--status-flags (office-reader-grid--call "view.statusBar"))))
 
 (defun office-reader-grid--update-stats ()
   "Recompute the selection statistics shown in the mode line."
   (setq office-reader-grid--stats
         (when (and office-reader-grid-show-stats (office-reader-grid--multi-p))
           (let* ((s (office-reader-grid--call "selection.stats"))
-                 (count (or (plist-get s :count) 0))
+                 (flags (office-reader-grid--status-flags))
                  (numeric (or (plist-get s :numeric) 0)))
-            (concat (when (> numeric 0)
-                      (format "  Average: %s" (office-reader-grid--number (plist-get s :average))))
-                    (format "  Count: %d" count)
-                    (when (> numeric 0)
-                      (format "  Sum: %s" (office-reader-grid--number (plist-get s :sum)))))))))
+            (propertize
+             (mapconcat
+              (lambda (agg)
+                (pcase-let ((`(,flag ,label ,key) agg))
+                  (when (and (plist-get flags flag)
+                             (or (memq flag '(:count :numericalCount))
+                                 (> numeric 0)))
+                    (format "  %s: %s" label (office-reader-grid--number
+                                              (or (plist-get s key) 0))))))
+              office-reader-grid--aggregates "")
+             'local-map (let ((map (make-sparse-keymap)))
+                          (define-key map [mode-line mouse-1] #'office-reader-grid-status-aggregates)
+                          map)
+             'mouse-face 'mode-line-highlight
+             'help-echo "mouse-1: choose the statistics shown")))))
+
+(defun office-reader-grid-status-aggregates ()
+  "Choose which statistics the status bar shows for a selection."
+  (interactive)
+  (office-reader-run-command "view.statusBar"))
 
 (defun office-reader-grid--sheet-name (&optional sheet)
   "Name of SHEET (default the active one)."
@@ -2065,6 +2095,19 @@ The drag starts inside the selection; the selection follows its cells."
         (substring name 0 (min 7 (length name)))
       (apply #'color-rgb-to-hex (append (color-name-to-rgb name) '(2))))))
 
+(defun office-reader-grid--params-status-bar ()
+  "Parameters of Customize Status Bar: the aggregates picked from the current ones."
+  (let* ((current (office-reader-grid--call "view.statusBar"))
+         (labels (mapcar (lambda (a) (cons (nth 1 a) (car a))) office-reader-grid--aggregates))
+         (picked (completing-read-multiple
+                  "Statistics (comma separated): " (mapcar #'car labels) nil t
+                  (mapconcat #'car
+                             (cl-remove-if-not (lambda (l) (plist-get current (cdr l))) labels)
+                             ","))))
+    (setq office-reader-grid--status-flags nil)
+    (cl-loop for (label . flag) in labels
+             append (list flag (if (member label picked) t :false)))))
+
 (defun office-reader-grid--params-find ()
   "Parameters of Find."
   (let ((what (read-string (if current-prefix-arg "Find all: " "Find: ")
@@ -2095,6 +2138,7 @@ The drag starts inside the selection; the selection follows its cells."
       `(("edit.paste" . ,(lambda () (list :text (current-kill 0))))
         ("edit.goTo" . ,(lambda () (list :reference (office-reader-grid-name-box-read))))
         ("edit.find" . office-reader-grid--params-find)
+        ("view.statusBar" . office-reader-grid--params-status-bar)
         ("edit.replace" . ,(lambda ()
                              (let ((what (read-string "Replace: " nil nil office-reader-grid--last-find)))
                                (list :what what :with (read-string (format "Replace %s with: " what))
@@ -2157,6 +2201,7 @@ The drag starts inside the selection; the selection follows its cells."
         office-reader-grid--edit nil
         office-reader-grid--charts nil
         office-reader-grid--trace nil
+        office-reader-grid--status-flags nil
         office-reader-grid--mark-active nil))
 
 (defun office-reader-grid--load ()
