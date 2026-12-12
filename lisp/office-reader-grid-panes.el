@@ -640,5 +640,64 @@ a adds the field at point to an area, d removes it, m moves it.")
 
 (declare-function office-reader-grid-active-ref "office-reader-grid")
 
+;;;; External annotations
+
+(defun office-reader-grid-panes--annotation-ranges ()
+  "The external annotations of the active sheet as ((RECORD . RANGE)...).
+RANGE is (ROW0 COL0 ROW1 COL1); records of other sheets are left out."
+  (when (and (bound-and-true-p office-reader-annotations-mode)
+             (fboundp 'office-reader-annotation-records))
+    (let ((name (office-reader-grid--sheet-name)))
+      (cl-loop for record in (office-reader-annotation-records)
+               for loc = (office-reader-annotation-location record)
+               when (and (equal (plist-get loc :sheet) name) (plist-get loc :range)
+                         (not (plist-get loc :orphaned)))
+               collect (cons record (office-reader-grid-parse-range (plist-get loc :range)))))))
+
+(defun office-reader-grid-panes-draw-annotations ()
+  "Colour the cells of each external annotation of the sheet; its note is the hover text."
+  (pcase-dolist (`(,record . (,r0 ,c0 ,r1 ,c1)) (office-reader-grid-panes--annotation-ranges))
+    (let ((face (list :background (office-reader-annotation-color record) :foreground "black"))
+          (note (let ((note (plist-get record :note)))
+                  (if (string-empty-p note) (plist-get record :quote) note))))
+      (seq-doseq (r (office-reader-grid-layout-rows office-reader-grid--layout))
+        (when (<= r0 r r1)
+          (dolist (c (seq-filter (lambda (c) (<= c0 c c1))
+                                 (office-reader-grid-layout-cols office-reader-grid--layout)))
+            (when-let* ((bounds (office-reader-grid-layout-cell-bounds
+                                 office-reader-grid--layout r c)))
+              (office-reader-grid--overlay (car bounds) (cdr bounds) face 3
+                                           'office-reader-grid-annotation (plist-get record :id)
+                                           'office-reader-grid-annotation-note note
+                                           'help-echo note))))))))
+
+(cl-defmethod office-reader-annotation-selection ((_ (eql grid)) _doc)
+  (list :location (list :sheet (office-reader-grid--sheet-name)
+                        :range (string-join (aref office-reader-grid--selection 2) ","))
+        :quote (string-join
+                (cl-loop for (r0 c0 r1 c1) in (office-reader-grid--selected-ranges)
+                         append (cl-loop for r from r0 to (min r1 (+ r0 49))
+                                         append (cl-loop for c from c0 to (min c1 (+ c0 19))
+                                                         collect (office-reader-grid--cell-text-at r c))))
+                " ")))
+
+(defun office-reader-grid--cell-text-at (row col)
+  "Display text of the cell at ROW and COL of the active sheet, or the empty string."
+  (or (plist-get (office-reader-grid--cell-info (office-reader-grid-a1 row col)) :text) ""))
+
+(cl-defmethod office-reader-annotation-goto-location ((_ (eql grid)) location)
+  (let ((sheet (cl-position (plist-get location :sheet)
+                            (append (office-reader-grid-dyn-sheets office-reader--doc) nil)
+                            :key (lambda (s) (aref s 0)) :test #'equal)))
+    (unless sheet (user-error "No sheet %s" (plist-get location :sheet)))
+    (office-reader-grid-activate-sheet sheet)
+    (office-reader-grid--call "selection.set" (list :range (plist-get location :range)))
+    (office-reader-grid--selection-changed)))
+
+(define-advice office-reader-annotation--refresh (:after () office-reader-grid-redraw)
+  "Redraw a grid, which keeps no page cache, with the changed annotations."
+  (when (and (derived-mode-p 'office-reader-grid-mode) office-reader-grid--layout)
+    (office-reader-grid--draw-selection)))
+
 (provide 'office-reader-grid-panes)
 ;;; office-reader-grid-panes.el ends here

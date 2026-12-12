@@ -455,6 +455,7 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
     (with-current-buffer (office-reader-grid-formula-buffer)
       (office-reader-grid-formula-highlight)))
   (office-reader-grid-panes-draw-trace)
+  (office-reader-grid-panes-draw-annotations)
   (office-reader-grid-props-draw-chart-ranges)
   (office-reader-grid-pane--refresh-all)
   (office-reader-grid-props-refresh)

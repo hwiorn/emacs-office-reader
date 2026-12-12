@@ -1087,3 +1087,40 @@
     (let* ((pos (car (gethash 4 (office-reader-grid-layout-row-line office-reader-grid--layout)))))
       (should (equal (get-text-property pos 'office-reader-grid-outline-toggle)
                      '(4 . 1))))))
+
+;;;; External annotations
+
+(ert-deftest orgrid-annotation-notes-anchor-to-the-selected-range-and-draw-as-cells ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (let ((office-reader-annotation-directory (make-temp-file "orgrid-ann" t)))
+      (office-reader-grid--call "selection.set" (list :range "B2:C3"))
+      (office-reader-grid--selection-changed)
+      (let ((anchor (office-reader-annotation-selection 'grid office-reader--doc)))
+        (should (equal (plist-get (plist-get anchor :location) :sheet) "Data"))
+        (should (equal (plist-get (plist-get anchor :location) :range) "B2:C3")))
+      (office-reader-annotate-note "check these")
+      (should (equal (plist-get (car (office-reader-annotation-records)) :location)
+                     "sheet=Data;range=B2:C3"))
+      (office-reader-grid-redraw)
+      (let ((tips (mapcar #'orgrid-test--annotation-echo '("B2" "C3" "D4"))))
+        (should (equal tips '("check these" "check these" nil))))
+      (should (cl-some (lambda (ov) (overlay-get ov 'office-reader-grid-annotation))
+                       (overlays-at (car (office-reader-grid-layout-cell-bounds
+                                          office-reader-grid--layout 1 1)))))
+      ;; Another sheet's record is not drawn here.
+      (office-reader-annotation--add
+       (office-reader-annotation-new 'note "sheet=Elsewhere;range=A1" "" "not here"))
+      (office-reader-grid-redraw)
+      (should-not (orgrid-test--annotation-echo "A1"))
+      ;; Going to a record selects its range.
+      (office-reader-grid--call "selection.set" (list :range "A1"))
+      (office-reader-annotation-goto (car (office-reader-annotation-records)))
+      (should (equal (office-reader-grid--sel-range) "B2:C3")))))
+
+(defun orgrid-test--annotation-echo (ref)
+  "Annotation hover text drawn on cell REF, or nil."
+  (pcase-let* ((`(,row . ,col) (office-reader-grid-parse-a1 ref))
+               (bounds (office-reader-grid-layout-cell-bounds office-reader-grid--layout row col)))
+    (cl-some (lambda (ov) (overlay-get ov 'office-reader-grid-annotation-note))
+             (overlays-at (car bounds) t))))
