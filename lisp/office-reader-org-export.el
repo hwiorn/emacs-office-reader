@@ -230,6 +230,7 @@ template is the first place with a complete INFO."
 
 (org-export-define-backend 'office-reader-org-export-capture
   '((inner-template . office-reader-org-export--capture))
+  :filters-alist '((:filter-parse-tree . office-reader-org-export--filter-list-tables))
   :options-alist office-reader-org-export--options)
 
 (defun office-reader-org-export--with-tree (function &optional subtreep visible-only ext-plist)
@@ -534,11 +535,62 @@ With SPAN, a cell holding `<' joins the cell to its left and `^' the one above."
             (format "<pre>%s%s%s</pre>\n" (or start "")
                     (org-html-encode-plain-text (string-trim-right value "\n")) (or end "")))))
 
+(defvar office-reader-org-export--running-text nil
+  "Header and footer text of ox-odt header and footer blocks: alist (header|footer . TEXT).")
+
+(defun office-reader-org-export--special-block-kind (block)
+  "How the special BLOCK is exported: `notes', `running-header', `running-footer', `refused',
+`transparent' (ox-odt section and paragraph blocks: their contents) or nil."
+  (pcase (downcase (org-element-property :type block))
+    ("notes" 'notes)
+    ("header" 'running-header) ("footer" 'running-footer)
+    ((or "section" "paragraph") 'transparent)
+    ((or "textbox" "customshape" "annotation") 'refused)
+    (_ nil)))
+
+(defun office-reader-org-export--check-special-block (block)
+  "Signal an error when an ox-odt special BLOCK cannot be exported; return its kind."
+  (let ((kind (office-reader-org-export--special-block-kind block))
+        (attrs (office-reader-org-export--odt-block-attributes block)))
+    (when (eq kind 'refused)
+      (office-reader-org-export--error
+       "the ox-odt block #+begin_%s cannot be exported: it is an ODF %s"
+       (downcase (org-element-property :type block))
+       (pcase (downcase (org-element-property :type block))
+         ("textbox" "text box frame") ("customshape" "custom shape") (_ "annotation"))))
+    (when (and attrs (memq kind '(running-header running-footer)))
+      (unless (equal (org-strip-quotes (format "%s" (plist-get attrs :page-style))) "Standard")
+        (office-reader-org-export--error
+         "unsupported ODT attribute :page-style %s: one header and footer serve the whole document"
+         (plist-get attrs :page-style))))
+    kind))
+
+(defun office-reader-org-export--odt-block-attributes (block)
+  "The #+ATTR_ODT attributes of the special BLOCK."
+  (office-reader-org-export--attributes block "ODT"))
+
 (defun office-reader-org-export--html-special-block (block contents info)
   "Special BLOCK as HTML; speaker notes belong to slides and are left out."
-  (if (equal (upcase (org-element-property :type block)) "NOTES")
-      ""
-    (org-html-special-block block contents info)))
+  (pcase (office-reader-org-export--check-special-block block)
+    ('notes "")
+    ((and (or 'running-header 'running-footer) kind)
+     (if (eq office-reader-org-export--target 'epub)
+         (progn (office-reader-org-export--warn
+                 "#+begin_%s: an EPUB has no page header or footer; the block is left out"
+                 (downcase (org-element-property :type block)))
+                "")
+       (push (cons (if (eq kind 'running-header) 'header 'footer)
+                   (string-trim (mapconcat #'office-reader-org-export--plain
+                                           (org-element-contents block) " ")))
+             office-reader-org-export--running-text)
+       ""))
+    ('transparent
+     (let ((attrs (office-reader-org-export--odt-block-attributes block)))
+       (when attrs
+         (office-reader-org-export--error "unsupported ODT attribute %s on a %s block"
+                                          (car attrs) (downcase (org-element-property :type block)))))
+     contents)
+    (_ (org-html-special-block block contents info))))
 
 (defconst office-reader-org-export--inline-commands
   '((bold "format.bold" :value t)
@@ -602,6 +654,7 @@ is reset, which would also drop the emphasis; the pair puts it back."
             contents))))
 
 (org-export-define-derived-backend 'office-reader-org-export-html 'html
+  :filters-alist '((:filter-parse-tree . office-reader-org-export--filter-list-tables))
   :translate-alist
   '((headline . office-reader-org-export--html-headline)
     (section . office-reader-org-export--contents)
@@ -724,7 +777,10 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
             (office-reader-org-export--word doc "insert.pageBreak")))))
       ('footnote
        (office-reader-org-export--word-take doc token)
-       (office-reader-org-export--word doc "references.footnote" :text (car payload)))
+       (office-reader-org-export--word doc (if (office-reader-org-export--endnote-p (car payload))
+                                               "references.endnote"
+                                             "references.footnote")
+                                       :text (car payload)))
       ('equation
        (office-reader-org-export--word-take doc token)
        (office-reader-org-export--word doc "insert.equation"
@@ -831,11 +887,14 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
   "Write the current Org buffer to FILE; the extension makes it a DOCX or a PDF."
   (office-reader-require-module 'word)
   (let* ((office-reader-org-export--markers nil)
+         (office-reader-org-export--running-text nil)
          (office-reader-org-export--target 'docx)
          (office-reader-org-export--template
           (let ((name (plist-get (org-export-get-environment 'office-reader-org-export-html subtreep ext-plist)
                                  :docx-template)))
-            (and name (office-reader-org-export--existing-file name "DOCX template"))))
+            (or (and name (office-reader-org-export--existing-file name "DOCX template"))
+                (when-let* ((styles (office-reader-org-export--odt-control "ODT_STYLES_FILE")))
+                  (office-reader-org-export--existing-file styles "#+ODT_STYLES_FILE: template")))))
          (html (office-reader-org-export--html subtreep visible-only ext-plist))
          (doc (office-reader-org-export--word-document html office-reader-org-export--info)))
     (office-reader-org-export--write-word doc file)))
@@ -1063,6 +1122,9 @@ The blanks after an object belong to it, not to the text that follows."
                    :latex (office-reader-org-export--latex-body value)))))
     ('horizontal-rule (list (list :type 'rule)))
     ('special-block
+     (when (memq (office-reader-org-export--check-special-block element) '(running-header running-footer))
+       (office-reader-org-export--warn "#+begin_%s: only the Word documents (DOCX, PDF, ...) take a header or footer block; it is left out here"
+                                       (downcase (org-element-property :type element))))
      (if (equal (upcase (org-element-property :type element)) "NOTES")
          (list (list :type 'notes
                      :text (string-trim
@@ -2088,6 +2150,9 @@ else those of the #+EXPORT_FORMAT: keyword of the current buffer."
             (unless (assq (intern word) office-reader-org-export-formats)
               (office-reader-org-export--error "unknown format %s in #+EXPORT_FORMAT:" word)))
           (mapcar #'intern words))
+        (when-let* ((value (cadr (assoc "ODT_PREFERRED_OUTPUT_FORMAT"
+                                        (org-collect-keywords '("ODT_PREFERRED_OUTPUT_FORMAT"))))))
+          (list (office-reader-org-export--parse-odt-format "ODT_PREFERRED_OUTPUT_FORMAT" value)))
         (office-reader-org-export--error
          "no format given; name one or more on the command line or set #+EXPORT_FORMAT: (%s)"
          (mapconcat (lambda (f) (symbol-name (car f))) office-reader-org-export-formats " ")))))

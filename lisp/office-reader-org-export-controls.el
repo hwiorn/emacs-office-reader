@@ -27,6 +27,7 @@
 
 (defvar office-reader-org-export--format)
 (defvar office-reader-org-export--target)
+(defvar office-reader-org-export--running-text)
 (defvar office-reader-org-export-targets)
 (defvar office-reader-org-export--images)
 (defvar office-reader-org-export--target)
@@ -318,6 +319,47 @@ VALUES lists the parsed values of the keyword in buffer order.")
     ((or "3" "3.0" "epub3") "3.0")
     (_ (office-reader-org-export--control-error key "bad EPUB version `%s' (2 or 3)" value))))
 
+;;;; ox-odt keywords
+
+(defvar office-reader-org-export-warnings nil
+  "Warnings of the last export, newest first.")
+
+(defun office-reader-org-export--warn (format &rest args)
+  "Record and show a warning built from FORMAT and ARGS."
+  (let ((text (apply #'format format args)))
+    (push text office-reader-org-export-warnings)
+    (message "org-export: %s" text)))
+
+(defconst office-reader-org-export--odt-styles-extensions '("docx" "dotx" "docm" "dotm" "odt" "ott")
+  "File types #+ODT_STYLES_FILE: may name: the engine's template loader reads them.")
+
+(defun office-reader-org-export--parse-odt-styles-file (key value)
+  "The file of #+ODT_STYLES_FILE: VALUE, a name or ox-odt's (\"file\" (\"styles.xml\" ...)) list."
+  (let* ((text (string-trim value))
+         (name (if (string-prefix-p "(" text)
+                   (condition-case nil (car (read text))
+                     (error (office-reader-org-export--control-error key "bad value `%s'" value)))
+                 (org-strip-quotes text))))
+    (unless (and (stringp name)
+                 (member (downcase (or (file-name-extension name) ""))
+                         office-reader-org-export--odt-styles-extensions))
+      (office-reader-org-export--control-error
+       key "`%s' is not a template (%s)" value
+       (mapconcat (lambda (e) (concat "." e)) office-reader-org-export--odt-styles-extensions " ")))
+    name))
+
+(defconst office-reader-org-export--odt-formats
+  '(("docx" . docx) ("pdf" . pdf) ("odt" . odt) ("rtf" . rtf) ("txt" . txt) ("html" . html))
+  "ox-odt preferred output formats and the target each means.")
+
+(defun office-reader-org-export--parse-odt-format (key value)
+  "The target symbol #+ODT_PREFERRED_OUTPUT_FORMAT: VALUE names."
+  (let ((text (downcase (string-trim value))))
+    (or (cdr (assoc text office-reader-org-export--odt-formats))
+        (office-reader-org-export--control-error
+         key "the format `%s' cannot be written (%s)" value
+         (mapconcat #'car office-reader-org-export--odt-formats " ")))))
+
 ;;;; Control table
 
 (defconst office-reader-org-export--controls-table
@@ -351,6 +393,17 @@ VALUES lists the parsed values of the keyword in buffer order.")
        ("XLSX_NUMBER_FORMATS" (grid) number-formats) ("XLSX_SHEET_NAMES" (grid) sheet-names)
        ("EPUB_VERSION" (epub) epub-version) ("EPUB_COVER" (epub) file)
        ("EPUB_LANGUAGE" (epub) language)
+       ("ODT_STYLES_FILE" (word) odt-styles-file)
+       ("ODT_PREFERRED_OUTPUT_FORMAT" () odt-format)
+       ("ODT_MATH_SYNTAX" (word) odt-math)
+       ("ODT_DOCUMENT_PROPERTIES" (word) odt-names)
+       ("ODT_ENDNOTE_REGEXP" (word) odt-regexp)
+       ("ODT_CONTENT_TEMPLATE_FILE" () odt-refused)
+       ("ODT_DISPLAY_OUTLINE_LEVEL" () odt-cosmetic)
+       ("ODT_EXTRA_STYLES" () odt-cosmetic) ("ODT_EXTRA_AUTOMATIC_STYLES" () odt-cosmetic)
+       ("ODT_AUTOMATIC_STYLES" () odt-cosmetic) ("ODT_MASTER_STYLES" () odt-cosmetic)
+       ("ODT_EXTRA_IMAGES" () odt-cosmetic) ("ODT_EXTRA_META" () odt-cosmetic)
+       ("ODT_APP" () odt-cosmetic) ("ODT_PRETTIFY_XML" () odt-cosmetic) ("ODT_VALIDATE" () odt-cosmetic)
        ("EXPORT_FORMAT" () existing))))
   "Control keywords: (KEY ENGINES PARSER [multi]).
 ENGINES are those the keyword applies to; PARSER names the value parser.
@@ -395,15 +448,32 @@ not listed here are errors.")
       ('epub-version (office-reader-org-export--parse-epub-version key value))
       ('file (office-reader-org-export--parse-text key value))
       ('section (office-reader-org-export--parse-section key value))
+      ('odt-styles-file (office-reader-org-export--parse-odt-styles-file key value))
+      ('odt-format (office-reader-org-export--parse-odt-format key value))
+      ('odt-math (if (equal (downcase (string-trim value)) "latex") "latex"
+                   (office-reader-org-export--control-error
+                    key "the syntax `%s' is not supported: the word engine converts LaTeX math (latex)" value)))
+      ('odt-names (split-string value "[ ,]+" t))
+      ('odt-regexp (condition-case nil (progn (string-match-p value "") value)
+                     (invalid-regexp (office-reader-org-export--control-error key "bad regular expression `%s'" value))))
+      ('odt-refused (office-reader-org-export--control-error
+                     key "an ODF content template has no equivalent; use #+DOCX_TEMPLATE: with a .docx or .dotx"))
+      ('odt-cosmetic (office-reader-org-export--warn
+                      "#+%s: ignored; it injects ODF-only XML or a viewer setting no engine of this package stores" key)
+                     value)
       ('existing value)
       (kind (office-reader-org-export--error "no parser %s for #+%s:" kind key)))))
 
 (defun office-reader-org-export--collect-controls ()
   "Alist (KEY . VALUES) of the control keywords of the current Org buffer, checked."
   (let (result)
+    (setq office-reader-org-export-warnings nil)
     (org-element-map (org-element-parse-buffer) 'keyword
       (lambda (keyword)
         (let ((key (upcase (org-element-property :key keyword))))
+          (when (equal key "ODT")
+            (office-reader-org-export--error
+             "#+ODT: raw ODF XML cannot be exported; use #+PAGEBREAK: or the attributes of the element"))
           (when (cl-some (lambda (prefix) (string-prefix-p prefix key))
                          office-reader-org-export--control-prefixes)
             (let ((spec (office-reader-org-export--control-spec key)))
@@ -469,12 +539,15 @@ FONT keywords."
                               (t (list :rule "atLeast" :value (plist-get spacing :at-least)))))))
     (dolist (style (office-reader-org-export--control-all "STYLE"))
       (office-reader-org-export--word-style doc (car style) (cdr style)))
+    (office-reader-org-export--word-metadata doc)
     (when-let* ((language (office-reader-org-export--control "LANGUAGE")))
       (word "select.all")
       (word "review.language" :lang language :default t))
-    (when-let* ((text (office-reader-org-export--control "HEADER")))
+    (when-let* ((text (or (office-reader-org-export--control "HEADER")
+                      (cdr (assq 'header office-reader-org-export--running-text)))))
       (office-reader-org-export--word-running-text doc "insert.header" text))
-    (when-let* ((text (office-reader-org-export--control "FOOTER")))
+    (when-let* ((text (or (office-reader-org-export--control "FOOTER")
+                      (cdr (assq 'footer office-reader-org-export--running-text)))))
       (office-reader-org-export--word-running-text doc "insert.footer" text))))
 
 (defun office-reader-org-export--word-running-text (doc command text)
@@ -814,6 +887,75 @@ PARSER is the control kind of the attribute's text."
                 (unless (equal current file) (copy-file current file t)))
             (mapc #'delete-file temps)))))))
 
+;;;; ox-odt compatibility
+
+(defun office-reader-org-export--odt-control (key)
+  "The value of the ox-odt keyword KEY (such as \"ODT_STYLES_FILE\"), or nil."
+  (cadr (assoc key office-reader-org-export--controls)))
+
+(defun office-reader-org-export--word-metadata (doc)
+  "Set the description, keywords, subtitle and #+ODT_DOCUMENT_PROPERTIES: properties of DOC."
+  (let* ((names (office-reader-org-export--odt-control "ODT_DOCUMENT_PROPERTIES"))
+         (found (org-collect-keywords (append '("DESCRIPTION" "KEYWORDS" "SUBTITLE")
+                                              (mapcar #'upcase names))))
+         (value (lambda (key) (let ((v (cadr (assoc key found)))) (and v (not (string-empty-p v)) v))))
+         (custom (cl-loop for name in names
+                          for v = (funcall value (upcase name))
+                          when v append (list (intern (concat ":" name)) v)))
+         (params (append (and (funcall value "DESCRIPTION") (list :comments (funcall value "DESCRIPTION")))
+                         (and (funcall value "KEYWORDS") (list :keywords (funcall value "KEYWORDS")))
+                         (and (funcall value "SUBTITLE") (list :subject (funcall value "SUBTITLE")))
+                         (and custom (list :custom custom)))))
+    (when params
+      (apply #'office-reader-org-export--word doc "file.properties" params))))
+
+(defun office-reader-org-export--endnote-p (text)
+  "Non-nil when the footnote TEXT is an endnote by #+ODT_ENDNOTE_REGEXP:."
+  (when-let* ((regexp (office-reader-org-export--odt-control "ODT_ENDNOTE_REGEXP")))
+    (string-match-p regexp text)))
+
+(defun office-reader-org-export--filter-list-tables (tree _backend _info)
+  "Turn the lists marked :list-table in TREE into tables, as ox-odt does.
+Each item of such a list is a row and the items of its sub-list are the cells."
+  (let (lists)
+    (org-element-map tree 'plain-list
+      (lambda (list)
+        (when (cl-some (lambda (name) (plist-member (office-reader-org-export--attributes list name) :list-table))
+                       '("ODT" "DOCX" "PPTX" "XLSX" "EPUB" "HTML" "HWP" "HWPX"))
+          (push list lists))))
+    (dolist (list lists)
+      (org-element-set list (office-reader-org-export--list-as-table list)))
+    tree))
+
+(defun office-reader-org-export--list-as-table (list)
+  "The table element for the :list-table LIST."
+  (let ((rows
+         (mapcar
+          (lambda (item)
+            (let ((cells (cl-find 'plain-list (org-element-contents item) :key #'org-element-type)))
+              (unless cells
+                (office-reader-org-export--error
+                 "list-table: every row needs a sub-list holding its cells"))
+              (org-element-create
+               'table-row '(:type standard)
+               (mapcar
+                (lambda (cell)
+                  (let ((blocks (org-element-contents cell)))
+                    (unless (and (= (length blocks) 1) (eq (org-element-type (car blocks)) 'paragraph))
+                      (office-reader-org-export--error
+                       "list-table: a cell holds exactly one paragraph"))
+                    (org-element-create
+                     'table-cell nil
+                     (mapcar #'org-element-copy (org-element-contents (car blocks))))))
+                (org-element-contents cells)))))
+          (org-element-contents list))))
+    (org-element-create
+     'table (append (list :type 'org)
+                    (cl-loop for (key value) on (nth 1 list) by #'cddr
+                             when (and (keywordp key) (string-prefix-p ":attr_" (symbol-name key)))
+                             append (list key value)))
+     rows)))
+
 ;;;; Element attributes
 
 (defconst office-reader-org-export--attr-keywords
@@ -823,17 +965,17 @@ PARSER is the control kind of the attribute's text."
 (defconst office-reader-org-export--attr-allowed
   '(((word . image) :width :height :scale :rel-width :align :anchor :category)
     ((word . table) :span :style :cell-style :widths :rel-width :colwidths :align :font :size
-     :color :bold :background :border :valign :caption-position :category)
+     :color :bold :background :border :valign :caption-position :category :list-table)
     ((word . paragraph) :style :align :font :size :color :bold :background :page-break)
     ((deck . image) :width :height :align)
-    ((deck . table) :span :font :size :color :bold :background)
+    ((deck . table) :span :font :size :color :bold :background :list-table)
     ((deck . paragraph) :notes)
     ((grid . table) :chart :freeze :colwidths :number-format :sheet :font :size :color :bold
-     :background :align :valign :wrap :formula)
+     :background :align :valign :wrap :formula :list-table)
     ((epub . image) :width :height :rel-width :align)
-    ((epub . table) :align :font :size :color :bold :background :border :style)
+    ((epub . table) :align :font :size :color :bold :background :border :style :list-table)
     ((epub . paragraph) :align :font :size :color :bold :background :border :style)
-    ((hwp . table) :span)
+    ((hwp . table) :span :list-table)
     ((hwp . paragraph) :align :style))
   "The attributes each engine honours on each kind of element.")
 
