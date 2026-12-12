@@ -207,9 +207,22 @@ impl Deck {
         self.render(i, width, edit)
     }
 
+    /// Slide `i` as PNG bytes turned clockwise by `rotation` degrees and, with `invert`, with
+    /// its colours inverted (the dark view).
+    pub fn render_slide_as(&mut self, i: usize, width: u32, rotation: i64, invert: bool) -> R<Vec<u8>> {
+        let png = self.render_slide(i, width)?;
+        office_common::image::transform_png(png, rotation, invert)
+    }
+
     /// Slide `i` as a PNG thumbnail (always the show look).
     pub fn thumbnail(&mut self, i: usize, width: u32) -> R<Vec<u8>> {
         self.render(i, width, false)
+    }
+
+    /// The thumbnail of slide `i` turned by `rotation` degrees and inverted when `invert`.
+    pub fn thumbnail_as(&mut self, i: usize, width: u32, rotation: i64, invert: bool) -> R<Vec<u8>> {
+        let png = self.thumbnail(i, width)?;
+        office_common::image::transform_png(png, rotation, invert)
     }
 
     /// Milliseconds the last render (rasterize + PNG encode) took.

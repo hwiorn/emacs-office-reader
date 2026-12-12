@@ -606,7 +606,25 @@ to the next note reference.  In view mode, list the notes."
         ("edit.findPrevious" . office-reader-word-find-previous)
         ("file.save" . office-reader-save)
         ("file.saveAs" . office-reader-write-file)
-        ("file.info" . office-reader-document-info)))
+        ("file.info" . office-reader-document-info)
+        ("view.darkMode" . office-reader-dark-mode)))
+
+;;;; Remembered caret
+
+(defun office-reader-word--position ()
+  "The caret as a plist (story, path and offset) for bookmarks and remembered places."
+  (when office-reader--doc
+    (let ((focus (cdr (office-reader-word-dyn-selection office-reader--doc))))
+      (list :story (aref focus 0) :path (aref focus 1) :off (aref focus 2)))))
+
+(defun office-reader-word--restore-position (position)
+  "Put the caret where POSITION, from `office-reader-word--position', says."
+  (let ((pos (vector (plist-get position :story) (plist-get position :path)
+                     (plist-get position :off))))
+    (condition-case err
+        (office-reader-word-dyn-set-selection office-reader--doc pos pos)
+      (rust-error (message "office-reader: the remembered caret no longer fits the document: %s"
+                           (error-message-string err))))))
 
 ;;;; Mode
 
@@ -633,7 +651,9 @@ come from command-map/word.eld; `office-reader-word-mode-map' and
   (pcase-let ((`(,view . ,edit) (office-reader-commands-setup-buffer 'word)))
     (office-reader-setup 'word
                          (make-composed-keymap office-reader-word-mode-map view)
-                         (make-composed-keymap office-reader-word-edit-map edit))))
+                         (make-composed-keymap office-reader-word-edit-map edit)))
+  (setq-local office-reader-position-function #'office-reader-word--position
+              office-reader-restore-position-function #'office-reader-word--restore-position))
 
 (defun office-reader-word-download-module ()
   "Download the prebuilt Word module."

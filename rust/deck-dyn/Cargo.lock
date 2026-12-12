@@ -1999,11 +1999,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "office-common"
+version = "0.1.0"
+dependencies = [
+ "emacs",
+ "png",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "office-reader-deck-dyn"
 version = "0.1.0"
 dependencies = [
  "deckcraft-engine",
  "emacs",
+ "office-common",
  "serde_json",
 ]
 

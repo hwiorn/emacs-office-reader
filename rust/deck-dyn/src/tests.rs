@@ -307,3 +307,30 @@ fn recovery_saves_into_the_folder_the_adapter_was_given() {
     let entries = std::fs::read_dir(&dir).expect("recovery folder exists").count();
     assert!(entries > 0, "the autosave file landed in {dir:?}");
 }
+
+/// Mean of the red channel of a PNG (0..=255).
+fn mean_red(png: &[u8]) -> f64 {
+    let image = office_common::image::decode_png(png).expect("png");
+    let reds = image.pixels.chunks_exact(4).map(|p| f64::from(p[0]));
+    let count = (image.width * image.height) as f64;
+    reds.sum::<f64>() / count
+}
+
+fn png_size(png: &[u8]) -> (u32, u32) {
+    let image = office_common::image::decode_png(png).expect("png");
+    (image.width, image.height)
+}
+
+#[test]
+fn inverted_slides_and_thumbnails_are_dark_and_rotation_turns_them() {
+    let mut d = open();
+    let light = d.render_slide_as(0, 800, 0, false).unwrap();
+    let dark = d.render_slide_as(0, 800, 0, true).unwrap();
+    assert!(mean_red(&light) > 200.0, "the sample slide is light: {}", mean_red(&light));
+    assert!(mean_red(&dark) < 50.0, "inverted it is dark: {}", mean_red(&dark));
+    assert!(mean_red(&d.thumbnail_as(0, 192, 0, true).unwrap()) < 50.0);
+    assert_eq!(d.render_slide_as(0, 800, 0, false).unwrap(), light, "no transform changes nothing");
+    let turned = d.render_slide_as(0, 800, 90, false).unwrap();
+    let (w, h) = (png_size(&light), png_size(&turned));
+    assert_eq!((w.0, w.1), (h.1, h.0), "a quarter turn swaps width and height");
+}

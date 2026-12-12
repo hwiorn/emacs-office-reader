@@ -157,18 +157,22 @@ fn set_edit_view(doc: &mut Deck, flag: Value<'_>) -> Result<()> {
     })
 }
 
-/// Slide I rendered WIDTH pixels wide, as a unibyte PNG string.
+/// Slide I rendered WIDTH pixels wide, as a unibyte PNG string, turned ROTATION degrees
+/// clockwise and with its colours inverted when INVERT is non-nil.
 #[defun]
-fn render_slide(doc: &mut Deck, i: i64, width: i64) -> Result<Vec<u8>> {
+fn render_slide<'e>(doc: &mut Deck, i: i64, width: i64, rotation: i64, invert: Value<'e>) -> Result<Vec<u8>> {
     let (i, width) = (index(i)?, pixels(width)?);
-    with(doc, |d| d.render_slide(i, width))
+    let invert = invert.is_not_nil();
+    with(doc, |d| d.render_slide_as(i, width, rotation, invert))
 }
 
-/// Thumbnail of slide I, WIDTH pixels wide, as a unibyte PNG string.
+/// Thumbnail of slide I, WIDTH pixels wide, as a unibyte PNG string, turned ROTATION
+/// degrees clockwise and with its colours inverted when INVERT is non-nil.
 #[defun]
-fn thumbnail(doc: &mut Deck, i: i64, width: i64) -> Result<Vec<u8>> {
+fn thumbnail<'e>(doc: &mut Deck, i: i64, width: i64, rotation: i64, invert: Value<'e>) -> Result<Vec<u8>> {
     let (i, width) = (index(i)?, pixels(width)?);
-    with(doc, |d| d.thumbnail(i, width))
+    let invert = invert.is_not_nil();
+    with(doc, |d| d.thumbnail_as(i, width, rotation, invert))
 }
 
 /// Milliseconds the last render-slide or thumbnail call of DOC took.

@@ -45,6 +45,7 @@ test-rust:
 
 module-%:
 	$(CARGO) build --release --manifest-path rust/$*-dyn/Cargo.toml $(CARGO_FLAGS)
+	rm -f lisp/office-reader-$*-dyn$(MODULE_SUFFIX)
 	cp rust/$*-dyn/target/release/liboffice_reader_$*_dyn.$(CARGO_LIB_EXT) \
 	  lisp/office-reader-$*-dyn$(MODULE_SUFFIX)
 

@@ -210,9 +210,10 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
   (let ((size (office-reader-deck-dyn-slide-size doc)))
     (cons (* office-reader-deck--px-per-pt (car size))
           (* office-reader-deck--px-per-pt (cdr size)))))
-(cl-defmethod office-reader-backend-render-page ((_ (eql deck)) doc page scale _rotation _invert)
+(cl-defmethod office-reader-backend-render-page ((_ (eql deck)) doc page scale rotation invert)
   (let ((width (car (office-reader-backend-page-size 'deck doc page))))
-    (cons 'png (office-reader-deck-dyn-render-slide doc page (max 16 (round (* width scale)))))))
+    (cons 'png (office-reader-deck-dyn-render-slide doc page (max 16 (round (* width scale)))
+                                                    rotation invert))))
 (cl-defmethod office-reader-backend-page-html ((_ (eql deck)) doc page)
   (office-reader-deck--slide-html doc page))
 (cl-defmethod office-reader-backend-document-html ((_ (eql deck)) doc)
@@ -351,9 +352,10 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
 (defun office-reader-deck--render (index width)
   "PNG of slide INDEX WIDTH pixels wide in the current look, cached."
   (let* ((edit (not buffer-read-only))
-         (key (list index width edit)))
+         (key (list index width edit office-reader--dark-p)))
     (or (gethash key office-reader-deck--renders)
-        (puthash key (office-reader-deck-dyn-render-slide (office-reader-deck--doc) index width)
+        (puthash key (office-reader-deck-dyn-render-slide (office-reader-deck--doc) index width
+                                                          0 office-reader--dark-p)
                  office-reader-deck--renders))))
 
 (defun office-reader-deck--svg-escape (string)
@@ -546,6 +548,13 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
     (office-reader-deck--enable-recovery)
     (office-reader-deck--redisplay)
     (office-reader-deck--refresh-panes t)))
+
+(defun office-reader-deck--dark-changed ()
+  "Draw the slides and thumbnails again after the dark view was switched."
+  (clrhash office-reader-deck--renders)
+  (clrhash office-reader-deck--thumbs)
+  (office-reader-deck--redisplay)
+  (office-reader-deck--refresh-panes t))
 
 (defun office-reader-deck--revert-buffer (_ignore-auto _noconfirm)
   "Reload the presentation from disk."
@@ -931,7 +940,8 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
   "Thumbnail PNG of slide INDEX, cached."
   (or (gethash index office-reader-deck--thumbs)
       (puthash index (office-reader-deck-dyn-thumbnail (office-reader-deck--doc) index
-                                                       office-reader-deck-thumbnail-pixels)
+                                                       office-reader-deck-thumbnail-pixels
+                                                       0 office-reader--dark-p)
                office-reader-deck--thumbs)))
 
 (defun office-reader-deck--thumbnail-entry (deck index images)
@@ -1467,7 +1477,7 @@ Dragging one of several selected slides moves them all."
                 (spec (with-current-buffer deck
                         (office-reader-deck--image-spec
                          (office-reader-deck-dyn-thumbnail office-reader--doc index
-                                                           (round (* width backing)))
+                                                           (round (* width backing)) 0 nil)
                          backing nil nil ink)))
                 (edges (window-inside-pixel-edges win))
                 (pad (max 0 (/ (- (nth 2 edges) (nth 0 edges) width) 2))))
@@ -1816,6 +1826,7 @@ command-map/deck.eld; `office-reader-deck-mode-map' and
   (add-hook 'window-size-change-functions #'office-reader-deck--window-size-change nil t)
   (add-hook 'window-buffer-change-functions #'office-reader-deck--window-buffer-change nil t)
   (add-hook 'kill-buffer-hook #'office-reader-deck--kill-panes nil t)
+  (add-hook 'office-reader-dark-mode-hook #'office-reader-deck--dark-changed nil t)
   (office-reader-require-module 'deck)
   (when (buffer-file-name)
     (office-reader-deck--load)))
