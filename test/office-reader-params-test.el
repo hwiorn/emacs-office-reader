@@ -140,6 +140,18 @@
     (should (equal (sort (copy-sequence counts) (lambda (a b) (string< (car a) (car b))))
                    '((deck . 332) (grid . 393) (word . 685))))))
 
+(ert-deftest office-reader-params-test-missing-parameters-become-required ()
+  (let* ((schema (office-reader-params-parse "{tool: enum1|enum2, output?}"))
+         (one (office-reader-params-require-missing
+               schema "invalid parameters for `x`: missing `range` (the input range)"))
+         (several (office-reader-params-require-missing
+                   (office-reader-params-parse "{range?, categories?, removeSeries?}")
+                   "missing `range`, `categories` or `removeSeries`")))
+    (should (plist-get (office-reader-params-test--field one "range") :required))
+    (should (eq (plist-get (office-reader-params-test--field one "range") :type) 'any))
+    (should (equal (plist-get several :one-of) '(("range" "categories" "removeSeries"))))
+    (should-not (office-reader-params-require-missing schema "no such object"))))
+
 (defmacro office-reader-params-test--with-answers (answers &rest body)
   "Run BODY with the minibuffer readers answering from ANSWERS in order."
   (declare (indent 1))

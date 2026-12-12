@@ -292,5 +292,13 @@
     (should (string-match-p "\\`text on page 1\\'\\|\\`page 1\\'"
                             (office-reader-commands-target-label)))))
 
+(ert-deftest orr-a-required-choice-starts-on-its-first-value ()
+  (orr-test--visiting grid "ext.xlsx"
+    (office-reader-run-engine-command 'grid "data.analysisToolPak")
+    (let ((form (orr-test--form)))
+      (should form)
+      (should (equal (plist-get (office-reader-dialog-params form) :tool) "anovaSingle"))
+      (office-reader-dialog-cancel form))))
+
 (provide 'office-reader-results-test)
 ;;; office-reader-results-test.el ends here

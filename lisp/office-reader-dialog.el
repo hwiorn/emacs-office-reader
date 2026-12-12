@@ -159,7 +159,10 @@ Signals a `user-error' when a required field is empty or a value is invalid."
   (let* ((name (plist-get field :name))
          (type (plist-get field :type))
          (required (plist-get field :required))
-         (text (office-reader-dialog--initial-text field default))
+         (text (let ((text (office-reader-dialog--initial-text field default)))
+                 (if (and (string-empty-p text) required (eq type 'enum))
+                     (car (plist-get field :choices))
+                   text)))
          (notify #'office-reader-dialog--changed))
     (widget-insert (format "%-20s" (concat name (if required " *" ""))))
     (prog1

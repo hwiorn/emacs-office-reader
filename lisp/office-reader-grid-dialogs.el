@@ -25,6 +25,8 @@
 (declare-function office-reader-grid-active-ref "office-reader-grid")
 (declare-function office-reader-grid--begin-edit "office-reader-grid")
 (declare-function office-reader-grid-cell-input "office-reader-grid")
+(declare-function office-reader-grid-editing-p "office-reader-grid")
+(declare-function office-reader-grid-formula-buffer "office-reader-grid")
 
 ;;;; Format Cells
 
@@ -175,12 +177,19 @@
    (or text (office-reader-grid-cell-input (office-reader-grid-active-ref)))
    'edit))
 
+(defun office-reader-grid-dialogs--insert-name (name)
+  "Put NAME into the cell being edited, or start a formula with it."
+  (if (office-reader-grid-editing-p)
+      (with-current-buffer (office-reader-grid-formula-buffer) (insert name))
+    (office-reader-grid--begin-edit (concat "=" name) 'edit)))
+
 (defun office-reader-grid-dialogs--jump (issue)
   "Select the cell of the spelling ISSUE."
   (office-reader-execute "selection.set" (list :range (plist-get issue :cell))))
 
 (setf (alist-get 'grid office-reader-results-issue-jumpers) #'office-reader-grid-dialogs--jump)
-(setq office-reader-results-edit-cell-function #'office-reader-grid-dialogs--edit-cell)
+(setq office-reader-results-edit-cell-function #'office-reader-grid-dialogs--edit-cell
+      office-reader-results-insert-name-function #'office-reader-grid-dialogs--insert-name)
 
 (provide 'office-reader-grid-dialogs)
 ;;; office-reader-grid-dialogs.el ends here

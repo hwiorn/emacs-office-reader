@@ -159,24 +159,39 @@ when the command runs without parameters."
                                                               format)))
                                  "")))
 
+(defun office-reader-commands--ask-for (format id label schema)
+  "Ask for the parameters SCHEMA of command ID of FORMAT requires, then run it.
+One required field is asked in the minibuffer, several in a form."
+  (let ((schema (office-reader-commands--choose-alternative schema)))
+    (if (office-reader-commands--form-p schema)
+        (office-reader-results-open-form format id nil label schema)
+      (let ((params (office-reader-params-ask schema)))
+        (condition-case err
+            (office-reader-execute id params)
+          (user-error
+           (if-let* ((asked (office-reader-params-require-missing schema (cadr err))))
+               (office-reader-results-open-form format id nil label asked params)
+             (signal (car err) (cdr err)))))))))
+
 (defun office-reader-commands--ask-and-run (format id label)
-  "Run command ID of FORMAT, asking for the parameters it needs from its signature.
-A command with parameters it can do without runs straight away; one that
-the engine shows a dialog for runs bare so the dialog opens, and is asked for
-only when the engine refuses.  One required field is asked in the
-minibuffer, several in a form."
+  "Run command ID of FORMAT, asking for the parameters it needs.
+The parameters come from the signature in the engine catalog.  A command with
+none it cannot do without runs at once; if the engine then names parameters it
+lacks, they are asked for.  One the engine shows a dialog for runs bare so the
+dialog opens, and is asked for only when the engine refuses."
   (let ((schema (office-reader-commands-schema format id)))
     (cond
      ((not (office-reader-params-required-p schema))
-      (office-reader-execute id nil))
+      (condition-case err
+          (office-reader-execute id nil)
+        (user-error
+         (if-let* ((asked (office-reader-params-require-missing schema (cadr err))))
+             (office-reader-commands--ask-for format id label asked)
+           (signal (car err) (cdr err))))))
      ((and (office-reader-commands--dialog-command-p format id)
            (condition-case nil (progn (office-reader-execute id nil) t)
              (user-error nil))))
-     (t
-      (let ((schema (office-reader-commands--choose-alternative schema)))
-        (if (office-reader-commands--form-p schema)
-            (office-reader-results-open-form format id nil label schema)
-          (office-reader-execute id (office-reader-params-ask schema))))))))
+     (t (office-reader-commands--ask-for format id label schema)))))
 
 (defun office-reader-run-engine-command (format id)
   "Run engine command ID of FORMAT in the current buffer."

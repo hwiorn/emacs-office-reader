@@ -266,6 +266,38 @@ member has a type and the segment is a bare word."
     (or (plist-get schema :one-of)
         (cl-some (lambda (f) (plist-get f :required)) (plist-get schema :fields)))))
 
+;;;; Missing parameters
+
+(defconst office-reader-params--missing-regexp
+  (rx "missing " (group (+ (seq ?` (+ (any alnum ?_)) ?`)
+                           (* (any ", ")) (? "or" (* space)))))
+  "Matches the engine's message naming the parameters a call lacked.")
+
+(defun office-reader-params-require-missing (schema message)
+  "SCHEMA with the parameters the engine's error MESSAGE says are missing required.
+One missing parameter becomes a required field (added as an untyped one when
+SCHEMA does not list it); several become a one-of group.  Nil when MESSAGE names
+none."
+  (when (string-match office-reader-params--missing-regexp message)
+    (let ((names (mapcar (lambda (m) (string-trim m "`" "`"))
+                         (seq-filter (lambda (s) (string-prefix-p "`" s))
+                                     (split-string (match-string 1 message) (rx (any ", ")) t))))
+          (schema (copy-sequence schema)))
+      (dolist (name names)
+        (unless (cl-find name (plist-get schema :fields)
+                         :key (lambda (f) (plist-get f :name)) :test #'equal)
+          (setq schema (plist-put schema :fields
+                                  (append (plist-get schema :fields)
+                                          (list (list :name name :required nil :type 'any)))))))
+      (if (cdr names)
+          (plist-put schema :one-of (list names))
+        (plist-put schema :fields
+                   (mapcar (lambda (f)
+                             (if (equal (plist-get f :name) (car names))
+                                 (plist-put (copy-sequence f) :required t)
+                               f))
+                           (plist-get schema :fields)))))))
+
 ;;;; Asking
 
 (defvar office-reader-params-field-reader nil

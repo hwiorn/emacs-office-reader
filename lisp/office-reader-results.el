@@ -58,10 +58,6 @@ result.  A dialog without an entry gets the form of its command's schema.")
              when (memq key names) do (setq known (plist-put known key value)))
     known))
 
-(defun office-reader-results--run (id params)
-  "Run command ID with PARAMS, as a form's OK does."
-  (office-reader-execute id params))
-
 (defun office-reader-results-open-form (format id params title schema &optional defaults build)
   "Open the form for SCHEMA that runs command ID of FORMAT with PARAMS plus its values.
 TITLE labels the form; DEFAULTS seeds its fields; BUILD, when given, turns the
@@ -75,11 +71,18 @@ that edits the document previews live."
      title schema
      :defaults defaults
      :source buffer
-     :on-ok (lambda (form) (office-reader-results--run id (funcall merge form)))
+     :on-ok (lambda (form)
+              (condition-case err
+                  (office-reader-execute id (funcall merge form))
+                (user-error
+                 (if-let* ((asked (office-reader-params-require-missing schema (cadr err))))
+                     (office-reader-results-open-form format id params title asked
+                                                      (funcall merge form) build)
+                   (signal (car err) (cdr err))))))
      :preview (and mutating
                    (list :apply (lambda (form)
                                   (let ((office-reader-results-inhibit t))
-                                    (office-reader-results--run id (funcall merge form))))
+                                    (office-reader-execute id (funcall merge form))))
                          :undo (lambda ()
                                  (let ((office-reader-results-inhibit t))
                                    (office-reader-run-command "edit.undo"))))))))
@@ -113,6 +116,7 @@ that edits the document previews live."
     ("message" (message "%s" (plist-get request :text)))
     ("openUrl" (browse-url (plist-get request :url)))
     ("editCell" (office-reader-results--edit-cell request))
+    ("insertName" (office-reader-results--insert-name request))
     ((or "pane" "media" "windows" "toggle")
      (message "office-reader: %s asks for the %s of the desktop app, which Emacs does not have"
               id (plist-get request :kind)))
@@ -127,6 +131,15 @@ that edits the document previews live."
   (if office-reader-results-edit-cell-function
       (funcall office-reader-results-edit-cell-function (plist-get request :text))
     (user-error "office-reader: this document has no cell to edit")))
+
+(defvar office-reader-results-insert-name-function nil
+  "Function (NAME) that puts the defined NAME into the cell being edited, or nil.")
+
+(defun office-reader-results--insert-name (request)
+  "Put the defined name REQUEST asks for into the cell being edited."
+  (if office-reader-results-insert-name-function
+      (funcall office-reader-results-insert-name-function (plist-get request :name))
+    (user-error "office-reader: this document has no cell to put a name in")))
 
 (defun office-reader-results--start-show (id)
   "Start the slide show for command ID."
