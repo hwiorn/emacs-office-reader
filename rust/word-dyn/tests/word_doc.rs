@@ -445,7 +445,7 @@ fn read_mode_page_colour_sepia_and_inverse() {
 #[test]
 fn dark_page_inverts_lightness_with_the_engines_dark_paper() {
     let mut doc = open();
-    assert_eq!(pixel(&doc.render_page(0, 400, true).unwrap(), 3, 3), (0x33, 0x33, 0x33));
+    assert_eq!(pixel(&doc.render_page(0, 400, true).unwrap(), 3, 3), (0x1a, 0x1a, 0x1a));
 }
 
 #[test]

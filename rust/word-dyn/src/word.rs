@@ -26,6 +26,10 @@ use wordcraft_render::RenderOptions;
 /// The page width the composition is measured on, wide enough that its text never wraps.
 const SCRATCH_PAGE_WIDTH: f32 = 20_000.0;
 
+/// The grey white paper turns on a dark page: darker than the engine's own editor draws it, so a
+/// page of mostly paper reads as dark in the page image.
+const DARK_PAPER: u8 = 0x1a;
+
 /// How far either side of a text box's border a press still grabs it, points.
 const OBJECT_EDGE: f32 = 4.0;
 
@@ -289,7 +293,7 @@ impl WordDoc {
         let mut opts = RenderOptions { baseline_snap: true, ..Default::default() };
         let (view, prefs) = (&self.session.view, &self.session.prefs);
         opts.dark = if view.read_mode { view.read_page_color == ReadPageColor::Inverse } else { dark };
-        opts.dark_paper = wordcraft_render::DARK_PAPER;
+        opts.dark_paper = DARK_PAPER;
         if !opts.dark {
             opts.paper = prefs.paper_color.color();
         }

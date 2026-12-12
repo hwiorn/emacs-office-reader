@@ -6,8 +6,7 @@
 
 (require 'ert)
 (require 'cl-lib)
-(require 'office-reader-word-test)
-(require 'office-reader-word-panes-test)
+(require 'office-reader-word-util)
 
 (defvar image-types)
 
@@ -191,5 +190,4 @@
       (let ((sel (office-reader-word-dyn-selection office-reader--doc)))
         (should-not (equal (car sel) (cdr sel)))))))
 
-(provide 'office-reader-word-objects-test)
 ;;; office-reader-word-objects-test.el ends here

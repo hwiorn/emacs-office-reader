@@ -5,8 +5,7 @@
 
 (require 'ert)
 (require 'cl-lib)
-(require 'office-reader-word-test)
-(require 'office-reader-word-panes-test)
+(require 'office-reader-word-util)
 
 (defvar image-types)
 
@@ -100,5 +99,4 @@
       (office-reader-execute "view.readPageColor" '(:value "sepia"))
       (should-not (equal (cdr (office-reader--render-data 0 0.5 0 nil 1.0)) before)))))
 
-(provide 'office-reader-word-results-test)
 ;;; office-reader-word-results-test.el ends here

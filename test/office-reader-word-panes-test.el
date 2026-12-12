@@ -6,38 +6,9 @@
 
 (require 'ert)
 (require 'cl-lib)
-(require 'office-reader-word-test)
+(require 'office-reader-word-util)
 
 (defvar image-types)
-
-(defun orwp-test--pane (kind)
-  "The pane buffer of KIND of the current document."
-  (office-reader-word-pane-open kind))
-
-(defun orwp-test--ids (pane)
-  "The entry ids listed in PANE."
-  (with-current-buffer pane (mapcar #'car tabulated-list-entries)))
-
-(defun orwp-test--row-text (pane id)
-  "The columns of entry ID of PANE joined by spaces."
-  (with-current-buffer pane
-    (mapconcat #'identity (cadr (assoc id tabulated-list-entries)) " ")))
-
-(defun orwp-test--goto-entry (pane id)
-  "Put point in PANE on the entry ID."
-  (with-current-buffer pane
-    (goto-char (point-min))
-    (while (and (not (eobp)) (not (equal (tabulated-list-get-id) id)))
-      (forward-line 1))
-    (should (equal (tabulated-list-get-id) id))))
-
-(defun orwp-test--select (prefix from to)
-  "Select characters FROM to TO of the paragraph starting with PREFIX."
-  (let* ((lines (split-string (office-reader-word-dyn-text office-reader--doc) "\n"))
-         (index (cl-position-if (lambda (l) (string-prefix-p prefix l)) lines)))
-    (office-reader-word-dyn-set-selection office-reader--doc (vector nil (vector index) from)
-                                          (vector nil (vector index) to))
-    (office-reader--apply-result (office-reader-word--state office-reader--doc))))
 
 (ert-deftest orwp-comments-pane-lists-replies-resolves-and-deletes ()
   (orw-test--require-module)
@@ -188,5 +159,4 @@
       (should-not office-reader-word-pane--timer)
       (should (string-match-p "Title" (orwp-test--row-text pane "para.style"))))))
 
-(provide 'office-reader-word-panes-test)
 ;;; office-reader-word-panes-test.el ends here

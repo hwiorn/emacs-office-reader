@@ -5,8 +5,7 @@
 
 (require 'ert)
 (require 'cl-lib)
-(require 'office-reader-word-test)
-(require 'office-reader-word-panes-test)
+(require 'office-reader-word-util)
 
 (defvar image-types)
 
@@ -74,5 +73,4 @@
       (setq office-reader-word-markup--cache nil)
       (should-not (cl-find-if (lambda (d) (plist-get d :label)) (office-reader--page-decorations 0))))))
 
-(provide 'office-reader-word-markup-test)
 ;;; office-reader-word-markup-test.el ends here
