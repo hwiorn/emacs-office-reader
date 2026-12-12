@@ -216,11 +216,11 @@ A template line reads =Dear {{name}} of {{city}}, from {{sender}}=;
 =\{{x}}= stays literal.  Values come from keywords (=#+TITLE:= ...),
 =#+VAR:=, properties, named tables and lists, =#+RESULTS:= of Babel blocks and
 headlines bound with =:TEMPLATE_FIELD: name= (=name.title=, =name.body=,
-=name.prop=, =name.children=).  =\{{#items}}...{{/items}}= repeats a
+=name.prop=, =name.children=).  ={{#items}}...{{/items}}= repeats a
 paragraph block, an inline run, a table row, a slide, a sheet row;
-=\{{#if x}}...{{else}}...{{/if}}= and =\{{#unless x}}= choose;
-=\{{img:logo}}= places a picture from an Org file link; a formatted
-subtree (=\{{summary}}=) lands in Word as formatted content, as plain text
+={{#if x}}...{{else}}...{{/if}}= and ={{#unless x}}= choose;
+={{img:logo}}= places a picture from an Org file link; a formatted
+subtree (={{summary}}=) lands in Word as formatted content, as plain text
 elsewhere.  Unknown placeholders are listed together before any file is
 written (=#+TEMPLATE_MISSING: leave= or =empty= relaxes that).
 
