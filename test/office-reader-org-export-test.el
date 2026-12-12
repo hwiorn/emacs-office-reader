@@ -224,5 +224,51 @@
       (should (string-match-p "Deep" (nth 1 texts)))
       (should (string-match-p "text" (nth 1 texts))))))
 
+;;;; XLSX
+
+(defun ore-test--cell (doc cell &optional sheet)
+  "Engine answer for CELL of SHEET in DOC as a plist."
+  (json-parse-string (office-reader-grid-dyn-cell-get doc cell sheet)
+                     :object-type 'plist :array-type 'list))
+
+(ert-deftest ore-xlsx-one-sheet-per-table-named-by-name-or-caption ()
+  (ore-test--module 'grid)
+  (let* ((doc (office-reader-grid-dyn-open (ore-test--export 'xlsx)))
+         (sheets (mapcar (lambda (sheet) (aref sheet 0)) (office-reader-grid-dyn-sheets doc))))
+    (should (equal sheets '("fruit" "분기 매출 Quarterly sales")))))
+
+(ert-deftest ore-xlsx-cells-numbers-and-translated-formulas ()
+  (ore-test--module 'grid)
+  (let* ((doc (office-reader-grid-dyn-open (ore-test--export 'xlsx)))
+         (cell (lambda (ref) (ore-test--cell doc ref 0))))
+    (should (equal (plist-get (funcall cell "A1") :value) "이름"))
+    (should (equal (plist-get (funcall cell "A3") :value) "배"))
+    (should (= (plist-get (funcall cell "B2") :value) 3))
+    (should (= (plist-get (funcall cell "C2") :value) 1.5))
+    (should (equal (plist-get (funcall cell "D2") :formula) "=B2*C2"))
+    (should (= (plist-get (funcall cell "D3") :value) 8))
+    (should (equal (plist-get (funcall cell "D4") :formula) "=SUM(D2:D3)"))
+    (should (= (plist-get (funcall cell "D4") :value) 12.5))))
+
+(ert-deftest ore-xlsx-attr-chart-makes-a-chart-and-header-is-bold ()
+  (ore-test--module 'grid)
+  (let ((doc (office-reader-grid-dyn-open (ore-test--export 'xlsx))))
+    (should (= 0 (length (office-reader-grid-dyn-charts doc 0))))
+    (should (= 1 (length (office-reader-grid-dyn-charts doc 1))))
+    (should (plist-get (plist-get (plist-get (ore-test--cell doc "A1" 1) :style) :font) :bold))))
+
+(ert-deftest ore-xlsx-without-tables-is-an-error ()
+  (ore-test--module 'grid)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "notables.org" dir)))
+    (with-temp-file org (insert "* Only text\n"))
+    (with-current-buffer (find-file-noselect org)
+      (unwind-protect
+          (should (string-match-p "no table"
+                                  (error-message-string
+                                   (should-error (office-reader-org-export-to-file 'xlsx)))))
+        (set-buffer-modified-p nil)
+        (kill-buffer)))))
+
 (provide 'office-reader-org-export-test)
 ;;; office-reader-org-export-test.el ends here

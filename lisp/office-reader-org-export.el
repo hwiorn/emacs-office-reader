@@ -777,6 +777,7 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
               ((or 'docx 'pdf)
                (office-reader-org-export--to-word format file subtreep visible-only ext-plist))
               ('pptx (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
+              ('xlsx (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
               (_ (office-reader-org-export--error "no exporter for %s" format))))
         (when copy (kill-buffer copy)))
       file)))
@@ -876,6 +877,15 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
          (caption (org-export-get-caption table)))
     (list :type 'table :rows rows
           :header (and (org-export-table-has-header-p table info) t)
+          :first-rule (let ((n 0))
+                        (catch 'done
+                          (org-element-map table 'table-row
+                            (lambda (row)
+                              (if (eq (org-element-property :type row) 'rule)
+                                  (throw 'done n)
+                                (cl-incf n)))
+                            info)
+                          nil))
           :name (org-element-property :name table)
           :tblfm (org-element-property :tblfm table)
           :caption (and caption (office-reader-org-export--plain caption))
@@ -1191,6 +1201,169 @@ when there are none, scaled to stay inside the slide."
       (office-reader-org-export--deck deck "slide.delete" :index 0))
     (condition-case err
         (office-reader-deck-dyn-save deck file)
+      (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
+    file))
+
+;;;; XLSX
+
+(defun office-reader-org-export--xlsx-column (n)
+  "Spreadsheet column letters of the 1-based column N."
+  (let (letters)
+    (while (> n 0)
+      (push (+ ?A (% (1- n) 26)) letters)
+      (setq n (/ (1- n) 26)))
+    (concat letters)))
+
+(defconst office-reader-org-export--xlsx-functions
+  '(("vsum" . "SUM") ("vmean" . "AVERAGE") ("vmax" . "MAX") ("vmin" . "MIN") ("vcount" . "COUNT"))
+  "Org table functions with the same meaning as a spreadsheet function.")
+
+(defun office-reader-org-export--xlsx-formula (rhs row)
+  "Spreadsheet formula (with =) for the Org field formula RHS evaluated in ROW, or nil.
+Only references, numbers, + - * / ( ) and the functions of
+`office-reader-org-export--xlsx-functions' translate; anything else, such as
+Lisp, Calc or named references, keeps the value Org computed."
+  (let ((rest (string-trim (car (split-string rhs ";"))))
+        (out nil))
+    (catch 'untranslatable
+      (while (not (string-empty-p rest))
+        (let ((token
+               (cond
+                ((string-match "\\`[ \t]+" rest) " ")
+                ((string-match "\\`@\\([0-9]+\\)\\$\\([0-9]+\\)" rest)
+                 (format "%s%s" (office-reader-org-export--xlsx-column
+                                 (string-to-number (match-string 2 rest)))
+                         (match-string 1 rest)))
+                ((string-match "\\`\\$\\([0-9]+\\)" rest)
+                 (format "%s%d" (office-reader-org-export--xlsx-column
+                                 (string-to-number (match-string 1 rest)))
+                         row))
+                ((string-match "\\`\\.\\." rest) ":")
+                ((string-match "\\`\\(vsum\\|vmean\\|vmax\\|vmin\\|vcount\\)(" rest)
+                 (concat (cdr (assoc (match-string 1 rest) office-reader-org-export--xlsx-functions)) "("))
+                ((string-match "\\`\\(?:[0-9]+\\(?:\\.[0-9]+\\)?\\|[-+*/()]\\)" rest)
+                 (match-string 0 rest))
+                (t (throw 'untranslatable nil)))))
+          (push token out)
+          (setq rest (substring rest (match-end 0)))))
+      (concat "=" (string-trim (apply #'concat (nreverse out)))))))
+
+(defun office-reader-org-export--xlsx-targets (target rows header)
+  "Cells (ROW . COLUMN), 1-based, that the formula TARGET of a table with ROWS rows sets.
+HEADER is the number of rows above the first rule; a column formula skips them."
+  (cond
+   ((string-match "\\`\\$\\([0-9]+\\)\\'" target)
+    (cl-loop for r from (1+ (or header 0)) to rows
+             collect (cons r (string-to-number (match-string 1 target)))))
+   ((string-match "\\`@\\([0-9]+\\)\\$\\([0-9]+\\)\\'" target)
+    (list (cons (string-to-number (match-string 1 target)) (string-to-number (match-string 2 target)))))
+   ((string-match "\\`@\\([0-9]+\\)\\$\\([0-9]+\\)\\.\\.@\\([0-9]+\\)\\$\\([0-9]+\\)\\'" target)
+    (cl-loop for r from (string-to-number (match-string 1 target)) to (string-to-number (match-string 3 target))
+             append (cl-loop for c from (string-to-number (match-string 2 target))
+                             to (string-to-number (match-string 4 target))
+                             collect (cons r c))))))
+
+(defun office-reader-org-export--xlsx-formulas (table)
+  "Hash of (ROW . COLUMN) to spreadsheet formula for the #+TBLFM lines of TABLE."
+  (let* ((rows (plist-get table :rows))
+         (formulas (make-hash-table :test #'equal))
+         (specs (cl-loop for line in (plist-get table :tblfm)
+                         append (split-string line "::" t "[ \t]+"))))
+    ;; Column formulas first: field formulas win over them, as in Org.
+    (dolist (column-pass '(t nil))
+      (dolist (spec specs)
+        (when (string-match "\\`\\([^=]+\\)=\\(.*\\)\\'" spec)
+          (let ((target (string-trim (match-string 1 spec)))
+                (rhs (match-string 2 spec)))
+            (when (eq column-pass (string-prefix-p "$" target))
+              (dolist (cell (office-reader-org-export--xlsx-targets
+                             target (length rows) (plist-get table :first-rule)))
+                (let ((formula (office-reader-org-export--xlsx-formula rhs (car cell))))
+                  (if formula
+                      (puthash cell formula formulas)
+                    (remhash cell formulas)))))))))
+    formulas))
+
+(defun office-reader-org-export--xlsx-value (text)
+  "A JSON value for the table cell TEXT: a number when it is one."
+  (cond ((string-match-p "\\`[-+]?\\(?:[0-9]+\\.?[0-9]*\\|\\.[0-9]+\\)\\(?:[eE][-+]?[0-9]+\\)?\\'" text)
+         (string-to-number text))
+        ((string-prefix-p "=" text) (concat "'" text))
+        (t text)))
+
+(defun office-reader-org-export--xlsx-sheet-name (table number taken)
+  "A valid, unused sheet name for TABLE (the NUMBERth), given the TAKEN names."
+  (let* ((raw (or (plist-get table :name) (plist-get table :caption) (format "Table %d" number)))
+         (clean (string-trim (replace-regexp-in-string "[][:*?/\\\\]" "-" raw)))
+         (base (substring (if (string-empty-p clean) (format "Table %d" number) clean) 0
+                          (min 31 (length clean))))
+         (name base) (n 1))
+    (while (member (downcase name) taken)
+      (setq n (1+ n)
+            name (format "%s %d" (substring base 0 (min (length base) (- 31 (length (number-to-string n)) 1))) n)))
+    name))
+
+(defun office-reader-org-export--xlsx-tables (&optional subtreep visible-only ext-plist)
+  "Table blocks of the current Org buffer."
+  (office-reader-org-export--with-tree
+   (lambda (tree info)
+     (org-element-map tree 'table
+       (lambda (table) (office-reader-org-export--table-block table info))
+       info))
+   subtreep visible-only ext-plist))
+
+(defun office-reader-org-export--grid (doc id &rest params)
+  "Run grid command ID with PARAMS (a plist) on DOC."
+  (condition-case err
+      (office-reader-grid-dyn-execute
+       doc id (and params (apply #'office-reader-org-export--json params)))
+    (rust-error (office-reader-org-export--error "%s failed: %s" id (error-message-string err)))))
+
+(defun office-reader-org-export--xlsx-write-table (doc table name first)
+  "Write TABLE to a sheet NAME of DOC; the first table renames the existing sheet."
+  (let* ((rows (plist-get table :rows))
+         (columns (apply #'max 1 (mapcar #'length rows)))
+         (formulas (office-reader-org-export--xlsx-formulas table))
+         (last (format "%s%d" (office-reader-org-export--xlsx-column columns) (length rows)))
+         (header (and (plist-get table :header) (plist-get table :first-rule))))
+    (if first
+        (office-reader-org-export--grid doc "sheet.rename" :name name)
+      (office-reader-org-export--grid doc "home.insertSheet" :name name))
+    (office-reader-org-export--grid
+     doc "range.setValues" :range "A1"
+     :values (vconcat
+              (cl-loop for row in rows for r from 1
+                       collect (vconcat
+                                (cl-loop for c from 1 to columns
+                                         for cell = (nth (1- c) row)
+                                         collect (or (gethash (cons r c) formulas)
+                                                     (office-reader-org-export--xlsx-value
+                                                      (if cell (office-reader-org-export--runs-text
+                                                                (plist-get cell :runs))
+                                                        ""))))))))
+    (when header
+      (office-reader-org-export--grid
+       doc "home.bold" :range (format "A1:%s%d" (office-reader-org-export--xlsx-column columns) header)))
+    (when-let* ((chart (plist-get (plist-get table :attrs) :chart)))
+      (office-reader-org-export--grid doc "insert.chart" :range (concat "A1:" last)
+                                      :type (format "%s" chart)))))
+
+(defun office-reader-org-export--to-xlsx (file subtreep visible-only ext-plist)
+  "Write the Org tables of the current buffer to FILE, one sheet each."
+  (office-reader-require-module 'grid)
+  (let ((tables (office-reader-org-export--xlsx-tables subtreep visible-only ext-plist))
+        (doc (office-reader-grid-dyn-new))
+        (taken nil) (number 0))
+    (unless tables
+      (office-reader-org-export--error "no table to export; an XLSX holds one sheet per Org table"))
+    (dolist (table tables)
+      (setq number (1+ number))
+      (let ((name (office-reader-org-export--xlsx-sheet-name table number taken)))
+        (push (downcase name) taken)
+        (office-reader-org-export--xlsx-write-table doc table name (= number 1))))
+    (office-reader-org-export--grid doc "sheet.activate" :sheet 0)
+    (condition-case err
+        (office-reader-grid-dyn-save doc file "xlsx")
       (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
     file))
 
