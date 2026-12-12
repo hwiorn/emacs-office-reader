@@ -46,6 +46,7 @@
 (require 'ox-html)
 (require 'org-id)
 (require 'office-reader)
+(require 'office-reader-org-export-targets)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-execute "office-reader-word-dyn")
@@ -87,15 +88,6 @@ A subtree export is not updated."
 (defcustom office-reader-org-export-text-width 468
   "Width in points of the text area of a DOCX page, for :rel-width."
   :type 'number)
-
-(defconst office-reader-org-export-formats
-  '((docx . "docx") (pdf . "pdf") (pptx . "pptx") (xlsx . "xlsx")
-    (epub . "epub") (hwpx . "hwpx") (hwp . "hwp"))
-  "Export formats and their file name extensions.")
-
-(defconst office-reader-org-export--modules
-  '((docx word) (pdf word) (pptx deck) (xlsx grid) (epub epub) (hwpx hwp) (hwp hwp))
-  "Modules each format needs.")
 
 (defconst office-reader-org-export--options
   '((:docx-template "DOCX_TEMPLATE" nil nil t)
@@ -611,7 +603,9 @@ is reset, which would also drop the emphasis; the pair puts it back."
   "Export the current Org buffer to a complete HTML string for the engines."
   (let ((org-html-htmlize-output-type nil)
         (org-html-doctype "xhtml5")
-        (org-html-html5-fancy t)
+        (org-html-html5-fancy (not (equal (nth 4 (assq office-reader-org-export--format
+                                                       office-reader-org-export-targets))
+                                          "2.0")))
         (org-html-text-markup-alist
          '((bold . "<b>%s</b>") (code . "<code>%s</code>") (italic . "<i>%s</i>")
            (strike-through . "<s>%s</s>") (underline . "<u>%s</u>")
@@ -792,10 +786,7 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
             (and name (office-reader-org-export--existing-file name "DOCX template"))))
          (html (office-reader-org-export--html subtreep visible-only ext-plist))
          (doc (office-reader-org-export--word-document html office-reader-org-export--info)))
-    (condition-case err
-        (office-reader-word-dyn-save doc file)
-      (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
-    file))
+    (office-reader-org-export--write-word doc file)))
 
 ;;;; Entry points
 
@@ -818,28 +809,25 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
   (interactive (list (intern (completing-read "Format: " (mapcar (lambda (f) (symbol-name (car f)))
                                                                  office-reader-org-export-formats)
                                               nil t))))
-  (let ((ext (cdr (assq format office-reader-org-export-formats))))
-    (unless ext
-      (office-reader-org-export--error "unknown format %s (one of %s)" format
-                                       (mapconcat (lambda (f) (symbol-name (car f)))
-                                                  office-reader-org-export-formats " ")))
+  (let ((ext (nth 1 (office-reader-org-export--target format))))
     (let* ((file (expand-file-name (org-export-output-file-name (concat "." ext) subtreep)))
+           (office-reader-org-export--format format)
            (office-reader-org-export--base-directory default-directory)
            (source (current-buffer))
            (copy (and office-reader-org-export-update-before-export (not subtreep)
                       (office-reader-org-export--update-copy))))
       (unwind-protect
           (with-current-buffer (or copy source)
-            (pcase format
-              ((or 'docx 'pdf)
-               (office-reader-org-export--to-word file subtreep visible-only ext-plist))
-              ('pptx (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
-              ('xlsx (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
-              ('epub (office-reader-org-export--to-epub file subtreep visible-only ext-plist))
-              ((or 'hwpx 'hwp) (office-reader-org-export--to-hwp format file subtreep visible-only ext-plist))
-              (_ (office-reader-org-export--error "no exporter for %s" format))))
+            (setq office-reader-org-export-last-files
+                  (pcase (office-reader-org-export--engine format)
+                    ('word (office-reader-org-export--to-word file subtreep visible-only ext-plist))
+                    ('deck (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
+                    ('grid (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
+                    ('epub (office-reader-org-export--to-epub file subtreep visible-only ext-plist))
+                    ('hwp (office-reader-org-export--to-hwp format file subtreep visible-only ext-plist))
+                    (engine (office-reader-org-export--error "no exporter for %s" engine)))))
         (when copy (kill-buffer copy)))
-      file)))
+      (car office-reader-org-export-last-files))))
 
 ;;;; Block list (PPTX, XLSX and HWPX)
 
@@ -1266,10 +1254,7 @@ when there are none, scaled to stay inside the slide."
       (office-reader-org-export--pptx-build deck slide))
     (dotimes (_ original)
       (office-reader-org-export--deck deck "slide.delete" :index 0))
-    (condition-case err
-        (office-reader-deck-dyn-save deck file)
-      (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
-    file))
+    (office-reader-org-export--write-deck deck file)))
 
 ;;;; XLSX
 
@@ -1420,19 +1405,17 @@ HEADER is the number of rows above the first rule; a column formula skips them."
   (office-reader-require-module 'grid)
   (let ((tables (office-reader-org-export--xlsx-tables subtreep visible-only ext-plist))
         (doc (office-reader-grid-dyn-new))
-        (taken nil) (number 0))
+        (taken nil) (names nil) (number 0))
     (unless tables
       (office-reader-org-export--error "no table to export; an XLSX holds one sheet per Org table"))
     (dolist (table tables)
       (setq number (1+ number))
       (let ((name (office-reader-org-export--xlsx-sheet-name table number taken)))
         (push (downcase name) taken)
+        (push name names)
         (office-reader-org-export--xlsx-write-table doc table name (= number 1))))
     (office-reader-org-export--grid doc "sheet.activate" :sheet 0)
-    (condition-case err
-        (office-reader-grid-dyn-save doc file "xlsx")
-      (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
-    file))
+    (office-reader-org-export--write-grid doc file (nreverse names))))
 
 ;;;; EPUB
 
@@ -1554,10 +1537,29 @@ front matter ahead of the first top-level headline."
     (insert-file-contents-literally file)
     (buffer-string)))
 
+(defun office-reader-org-export--epub-ncx-map (entries)
+  "The NCX navPoints of the navigation ENTRIES (LEVEL LABEL ID CHAPTER), in document order."
+  (cl-loop for (_level label id chapter) in entries for n from 1
+           concat (format "<navPoint id=\"nav-%d\" playOrder=\"%d\"><navLabel><text>%s</text></navLabel><content src=\"text/chapter-%d.xhtml%s\"/></navPoint>\n"
+                          n n (org-html-encode-plain-text label) (1+ chapter)
+                          (if id (concat "#" id) ""))))
+
+(defun office-reader-org-export--epub2-chapter (xhtml)
+  "XHTML (an EPUB 3 chapter) as an EPUB 2 chapter: XHTML 1.1 document type, no EPUB 3 attributes."
+  (let* ((xhtml (replace-regexp-in-string "<!DOCTYPE html>"
+                                          "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\">"
+                                          xhtml t t))
+         (xhtml (replace-regexp-in-string " xmlns:epub=\"[^\"]*\"" "" xhtml t t))
+         (xhtml (replace-regexp-in-string " epub:type=\"[^\"]*\"" "" xhtml t t)))
+    (replace-regexp-in-string "<meta charset=\"utf-8\"/>"
+                              "<meta http-equiv=\"Content-Type\" content=\"application/xhtml+xml; charset=utf-8\"/>"
+                              xhtml t t)))
+
 (defun office-reader-org-export--to-epub (file subtreep visible-only ext-plist)
   "Write the current Org buffer to FILE as an EPUB with a chapter per top-level headline."
   (office-reader-require-module 'epub)
-  (let* ((office-reader-org-export--markers nil)
+  (let* ((version (nth 4 (office-reader-org-export--target office-reader-org-export--format)))
+         (office-reader-org-export--markers nil)
          (office-reader-org-export--target 'epub)
          (office-reader-org-export--images nil)
          (office-reader-org-export--footnote-html nil)
@@ -1575,16 +1577,20 @@ front matter ahead of the first top-level headline."
                               when (= (car e) 1) collect (nth 1 e)))
          (chapters
           (cl-loop for body in bodies for index from 0
-                   collect (office-reader-org-export--epub-chapter
-                            (or (nth (if front (1- index) index) top-titles) title)
-                            body language office-reader-org-export--footnote-html)))
+                   collect (let ((xhtml (office-reader-org-export--epub-chapter
+                                         (or (nth (if front (1- index) index) top-titles) title)
+                                         body language office-reader-org-export--footnote-html)))
+                             (if (equal version "2.0")
+                                 (office-reader-org-export--epub2-chapter xhtml)
+                               xhtml))))
          (book (condition-case err
                    (office-reader-epub-dyn-new
                     title language (format "urn:uuid:%s" (org-id-uuid))
                     (and author (not (string-empty-p author)) (list author))
-                    chapters (office-reader-org-export--epub-nav-list
-                              entries)
-                    office-reader-org-export--epub-css)
+                    chapters (if (equal version "2.0")
+                                 (office-reader-org-export--epub-ncx-map entries)
+                               (office-reader-org-export--epub-nav-list entries))
+                    office-reader-org-export--epub-css version)
                  (rust-error (office-reader-org-export--error "cannot build the EPUB: %s"
                                                               (error-message-string err))))))
     (dolist (image (reverse office-reader-org-export--images))
@@ -1599,8 +1605,8 @@ front matter ahead of the first top-level headline."
                                          (plist-get (car errors) :file) (plist-get (car errors) :message))))
     (condition-case err
         (office-reader-epub-dyn-save book file)
-      (rust-error (office-reader-org-export--error "cannot write %s: %s" file (error-message-string err))))
-    file))
+      (rust-error (office-reader-org-export--save-error file err)))
+    (list file)))
 
 ;;;; HWPX and HWP
 
@@ -1861,8 +1867,8 @@ Return the pictures RUNS refer to."
     (dolist (op (cl-remove-if-not (lambda (op) (eq (car op) 'footnote)) ops))
       (office-reader-org-export--hwp-apply doc op))))
 
-(defun office-reader-org-export--to-hwp (format file subtreep visible-only ext-plist)
-  "Write the current Org buffer to FILE, an HWPX or HWP per FORMAT."
+(defun office-reader-org-export--to-hwp (_format file subtreep visible-only ext-plist)
+  "Write the current Org buffer to FILE as the HWP target being exported says."
   (office-reader-require-module 'hwp)
   (let* ((document (office-reader-org-export--read-document subtreep visible-only ext-plist))
          (info (plist-get document :info))
@@ -1891,11 +1897,7 @@ Return the pictures RUNS refer to."
                'center (office-reader-org-export--hwp-text doc line) 0 0)))
           (office-reader-org-export--hwp-blocks doc (plist-get document :blocks) language counters)
           (office-reader-org-export--hwp-apply-all doc)
-          (condition-case err
-              (office-reader-hwp-dyn-save doc file (symbol-name format))
-            (rust-error (office-reader-org-export--error "cannot write %s: %s" file
-                                                         (error-message-string err))))
-          file)
+          (office-reader-org-export--write-hwp doc file))
       (delete-file scratch))))
 
 ;;;; Export dispatcher
@@ -1908,14 +1910,30 @@ Return the pictures RUNS refer to."
       (when open (org-open-file file))
       file)))
 
+(defun office-reader-org-export--choose-function (open)
+  "A dispatcher function that asks for any export target, and opens the file when OPEN."
+  (lambda (async subtreep visible-only body-only &optional ext-plist)
+    (funcall (office-reader-org-export--menu-function
+              (intern (completing-read
+                       "Export to: "
+                       (mapcar (lambda (target)
+                                 (symbol-name (car target)))
+                               office-reader-org-export-targets)
+                       nil t))
+              open)
+             async subtreep visible-only body-only ext-plist)))
+
 (defconst office-reader-org-export--menu
-  (cl-loop for (key format description) in '((?d docx "DOCX") (?p pdf "PDF") (?s pptx "PPTX")
-                                             (?x xlsx "XLSX") (?e epub "EPUB") (?h hwpx "HWPX")
-                                             (?w hwp "HWP"))
-           collect (list key (format "As %s file" description)
-                         (office-reader-org-export--menu-function format nil))
-           collect (list (upcase key) (format "As %s file and open" description)
-                         (office-reader-org-export--menu-function format t)))
+  (append
+   (cl-loop for (key format description) in '((?d docx "DOCX") (?p pdf "PDF") (?s pptx "PPTX")
+                                              (?x xlsx "XLSX") (?e epub "EPUB") (?h hwpx "HWPX")
+                                              (?w hwp "HWP"))
+            collect (list key (format "As %s file" description)
+                          (office-reader-org-export--menu-function format nil))
+            collect (list (upcase key) (format "As %s file and open" description)
+                          (office-reader-org-export--menu-function format t)))
+   (list (list ?m "More formats..." (office-reader-org-export--choose-function nil))
+         (list ?M "More formats... and open" (office-reader-org-export--choose-function t))))
   "Entries of the Office submenu of the export dispatcher.")
 
 (org-export-define-derived-backend 'office 'office-reader-org-export-html
@@ -1952,7 +1970,9 @@ FORMAT is one of `office-reader-org-export-formats'; without one the
     (org-mode))
   (condition-case err
       (dolist (format (office-reader-org-export--batch-formats))
-        (princ (concat (office-reader-org-export-to-file format) "\n")))
+        (office-reader-org-export-to-file format)
+        (dolist (file office-reader-org-export-last-files)
+          (princ (concat file "\n"))))
     (user-error
      (message "%s" (error-message-string err))
      (kill-emacs 1))

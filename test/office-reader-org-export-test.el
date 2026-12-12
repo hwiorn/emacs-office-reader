@@ -436,7 +436,7 @@
          (keys (mapcar #'car (nth 2 entry))))
     (should (eq (car entry) ?O))
     (should (equal (sort (copy-sequence keys) #'<)
-                   (sort (string-to-list "dDpPsSxXeEhHwW") #'<)))
+                   (sort (string-to-list "dDpPsSxXeEhHwWmM") #'<)))
     (dolist (item (nth 2 entry))
       (should (functionp (nth 2 item))))))
 
