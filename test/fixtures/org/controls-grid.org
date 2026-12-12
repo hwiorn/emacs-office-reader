@@ -1,0 +1,20 @@
+#+TITLE: Grid controls
+#+XLSX_FREEZE: row
+#+XLSX_COLUMN_WIDTHS: A=24 B=10
+#+XLSX_SHEET_NAMES: Prices, Totals
+
+* Data
+#+ATTR_XLSX: :number-format "B=0.00 C=Percentage" :bold t :color #0000CC :background #EEEEEE
+| item | price | share |
+|------+-------+-------|
+| a    |  1.5  | 0.25  |
+| b    |  2.25 | 0.75  |
+
+* More
+:PROPERTIES:
+:XLSX_FREEZE: B2
+:XLSX_SHEET: Other
+:END:
+#+ATTR_XLSX: :formula "$3=$1+$2" :align center
+| 1 | 2 | 0 |
+| 3 | 4 | 0 |

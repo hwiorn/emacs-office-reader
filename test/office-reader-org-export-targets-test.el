@@ -8,13 +8,6 @@
 (require 'cl-lib)
 (require 'office-reader-org-export-test)
 
-(defun ore-test--head (file n)
-  "The first N bytes of FILE as a unibyte string."
-  (with-temp-buffer
-    (set-buffer-multibyte nil)
-    (insert-file-contents-literally file nil 0 n)
-    (buffer-string)))
-
 (defun ore-test--content-type (file pattern)
   "Non-nil when the [Content_Types].xml of the package FILE matches PATTERN."
   (string-match-p pattern (ore-test--unzip file "\\[Content_Types\\].xml")))

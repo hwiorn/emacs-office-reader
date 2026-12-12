@@ -67,6 +67,13 @@
       (setq n (1+ n) start (match-end 0)))
     n))
 
+(defun ore-test--head (file n)
+  "The first N bytes of FILE as a unibyte string."
+  (with-temp-buffer
+    (set-buffer-multibyte nil)
+    (insert-file-contents-literally file nil 0 n)
+    (buffer-string)))
+
 (defun ore-test--lines (text)
   (split-string text "\n"))
 

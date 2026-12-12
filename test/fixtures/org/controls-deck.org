@@ -1,0 +1,24 @@
+#+TITLE: Deck controls
+#+PPTX_SLIDE_LEVEL: 1
+#+PPTX_SIZE: 4:3
+#+PPTX_TRANSITION: fade 700ms
+#+PPTX_BACKGROUND: #223344
+#+PPTX_FOOTER: Company
+#+PPTX_SLIDE_NUMBERS: yes
+
+* First
+- point one
+- point two
+* Second
+:PROPERTIES:
+:PPTX_LAYOUT: twoContent
+:PPTX_TRANSITION: push
+:PPTX_BACKGROUND: #AA0000
+:PPTX_NOTES: Speaker note here
+:END:
+- left
+* Third
+:PROPERTIES:
+:PPTX_HIDDEN: yes
+:END:
+Hidden text.

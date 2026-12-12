@@ -554,12 +554,18 @@ FONT keywords."
   "Insert TEXT as the header or footer (COMMAND) of the Word DOC.
 {page} and {pages} become the page number and page count fields."
   (office-reader-org-export--word doc command :text "")
-  (dolist (part (split-string text "\\({pages?}\\)" nil))
-    (pcase part
-      ("{page}" (office-reader-org-export--word doc "insert.field" :instr "PAGE"))
-      ("{pages}" (office-reader-org-export--word doc "insert.field" :instr "NUMPAGES"))
-      ((pred string-empty-p) nil)
-      (_ (office-reader-org-export--word doc "text.insert" :text part))))
+  (let ((start 0) parts)
+    (while (string-match "{pages?}" text start)
+      (push (substring text start (match-beginning 0)) parts)
+      (push (match-string 0 text) parts)
+      (setq start (match-end 0)))
+    (push (substring text start) parts)
+    (dolist (part (nreverse parts))
+      (pcase part
+        ("{page}" (office-reader-org-export--word doc "insert.field" :instr "PAGE" :result "1"))
+        ("{pages}" (office-reader-org-export--word doc "insert.field" :instr "NUMPAGES" :result "1"))
+        ((pred string-empty-p) nil)
+        (_ (office-reader-org-export--word doc "text.insert" :text part)))))
   (office-reader-org-export--word-body doc))
 
 (defun office-reader-org-export--word-style (doc name props)

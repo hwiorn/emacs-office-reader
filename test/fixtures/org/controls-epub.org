@@ -1,0 +1,9 @@
+#+TITLE: Book
+#+EPUB_VERSION: 2
+#+EPUB_COVER: figure.png
+#+EPUB_LANGUAGE: fr
+
+* One
+Text.
+* Two
+More.

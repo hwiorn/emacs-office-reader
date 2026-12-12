@@ -1,0 +1,28 @@
+#+TITLE: Attributes
+#+OPTIONS: toc:nil num:nil
+
+* Styled
+:PROPERTIES:
+:DOCX_PAGE_BREAK_BEFORE: yes
+:END:
+
+#+ATTR_DOCX: :align center :bold t :color #CC0000 :size 18 :font Courier :background #FFFF00
+A centered red paragraph.
+
+#+ATTR_DOCX: :style Quote :page-break before
+Quoted paragraph.
+
+#+ATTR_DOCX: :font Georgia :size 11 :bold t :background #DDEEFF :border "1pt solid #000000" :colwidths "3cm 2cm" :valign middle :align center :caption-position below
+#+CAPTION: Fruit
+| a | b |
+| 1 | 2 |
+
+#+ATTR_DOCX: :width 4 :height 2 :align center
+[[./figure.png]]
+
+* Landscape part
+:PROPERTIES:
+:DOCX_SECTION: landscape columns=2
+:DOCX_STYLE: Heading 2
+:END:
+Text in the landscape part.
