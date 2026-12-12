@@ -236,5 +236,64 @@ A failing mode function does not abort `find-file'; Emacs reports it with a mess
       (should (string-match-p "끝" (orh-test--text)))
       (should (string-match-p (regexp-quote (string-trim before)) (orh-test--text))))))
 
+;;;; Editing and saving
+
+(defun orhu-test--html ()
+  "The document HTML of the visited document."
+  (office-reader-backend-document-html 'hwp office-reader--doc))
+
+(defun orhu-test--count (regexp string)
+  "Number of matches of REGEXP in STRING."
+  (let ((count 0) (start 0))
+    (while (string-match regexp string start)
+      (setq count (1+ count) start (match-end 0)))
+    count))
+
+(ert-deftest orhu-table-cells-take-text-rows-and-merges-and-survive-a-save-as-hwp-and-hwpx ()
+  (orh-test--require-module)
+  (dolist (extension '("hwp" "hwpx"))
+    (let ((file (orhu-test--copy "../blank2010.hwp" (concat "table." extension)))
+          (make-backup-files nil))
+      (orh-test--visiting file
+        (office-reader-toggle-read-only)
+        (office-reader-insert-text "표 앞")
+        (office-reader-edit-command "end")
+        (office-reader-edit-command "splitParagraph")
+        (office-reader-execute "table:create" '(:rows 3 :columns 3))
+        (office-reader-insert-text "가나다")
+        (office-reader-edit-command "deleteBackward")
+        (office-reader-execute "table:insert-row-below")
+        (should (= (orhu-test--count "<td" (orhu-test--html)) 12))
+        (office-reader-edit-command "selectAll")
+        (office-reader-edit-command "moveRight" :extendSelection t)
+        (office-reader-edit-command "moveDown" :extendSelection t)
+        (office-reader-execute "table:cell-merge")
+        (should (string-match-p "colspan=\"2\"" (orhu-test--html)))
+        (save-buffer))
+      (orh-test--visiting file
+        (let ((html (orhu-test--html)))
+          (should (string-match-p "가나" html))
+          (should-not (string-match-p "가나다" html))
+          (should (string-match-p "colspan=\"2\"" html))
+          (should (string-match-p "rowspan=\"2\"" html)))))))
+
+(ert-deftest orhu-memo-and-bookmark-survive-a-save-and-reopen ()
+  (orh-test--require-module)
+  (let ((file (orhu-test--copy "../blank2010.hwp" "memo.hwpx"))
+        (make-backup-files nil))
+    (orh-test--visiting file
+      (office-reader-toggle-read-only)
+      (office-reader-insert-text "메모 대상")
+      (office-reader-execute "insert:bookmark" '(:name "책갈피1"))
+      (office-reader-edit-command "home" :extendSelection t)
+      (office-reader-execute "insert:comment" '(:text "메모 내용" :author "작성자"))
+      (save-buffer))
+    (orh-test--visiting file
+      (should (string-match-p "메모 내용"
+                              (format "%S" (plist-get (office-reader-execute "view:memo-list") :result))))
+      (should (string-match-p "책갈피1"
+                              (format "%S" (plist-get (office-reader-execute "insert:bookmark-list")
+                                                      :result)))))))
+
 (provide 'office-reader-hwp-upstream-test)
 ;;; office-reader-hwp-upstream-test.el ends here

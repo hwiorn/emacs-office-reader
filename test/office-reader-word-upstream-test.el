@@ -463,5 +463,43 @@ Going through `office-reader-execute' would open a result buffer and select it."
         (should (> w h)))
       (should (member "Title" (mapcar #'cadr (office-reader-backend-outline 'word office-reader--doc)))))))
 
+(ert-deftest orwu-header-footer-notes-picture-and-text-box-survive-save-and-reopen ()
+  (orw-test--require-module)
+  (let ((make-backup-files nil) file)
+    (orwu-test--editing
+      (setq file buffer-file-name)
+      (orwu-test--exec "text.insert" '(:text "Body words"))
+      (orwu-test--exec "references.footnote" '(:text "Footnote source"))
+      (orwu-test--exec "caret.set" '(:pos (:story "body" :path [0] :off 0)))
+      (orwu-test--exec "caret.docEnd")
+      (orwu-test--exec "insert.picture" (list :path (expand-file-name "gradient.png" orw-test--fixtures)))
+      (orwu-test--exec "insert.textBox" '(:text "Boxed words"))
+      (orwu-test--exec "insert.header" '(:text "Running head"))
+      (orwu-test--exec "insert.footer" '(:text "Running foot"))
+      (save-buffer))
+    (orw-test--visiting file
+      (dolist (word '("Body words" "Running head" "Running foot" "Footnote source" "Boxed words"))
+        (should (string-match-p word (orw-test--text))))
+      (should (cl-some (lambda (block) (plist-get block :objects))
+                       (plist-get (orwu-test--inspect) :blocks))))))
+
+(ert-deftest orwu-tracked-edits-and-comments-survive-save-and-reopen ()
+  (orw-test--require-module)
+  (let ((make-backup-files nil) file)
+    (orwu-test--editing
+      (setq file buffer-file-name)
+      (orwu-test--exec "text.insert" '(:text "Some text here"))
+      (orwu-test--exec "select.text" '(:text "text"))
+      (orwu-test--exec "review.newComment" '(:text "Check this"))
+      (orwu-test--exec "review.trackChanges" '(:value t))
+      (orwu-test--exec "caret.docEnd")
+      (orwu-test--type " added")
+      (save-buffer))
+    (orw-test--visiting file
+      (should (equal (plist-get (car (orwu-test--query "review.comments")) :text) "Check this"))
+      (should (cl-some (lambda (change) (and (equal (plist-get change :kind) "insert")
+                                             (equal (plist-get change :text) " added")))
+                       (orwu-test--query "review.changes"))))))
+
 (provide 'office-reader-word-upstream-test)
 ;;; office-reader-word-upstream-test.el ends here
