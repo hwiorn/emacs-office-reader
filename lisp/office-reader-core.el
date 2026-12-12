@@ -1109,6 +1109,9 @@ Buffer-local window change hooks pass the window, global ones the frame."
     (when map
       (use-local-map map))))
 
+(defvar office-reader-read-only-hook nil
+  "Hook run in the document buffer after it switched between view and edit mode.")
+
 (defun office-reader--sync-read-only ()
   "After `read-only-mode': switch keymaps, refresh caret and page display."
   (when (and (derived-mode-p 'office-reader-mode) office-reader--doc)
@@ -1123,7 +1126,8 @@ Buffer-local window change hooks pass the window, global ones the frame."
       (setq office-reader--selection-rects nil))
     (office-reader--install-keymap)
     (force-mode-line-update)
-    (office-reader--redisplay)))
+    (office-reader--redisplay)
+    (run-hooks 'office-reader-read-only-hook)))
 
 (defun office-reader-toggle-read-only (&optional arg)
   "Toggle edit mode; with ARG, edit when ARG is positive."
@@ -1174,6 +1178,7 @@ Buffer-local window change hooks pass the window, global ones the frame."
                                                             office-reader--doc))
     (when (or pages (eq office-reader--view-mode 'image))
       (office-reader--redisplay))
+    (office-reader--schedule-status)
     result))
 
 (defun office-reader-insert-text (text)
@@ -1590,11 +1595,52 @@ the same reason."
 
 ;;;; Mode
 
+(cl-defgeneric office-reader-backend-status (_format _doc)
+  "Short text for the mode line (word count, language ...) or nil.
+Backends return it only where the engine provides it."
+  nil)
+
+(defvar-local office-reader--status nil "Mode-line status text from the backend.")
+(defvar-local office-reader--status-timer nil "Idle timer that refreshes `office-reader--status'.")
+
+(defun office-reader--refresh-status (buffer)
+  "Read the backend status of BUFFER into its mode line."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (setq office-reader--status-timer nil)
+      (when office-reader--doc
+        (setq office-reader--status
+              (condition-case nil
+                  (office-reader-backend-status office-reader-format office-reader--doc)
+                (error nil)))
+        (force-mode-line-update)))))
+
+(defun office-reader--schedule-status ()
+  "Refresh the status after Emacs has been idle for a moment."
+  (when (and office-reader--doc (not (timerp office-reader--status-timer)))
+    (setq office-reader--status-timer
+          (run-with-idle-timer 0.8 nil #'office-reader--refresh-status (current-buffer)))))
+
+(defun office-reader-zoom-set (percent)
+  "Set the zoom to PERCENT of the page size."
+  (interactive (list (read-number "Zoom (%): " (round (* 100 (office-reader-current-scale))))))
+  (unless (> percent 0) (user-error "Zoom must be a positive percentage"))
+  (office-reader-set-scale (/ percent 100.0)))
+
+(defvar-keymap office-reader--zoom-click-map
+  :doc "Mouse map of the zoom percentage in the mode line."
+  "<mode-line> <mouse-1>" #'office-reader-zoom-set)
+
 (defun office-reader--mode-line ()
-  "Mode-line position: page, view and read/edit state."
-  (format " P%d/%d[%s][%s]" (1+ (office-reader-current-page)) (max 1 office-reader--page-count)
-          (if (eq office-reader--view-mode 'image) "IMG" "TXT")
-          (if buffer-read-only "RO" "EDIT")))
+  "Mode-line position: page, clickable zoom, view and read/edit state, status."
+  (concat (format " P%d/%d" (1+ (office-reader-current-page)) (max 1 office-reader--page-count))
+          (propertize (format " %d%%" (round (* 100 (office-reader-current-scale))))
+                      'mouse-face 'mode-line-highlight
+                      'help-echo "mouse-1: set the zoom"
+                      'local-map office-reader--zoom-click-map)
+          (format "[%s][%s]" (if (eq office-reader--view-mode 'image) "IMG" "TXT")
+                  (if buffer-read-only "RO" "EDIT"))
+          (and office-reader--status (concat " " office-reader--status))))
 
 (defun office-reader--open-file (file)
   "Open FILE with the buffer's backend, asking for a password up to 3 times."
@@ -1630,6 +1676,7 @@ the same reason."
     (setq buffer-read-only t)
     (set-buffer-modified-p nil)
     (office-reader--install-keymap)
+    (office-reader--schedule-status)
     (if (and (not (eq office-reader-default-view 'text)) (office-reader--can-display-images-p))
         (progn (setq office-reader--view-mode 'image)
                (office-reader--show-placeholder)

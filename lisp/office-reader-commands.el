@@ -32,9 +32,11 @@
 (require 'office-reader-core)
 (require 'office-reader-params)
 (require 'office-reader-results)
+(require 'office-reader-evil)
 
 (declare-function transient-setup "transient")
 (declare-function evil-define-key* "evil-core")
+(declare-function office-reader-evil-bind "office-reader-evil")
 (defvar embark-target-finders)
 (defvar embark-keymap-alist)
 
@@ -677,7 +679,8 @@ its own targets from command-map/targets.eld."
   "Bind TABLE's Evil keys when Evil is loaded."
   (when (featurep 'evil)
     (pcase-dolist (`(,state ,key ,command ,map) (plist-get table :evil))
-      (evil-define-key* state map (kbd key) command))))
+      (evil-define-key* state map (kbd key) command))
+    (office-reader-evil-bind table)))
 
 (with-eval-after-load 'evil
   (maphash (lambda (_format table) (office-reader-commands--evil-bind table))

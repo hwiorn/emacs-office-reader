@@ -210,5 +210,21 @@
       (should (equal asked '("text: ")))
       (should (string-match-p "Hello" (office-reader-backend-text 'word office-reader--doc))))))
 
+(ert-deftest orr-word-mode-line-shows-a-clickable-zoom-and-the-word-count ()
+  (orr-test--visiting word "sample.docx"
+    (office-reader--refresh-status (current-buffer))
+    (let* ((line (office-reader--mode-line))
+           (zoom (string-match "[0-9]+%" line)))
+      (should zoom)
+      (should (eq (lookup-key (get-text-property zoom 'local-map line) [mode-line mouse-1])
+                  #'office-reader-zoom-set))
+      (should (string-match-p "[0-9]+ words en-US" line)))))
+
+(ert-deftest orr-zoom-set-takes-a-percentage ()
+  (orr-test--visiting word "sample.docx"
+    (office-reader-zoom-set 150)
+    (should (= 150 (round (* 100 (office-reader-current-scale)))))
+    (should-error (office-reader-zoom-set 0) :type 'user-error)))
+
 (provide 'office-reader-results-test)
 ;;; office-reader-results-test.el ends here
