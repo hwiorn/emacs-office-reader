@@ -63,6 +63,7 @@
 (declare-function office-reader-grid-dyn-new "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-execute "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-save "office-reader-grid-dyn")
+(declare-function office-reader-deck-dyn-slide-size "office-reader-deck-dyn")
 (declare-function office-reader-epub-dyn-new "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-add-resource "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-set-metadata "office-reader-epub-dyn")
