@@ -15,6 +15,10 @@
 (defconst ore-test--fixtures
   (expand-file-name "fixtures/org/" (file-name-directory (or load-file-name buffer-file-name))))
 
+(defconst ore-test--fixtures-root
+  (expand-file-name "../../../" ore-test--fixtures)
+  "The root of the checkout.")
+
 (defun ore-test--module (format)
   "Load FORMAT's module, or skip unless OFFICE_READER_REQUIRE_MODULES lists it."
   (let ((ready (or (featurep (office-reader-module-feature format))
@@ -355,6 +359,130 @@
     (should (string-match-p "소개 Introduction" text))
     (should (string-match-p "사과" text))
     (should (equal (office-reader-hwp-dyn-source-format doc) 'hwp))))
+
+;;;; Dispatcher, batch and tools
+
+(ert-deftest ore-menu-registers-office-under-o-with-every-format ()
+  (let* ((backend (org-export-get-backend 'office))
+         (entry (org-export-backend-menu backend))
+         (keys (mapcar #'car (nth 2 entry))))
+    (should (eq (car entry) ?O))
+    (should (equal (sort (copy-sequence keys) #'<)
+                   (sort (string-to-list "dDpPsSxXeEhHwW") #'<)))
+    (dolist (item (nth 2 entry))
+      (should (functionp (nth 2 item))))))
+
+(ert-deftest ore-menu-entry-exports-to-file ()
+  (ore-test--module 'grid)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "sample.org" dir))
+         (entry (cl-find ?x (nth 2 (org-export-backend-menu (org-export-get-backend 'office)))
+                         :key #'car)))
+    (with-current-buffer (find-file-noselect org)
+      (unwind-protect (funcall (nth 2 entry) nil nil nil nil)
+        (set-buffer-modified-p nil) (kill-buffer)))
+    (should (file-exists-p (expand-file-name "sample.xlsx" dir)))))
+
+(defun ore-test--batch (dir &rest args)
+  "Run office-reader-org-export-batch in a fresh Emacs on sample.org of DIR with ARGS."
+  (with-temp-buffer
+    (let ((status (apply #'call-process
+                         (expand-file-name invocation-name invocation-directory) nil t nil
+                         "--batch" "-Q" "-L" (expand-file-name "lisp" ore-test--fixtures-root)
+                         "-l" "office-reader-org-export"
+                         (expand-file-name "sample.org" dir)
+                         "-f" "office-reader-org-export-batch" args)))
+      (cons status (buffer-string)))))
+
+(ert-deftest ore-batch-exports-the-formats-named-on-the-command-line ()
+  (ore-test--module 'grid)
+  (ore-test--module 'epub)
+  (let* ((dir (ore-test--workdir))
+         (result (ore-test--batch dir "xlsx" "epub")))
+    (should (= 0 (car result)))
+    (should (file-exists-p (expand-file-name "sample.xlsx" dir)))
+    (should (file-exists-p (expand-file-name "sample.epub" dir)))
+    (should-not (file-exists-p (expand-file-name "sample.docx" dir)))))
+
+(ert-deftest ore-batch-takes-the-format-from-export-format-keyword ()
+  (ore-test--module 'grid)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "sample.org" dir)))
+    (with-temp-file org (insert "#+EXPORT_FORMAT: xlsx\n| a | 1 |\n"))
+    (should (= 0 (car (ore-test--batch dir))))
+    (should (file-exists-p (expand-file-name "sample.xlsx" dir)))))
+
+(ert-deftest ore-batch-without-a-format-fails-and-says-which-are-known ()
+  (let* ((dir (ore-test--workdir))
+         (result (ore-test--batch dir)))
+    (should-not (= 0 (car result)))
+    (should (string-match-p "no format" (cdr result)))
+    (should (string-match-p "docx" (cdr result)))))
+
+(ert-deftest ore-update-recalculates-tables-before-export-without-touching-the-source ()
+  (ore-test--module 'grid)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "calc.org" dir)))
+    (with-temp-file org
+      (insert "| 2 | 3 |  |\n#+TBLFM: $3=$1*$2\n"))
+    (let* ((file (with-current-buffer (find-file-noselect org)
+                   (unwind-protect (office-reader-org-export-to-file 'xlsx)
+                     (set-buffer-modified-p nil) (kill-buffer))))
+           (doc (office-reader-grid-dyn-open file)))
+      (should (equal (plist-get (ore-test--cell doc "C1" 0) :formula) "=A1*B1"))
+      (should (= 6 (plist-get (ore-test--cell doc "C1" 0) :value)))
+      (should (equal (with-temp-buffer (insert-file-contents org) (buffer-string))
+                     "| 2 | 3 |  |\n#+TBLFM: $3=$1*$2\n")))))
+
+(defun ore-test--tool (&rest args)
+  "Run tools/org2office with ARGS; return (STATUS . OUTPUT)."
+  (with-temp-buffer
+    (let ((status (apply #'call-process
+                         (expand-file-name "tools/org2office" ore-test--fixtures-root)
+                         nil t nil args)))
+      (cons status (buffer-string)))))
+
+(ert-deftest ore-tool-rebuilds-only-stale-outputs ()
+  (ore-test--module 'grid)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "sample.org" dir))
+         (out (expand-file-name "sample.xlsx" dir)))
+    (should (= 0 (car (ore-test--tool "xlsx" org))))
+    (should (file-exists-p out))
+    (set-file-times out (time-subtract (current-time) 3600))
+    (set-file-times org (time-subtract (current-time) 7200))
+    (let ((before (file-attribute-modification-time (file-attributes out))))
+      (let ((result (ore-test--tool "xlsx" org)))
+        (should (= 0 (car result)))
+        (should (string-match-p "up to date" (cdr result))))
+      (should (equal before (file-attribute-modification-time (file-attributes out))))
+      (set-file-times org (current-time))
+      (should (= 0 (car (ore-test--tool "xlsx" org))))
+      (should (time-less-p before (file-attribute-modification-time (file-attributes out)))))))
+
+(ert-deftest ore-tool-recurses-and-reads-export-format-keywords ()
+  (ore-test--module 'grid)
+  (let* ((dir (ore-test--workdir))
+         (sub (expand-file-name "sub/" dir)))
+    (make-directory sub)
+    (with-temp-file (expand-file-name "nested.org" sub)
+      (insert "#+EXPORT_FORMAT: xlsx\n| a | 1 |\n"))
+    (should (= 0 (car (ore-test--tool "-r" dir))))
+    (should (file-exists-p (expand-file-name "nested.xlsx" sub)))))
+
+(ert-deftest ore-makefile-rules-build-office-files-from-org ()
+  (ore-test--module 'grid)
+  (unless (executable-find "make") (ert-skip "make is missing"))
+  (let* ((dir (ore-test--workdir)))
+    (with-temp-buffer
+      (should (= 0 (call-process "make" nil t nil "-C" dir "-f"
+                                 (expand-file-name "tools/org2office.mk" ore-test--fixtures-root)
+                                 "sample.xlsx")))
+      (should (file-exists-p (expand-file-name "sample.xlsx" dir)))
+      (erase-buffer)
+      (call-process "make" nil t nil "-C" dir "-f"
+                    (expand-file-name "tools/org2office.mk" ore-test--fixtures-root) "sample.xlsx")
+      (should (string-match-p "up to date" (buffer-string))))))
 
 (provide 'office-reader-org-export-test)
 ;;; office-reader-org-export-test.el ends here

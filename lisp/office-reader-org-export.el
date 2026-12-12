@@ -1850,5 +1850,67 @@ Return the pictures RUNS refer to."
           file)
       (delete-file scratch))))
 
+;;;; Export dispatcher
+
+(defun office-reader-org-export--menu-function (format open)
+  "A function for the export dispatcher that exports to FORMAT, and opens the file when OPEN."
+  (lambda (async subtreep visible-only body-only &optional ext-plist)
+    (let ((file (office-reader-org-export-to-file
+                 format async subtreep visible-only body-only ext-plist)))
+      (when open (org-open-file file))
+      file)))
+
+(defconst office-reader-org-export--menu
+  (cl-loop for (key format description) in '((?d docx "DOCX") (?p pdf "PDF") (?s pptx "PPTX")
+                                             (?x xlsx "XLSX") (?e epub "EPUB") (?h hwpx "HWPX")
+                                             (?w hwp "HWP"))
+           collect (list key (format "As %s file" description)
+                         (office-reader-org-export--menu-function format nil))
+           collect (list (upcase key) (format "As %s file and open" description)
+                         (office-reader-org-export--menu-function format t)))
+  "Entries of the Office submenu of the export dispatcher.")
+
+(org-export-define-derived-backend 'office 'office-reader-org-export-html
+  :menu-entry (list ?O "Export to Office" office-reader-org-export--menu))
+
+;;;; Batch
+
+(defun office-reader-org-export--batch-formats ()
+  "Formats to export in batch mode: the leading format names on the command line,
+else those of the #+EXPORT_FORMAT: keyword of the current buffer."
+  (let (formats)
+    (while (and command-line-args-left
+                (assq (intern (car command-line-args-left)) office-reader-org-export-formats))
+      (push (intern (pop command-line-args-left)) formats))
+    (or (nreverse formats)
+        (let ((words (cl-loop for (_key . value) in (org-collect-keywords '("EXPORT_FORMAT"))
+                              append (split-string (car value) "[ ,]+" t))))
+          (dolist (word words)
+            (unless (assq (intern word) office-reader-org-export-formats)
+              (office-reader-org-export--error "unknown format %s in #+EXPORT_FORMAT:" word)))
+          (mapcar #'intern words))
+        (office-reader-org-export--error
+         "no format given; name one or more on the command line or set #+EXPORT_FORMAT: (%s)"
+         (mapconcat (lambda (f) (symbol-name (car f))) office-reader-org-export-formats " ")))))
+
+(defun office-reader-org-export-batch ()
+  "Export the Org file of the current buffer in batch mode and print the files written.
+Use as
+  emacs --batch -l office-reader-org-export FILE.org \\
+        -f office-reader-org-export-batch [FORMAT...]
+FORMAT is one of `office-reader-org-export-formats'; without one the
+#+EXPORT_FORMAT: keyword decides.  Any failure ends Emacs with a non-zero status."
+  (unless (derived-mode-p 'org-mode)
+    (org-mode))
+  (condition-case err
+      (dolist (format (office-reader-org-export--batch-formats))
+        (princ (concat (office-reader-org-export-to-file format) "\n")))
+    (user-error
+     (message "%s" (error-message-string err))
+     (kill-emacs 1))
+    (error
+     (message "org-export: %s" (error-message-string err))
+     (kill-emacs 1))))
+
 (provide 'office-reader-org-export)
 ;;; office-reader-org-export.el ends here
