@@ -209,6 +209,12 @@ impl GridDoc {
         GridDoc { session, ui: Vec::new() }
     }
 
+    /// The engine session behind the document, read-only: for hosts and tests that inspect the
+    /// workbook model the viewport and `cell.get` summarise.
+    pub fn session(&self) -> &Session {
+        &self.session
+    }
+
     fn doc(&self) -> Result<&DocState> {
         self.session.doc().map_err(engine_err)
     }
@@ -304,8 +310,15 @@ impl GridDoc {
 
     /// `cell.get` on `cell` (A1) of `sheet`: value, type, formula, text, input, style, merge,
     /// comment, hyperlink and more, as the engine reports them.
+    ///
+    /// `input` is the text a user edits, as the viewport reports it: a date shows as a date, not
+    /// its serial number, and a hidden formula shows nothing.
     pub fn cell_get(&mut self, sheet: usize, cell: &str) -> Result<Json> {
-        self.execute("cell.get", json!({"sheet": sheet, "cell": cell}))
+        let mut info = self.execute("cell.get", json!({"sheet": sheet, "cell": cell}))?;
+        let at = CellRef::parse(cell).ok_or_else(|| format!("bad cell reference {cell:?}"))?;
+        let (wb, sh) = self.sheet(sheet)?;
+        info["input"] = Json::String(edit_input(wb, sh, at));
+        Ok(info)
     }
 
     pub fn undo(&mut self, steps: u32) -> Result<Json> {
@@ -921,6 +934,15 @@ fn display_text(
     (f.text, f.color.and_then(|c| c.rgb()))
 }
 
+/// The text a user edits cell `c` from; nothing for a hidden formula.
+fn edit_input(wb: &Workbook, sh: &Sheet, c: CellRef) -> String {
+    if gridcraft_engine::display::formula_hidden(wb, sh, c) {
+        String::new()
+    } else {
+        gridcraft_engine::display::edit_text(wb, sh, c)
+    }
+}
+
 fn cell_view(
     wb: &Workbook,
     si: usize,
@@ -978,11 +1000,7 @@ fn cell_view(
         return None;
     }
     let style = looks.intern(view);
-    let input = if gridcraft_engine::display::formula_hidden(looks.wb, sh, c) {
-        String::new()
-    } else {
-        gridcraft_engine::display::edit_text(wb, sh, c)
-    };
+    let input = edit_input(wb, sh, c);
     Some(CellView {
         display,
         input,

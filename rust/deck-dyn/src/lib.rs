@@ -8,6 +8,10 @@ mod deck;
 mod odp;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_upstream;
+#[cfg(test)]
+mod upstream;
 
 use deck::{Deck, PointerAction, R, guard, mods_from_names};
 use emacs::{Env, IntoLisp, Result, Value, defun};

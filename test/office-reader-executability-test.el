@@ -18,9 +18,9 @@
 ;; command.
 ;;
 ;; `office-reader-executability-formats' lists the formats that must pass
-;; (grid, deck, word, epub).  The others (hwp, pdf: their rows are being
-;; fixed) are skipped unless OFFICE_READER_SWEEP_LIST_ALL is set; then they
-;; run and only report their failing list (messages and, when
+;; (all six).  A format left out of it is skipped unless
+;; OFFICE_READER_SWEEP_LIST_ALL is set; then it runs and only reports its
+;; failing list (messages and, when
 ;; OFFICE_READER_SWEEP_REPORT names a directory, FORMAT.txt there), so they
 ;; can be enabled when their rows are fixed.  OFFICE_READER_SWEEP_FORMATS
 ;; (e.g. "hwp pdf") overrides the list of formats that must pass.
@@ -40,7 +40,7 @@
 (defvar office-reader-executability-formats
   (if-let* ((env (getenv "OFFICE_READER_SWEEP_FORMATS")))
       (mapcar #'intern (split-string env "[ ,]+" t))
-    '(grid deck word epub))
+    '(grid deck word epub hwp pdf))
   "Formats whose sweep must pass; others only report their failing rows.")
 
 (defconst oex--fixtures
@@ -61,8 +61,11 @@ it cannot act in is a refusal, not a failure.")
 
 (defconst oex--skipped
   '("file.close" "file.exit" "file.quit" "app.quit" "window.close" "window.new" "file.new"
-    "file.open" "file.saveChanges" "file.recovery.open" "file.recovery.discard")
-  "Rows that end or replace the session; they are not run.")
+    "file.open" "file.saveChanges" "file.recovery.open" "file.recovery.discard"
+    ;; Pointer tools that wait for the next mouse drag; their own tests drive them
+    ;; with synthetic events (orp-marquee-zoom-...).
+    "view.marquee_zoom")
+  "Rows that end or replace the session, or wait for a mouse drag; they are not run.")
 
 ;;;; Sample values
 
@@ -226,6 +229,12 @@ it cannot act in is a refusal, not a failure.")
        (dolist (timer (append timer-list timer-idle-list))
          (unless (memq timer timers) (cancel-timer timer)))
        (setq unread-command-events nil)
+       ;; A row that opens a ribbon prefix must not leave it active for the
+       ;; tests that run after the sweep.  `transient-quit-all' only marks the
+       ;; exit, which `post-command-hook' finishes; batch Emacs runs no command
+       ;; loop, so exit the way transient does after an error.
+       (when (and (featurep 'transient) (bound-and-true-p transient--prefix))
+         (transient--emergency-exit))
        (delete-other-windows)
        (switch-to-buffer "*scratch*")
        (delete-directory dir t))))

@@ -35,8 +35,9 @@ test-command-map:
 # Tests load modules from this checkout (lisp/, rust/*/target), never the
 # user's download directory.  Module-backed tests skip when their module is not built; list formats in
 # OFFICE_READER_REQUIRE_MODULES (e.g. "hwp pdf") to make a missing one fail.
+# stdin is closed so a prompt no test answers fails at once instead of waiting.
 test-elisp:
-	$(BATCH) $(addprefix -l ,$(ELISP_TESTS)) -f ert-run-tests-batch-and-exit
+	$(BATCH) $(addprefix -l ,$(ELISP_TESTS)) -f ert-run-tests-batch-and-exit < /dev/null
 
 test-rust:
 	set -e; for dir in rust/office-common rust/odf-writer $(wildcard rust/*-dyn); do \

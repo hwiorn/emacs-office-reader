@@ -112,6 +112,17 @@
     (should (member '(key-clash show "q" ("ui.show-end" "ui.show-quit"))
                     (ocm-test--problems rows)))))
 
+(ert-deftest ocm-view-layer-binds-only-in-the-view-keymap ()
+  "A :view key of a both-mode row clashes with view keys, not with edit keys."
+  (let ((view-clash (append '((:id "ui.a" :ko "가" :mode both :keys (:emacs "C-x C-0" :view "0"))
+                              (:id "ui.b" :ko "나" :mode view :keys (:emacs "0")))
+                            ocm-test--valid))
+        (edit-ok (append '((:id "ui.a" :ko "가" :mode both :keys (:emacs "C-x C-0" :view "0"))
+                           (:id "ui.b" :ko "나" :mode edit :keys (:emacs "0")))
+                         ocm-test--valid)))
+    (should (member '(key-clash main "0" ("ui.a" "ui.b")) (ocm-test--problems view-clash)))
+    (should-not (cl-find 'key-clash (ocm-test--problems edit-ok) :key #'car))))
+
 (ert-deftest ocm-unknown-key-layer-is-reported ()
   (let ((rows (cons '(:id "ui.z" :ko "제트" :mode both :keys (:vim "z"))
                     ocm-test--valid)))
@@ -248,4 +259,14 @@
       (should (equal nil (office-reader-command-map-validate ',format))))))
 
 (provide 'office-reader-command-map-test)
+(ert-deftest ocm-readme-view-keys-are-bound-in-every-paged-format ()
+  "The view keys README.org lists for paged documents work in HWP, DOCX and PDF."
+  (require 'office-reader-commands)
+  (dolist (format '(hwp word pdf))
+    (let ((view (plist-get (office-reader-commands-build format) :view)))
+      (dolist (key '("n" "p" "SPC" "DEL" "<" ">" "G" "j" "k" "h" "l" "=" "-" "0" "W" "H"
+                     "r" "R" "t" "d" "P" "o" "T" "s" "M-n" "M-p" "i" "g" "q"))
+        (unless (commandp (keymap-lookup view key))
+          (ert-fail (list format key 'unbound)))))))
+
 ;;; office-reader-command-map-test.el ends here

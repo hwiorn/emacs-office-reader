@@ -3,7 +3,7 @@
 //! installed. Each finding names an archive path and, when known, a
 //! 1-based line and column in that file.
 
-use crate::book::{CONTAINER, NCX, SVG, XHTML, itemrefs, package_items};
+use crate::book::{CONTAINER, NCX, REQUIRED, SVG, XHTML, itemrefs, package_items};
 use crate::href;
 use crate::store::{MIMETYPE, Store};
 use crate::xml::{Document, check_entities, line_col};
@@ -40,6 +40,7 @@ pub struct Finding {
 }
 
 const SOURCE: &str = "office-reader";
+const ENCRYPTION: &str = "META-INF/encryption.xml";
 
 fn finding(severity: Severity, file: &str, at: Option<(&str, usize)>, message: String) -> Finding {
     let (line, column) = at.map(|(src, offset)| line_col(src, offset)).unzip();
@@ -92,6 +93,13 @@ pub fn internal(store: &Store, opf_path: &str) -> Vec<Finding> {
     }
     let Some(opf) = parse_markup(store, opf_path, &mut out) else { return out };
     let items = package_items(&opf.doc, opf_path);
+    let metadata = opf.doc.child_by_local(opf.doc.root, "metadata");
+    for name in REQUIRED {
+        let present = metadata.is_some_and(|m| opf.doc.element_children(m).into_iter().any(|n| opf.doc.local(n) == name));
+        if !present {
+            out.push(finding(Severity::Error, opf_path, None, format!("required metadata dc:{name} is missing")));
+        }
+    }
     let at = |node: usize| Some((opf.src.as_str(), opf.doc.nodes[node].span.0));
     let mut ids = HashSet::new();
     let mut listed = HashSet::new();
@@ -103,7 +111,11 @@ pub fn internal(store: &Store, opf_path: &str) -> Vec<Finding> {
             out.push(finding(Severity::Error, opf_path, at(item.node), format!("duplicate manifest id {}", item.id)));
         }
         if item.path.is_empty() {
-            out.push(finding(Severity::Error, opf_path, at(item.node), format!("manifest item {} has no href", item.id)));
+            let remote = opf.doc.attr(item.node, "href").filter(|h| href::is_external(h));
+            out.push(match remote {
+                Some(h) => finding(Severity::Warning, opf_path, at(item.node), format!("manifest item {} is a remote resource ({h}); it is not shown", item.id)),
+                None => finding(Severity::Error, opf_path, at(item.node), format!("manifest item {} has no href", item.id)),
+            });
             continue;
         }
         listed.insert(item.path.clone());
@@ -122,6 +134,7 @@ pub fn internal(store: &Store, opf_path: &str) -> Vec<Finding> {
             markup.insert(item.path.clone(), parsed);
         }
     }
+    check_encryption(store, &mut out);
     let refs = itemrefs(&opf.doc);
     if refs.is_empty() {
         out.push(finding(Severity::Error, opf_path, None, "the spine is empty".into()));
@@ -130,6 +143,13 @@ pub fn internal(store: &Store, opf_path: &str) -> Vec<Finding> {
         let idref = opf.doc.attr(r, "idref").unwrap_or_default();
         if !ids.contains(&idref) {
             out.push(finding(Severity::Error, opf_path, at(r), format!("spine itemref {idref:?} is not in the manifest")));
+        }
+        if let Some(item) = items.iter().find(|i| i.id == idref).filter(|i| !matches!(i.media_type.as_str(), XHTML | SVG)) {
+            let message = format!("spine item {idref:?} is declared as {}, not as a content document", item.media_type);
+            out.push(finding(Severity::Error, opf_path, at(r), message));
+        }
+        if let Some(linear) = opf.doc.attr(r, "linear").filter(|l| !matches!(l.as_str(), "yes" | "no")) {
+            out.push(finding(Severity::Error, opf_path, at(r), format!("spine itemref {idref:?} has linear={linear:?}; yes or no is expected")));
         }
     }
     for name in store.names() {
@@ -160,6 +180,25 @@ pub fn internal(store: &Store, opf_path: &str) -> Vec<Finding> {
         }
     }
     out
+}
+
+/// Resources hidden by an algorithm other than the two font-obfuscation ones cannot be shown.
+fn check_encryption(store: &Store, out: &mut Vec<Finding>) {
+    const OBFUSCATION: [&str; 2] = ["http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC"];
+    if !store.contains(ENCRYPTION) {
+        return;
+    }
+    let Some(parsed) = parse_markup(store, ENCRYPTION, out) else { return };
+    for el in parsed.doc.elements() {
+        if parsed.doc.local(el) != "EncryptionMethod" {
+            continue;
+        }
+        let algorithm = parsed.doc.attr(el, "Algorithm").unwrap_or_default();
+        if !OBFUSCATION.contains(&algorithm.as_str()) {
+            let at = Some((parsed.src.as_str(), parsed.doc.nodes[el].span.0));
+            out.push(finding(Severity::Warning, ENCRYPTION, at, format!("resources are encrypted with {algorithm:?}; they cannot be shown")));
+        }
+    }
 }
 
 /// `epubcheck` on PATH, if any.

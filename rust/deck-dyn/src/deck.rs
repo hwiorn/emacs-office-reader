@@ -91,7 +91,7 @@ fn engine<T>(r: deckcraft_engine::Result<T>) -> R<T> {
 }
 
 impl Deck {
-    fn from_session(session: Session) -> Self {
+    pub(crate) fn from_session(session: Session) -> Self {
         Deck { session, last_render_ms: 0.0, edit_view: false }
     }
 

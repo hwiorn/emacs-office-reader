@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use pdfcraft_automation::{Automation, Content};
-use pdfcraft_engine::{DocId, Document};
+use pdfcraft_engine::{render_password_for, DocId, Document};
 use pdfcraft_render::{PageRenderer, PageText, RenderConfig};
 use serde_json::{json, Map, Value};
 
@@ -216,13 +216,18 @@ impl PdfSession {
     /// The text layer of `page`: glyphs with their boxes, lines and word breaks.
     fn page_text(&mut self, page: usize) -> Result<Arc<PageText>, String> {
         self.check_page(page)?;
-        let display = self.document()?.display.clone();
+        let (display, password) = {
+            let doc = self.document()?;
+            (doc.display.clone(), doc.password.clone())
+        };
         let stale = self
             .text
             .as_ref()
             .is_none_or(|t| !Arc::ptr_eq(&t.display, &display));
         if stale {
-            let renderer = PageRenderer::new(display.clone(), RenderConfig::default());
+            let password = render_password_for(display.clone(), password.as_deref());
+            let config = RenderConfig { password: password.as_deref().map(Arc::from), ..Default::default() };
+            let renderer = PageRenderer::new(display.clone(), config);
             self.text = Some(TextLayer {
                 display,
                 renderer,

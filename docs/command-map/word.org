@@ -1,9 +1,24 @@
 #+TITLE: Command map — word
 #+SUBTITLE: engine storytold/wordcraft @ 56d7f3a0947cefc53e4d79c080929b76865f1523
 
-Summary: visible 636, hidden 77, tool strip 30, with context menu 188
+Summary: visible 655, hidden 77, tool strip 30, with context menu 189
 
 * Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 리본 메뉴 | Ribbon Menu | | | | =?= | | | | | | =ui.ribbon-view-key= |
+| 왼쪽으로 스크롤 | Scroll Left | | | | =h= | | | | | | =ui.scroll-left= |
+| 오른쪽으로 스크롤 | Scroll Right | | | | =l= | | | | | | =ui.scroll-right= |
+| 확대 | Zoom In | | | =+= | === | | | | | | =ui.zoom-in-quick= |
+| 축소 | Zoom Out | | | | =-= | | | | | | =ui.zoom-out-quick= |
+| 폭 맞춤 | Fit Width | | | | =W= | | | | | | =ui.fit-width= |
+| 쪽 높이 맞춤 | Fit Height | | | | =H= | | | | | | =ui.fit-height= |
+| 쪽 텍스트 복사 | Copy Page Text | | | | =w= | | | | | | =ui.copy-page-text= |
+| 창 닫기 | Quit Window | | | | =q= | | | | | | =ui.quit= |
+| 다음 찾기 | Next Match | | | | =M-n= | | | | | | =ui.search-next= |
+| 이전 찾기 | Previous Match | | | | =M-p= | | | | | | =ui.search-previous= |
+
 ** Chart Design › Chart Layouts › Add Chart Element
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
@@ -92,6 +107,11 @@ Summary: visible 636, hidden 77, tool strip 30, with context menu 188
 | 선택한 잉크 색 변경 | Recolor Selected Ink | | | | | | | | | | =draw.lassoColor= |
 | 지우개 | Eraser | | | | | | | | | | =draw.eraser= |
 
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 전체 찾기 | Find All (Occur) | | | | =s= | | | | | | =ui.occur= |
+
 ** Editing
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
@@ -158,6 +178,8 @@ Summary: visible 636, hidden 77, tool strip 30, with context menu 188
 | 정보 | Info | | | | | | | | | | =file.info= |
 | 옵션 | Options | | | | | | | | | | =file.options= |
 | 공유 | Share | | | | | | | | | | =file.share= |
+| 문서 정보 | Document Info | | | | =i= | | | | | | =ui.document-info= |
+| 다시 불러오기 | Reload from Disk | | | | =g= | | | | | | =ui.revert= |
 
 ** File › Export
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -1159,6 +1181,11 @@ Summary: visible 636, hidden 77, tool strip 30, with context menu 188
 | 어두운 화면 | Dark Mode | | | | =d= | | | motion: =d= | | | =view.darkMode= |
 | 리본 메뉴 | Ribbon Menu | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
 | 바로 가기 메뉴 | Context Menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
+| 쪽 모양 보기 | Page Thumbnails | | | | =T= | | | | page-thumbnail | | =ui.page-thumbnails= |
+| 오른쪽으로 회전 | Rotate Clockwise | | | | =r= | | | | | | =ui.rotate-cw= |
+| 왼쪽으로 회전 | Rotate Counter-Clockwise | | | | =R= | | | | | | =ui.rotate-ccw= |
+| 텍스트 보기 범위 전환 | Toggle Text View Scope | | | | =m= | | | | | | =ui.text-view-scope= |
+| 프레젠테이션 보기 | Presentation Mode | | | | =P= | | | | | | =ui.presentation= |
 
 ** View › Bookmarks
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
