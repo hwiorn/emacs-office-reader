@@ -516,6 +516,7 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   "C-g" #'office-reader-grid-cell-cancel
   "M-RET" #'office-reader-grid-cell-newline
   "M-<return>" #'office-reader-grid-cell-newline
+  "C-<return>" #'office-reader-grid-fill-selection
   "<f2>" #'office-reader-grid-formula-toggle-mode
   "<f4>" #'office-reader-grid-repeat-or-cycle-reference
   "C-;" #'office-reader-grid-insert-date
@@ -527,6 +528,8 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   "<right>" #'office-reader-grid-formula-right
   "<down-mouse-1>" #'office-reader-grid-formula-click
   "<mouse-1>" #'ignore
+  "<down-mouse-3>" #'office-reader-grid-context-menu
+  "<mouse-3>" #'ignore
   "<remap> <self-insert-command>" #'office-reader-grid-formula-self-insert)
 
 (define-derived-mode office-reader-grid-formula-mode fundamental-mode "Formula"
@@ -814,6 +817,18 @@ progress only move."
   "Commit and move left."
   (interactive)
   (office-reader-grid--commit 'left))
+
+(defun office-reader-grid-fill-selection ()
+  "Enter the text being typed in every cell of the selection (Ctrl+Enter).
+Formulas adjust their relative references per cell.  The edit ends and the
+selection stays."
+  (interactive)
+  (unless (office-reader-grid-editing-p)
+    (user-error "Type the entry first, then press C-RET to fill the selection"))
+  (office-reader-grid--in-grid
+    (let ((text (office-reader-grid-formula-text)))
+      (office-reader-grid--end-edit)
+      (office-reader-grid--mutate "range.fill" (list :input text)))))
 
 (defun office-reader-grid-cell-cancel ()
   "Cancel the cell edit; outside an edit, stop extending the selection."
@@ -1466,7 +1481,8 @@ Return the release event, or nil when another event ended the drag."
               (memq (char-before) '(?= ?+ ?- ?* ?/ ?^ ?& ?\( ?, ?: ?< ?> ?\;))))))
 
 (defun office-reader-grid-mouse-down (event)
-  "Select the cell under EVENT; drag selects a range, the fill handle fills."
+  "Select the cell under EVENT; drag selects a range, the fill handle fills.
+A drag from a row border resizes the row, a drag from a chart moves it."
   (interactive "e")
   (let ((win (posn-window (event-start event))))
     (when (window-live-p win)
@@ -1476,6 +1492,12 @@ Return the release event, or nil when another event ended the drag."
     (office-reader-grid--insert-reference event))
    ((office-reader-grid--event-prop event 'office-reader-grid-fill-handle)
     (office-reader-grid--fill-drag))
+   ((office-reader-grid--event-prop event 'office-reader-grid-row-border)
+    (office-reader-grid--row-resize-drag event))
+   ((and (not buffer-read-only)
+         (office-reader-grid--event-prop event 'office-reader-grid-chart)
+         (office-reader-grid--event-cell event))
+    (office-reader-grid--chart-drag event))
    ((office-reader-grid--event-row event)
     (office-reader-grid--header-drag event 'row))
    ((office-reader-grid--event-cell event)
@@ -1554,7 +1576,8 @@ Return the release event, or nil when another event ended the drag."
        (lambda (ev) (when-let* ((cur (funcall get ev))) (sel start cur)))))))
 
 (defun office-reader-grid-header-mouse-down (event)
-  "Column header click at EVENT: select, drag to extend, border drag resizes."
+  "Column header click at EVENT: select, drag to extend, border drag resizes.
+Shift-drag of a selected column moves the selected columns."
   (interactive "e")
   (let ((win (posn-window (event-start event))))
     (when (window-live-p win) (select-window win)))
@@ -1563,8 +1586,18 @@ Return the release event, or nil when another event ended the drag."
     (office-reader-grid--resize-drag event))
    ((office-reader-grid--event-prop event 'office-reader-grid-corner)
     (office-reader-grid-select-all))
+   ((and (memq 'shift (event-modifiers event))
+         (not buffer-read-only)
+         (office-reader-grid--header-col-selected-p event))
+    (office-reader-grid--column-move-drag event (office-reader-grid--selected-columns)))
    ((office-reader-grid--event-prop event 'office-reader-grid-col)
     (office-reader-grid--header-drag event 'col))))
+
+(defun office-reader-grid--header-col-selected-p (event)
+  "Non-nil when EVENT is on the header of a column of the selected whole columns."
+  (let ((col (office-reader-grid--event-prop event 'office-reader-grid-col))
+        (cols (office-reader-grid--selected-columns)))
+    (and col cols (<= (car cols) col (cdr cols)))))
 
 (defun office-reader-grid-select-all ()
   "Select every cell of the sheet."
@@ -1594,6 +1627,95 @@ Return the release event, or nil when another event ended the drag."
                                   (list :cols (format "%s:%s" (office-reader-grid-column-name col)
                                                       (office-reader-grid-column-name col))
                                         :width new)))))
+
+(defun office-reader-grid--row-resize-drag (event)
+  "Resize the row whose header border is dragged from EVENT."
+  (let* ((row (office-reader-grid--event-prop event 'office-reader-grid-row-border))
+         (y0 (cdr (posn-x-y (event-start event))))
+         (release (office-reader-grid--track #'ignore)))
+    (when release
+      (office-reader-grid-resize-row row (- (cdr (posn-x-y (event-end release))) y0)))))
+
+(defun office-reader-grid-resize-row (row pixels)
+  "Make ROW taller by PIXELS of screen (negative shortens), a line at a time."
+  (office-reader--require-editing)
+  (let* ((lines (round pixels (max 1 (default-line-height))))
+         (old (gethash row (office-reader-grid-layout-row-px office-reader-grid--layout)
+                       office-reader-grid-row-pixels))
+         (new (max 0 (+ old (* lines office-reader-grid-row-pixels)))))
+    (unless (= old new)
+      (office-reader-grid--mutate "home.rowHeight"
+                                  (list :rows (format "%d:%d" (1+ row) (1+ row)) :height new)))))
+
+(defun office-reader-grid--chart-drag (event)
+  "Select the cell under EVENT; when dragged to another cell move the chart there."
+  (let ((index (office-reader-grid--event-prop event 'office-reader-grid-chart))
+        (from (office-reader-grid--event-cell event)))
+    (when office-reader-grid--edit
+      (office-reader-grid--commit nil))
+    (office-reader-grid--select-cell (car from) (cdr from))
+    (when-let* ((release (office-reader-grid--track #'ignore))
+                (to (office-reader-grid--event-cell release)))
+      (unless (equal from to)
+        (office-reader-grid-move-chart index (- (car to) (car from)) (- (cdr to) (cdr from)))))))
+
+(defun office-reader-grid-move-chart (index drow dcol)
+  "Move the active sheet's chart INDEX by DROW rows and DCOL columns."
+  (office-reader--require-editing)
+  (let* ((chart (nth index (office-reader-grid-dyn-charts (office-reader-grid--doc)
+                                                          office-reader-grid--sheet)))
+         (at (office-reader-grid-a1 (max 0 (+ (aref chart 3) drow))
+                                    (max 0 (+ (aref chart 4) dcol)))))
+    (office-reader-grid--mutate "object.move" (list :kind "chart" :id (aref chart 0) :at at))))
+
+(defun office-reader-grid-mouse-move-range (event)
+  "Move the selected range to where EVENT's drag is released (Meta-drag).
+The drag starts inside the selection; the selection follows its cells."
+  (interactive "e")
+  (let ((win (posn-window (event-start event))))
+    (when (window-live-p win) (select-window win)))
+  (office-reader--require-editing)
+  (pcase-let* ((from (office-reader-grid--event-cell event))
+               (`(,r0 ,c0 ,r1 ,c1) (office-reader-grid--last-range)))
+    (unless (and from (office-reader-grid--in-selection-p (car from) (cdr from)))
+      (user-error "Start the drag inside the selection"))
+    (when-let* ((release (office-reader-grid--track #'ignore))
+                (to (office-reader-grid--event-cell release)))
+      (let ((dr (- (car to) (car from)))
+            (dc (- (cdr to) (cdr from))))
+        (unless (and (= dr 0) (= dc 0))
+          (let ((nr0 (+ r0 dr)) (nc0 (+ c0 dc)))
+            (when (or (< nr0 0) (< nc0 0))
+              (user-error "Cannot move the range off the sheet"))
+            (office-reader-grid--mutate "range.move"
+                                        (list :range (office-reader-grid-range-string r0 c0 r1 c1)
+                                              :to (office-reader-grid-a1 nr0 nc0)))))))))
+
+(defun office-reader-grid--column-move-drag (event cols)
+  "Move the selected columns COLS ((FIRST . LAST)) to where EVENT's drag ends."
+  (let ((from (office-reader-grid--event-prop event 'office-reader-grid-col)))
+    (when-let* ((release (office-reader-grid--track #'ignore))
+                (to (office-reader-grid--event-prop release 'office-reader-grid-col)))
+      (unless (= from to)
+        (let* ((shift (- to from))
+               (first (car cols))
+               (last (cdr cols))
+               (before (if (> shift 0) (+ last shift 1) (+ first shift))))
+          (when (< before 0)
+            (user-error "Cannot move the columns off the sheet"))
+          (office-reader-grid--mutate "sheet.moveColumns"
+                                      (list :cols (format "%s:%s" (office-reader-grid-column-name first)
+                                                          (office-reader-grid-column-name last))
+                                            :before before))
+          (let ((nfirst (+ first shift)) (nlast (+ last shift)))
+            (office-reader-grid--select (format "%s:%s" (office-reader-grid-column-name nfirst)
+                                                (office-reader-grid-column-name nlast))
+                                        (office-reader-grid-a1 (office-reader-grid--top) nfirst))))))))
+
+(defun office-reader-grid--selected-columns ()
+  "(FIRST . LAST) when the selection is whole columns, else nil."
+  (pcase (office-reader-grid--last-range)
+    (`(0 ,c0 ,r1 ,c1) (and (= r1 (1- office-reader-grid-max-rows)) (cons c0 c1)))))
 
 (defun office-reader-grid-mouse-wheel (event)
   "Scroll the grid for wheel EVENT (Shift scrolls sideways)."
@@ -1656,6 +1778,31 @@ Return the release event, or nil when another event ended the drag."
   (cl-some (lambda (r) (and (<= (nth 0 r) row (nth 2 r)) (<= (nth 1 r) col (nth 3 r))))
            (office-reader-grid--selected-ranges)))
 
+(defun office-reader-grid--formula-bar-event-p (event)
+  "Non-nil when EVENT happened in the formula bar window."
+  (let ((win (posn-window (event-start event))))
+    (and (window-live-p win)
+         (eq (window-buffer win) office-reader-grid--formula-buffer))))
+
+(defun office-reader-grid--range-object-targets (row col)
+  "Targets `table' and `pivot' for the engine objects over ROW, COL of this sheet."
+  (let ((sheet-name (office-reader-grid--sheet-name)))
+    (cl-flet ((inside-p (range)
+             (pcase (office-reader-grid-parse-range range)
+               (`(,r0 ,c0 ,r1 ,c1) (and (<= r0 row r1) (<= c0 col c1))))))
+      (append
+       (when (cl-some (lambda (sheet)
+                        (and (equal (plist-get sheet :name) sheet-name)
+                             (cl-some (lambda (table) (inside-p (plist-get table :range)))
+                                      (plist-get sheet :tables))))
+                      (plist-get (office-reader-grid--call "document.inspect") :sheets))
+         '(table))
+       (when (cl-some (lambda (pivot)
+                        (and (equal (plist-get pivot :sheet) sheet-name)
+                             (inside-p (plist-get pivot :range))))
+                      (office-reader-grid--call "pivot.list"))
+         '(pivot))))))
+
 (defun office-reader-grid--event-targets (event)
   "Context targets of the object at EVENT, selecting it as Excel does."
   (let ((area (posn-area (event-start event))))
@@ -1673,6 +1820,7 @@ Return the release event, or nil when another event ended the drag."
                  (office-reader-grid--select (format "%s:%s" (office-reader-grid-column-name col)
                                                      (office-reader-grid-column-name col))))
                '(column-header)))))
+     ((office-reader-grid--formula-bar-event-p event) '(formula-bar))
      ((office-reader-grid--event-prop event 'office-reader-grid-chart) '(chart))
      ((office-reader-grid--event-prop event 'office-reader-grid-fill-handle) '(fill-handle range))
      ((office-reader-grid--event-row event)
@@ -1685,6 +1833,7 @@ Return the release event, or nil when another event ended the drag."
         (unless (office-reader-grid--in-selection-p r c)
           (office-reader-grid--select-cell r c))
         (append (list (office-reader-grid--context-target))
+                (office-reader-grid--range-object-targets r c)
                 (when (office-reader-grid--event-prop event 'office-reader-grid-filter) '(filter-button))
                 (when (office-reader-grid--event-prop event 'office-reader-grid-hyperlink) '(hyperlink))
                 (when (office-reader-grid--event-prop event 'office-reader-grid-comment) '(comment)))))
@@ -1717,6 +1866,9 @@ Return the release event, or nil when another event ended the drag."
   "<down-mouse-1>" #'office-reader-grid-mouse-down
   "<mouse-1>" #'ignore
   "<drag-mouse-1>" #'ignore
+  "M-<down-mouse-1>" #'office-reader-grid-mouse-move-range
+  "M-<mouse-1>" #'ignore
+  "M-<drag-mouse-1>" #'ignore
   "S-<down-mouse-1>" #'office-reader-grid-mouse-extend
   "S-<mouse-1>" #'ignore
   "<double-down-mouse-1>" #'ignore
@@ -1806,7 +1958,8 @@ Return the release event, or nil when another event ended the drag."
         ("edit.undo" . office-reader-grid-undo)
         ("edit.redo" . office-reader-grid-redo)
         ("history.list" . office-reader-grid-undo-history)
-        ("edit.beginEdit" . office-reader-grid-edit-cell)))
+        ("edit.beginEdit" . office-reader-grid-edit-cell)
+        ("range.fill" . office-reader-grid-fill-selection)))
 
 (setf (alist-get 'grid office-reader-engine-params)
       `(("edit.paste" . ,(lambda () (list :text (current-kill 0))))
