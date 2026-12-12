@@ -535,7 +535,7 @@ Some *bold* words and /slanted/ ones.
       (should (equal (nth 5 rows) '("total" 6.0)))
       (should (equal (nth 6 rows) '("shown" "ok")))
       (should (= (length rows) 7))
-      (should-not (cdr (assoc "Other" sheets)))))))
+      (should-not (cdr (assoc "Other" sheets))))))
 
 (ert-deftest ort-xlsx-combined-merge-copies-sheets-per-record ()
   (ort-test--with-dir
