@@ -944,3 +944,89 @@
           (should (string-match-p "Rows: Region" header-line-format))
           (office-reader-grid-pivot-remove-field)
           (should (equal (aref (cadr (assoc "Region" tabulated-list-entries)) 1) "")))))))
+
+;;;; Properties pane and chart ranges
+
+(defun orgrid-test--pane-widget (name)
+  "The widget of field NAME in the properties pane buffer."
+  (with-current-buffer (format "*Grid Properties: %s*" (buffer-name))
+    (cdr (cl-find name office-reader-dialog--widgets
+                  :key (lambda (e) (plist-get (car e) :name)) :test #'equal))))
+
+(defun orgrid-test--pane-set (name value)
+  "Type VALUE in field NAME of the properties pane and apply it, as RET or a choice does."
+  (let ((widget (orgrid-test--pane-widget name)))
+    (with-current-buffer (format "*Grid Properties: %s*" (buffer-name))
+      (widget-value-set widget value)
+      (office-reader-grid-props--changed widget))))
+
+(defun orgrid-test--chart-detail ()
+  "Detail plist of the first chart of the active sheet."
+  (office-reader--parse-json
+   (office-reader-grid-dyn-chart-detail office-reader--doc office-reader-grid--sheet 0)))
+
+(ert-deftest orgrid-properties-pane-edits-the-cell-and-follows-the-selection ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (orgrid-test--keys "C-x C-q C-n C-f")
+    (office-reader-grid-properties-pane)
+    (let ((pane (get-buffer (format "*Grid Properties: %s*" (buffer-name)))))
+      (should (get-buffer-window pane t))
+      (should (string-match-p "\\`Cell B2" (with-current-buffer pane (buffer-string))))
+      (should-not (equal (widget-value (orgrid-test--pane-widget "bold")) "true"))
+      (orgrid-test--pane-set "bold" "true")
+      (should (eq (plist-get (plist-get (plist-get (office-reader-grid--cell-info "B2") :style)
+                                        :font)
+                             :bold)
+                  t))
+      ;; The pane is rebuilt for the next cell, which is not bold.
+      (orgrid-test--keys "C-n")
+      (should (equal (office-reader-grid-active-ref) "B3"))
+      (should (string-match-p "\\`Cell B3" (with-current-buffer pane (buffer-string))))
+      (should-not (equal (widget-value (orgrid-test--pane-widget "bold")) "true"))
+      ;; One undo step undoes the change.
+      (orgrid-test--keys "C-p")
+      (office-reader-grid-undo)
+      (should-not (eq (plist-get (plist-get (plist-get (office-reader-grid--cell-info "B2") :style)
+                                            :font)
+                                 :bold)
+                      t))
+      (office-reader-grid-properties-pane)
+      (should-not (get-buffer-window pane t)))))
+
+(ert-deftest orgrid-chart-selection-shows-chart-properties-and-ranges ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--built
+                          (append orgrid-test--numbers '(("B1" "M") ("B2" "1") ("B3" "2") ("B4" "3") ("B5" "4")))
+                          '("insert.chart" :range "A1:A5" :type "column" :at "B1"))
+    (orgrid-test--keys "C-x C-q")
+    (office-reader-grid-properties-pane)
+    (office-reader-grid-chart-next)
+    (should (eql (office-reader-grid-chart-selected) 0))
+    (let ((pane (get-buffer (format "*Grid Properties: %s*" (buffer-name))))
+          (legend (plist-get (orgrid-test--chart-detail) :legend)))
+      (should (string-match-p "\\`Chart" (with-current-buffer pane (buffer-string))))
+      (should (equal (widget-value (orgrid-test--pane-widget "type")) "column"))
+      (should (equal (widget-value (orgrid-test--pane-widget "range")) "A2:A5"))
+      ;; The values range A2:A5 is coloured and carries the resize handle.
+      (should (= 4 (cl-count 'office-reader-grid-ref-1
+                             (mapcar (lambda (ov) (overlay-get ov 'face)) office-reader-grid--overlays))))
+      (should (cl-some (lambda (ov) (eql (overlay-get ov 'office-reader-grid-chart-handle) 0))
+                       office-reader-grid--overlays))
+      ;; A title typed in the pane and applied with RET is the chart's title, undoably.
+      (orgrid-test--pane-set "title" "Sales")
+      (should (equal (plist-get (orgrid-test--chart-detail) :title) "Sales"))
+      (let ((new-legend (if (equal legend "top") "left" "top")))
+        (orgrid-test--pane-set "legend" new-legend)
+        (should (equal (plist-get (orgrid-test--chart-detail) :legend) new-legend))
+        (office-reader-grid-undo)
+        (should (equal (plist-get (orgrid-test--chart-detail) :legend) legend)))
+      ;; Dragging the handle down a row widens the data range.
+      (office-reader-grid-props-set-values-range 0 '(1 0 5 0))
+      (should (string-suffix-p "$A$2:$A$6"
+                               (plist-get (car (plist-get (orgrid-test--chart-detail) :series))
+                                          :values)))
+      ;; Moving the cell drops the chart selection and the pane shows the cell again.
+      (orgrid-test--keys "C-n")
+      (should-not (office-reader-grid-chart-selected))
+      (should (string-match-p "\\`Cell" (with-current-buffer pane (buffer-string)))))))

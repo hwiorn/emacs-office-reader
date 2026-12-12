@@ -34,6 +34,7 @@
 (require 'office-reader-grid-dialogs)
 (require 'office-reader-grid-formula)
 (require 'office-reader-grid-panes)
+(require 'office-reader-grid-props)
 (require 'tab-line)
 
 (declare-function office-reader-grid-dyn-open "office-reader-grid-dyn")
@@ -454,7 +455,9 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
     (with-current-buffer (office-reader-grid-formula-buffer)
       (office-reader-grid-formula-highlight)))
   (office-reader-grid-panes-draw-trace)
+  (office-reader-grid-props-draw-chart-ranges)
   (office-reader-grid-pane--refresh-all)
+  (office-reader-grid-props-refresh)
   (force-mode-line-update))
 
 ;;;; Mode line, header line and tab line
@@ -1662,7 +1665,9 @@ A drag from a row border resizes the row, a drag from a chart moves it."
    ((office-reader-grid--event-prop event 'office-reader-grid-row-border)
     (office-reader-grid--row-resize-drag event))
    ((and (not buffer-read-only)
-         (office-reader-grid--event-prop event 'office-reader-grid-chart)
+         (office-reader-grid--event-prop event 'office-reader-grid-chart-handle))
+    (office-reader-grid-props-resize-range-drag))
+   ((and (office-reader-grid--event-prop event 'office-reader-grid-chart)
          (office-reader-grid--event-cell event))
     (office-reader-grid--chart-drag event))
    ((office-reader-grid--event-row event)
@@ -1815,16 +1820,19 @@ Shift-drag of a selected column moves the selected columns."
                                   (list :rows (format "%d:%d" (1+ row) (1+ row)) :height new)))))
 
 (defun office-reader-grid--chart-drag (event)
-  "Select the cell under EVENT; when dragged to another cell move the chart there."
+  "Select the chart and the cell under EVENT; dragged to another cell it moves there."
   (let ((index (office-reader-grid--event-prop event 'office-reader-grid-chart))
         (from (office-reader-grid--event-cell event)))
     (when office-reader-grid--edit
       (office-reader-grid--commit nil))
     (office-reader-grid--select-cell (car from) (cdr from))
-    (when-let* ((release (office-reader-grid--track #'ignore))
+    (office-reader-grid-select-chart index)
+    (when-let* (((not buffer-read-only))
+                (release (office-reader-grid--track #'ignore))
                 (to (office-reader-grid--event-cell release)))
       (unless (equal from to)
-        (office-reader-grid-move-chart index (- (car to) (car from)) (- (cdr to) (cdr from)))))))
+        (office-reader-grid-move-chart index (- (car to) (car from)) (- (cdr to) (cdr from)))
+        (office-reader-grid-select-chart index)))))
 
 (defun office-reader-grid-move-chart (index drow dcol)
   "Move the active sheet's chart INDEX by DROW rows and DCOL columns."
@@ -2283,7 +2291,8 @@ through a buffer-local `window-buffer-change-functions'."
             (delete-window win)))))))
 
 (defun office-reader-grid--kill ()
-  "Kill the formula bar with its grid."
+  "Kill the formula bar and the panes with their grid."
+  (office-reader-grid-panes-kill (current-buffer))
   (when (buffer-live-p office-reader-grid--formula-buffer)
     (kill-buffer office-reader-grid--formula-buffer)))
 

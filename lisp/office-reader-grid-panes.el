@@ -21,6 +21,7 @@
 (require 'office-reader-grid-render)
 
 (defvar office-reader-grid--sheet)
+(defvar office-reader-grid-props--grid)
 (defvar office-reader-grid--layout)
 (defvar office-reader-grid--overlays)
 (declare-function office-reader-grid--in-grid "office-reader-grid")
@@ -613,6 +614,19 @@ a adds the field at point to an area, d removes it, m moves it.")
       ("formulas.removeArrows"
        (office-reader-grid-panes-clear-trace)
        (office-reader-grid--selection-changed)))))
+
+(defun office-reader-grid-panes-kill (grid)
+  "Kill every pane, checklist and properties buffer that belongs to GRID."
+  (dolist (buffer (buffer-list))
+    (when (and (not (eq buffer grid))
+               (eq grid (or (buffer-local-value 'office-reader-grid-pane--source buffer)
+                            (buffer-local-value 'office-reader-grid-filter--grid buffer)
+                            (and (boundp 'office-reader-grid-props--grid)
+                                 (buffer-local-value 'office-reader-grid-props--grid buffer)))))
+      (when-let* ((win (get-buffer-window buffer t)))
+        (when (window-parameter win 'window-side)
+          (delete-window win)))
+      (kill-buffer buffer))))
 
 (defun office-reader-grid-panes--close (name)
   "Close the pane NAME of this grid."
