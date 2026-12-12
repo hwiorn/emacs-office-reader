@@ -395,14 +395,64 @@ Plists shaped like `office-reader--selection-rects'.")
    "[&<>\"]" (lambda (c) (pcase c ("&" "&amp;") ("<" "&lt;") (">" "&gt;") (_ "&quot;")))
    string t t))
 
+(defvar office-reader-page-decoration-functions nil
+  "Functions called with a 0-based page; each returns decorations to draw on it.
+A decoration is a plist (:bounds (:x :y :width :height) :color \"#rrggbb\"
+:opacity N :underline BOOL :marker BOOL :note STRING-OR-NIL :id STRING) in
+page coordinates; a :note shows when the mouse is over it.  Buffer-local
+values are run, then the global ones (`run-hook' style, t means global).")
+
+(defun office-reader--page-decorations (page)
+  "Decorations of 0-based PAGE from `office-reader-page-decoration-functions'."
+  (let ((out nil))
+    (run-hook-wrapped 'office-reader-page-decoration-functions
+                      (lambda (fn) (setq out (append out (funcall fn page))) nil))
+    out))
+
+(defun office-reader--decoration-svg (decorations s)
+  "SVG elements of DECORATIONS at render scale S."
+  (mapconcat
+   (lambda (d)
+     (let* ((b (plist-get d :bounds))
+            (x (* s (plist-get b :x))) (y (* s (plist-get b :y)))
+            (w (* s (plist-get b :width))) (h (* s (plist-get b :height)))
+            (color (plist-get d :color)))
+       (concat
+        (if (plist-get d :marker)
+            (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\" stroke=\"black\" stroke-width=\"0.8\"/>"
+                    x y w h (/ w 4) color (or (plist-get d :opacity) 0.9))
+          (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\"/>"
+                  x y w h color (or (plist-get d :opacity) 0.35)))
+        (when (plist-get d :underline)
+          (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
+                  x (+ y h) (+ x w) (+ y h) color (max 1.0 (* 0.08 h))))
+        (when (and (plist-get d :note) (not (plist-get d :marker)))
+          (format "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\" stroke=\"black\" stroke-width=\"0.6\"/>"
+                  x y (max 3.0 (* 0.25 h)) color)))))
+   decorations ""))
+
+(defun office-reader--decoration-map (decorations s backing)
+  "Image map of the DECORATIONS that carry a note, at render scale S over BACKING."
+  (cl-loop for d in decorations
+           for i from 0
+           for b = (plist-get d :bounds)
+           when (plist-get d :note)
+           collect (let ((k (/ s backing)))
+                     `((rect . ((,(round (* k (plist-get b :x))) . ,(round (* k (plist-get b :y))))
+                                . (,(round (* k (+ (plist-get b :x) (plist-get b :width))))
+                                   . ,(round (* k (+ (plist-get b :y) (plist-get b :height)))))))
+                       ,(intern (format "office-reader-annotation-%d" i))
+                       (help-echo ,(plist-get d :note) pointer hand)))))
+
 (defun office-reader-edit-svg (data width height render-scale page caret rects preedit
-                                     &optional highlights)
+                                     &optional highlights decorations)
   "SVG text showing page image DATA (WIDTH x HEIGHT pixels) with edit layers.
 RENDER-SCALE converts page coordinates to image pixels.  CARET is a plist
 \(:page :x :y :height) drawn when on PAGE; RECTS are selection plists
 \(:page :bounds (:x :y :width :height)); PREEDIT is the IME composition
 string drawn underlined at the caret, or nil.  HIGHLIGHTS are search match
-plists shaped like RECTS."
+plists shaped like RECTS; DECORATIONS come from
+`office-reader-page-decoration-functions'."
   (let ((s render-scale)
         (parts nil))
     (push (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">"
@@ -421,6 +471,8 @@ plists shaped like RECTS."
                         office-reader-highlight-color)
                 parts))))
     (push "</g>" parts)
+    (push (concat "<g class=\"annotations\">" (office-reader--decoration-svg decorations s) "</g>")
+          parts)
     (push "<g class=\"selection\">" parts)
     (dolist (rect rects)
       (when (eql (plist-get rect :page) page)
@@ -453,18 +505,20 @@ plists shaped like RECTS."
   "Emacs image of PAGE; an SVG with search highlights, the selection and, in
 edit mode, caret/preedit layers."
   (let ((data (office-reader--render-data page scale rotation invert backing))
-        (editing (office-reader-editing-p)))
-    (if (and (or editing office-reader--highlight-rects office-reader--selection-rects)
+        (editing (office-reader-editing-p))
+        (decorations (and (zerop (mod rotation 360)) (office-reader--page-decorations page))))
+    (if (and (or editing office-reader--highlight-rects office-reader--selection-rects decorations)
              (eq (car data) 'png) (image-type-available-p 'svg))
-        (let ((size (office-reader--png-size (cdr data))))
-          (create-image (office-reader-edit-svg data (car size) (cdr size)
-                                                (* (/ (round (* scale 100.0)) 100.0) backing)
-                                                page
+        (let* ((size (office-reader--png-size (cdr data)))
+               (s (* (/ (round (* scale 100.0)) 100.0) backing)))
+          (create-image (office-reader-edit-svg data (car size) (cdr size) s page
                                                 (and editing (plist-get office-reader--edit-state :caret))
                                                 office-reader--selection-rects
                                                 (and editing office-reader--preedit)
-                                                office-reader--highlight-rects)
-                        'svg t :scale (/ 1.0 backing)))
+                                                office-reader--highlight-rects
+                                                decorations)
+                        'svg t :scale (/ 1.0 backing)
+                        :map (office-reader--decoration-map decorations s backing)))
       (create-image (cdr data) (car data) t
                     :scale (if (eq (car data) 'svg) scale (/ 1.0 backing))))))
 

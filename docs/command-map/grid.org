@@ -774,17 +774,17 @@ Summary: visible 407, hidden 50, tool strip 23, with context menu 130
 | =view.showHorizontalScrollBar= | Show Horizontal Scroll Bar | egui window chrome; Emacs scroll bars are a frame setting |
 | =view.showVerticalScrollBar= | Show Vertical Scroll Bar | egui window chrome; Emacs scroll bars are a frame setting |
 | =cell.set= | Enter Cell | primitive behind cell-edit commit (ui.cell-commit*) |
-| =range.setValues= | Set Values | primitive behind paste and multi-cell commit |
+| =range.setValues= | Set Values | scripting primitive; paste is edit.paste, typed fills are range.fill (C-RET) |
 | =selection.set= | Select | primitive behind mouse selection and ui.select-* |
 | =selection.move= | Move Selection | primitive behind ui.cell-* and ui.extend-* moves |
 | =selection.next= | Next Cell in Selection | primitive behind ui.cell-commit-* inside a selection |
-| =range.move= | Drag and Drop | mouse drag of the selection border |
-| =sheet.moveColumns= | Move Columns | mouse Shift-drag of a column header |
-| =object.move= | Move Object | mouse drag of a chart, picture or shape |
-| =draw.stroke= | Ink Stroke | mouse ink stroke while a Draw tool is active |
-| =slicer.toggle= | Toggle Slicer Value | mouse click on a slicer item |
-| =control.setValue= | Change Control Value | mouse click or drag on a form control |
-| =control.press= | Press Button | mouse click on a form button |
+| =range.move= | Drag and Drop | mouse Meta-drag from inside the selection (M-<down-mouse-1>, office-reader-grid-mouse-move-range) |
+| =sheet.moveColumns= | Move Columns | mouse Shift-drag of a selected column header (office-reader-grid-header-mouse-down) |
+| =object.move= | Move Object | mouse drag of a chart (office-reader-grid-move-chart); pictures and shapes are not drawn in the grid, so they cannot be dragged |
+| =draw.stroke= | Ink Stroke | engine primitive for ink strokes; the grid draws no ink layer and takes no stroke |
+| =slicer.toggle= | Toggle Slicer Value | engine primitive for slicer items; the grid does not draw slicers |
+| =control.setValue= | Change Control Value | engine primitive for form controls; the grid does not draw controls |
+| =control.press= | Press Button | engine primitive for form buttons; the grid does not draw controls |
 | =control.list= | Form Controls | read-only engine query used by the adapter |
 | =document.inspect= | Inspect Workbook | read-only engine query used by the adapter |
 | =sheet.read= | Read Range | read-only engine query used by the adapter |
