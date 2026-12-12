@@ -144,14 +144,14 @@
       (set-buffer buf)
       (should (equal (office-reader-grid-active-ref) "B1")))))
 
-(ert-deftest orr-print-writes-the-pdf-and-offers-to-open-it ()
+(ert-deftest orr-a-print-result-is-written-as-a-pdf-and-offered-for-opening ()
   (orr-test--visiting grid "ext.xlsx"
     (let* ((target (expand-file-name "out.pdf" (make-temp-file "orr-pdf" t)))
            opened)
       (cl-letf (((symbol-function 'read-file-name) (lambda (&rest _) target))
                 ((symbol-function 'y-or-n-p) (lambda (&rest _) t))
                 ((symbol-function 'find-file) (lambda (file &rest _) (setq opened file))))
-        (office-reader-run-engine-command 'grid "file.print"))
+        (office-reader-execute "file.print" nil))
       (should (equal opened target))
       (should (string-prefix-p "%PDF-" (with-temp-buffer
                                          (set-buffer-multibyte nil)
