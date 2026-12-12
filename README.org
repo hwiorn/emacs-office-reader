@@ -148,6 +148,29 @@ font that has them all, picked per script and style (Noto first, then the
 fonts macOS ships), or chosen with =M-x office-reader-pdf-script-font=;
 only the glyphs used are embedded.
 
+*** Properties pane (HWP, DOCX, PDF)
+
+=C-c C-e= (View > Show > Properties Pane) opens a right side window for the
+object at the caret or selection and follows it when the selection moves.
+Press =RET= or =e= on a row to change it; the change goes through an engine
+command, so it is one undo step.
+
+- HWP: Character (font per language, size, bold, italic, underline,
+  strikethrough, colour, shading, width ratio, letter spacing), Paragraph
+  (alignment, indents, line spacing, spacing before and after,
+  numbering/bullet, keep and page-break flags), Cell and Table (size,
+  margins, vertical alignment, background, borders), Object (size, rotation,
+  wrap, position, description), Page (paper, orientation, margins, columns)
+  and Document (summary information, read-only: the engine has no writer).
+  Character fields apply to the selected text.
+- PDF: the object under the last click (annotation, added text or image,
+  form field or link), then Page (size, rotation, label) and Document
+  (title, author, subject, keywords, creator, producer, language).
+- The mode line shows the language of the text at the caret (HWP: the
+  script's language; PDF: the document /Lang; EPUB: =xml:lang= of the
+  element, else =dc:language=; Word: the character language); click it to
+  change it.
+
 ** Spreadsheets
 
 A grid with column letters, row numbers, sheet tabs (tab line), a formula
@@ -176,6 +199,12 @@ and bookmarks are kept; =office-reader-epub-read-aloud= reads with =say=
 (macOS) or =spd-say=.  Editing opens the chapter XHTML in nXML with a live
 preview; text typed in the preview is written to the source.  Saving
 rewrites only changed archive entries.
+
+=C-c C-e= opens the properties pane: Document (Dublin Core metadata and the
+cover image), Chapter (title, file, spine linear flag and properties) and
+Element (tag, id, class, style and language of the XHTML element at point in
+the preview or in the chapter source; a change edits the start tag in the
+source).  All changes undo with =office-reader-epub-undo=.
 
 ** Org export
 
