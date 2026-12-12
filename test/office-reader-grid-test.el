@@ -865,4 +865,4 @@
       (should (string-match-p "Max: 7" line))
       (should-not (string-match-p "Sum: " line))
       (should-not (string-match-p "Average: " line)))
-    (should (get-text-property 2 'local-map (office-reader-grid--mode-line)))))
+    (should (get-text-property 10 'local-map (office-reader-grid--mode-line)))))
