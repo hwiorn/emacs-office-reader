@@ -113,7 +113,7 @@
     (should (string-match-p "이름 있는 각주 본문입니다" footnotes))
     (should (string-match-p "TOC " document))
     (should (= 2 (ore-test--count "<m:oMath>" document)))
-    (should (string-match-p "w:br w:type=\"page\"" document))
+    (should (string-match-p "<w:pageBreakBefore/>" document))
     (should (string-match-p "SEQ Table" document))
     (let* ((first-table (progn (string-match "<w:tblGrid>\\(.*?\\)</w:tblGrid>" document)
                                (match-string 1 document)))
@@ -129,6 +129,17 @@
     (should (cl-some (lambda (m) (string-prefix-p "word/media/" m)) (ore-test--unzip-list file)))
     (should (string-match-p "https://example.org/office" (ore-test--unzip file "word/_rels/document.xml.rels")))
     (should (string-match-p "홍길동" (ore-test--unzip file "docProps/core.xml")))))
+
+(ert-deftest ore-docx-page-break-at-the-end-still-breaks ()
+  (ore-test--module 'word)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "tail.org" dir)))
+    (with-temp-file org (insert "* H\ntext\n\n#+PAGEBREAK:\n"))
+    (let ((file (with-current-buffer (find-file-noselect org)
+                  (unwind-protect (office-reader-org-export-to-file 'docx)
+                    (set-buffer-modified-p nil) (kill-buffer)))))
+      (should (string-match-p "<w:br w:type=\"page\"/>\\|<w:pageBreakBefore/>"
+                              (ore-test--unzip file "word/document.xml"))))))
 
 (ert-deftest ore-docx-missing-image-is-an-error-naming-the-file ()
   (ore-test--module 'word)
@@ -378,6 +389,21 @@
     (should (string-match-p "소개 Introduction" text))
     (should (string-match-p "사과" text))
     (should (equal (office-reader-hwp-dyn-source-format doc) 'hwp))))
+
+(ert-deftest ore-remote-pictures-are-errors-in-every-path ()
+  (ore-test--module 'word)
+  (ore-test--module 'deck)
+  (let* ((dir (ore-test--workdir))
+         (org (expand-file-name "remote.org" dir)))
+    (with-temp-file org (insert "* H\n[[https://example.org/x.png]]\n"))
+    (dolist (format '(docx pptx))
+      (with-current-buffer (find-file-noselect org)
+        (unwind-protect
+            (should (string-match-p "https://example.org/x.png"
+                                    (error-message-string
+                                     (should-error (office-reader-org-export-to-file format)))))
+          (set-buffer-modified-p nil)
+          (kill-buffer))))))
 
 (ert-deftest ore-unsupported-attributes-are-errors-naming-the-key ()
   (ore-test--module 'word)

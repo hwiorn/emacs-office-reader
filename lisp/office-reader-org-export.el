@@ -317,10 +317,13 @@ EXT-PLIST are as for `org-export-as'."
 
 (defun office-reader-org-export--html-link (link desc info)
   "LINK as HTML; pictures become a post-pass token (DOCX) or an <img> (EPUB)."
-  (if (and (equal (org-element-property :type link) "file")
-           (org-export-inline-image-p link org-html-inline-image-rules))
-      (office-reader-org-export--html-image link info)
-    (org-html-link link desc info)))
+  (cond
+   ((not (org-export-inline-image-p link org-html-inline-image-rules))
+    (org-html-link link desc info))
+   ((equal (org-element-property :type link) "file")
+    (office-reader-org-export--html-image link info))
+   (t (office-reader-org-export--error "the picture %s is not a local file; download it first"
+                                       (org-element-property :raw-link link)))))
 
 (defun office-reader-org-export--caption-marker (element label &optional standalone)
   "Token for ELEMENT's caption under LABEL, or nil when it has none."
@@ -675,8 +678,24 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
          (apply #'office-reader-org-export--word doc command params)))
       ('fmt-end nil)
       ('pagebreak
-       (office-reader-org-export--word-take doc token)
-       (office-reader-org-export--word doc "insert.pageBreak"))
+       ;; The next paragraph starts the page; a break character in a paragraph of its
+       ;; own leaves a blank page when the page before it is full.
+       (let ((at (office-reader-org-export--json-path
+                  (office-reader-org-export--word-take doc token))))
+         (condition-case nil
+             (progn
+               (office-reader-org-export--word
+                doc "select.range"
+                :anchor `(:story "body" :path ,(vector (1+ at)) :off 0)
+                :focus `(:story "body" :path ,(vector (1+ at)) :off 0))
+               (office-reader-org-export--word doc "text.backspace")
+               (office-reader-org-export--word doc "para.pageBreakBefore" :value t))
+           (user-error
+            (office-reader-org-export--word
+             doc "select.range"
+             :anchor `(:story "body" :path ,(vector at) :off 0)
+             :focus `(:story "body" :path ,(vector at) :off 0))
+            (office-reader-org-export--word doc "insert.pageBreak")))))
       ('footnote
        (office-reader-org-export--word-take doc token)
        (office-reader-org-export--word doc "references.footnote" :text (car payload)))
@@ -876,6 +895,10 @@ The blanks after an object belong to it, not to the text that follows."
       ('link
        (let ((type (org-element-property :type object)))
          (cond
+          ((and (not (equal type "file"))
+                (org-export-inline-image-p object org-html-inline-image-rules))
+           (office-reader-org-export--error "the picture %s is not a local file; download it first"
+                                            (org-element-property :raw-link object)))
           ((and (equal type "file") (org-export-inline-image-p object org-html-inline-image-rules))
            (list (cons "" (office-reader-org-export--run-props
                            props :image
