@@ -32,6 +32,7 @@
 (require 'office-reader-commands)
 (require 'office-reader-grid-render)
 (require 'office-reader-grid-dialogs)
+(require 'office-reader-grid-formula)
 (require 'tab-line)
 
 (declare-function office-reader-grid-dyn-open "office-reader-grid-dyn")
@@ -446,6 +447,9 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   (office-reader-grid--update-stats)
   (office-reader-grid--update-formula-bar)
   (office-reader-grid--update-mirror)
+  (when office-reader-grid--edit
+    (with-current-buffer (office-reader-grid-formula-buffer)
+      (office-reader-grid-formula-highlight)))
   (force-mode-line-update))
 
 ;;;; Mode line, header line and tab line
@@ -542,6 +546,8 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   "TAB" #'office-reader-grid-cell-commit-right
   "<tab>" #'office-reader-grid-cell-commit-right
   "<backtab>" #'office-reader-grid-cell-commit-left
+  "C-M-i" #'office-reader-grid-formula-complete
+  "M-<tab>" #'office-reader-grid-formula-complete
   "C-c C-c" #'office-reader-grid-cell-commit
   "C-c C-k" #'office-reader-grid-cell-cancel
   "<escape>" #'office-reader-grid-cell-cancel
@@ -571,7 +577,10 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   (setq-local tab-line-format nil)
   (setq-local truncate-lines t)
   (setq-local buffer-read-only t)
-  (add-hook 'after-change-functions #'office-reader-grid--formula-changed nil t))
+  (add-hook 'after-change-functions #'office-reader-grid--formula-changed nil t)
+  (add-hook 'completion-at-point-functions #'office-reader-grid-formula-capf nil t)
+  (add-hook 'eldoc-documentation-functions #'office-reader-grid-formula-eldoc nil t)
+  (eldoc-mode 1))
 
 (defun office-reader-grid--grid-buffer ()
   "The grid buffer of the current grid or formula bar buffer."
@@ -701,6 +710,7 @@ caret.  AT-START puts the caret before the text."
 (defun office-reader-grid--end-edit ()
   "Stop editing without writing the cell; back to the grid window."
   (office-reader-grid--in-grid
+    (office-reader-grid-formula-clear-highlights)
     (setq office-reader-grid--edit nil)
     (when office-reader-grid--mirror
       (delete-overlay office-reader-grid--mirror)
@@ -725,7 +735,8 @@ caret.  AT-START puts the caret before the text."
     (let ((text (buffer-substring-no-properties (point-min) (point-max))))
       (with-current-buffer grid
         (when office-reader-grid--edit
-          (office-reader-grid--update-mirror text))))))
+          (office-reader-grid--update-mirror text)))
+      (office-reader-grid-formula-highlight))))
 
 (defun office-reader-grid--update-mirror (&optional text)
   "Show TEXT (default the formula bar's) over the edited cell."
@@ -2071,7 +2082,7 @@ The drag starts inside the selection; the selection follows its cells."
 
 (setf (alist-get 'grid office-reader-engine-params)
       `(("edit.paste" . ,(lambda () (list :text (current-kill 0))))
-        ("edit.goTo" . ,(lambda () (list :reference (read-string "Go to (B5, Sheet2!A1, name): "))))
+        ("edit.goTo" . ,(lambda () (list :reference (office-reader-grid-name-box-read))))
         ("edit.find" . office-reader-grid--params-find)
         ("edit.replace" . ,(lambda ()
                              (let ((what (read-string "Replace: " nil nil office-reader-grid--last-find)))

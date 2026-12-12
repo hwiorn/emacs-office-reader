@@ -178,6 +178,40 @@
     (should (string-search "◥" comment-only))
     (should (string-search "▾" (office-reader-grid--decorate "Item" 5 2)))))
 
+(ert-deftest orgrid-call-context-finds-the-function-and-argument ()
+  (cl-flet ((ctx (text &optional at)
+              (with-temp-buffer
+                (insert text)
+                (when at (goto-char at))
+                (office-reader-grid-formula--call-context))))
+    (should (equal (ctx "=SUM(A1,") '("SUM" . 1)))
+    (should (equal (ctx "=IF(A1>1,SUM(B1,B2),") '("IF" . 2)))
+    (should (equal (ctx "=IF(A1>1,SUM(B1,B2" ) '("SUM" . 1)))
+    (should (equal (ctx "=IF(A1,\"a,b\",") '("IF" . 2)))
+    (should (equal (ctx "=IF(SUM(A1),1" 11) '("SUM" . 0)))
+    (should-not (ctx "=A1+"))))
+
+(ert-deftest orgrid-argument-hint-marks-the-current-argument ()
+  (let* ((entry '(:name "SUMIF" :signature "SUMIF(range, criteria, [sum_range])"))
+         (hint (office-reader-grid-formula--hint entry 1)))
+    (should (equal (substring-no-properties hint) "SUMIF(range, criteria, [sum_range])"))
+    (should (eq (get-text-property (string-search "criteria" hint) 'face hint)
+                'eldoc-highlight-function-argument))
+    (should-not (eq (get-text-property (string-search "range" hint) 'face hint)
+                    'eldoc-highlight-function-argument)))
+  (let ((hint (office-reader-grid-formula--hint
+               '(:name "SUM" :signature "SUM(number1, number2, ...)") 5)))
+    (should (eq (get-text-property (string-search "..." hint) 'face hint)
+                'eldoc-highlight-function-argument))))
+
+(ert-deftest orgrid-reference-ranges-resolve-on-the-current-sheet ()
+  (should (equal (office-reader-grid-formula--reference-range "B2:C4" "Data") '(1 1 3 2)))
+  (should (equal (office-reader-grid-formula--reference-range "$C$4:$B$2" "Data") '(1 1 3 2)))
+  (should (equal (office-reader-grid-formula--reference-range "A:B" "Data") '(nil 0 nil 1)))
+  (should (equal (office-reader-grid-formula--reference-range "2:3" "Data") '(1 nil 2 nil)))
+  (should (equal (office-reader-grid-formula--reference-range "Data!A1" "Data") '(0 0 0 0)))
+  (should-not (office-reader-grid-formula--reference-range "Other!A1" "Data")))
+
 ;;;; With the module
 
 (ert-deftest orgrid-find-file-draws-the-grid-read-only ()
@@ -355,7 +389,7 @@
     (office-reader-grid-resize-column 2 (* 4 (frame-char-width)))
     (should (= (gethash 2 office-reader-grid--widths) 96))
     (should (= (gethash 2 (office-reader-grid-layout-col-w office-reader-grid--layout)) 12))
-    (cl-letf (((symbol-function 'read-string) (lambda (&rest _) "C120")))
+    (cl-letf (((symbol-function 'completing-read) (lambda (&rest _) "C120")))
       (office-reader-run-command "edit.goTo"))
     (should (equal (office-reader-grid-active-ref) "C120"))
     (should (office-reader-grid-layout-cell-bounds office-reader-grid--layout 119 2))
@@ -659,4 +693,87 @@
                '("insert.sparkline" :range "A1:C1" :location "E1" :type "winLoss"))))
     (orgrid-test--visiting file
       (should (equal (string-trim (orgrid-test--cell-text "E1")) "▀▄▀")))))
+
+;;;; Formula bar: completion, hints and reference colours
+
+(defmacro orgrid-test--editing (initial &rest body)
+  "Open ext.xlsx for editing, edit B2 starting from INITIAL, run BODY in the formula bar."
+  (declare (indent 1))
+  `(orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+     (orgrid-test--keys "C-x C-q C-n C-f")
+     (office-reader-grid--begin-edit ,initial 'edit)
+     (with-current-buffer (office-reader-grid-formula-buffer)
+       ,@body)))
+
+(ert-deftest orgrid-formula-bar-completes-function-names ()
+  (orgrid-test--require-module)
+  (orgrid-test--editing "=SUMI"
+    (let* ((capf (office-reader-grid-formula-capf))
+           (table (nth 2 capf))
+           (all (all-completions "SUMI" table)))
+      (should capf)
+      (should (equal (buffer-substring (nth 0 capf) (nth 1 capf)) "SUMI"))
+      (should (member "SUMIF" all))
+      (should (member "SUMIFS" all))
+      (should-not (member "SUM" all))
+      (should (string-match-p "range, criteria" (funcall (plist-get (nthcdr 3 capf) :annotation-function)
+                                                        "SUMIF"))))
+    (office-reader-grid-formula-complete)
+    (should (equal (buffer-string) "=SUMIF"))
+    (insert "(")))
+
+(ert-deftest orgrid-formula-bar-completion-inserts-the-paren-and-skips-strings-and-values ()
+  (orgrid-test--require-module)
+  (orgrid-test--editing "=VLOOKU"
+    (let ((completion-cycle-threshold nil))
+      (completion-at-point))
+    (should (equal (buffer-string) "=VLOOKUP(")))
+  (orgrid-test--editing "plain text"
+    (should-not (office-reader-grid-formula-capf)))
+  (orgrid-test--editing "=\"SUMI"
+    (should-not (office-reader-grid-formula-capf))))
+
+(ert-deftest orgrid-formula-bar-hints-the-signature-at-point ()
+  (orgrid-test--require-module)
+  (orgrid-test--editing "=SUMIF(A1:A9,"
+    (let (shown)
+      (office-reader-grid-formula-eldoc (lambda (doc &rest _) (setq shown doc)))
+      (should shown)
+      (should (equal (substring-no-properties shown) "SUMIF(range, criteria, [sum_range])"))
+      (should (eq (get-text-property (string-search "criteria" shown) 'face shown)
+                  'eldoc-highlight-function-argument)))))
+
+(ert-deftest orgrid-editing-colours-each-reference-in-the-bar-and-the-grid ()
+  (orgrid-test--require-module)
+  (orgrid-test--editing "=SUM(A1:B2)+D4"
+    (let ((faces (mapcar (lambda (ov) (overlay-get ov 'face))
+                         (sort (copy-sequence office-reader-grid-formula--text-overlays)
+                               (lambda (a b) (< (overlay-start a) (overlay-start b)))))))
+      (should (equal faces '(office-reader-grid-ref-1-text office-reader-grid-ref-2-text))))
+    (let ((grid (office-reader-grid--grid-buffer-of (current-buffer))))
+      (with-current-buffer grid
+        (let ((covered (mapcar (lambda (ov) (overlay-get ov 'face))
+                               office-reader-grid-formula--cell-overlays)))
+          ;; A1:B2 spans two rows, D4 one row.
+          (should (= (cl-count 'office-reader-grid-ref-1 covered) 2))
+          (should (= (cl-count 'office-reader-grid-ref-2 covered) 1)))
+        (let ((ov (cl-find 'office-reader-grid-ref-2 office-reader-grid-formula--cell-overlays
+                           :key (lambda (o) (overlay-get o 'face)))))
+          (should (equal (string-trim (buffer-substring-no-properties
+                                       (overlay-start ov) (overlay-end ov)))
+                         (orgrid-test--cell-text "D4"))))))
+    (erase-buffer)
+    (insert "=A1")
+    (should (= (length office-reader-grid-formula--text-overlays) 1)))
+  (orgrid-test--editing "=A1"
+    (office-reader-grid--end-edit)
+    (with-current-buffer (office-reader-grid--grid-buffer-of (current-buffer))
+      (should-not (cl-some #'overlay-buffer office-reader-grid-formula--cell-overlays)))))
+
+(ert-deftest orgrid-name-box-offers-defined-names-and-sheets ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "multisheet.xlsx")
+    (let ((candidates (mapcar #'car (office-reader-grid-formula-name-candidates))))
+      (should (cl-some (lambda (c) (string-suffix-p "!A1" c)) candidates))
+      (should (> (length candidates) 1)))))
 
