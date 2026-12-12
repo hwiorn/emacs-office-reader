@@ -5,6 +5,7 @@
 pub mod image;
 pub mod meta;
 pub mod package;
+pub mod text;
 pub mod units;
 pub mod xml;
 

@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, HashMap};
 use gridcraft_engine::core::{CellRef, DateSystem, RangeRef, Value, date};
 use gridcraft_engine::model::{Cell, Comment, DefinedName, Hyperlink, Sheet, StyleId, Visibility, Workbook};
 use gridcraft_engine::numfmt::{NumberFormat, format_value};
+use odf_writer::text::write_paragraphs;
 use odf_writer::{ImagePool, Meta, NAMESPACES, ODF_VERSION, Package, Xml, units};
 
 use formula::{TableInfo, Translator, plain_range, range_address};
@@ -76,68 +77,6 @@ fn sheet_ref(name: &str) -> String {
 fn range_text(sheet: &str, r: RangeRef) -> String {
     let s = sheet_ref(sheet);
     if r.start == r.end { format!("{s}.{}", r.start.a1()) } else { format!("{s}.{}:{s}.{}", r.start.a1(), r.end.a1()) }
-}
-
-/// ODF text content of one line: a run of spaces is `text:s`, a tab `text:tab`.
-fn write_inline(x: &mut Xml, line: &str) {
-    let mut buf = String::new();
-    let mut spaces = 0usize;
-    let flush = |x: &mut Xml, buf: &mut String| {
-        if !buf.is_empty() {
-            x.text(buf);
-            buf.clear();
-        }
-    };
-    let mut previous_space = true;
-    for c in line.chars().chain(std::iter::once('\0')) {
-        if c == ' ' {
-            if previous_space {
-                spaces += 1;
-            } else {
-                buf.push(' ');
-                previous_space = true;
-            }
-            continue;
-        }
-        if spaces > 0 {
-            flush(x, &mut buf);
-            x.open("text:s");
-            if spaces > 1 {
-                x.attr("text:c", spaces);
-            }
-            x.close();
-            spaces = 0;
-        }
-        match c {
-            '\0' => flush(x, &mut buf),
-            '\t' => {
-                flush(x, &mut buf);
-                x.open("text:tab");
-                x.close();
-                previous_space = true;
-            }
-            c => {
-                buf.push(c);
-                previous_space = false;
-            }
-        }
-    }
-}
-
-fn write_paragraphs(x: &mut Xml, text: &str, link: Option<&str>) {
-    let lines: Vec<&str> = text.split('\n').map(|l| l.trim_end_matches('\r')).collect();
-    for line in lines {
-        x.open("text:p");
-        match link {
-            Some(href) => {
-                x.open("text:a").attr("xlink:type", "simple").attr("xlink:href", href);
-                write_inline(x, line);
-                x.close();
-            }
-            None => write_inline(x, line),
-        }
-        x.close();
-    }
 }
 
 /// The `xlink:href` of a hyperlink: web and mail addresses and files as written, a location in
