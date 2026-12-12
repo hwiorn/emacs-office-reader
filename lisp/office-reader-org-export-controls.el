@@ -23,11 +23,13 @@
 (declare-function office-reader-org-export--word "office-reader-org-export")
 (declare-function office-reader-org-export--engine "office-reader-org-export-targets")
 (declare-function office-reader-org-export--word-body "office-reader-org-export")
+(declare-function office-reader-org-export--marker "office-reader-org-export")
 
 (defvar office-reader-org-export--format)
 (defvar office-reader-org-export--target)
 (defvar office-reader-org-export-targets)
 (defvar office-reader-org-export--images)
+(defvar office-reader-org-export--target)
 (defvar office-reader-org-export--base-directory)
 
 (defvar office-reader-org-export--controls nil
@@ -40,9 +42,14 @@ VALUES lists the parsed values of the keyword in buffer order.")
 
 ;;;; Value parsers
 
+(defvar office-reader-org-export--property-context nil
+  "Non-nil while a headline property is parsed: errors then name :KEY: instead of #+KEY:.")
+
 (defun office-reader-org-export--control-error (key format &rest args)
   "Signal a user error about the keyword KEY: FORMAT with ARGS says what is wrong."
-  (office-reader-org-export--error "#+%s: %s" key (apply #'format format args)))
+  (office-reader-org-export--error (if office-reader-org-export--property-context "%s: %s" "#+%s: %s")
+                                   (if office-reader-org-export--property-context (format ":%s:" key) key)
+                                   (apply #'format format args)))
 
 (defconst office-reader-org-export--paper-sizes
   '(("A3" 841.89 . 1190.55) ("A4" 595.28 . 841.89) ("A5" 419.53 . 595.28)
@@ -386,6 +393,7 @@ not listed here are errors.")
       ('sheet-names (office-reader-org-export--parse-sheet-names key value))
       ('epub-version (office-reader-org-export--parse-epub-version key value))
       ('file (office-reader-org-export--parse-text key value))
+      ('section (office-reader-org-export--parse-section key value))
       ('existing value)
       (kind (office-reader-org-export--error "no parser %s for #+%s:" kind key)))))
 
@@ -506,6 +514,49 @@ FONT keywords."
     (apply #'office-reader-org-export--word doc "styles.modify" :style name
            (append (and chr (list :chr chr)) (and para (list :para para))))))
 
+;;;; Headline properties
+
+(defconst office-reader-org-export--property-table
+  '(("PPTX_LAYOUT" text) ("PPTX_BACKGROUND" color) ("PPTX_TRANSITION" transition)
+    ("PPTX_NOTES" text) ("PPTX_HIDDEN" yes-no)
+    ("DOCX_PAGE_BREAK_BEFORE" yes-no) ("DOCX_SECTION" section) ("DOCX_STYLE" text)
+    ("XLSX_SHEET" text) ("XLSX_FREEZE" freeze) ("XLSX_COLUMN_WIDTHS" column-widths)
+    ("XLSX_NUMBER_FORMATS" number-formats)
+    ("HWP_STYLE" text) ("HWP_PAGE_BREAK_BEFORE" yes-no))
+  "Headline properties: (KEY PARSER).  A property of another target is valid and unused.")
+
+(defun office-reader-org-export--parse-section (key value)
+  "Plist (:orientation SYMBOL :columns N :gap PT) of `landscape columns=2 gap=1cm'."
+  (let (plist)
+    (dolist (word (split-string (string-trim value) "[ ]+" t))
+      (cond ((member word '("portrait" "landscape"))
+             (setq plist (plist-put plist :orientation (intern word))))
+            ((string-match "\\`columns=\\([0-9]+\\)\\'" word)
+             (setq plist (plist-put plist :columns (string-to-number (match-string 1 word)))))
+            ((string-match "\\`gap=\\(.+\\)\\'" word)
+             (setq plist (plist-put plist :gap (office-reader-org-export--ctl-length key (match-string 1 word)))))
+            (t (office-reader-org-export--control-error
+                key "bad section setting `%s' (portrait, landscape, columns=N, gap=LENGTH)" word))))
+    (or plist (office-reader-org-export--control-error key "needs portrait, landscape or columns=N"))))
+
+(defun office-reader-org-export--headline-properties (headline)
+  "Alist (KEY . VALUE) of the control properties of the HEADLINE element, checked."
+  (let (result)
+    (org-element-properties-resolve headline)
+    (cl-loop for (symbol value) on (nth 1 headline) by #'cddr
+             for key = (and (keywordp symbol) (string-remove-prefix ":" (symbol-name symbol)))
+             when (and key (stringp value)
+                       (cl-some (lambda (prefix) (string-prefix-p prefix key))
+                                '("DOCX_" "PPTX_" "XLSX_" "EPUB_" "HWP_")))
+             do (let ((spec (assoc key office-reader-org-export--property-table))
+                      (office-reader-org-export--property-context t))
+                  (unless spec
+                    (office-reader-org-export--error "unknown headline property :%s:" key))
+                  (push (cons key (office-reader-org-export--parse-control
+                                   (list key nil (nth 1 spec)) value))
+                        result)))
+    (nreverse result)))
+
 ;;;; EPUB
 
 (defun office-reader-org-export--epub-version ()
@@ -517,6 +568,56 @@ FONT keywords."
       (office-reader-org-export--control-error
        "EPUB_VERSION" "%s conflicts with the %s target" keyword (car entry)))
     (or explicit keyword "3.0")))
+
+;;;; Presentation
+
+(declare-function office-reader-org-export--deck "office-reader-org-export")
+
+(defun office-reader-org-export--apply-deck-controls (deck)
+  "Apply #+PPTX_SIZE: and #+PPTX_THEME: to the new presentation DECK."
+  (when-let* ((size (office-reader-org-export--control "SIZE" 'deck)))
+    (condition-case err
+        (if (symbolp size)
+            (office-reader-org-export--deck deck "design.slideSize" :preset (symbol-name size))
+          (office-reader-org-export--deck deck "design.slideSize" :w (car size) :h (cdr size)))
+      (user-error (office-reader-org-export--control-error "PPTX_SIZE" "%s" (cadr err)))))
+  (when-let* ((theme (office-reader-org-export--control "THEME" 'deck)))
+    (condition-case err
+        (office-reader-org-export--deck deck "design.theme" :name theme)
+      (user-error (office-reader-org-export--control-error "PPTX_THEME" "%s" (cadr err))))))
+
+(defun office-reader-org-export--pptx-slide-controls (deck slide index)
+  "Apply layout, background, transition and visibility to the SLIDE at INDEX of DECK."
+  (let* ((props (plist-get slide :props))
+         (property (lambda (name) (cdr (assoc name props))))
+         (layout (or (funcall property "PPTX_LAYOUT")
+                     (and (not (plist-get slide :section))
+                          (plist-get slide :bullets)
+                          (office-reader-org-export--control "LAYOUT" 'deck))))
+         (background (or (funcall property "PPTX_BACKGROUND")
+                         (office-reader-org-export--control "BACKGROUND" 'deck)))
+         (transition (or (funcall property "PPTX_TRANSITION")
+                         (office-reader-org-export--control "TRANSITION" 'deck))))
+    (cl-flet ((run (key id &rest params)
+                (condition-case err
+                    (apply #'office-reader-org-export--deck deck id params)
+                  (user-error (office-reader-org-export--control-error key "%s" (cadr err))))))
+      (when layout (run "PPTX_LAYOUT" "slide.layout" :layout layout :index index))
+      (when background (run "PPTX_BACKGROUND" "design.background" :color background :index index))
+      (when transition
+        (apply #'run "PPTX_TRANSITION" "transition.set" :kind (plist-get transition :kind) :index index
+               (and (plist-get transition :duration) (list :duration (plist-get transition :duration)))))
+      (when (funcall property "PPTX_HIDDEN")
+        (run "PPTX_HIDDEN" "slide.hide" :index index :hidden t)))))
+
+(defun office-reader-org-export--apply-deck-footer (deck)
+  "Apply #+PPTX_FOOTER: and #+PPTX_SLIDE_NUMBERS: to every slide of DECK."
+  (let ((footer (office-reader-org-export--control "FOOTER" 'deck))
+        (numbers (office-reader-org-export--control "SLIDE_NUMBERS" 'deck)))
+    (when (or footer numbers)
+      (apply #'office-reader-org-export--deck deck "design.headerFooter" :all t
+             (append (and footer (list :footer t :footerText footer))
+                     (and numbers (list :slideNumber t)))))))
 
 ;;;; PDF
 
@@ -579,6 +680,283 @@ FONT keywords."
                     (setq current out)))
                 (unless (equal current file) (copy-file current file t)))
             (mapc #'delete-file temps)))))))
+
+;;;; Element attributes
+
+(defconst office-reader-org-export--attr-keywords
+  '((word "DOCX") (deck "PPTX") (grid "XLSX") (epub "EPUB" "HTML") (hwp "HWP" "HWPX"))
+  "The #+ATTR_ keyword names of each engine.")
+
+(defconst office-reader-org-export--attr-allowed
+  '(((word . image) :width :height :scale :rel-width :align :anchor :category)
+    ((word . table) :span :style :cell-style :widths :rel-width :colwidths :align :font :size
+     :color :bold :background :border :valign :caption-position :category)
+    ((word . paragraph) :style :align :font :size :color :bold :background :page-break)
+    ((deck . image) :width :height :align)
+    ((deck . table) :span :font :size :color :bold :background)
+    ((deck . paragraph) :notes)
+    ((grid . table) :chart :freeze :colwidths :number-format :sheet :font :size :color :bold
+     :background :align :valign :wrap :formula)
+    ((epub . image) :width :height :rel-width :align)
+    ((epub . table) :align :font :size :color :bold :background :border :style)
+    ((epub . paragraph) :align :font :size :color :bold :background :border :style)
+    ((hwp . image) :width :height)
+    ((hwp . table) :span)
+    ((hwp . paragraph) :align :style))
+  "The attributes each engine honours on each kind of element.")
+
+(defconst office-reader-org-export--odt-attr-translation
+  '((:style . :style) (:p-style . :cell-style) (:width . :width) (:height . :height)
+    (:scale . :scale) (:rel-width . :rel-width) (:anchor . :anchor) (:widths . :widths)
+    (:list-table . :list-table) (:caption-position . :caption-position)
+    (:page-break . :page-break) (:category . :category))
+  "ox-odt #+ATTR_ODT keys and the attribute each means here.")
+
+(defconst office-reader-org-export--odt-attr-refused
+  '((:style-prefix . "a heading style prefix names an ODF paragraph style family")
+    (:style-suffix . "a heading style suffix names an ODF paragraph style family")
+    (:list-style . "an ODF list style")
+    (:page-style . "an ODF master page; use :DOCX_SECTION: on a headline for a section with its own page setup")
+    (:page-number . "an ODF header and footer page number format; use {page} in #+DOCX_FOOTER:")
+    (:inner-frame . "an ODF frame style") (:outer-frame . "an ODF frame style")
+    (:extra . "raw ODF XML attributes") (:shape . "an ODF custom shape")
+    (:other-id . "an ODF draw id") (:name . "an ODF draw name") (:image . "an ODF custom shape")
+    (:target . "an ODF styles.xml section") (:author . "an ODF annotation")
+    (:date . "an ODF annotation") (:col-cookies . "no engine has column cookies")
+    (:transpose . "no engine transposes a table"))
+  "ox-odt #+ATTR_ODT keys no engine can honour, with why.")
+
+(defun office-reader-org-export--attr-plist (element names)
+  "Merged attributes of ELEMENT's #+ATTR_ lines NAMES, the first name's keys winning."
+  (let (plist)
+    (dolist (name (reverse names))
+      (setq plist (append (office-reader-org-export--attributes element name) plist)))
+    plist))
+
+(defun office-reader-org-export--plist-merge (&rest plists)
+  "Merge PLISTS; keys of earlier ones win."
+  (let (result)
+    (dolist (plist (reverse plists))
+      (cl-loop for (key value) on plist by #'cddr do (setq result (plist-put result key value))))
+    result))
+
+(defun office-reader-org-export--odt-attrs (element)
+  "The #+ATTR_ODT attributes of ELEMENT as ours; an ODF-only key is an error."
+  (let (plist)
+    (cl-loop for (key value) on (office-reader-org-export--attributes element "ODT") by #'cddr
+             for target = (cdr (assq key office-reader-org-export--odt-attr-translation))
+             do (cond
+                 (target
+                  (setq plist (plist-put plist target
+                                         (if (memq key '(:width :height :scale :rel-width :list-table))
+                                             value
+                                           (office-reader-org-export--attr-value value)))))
+                 ((assq key office-reader-org-export--odt-attr-refused)
+                  (office-reader-org-export--error
+                   "unsupported ODT attribute %s: %s" key
+                   (cdr (assq key office-reader-org-export--odt-attr-refused))))
+                 (t (office-reader-org-export--error "unsupported ODT attribute %s" key))))
+    plist))
+
+(defun office-reader-org-export--attr-value (value)
+  "VALUE of an attribute without the quotes Org keeps around a string."
+  (if (and (stringp value) (string-match "\\`\"\\(.*\\)\"\\'" value)) (match-string 1 value) value))
+
+(defun office-reader-org-export--element-attrs (element kind)
+  "The attributes of ELEMENT, of KIND (image table paragraph), for the engine being exported.
+Its own #+ATTR_ line is checked and wins; the lines of other targets lend the keys
+this engine honours and are otherwise for those targets; #+ATTR_ODT supplies
+the rest."
+  (let* ((engine (office-reader-org-export--engine office-reader-org-export--format))
+         (allowed (cdr (assoc (cons engine kind) office-reader-org-export--attr-allowed)))
+         (own-names (cdr (assq engine office-reader-org-export--attr-keywords)))
+         (other-names (cl-loop for (e . names) in office-reader-org-export--attr-keywords
+                               unless (eq e engine) append names))
+         (own (office-reader-org-export--attr-plist element own-names))
+         (other (cl-loop for (key value) on (office-reader-org-export--attr-plist element other-names)
+                         by #'cddr when (memq key allowed) append (list key value)))
+         (odt (office-reader-org-export--odt-attrs element)))
+    (office-reader-org-export--check-attributes own allowed (symbol-name kind))
+    (office-reader-org-export--check-attributes odt allowed
+                                                (format "%s (ox-odt, not honoured by %s)" kind engine))
+    (office-reader-org-export--plist-merge own other odt)))
+
+;;;; Attribute consumers (HTML backend: Word and EPUB)
+
+(defun office-reader-org-export--hex-color (key value)
+  "RRGGBB of the colour VALUE (hex with or without #, or a colour name) of the attribute KEY."
+  (let ((text (org-strip-quotes (format "%s" value))))
+    (cond ((string-match-p "\\`#?[0-9A-Fa-f]\\{6\\}\\'" text) (upcase (string-remove-prefix "#" text)))
+          ((and (display-color-p) (color-name-to-rgb text))
+           (apply #'format "%02X%02X%02X" (mapcar (lambda (c) (round (* 255 c))) (color-name-to-rgb text))))
+          (t (office-reader-org-export--error "attribute %s: bad colour `%s' (#RRGGBB)" key text)))))
+
+(defun office-reader-org-export--css-attribute (css)
+  "` style=\"...\"' for the CSS declarations list, or nothing."
+  (if css (format " style=\"%s\"" (mapconcat #'identity css "; ")) ""))
+
+(defun office-reader-org-export--attr-points (key value)
+  "Points of the length VALUE of the attribute KEY."
+  (condition-case nil
+      (office-reader-org-export--length-points (org-strip-quotes (format "%s" value)) nil)
+    (user-error (office-reader-org-export--error "attribute %s: bad length `%s'" key value))))
+
+(defun office-reader-org-export--text-css (attrs)
+  "CSS declarations for the text attributes in ATTRS."
+  (append
+   (and (plist-get attrs :font) (list (format "font-family: %s" (org-strip-quotes (format "%s" (plist-get attrs :font))))))
+   (and (plist-get attrs :size)
+        (list (format "font-size: %.1fpt" (office-reader-org-export--attr-points :size (plist-get attrs :size)))))
+   (and (plist-get attrs :color)
+        (list (format "color: #%s" (office-reader-org-export--hex-color :color (plist-get attrs :color)))))
+   (and (plist-get attrs :bold) (not (equal (plist-get attrs :bold) "nil")) (list "font-weight: bold"))
+   (and (plist-get attrs :background)
+        (list (format "background-color: #%s"
+                      (office-reader-org-export--hex-color :background (plist-get attrs :background)))))
+   (and (plist-get attrs :border)
+        (list (format "border: %s" (org-strip-quotes (format "%s" (plist-get attrs :border))))))
+   (and (plist-get attrs :align)
+        (list (format "text-align: %s" (org-strip-quotes (format "%s" (plist-get attrs :align))))))
+   (and (plist-get attrs :valign)
+        (list (format "vertical-align: %s" (org-strip-quotes (format "%s" (plist-get attrs :valign))))))))
+
+(defun office-reader-org-export--image-css (attrs)
+  "CSS declarations for the EPUB picture attributes in ATTRS."
+  (append
+   (and (plist-get attrs :width)
+        (list (format "width: %.1fpt" (office-reader-org-export--attr-points :width (plist-get attrs :width)))))
+   (and (plist-get attrs :height)
+        (list (format "height: %.1fpt" (office-reader-org-export--attr-points :height (plist-get attrs :height)))))
+   (and (plist-get attrs :rel-width) (list (format "width: %s%%" (plist-get attrs :rel-width))))
+   (pcase (and (plist-get attrs :align) (org-strip-quotes (format "%s" (plist-get attrs :align))))
+     ("center" (list "display: block" "margin-left: auto" "margin-right: auto"))
+     ("right" (list "display: block" "margin-left: auto"))
+     ("left" (list "display: block" "margin-right: auto"))
+     ('nil nil)
+     (other (office-reader-org-export--error "image :align %s is not left, center or right" other)))))
+
+(defun office-reader-org-export--table-attributes (attrs)
+  "HTML attributes of an EPUB table for ATTRS; a Word table is formatted by markers instead."
+  (if (eq office-reader-org-export--target 'epub)
+      (concat (office-reader-org-export--css-attribute (office-reader-org-export--text-css attrs))
+              (if (plist-get attrs :style)
+                  (format " class=\"%s\"" (org-strip-quotes (format "%s" (plist-get attrs :style))))
+                ""))
+    ""))
+
+(defun office-reader-org-export--table-format-props (attrs)
+  "The Word table formatting plist of ATTRS (:font :size :color :bold :background :border :valign :align)."
+  (when (eq (office-reader-org-export--engine office-reader-org-export--format) 'word)
+    (let (plist)
+      (dolist (key '(:font :size :color :bold :background :border :valign :align))
+        (when (plist-member attrs key) (setq plist (plist-put plist key (plist-get attrs key)))))
+      plist)))
+
+(defun office-reader-org-export--paragraph-attributes (paragraph html)
+  "HTML (a <p> element) with the attributes of PARAGRAPH applied: a marker (Word) or CSS (EPUB)."
+  (let ((attrs (office-reader-org-export--element-attrs paragraph 'paragraph)))
+    (cond
+     ((null attrs) html)
+     ((eq office-reader-org-export--target 'epub)
+      (replace-regexp-in-string
+       "\\`<p\\b" (concat "<p" (office-reader-org-export--css-attribute
+                                  (office-reader-org-export--text-css attrs))
+                            (if (plist-get attrs :style)
+                                (format " class=\"%s\"" (org-strip-quotes (format "%s" (plist-get attrs :style))))
+                              ""))
+       html t t))
+     (t (replace-regexp-in-string
+         "\\`\\(<p[^>]*>\\)"
+         (concat "\\1" (office-reader-org-export--marker 'para attrs))
+         html t)))))
+
+(defun office-reader-org-export--headline-paragraph-token (headline)
+  "Marker for the paragraph properties of HEADLINE (Word only), or nil."
+  (when (eq office-reader-org-export--target 'docx)
+    (let* ((props (office-reader-org-export--headline-properties headline))
+           (attrs (append (and (cdr (assoc "DOCX_PAGE_BREAK_BEFORE" props)) (list :page-break "before"))
+                          (and (cdr (assoc "DOCX_STYLE" props)) (list :style (cdr (assoc "DOCX_STYLE" props)))))))
+      (and attrs (office-reader-org-export--marker 'para attrs)))))
+
+(defun office-reader-org-export--headline-section-token (headline)
+  "A paragraph holding the marker for the :DOCX_SECTION: of HEADLINE (Word only), or nil."
+  (when (eq office-reader-org-export--target 'docx)
+    (let ((section (cdr (assoc "DOCX_SECTION" (office-reader-org-export--headline-properties headline)))))
+      (and section (format "<p>%s</p>\n" (office-reader-org-export--marker 'section section))))))
+
+(defun office-reader-org-export--word-table-format (doc props)
+  "Format the whole table at the caret of the Word DOC as PROPS says."
+  (cl-flet ((word (id &rest params) (apply #'office-reader-org-export--word doc id params)))
+    (word "table.selectTable")
+    (when-let* ((font (plist-get props :font)))
+      (word "format.font" :name (org-strip-quotes (format "%s" font))))
+    (when-let* ((size (plist-get props :size)))
+      (word "format.size" :size (office-reader-org-export--attr-points :size size)))
+    (when-let* ((color (plist-get props :color)))
+      (word "format.color" :color (office-reader-org-export--hex-color :color color)))
+    (when (and (plist-get props :bold) (not (equal (plist-get props :bold) "nil")))
+      (word "format.bold" :value t))
+    (when-let* ((background (plist-get props :background)))
+      (word "table.shading" :color (office-reader-org-export--hex-color :background background)))
+    (when-let* ((border (plist-get props :border)))
+      (pcase-let ((`(,width ,color) (office-reader-org-export--border-parts border)))
+        (word "table.borders" :kind "all" :width width :color color)))
+    (when-let* ((valign (plist-get props :valign)))
+      (word "table.cellAlign"
+            :value (pcase (org-strip-quotes (format "%s" valign))
+                     ("top" "topLeft") ("middle" "centerLeft") ("bottom" "bottomLeft")
+                     (other (office-reader-org-export--error
+                             "table :valign %s is not top, middle or bottom" other)))))
+    (when-let* ((align (plist-get props :align)))
+      (word "table.properties" :align (org-strip-quotes (format "%s" align))))))
+
+(defun office-reader-org-export--border-parts (border)
+  "List (WIDTH-PT COLOR) of the border spec `1pt solid #336699' (any part optional)."
+  (let ((width 0.75) (color "000000"))
+    (dolist (word (split-string (org-strip-quotes (format "%s" border)) "[ ]+" t))
+      (cond ((string-match-p "\\`[0-9.]+\\(?:pt\\|px\\|mm\\|cm\\)?\\'" word)
+             (setq width (office-reader-org-export--attr-points :border word)))
+            ((member word '("solid" "single")) nil)
+            (t (setq color (office-reader-org-export--hex-color :border word)))))
+    (list width color)))
+
+(defun office-reader-org-export--word-paragraph (doc props)
+  "Apply the paragraph attributes PROPS to the paragraph at the caret of the Word DOC."
+  (cl-flet ((word (id &rest params) (apply #'office-reader-org-export--word doc id params)))
+    (when-let* ((style (plist-get props :style)))
+      (word "para.style" :style (org-strip-quotes (format "%s" style))))
+    (when-let* ((align (plist-get props :align)))
+      (word "para.align" :value (org-strip-quotes (format "%s" align))))
+    (when-let* ((break (plist-get props :page-break)))
+      (unless (member (org-strip-quotes (format "%s" break)) '("before" "t"))
+        (office-reader-org-export--error
+         "paragraph :page-break %s is not supported: only \"before\" (a break after goes on the next paragraph)" break))
+      (word "para.pageBreakBefore" :value t))
+    (when (cl-some (lambda (key) (plist-get props key)) '(:font :size :color :bold))
+      (word "select.paragraph")
+      (when-let* ((font (plist-get props :font)))
+        (word "format.font" :name (org-strip-quotes (format "%s" font))))
+      (when-let* ((size (plist-get props :size)))
+        (word "format.size" :size (office-reader-org-export--attr-points :size size)))
+      (when-let* ((color (plist-get props :color)))
+        (word "format.color" :color (office-reader-org-export--hex-color :color color)))
+      (when (and (plist-get props :bold) (not (equal (plist-get props :bold) "nil")))
+        (word "format.bold" :value t))
+      (word "select.collapse"))
+    (when-let* ((background (plist-get props :background)))
+      (word "para.shading" :color (office-reader-org-export--hex-color :background background) :paragraph t))))
+
+(defun office-reader-org-export--word-section (doc section)
+  "Start a new page section of the Word DOC with the SECTION settings."
+  (cl-flet ((word (id &rest params) (apply #'office-reader-org-export--word doc id params)))
+    (word "layout.break" :kind "nextPage")
+    (when-let* ((orientation (plist-get section :orientation)))
+      (word "layout.orientation" :value (symbol-name orientation)))
+    (when-let* ((columns (plist-get section :columns)))
+      (word "layout.columns" :count columns :space (or (plist-get section :gap) 36)))))
+
+(declare-function office-reader-org-export--attributes "office-reader-org-export")
+(declare-function office-reader-org-export--check-attributes "office-reader-org-export")
 
 (provide 'office-reader-org-export-controls)
 ;;; office-reader-org-export-controls.el ends here
