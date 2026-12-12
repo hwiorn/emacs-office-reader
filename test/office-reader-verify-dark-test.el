@@ -129,7 +129,7 @@
 (ert-deftest orv-dark/grid/fill-handle-should-not-hide-the-last-character-of-the-selected-cell ()
   "The handle face paints foreground and background alike, so the character
 under it (the last one of the corner cell) is invisible."
-  :expected-result :failed
+  (orv-dark--require-colour-display)
   (orv-require 'grid)
   (orv-visiting (orv-copy 'grid "grid/simple.csv")
     (office-reader-grid--select-cell 1 1)
@@ -139,7 +139,6 @@ under it (the last one of the corner cell) is invisible."
 
 (ert-deftest orv-dark/grid/cell-with-a-light-fill-and-default-text-should-stay-readable-on-a-dark-theme ()
   "ext.xlsx B1 has a yellow fill and no font colour: Excel draws it black."
-  :expected-result :failed
   (orv-require 'grid)
   (orv-with-emacs-background 'dark
     (orv-visiting (orv-copy 'grid "grid/ext.xlsx")
@@ -228,14 +227,17 @@ under it (the last one of the corner cell) is invisible."
 ;; The sheet tabs name tab-line faces that exist only once tab-line.el is
 ;; loaded; in a fresh Emacs the GUI logs "Invalid face reference:
 ;; tab-line-tab-current" on every redraw and the tabs are unstyled.
+(defconst orv-dark--lisp-dir
+  (expand-file-name "../lisp" (file-name-directory (or load-file-name buffer-file-name)))
+  "The package's lisp directory, found when this file loads.")
+
 (ert-deftest orv-dark/grid/sheet-tab-faces-should-exist-without-loading-tab-line-first ()
-  :expected-result :failed
   (let ((out (shell-command-to-string
               (format "%s --batch -Q -L %s --eval %s 2>&1"
                       (shell-quote-argument (expand-file-name invocation-name invocation-directory))
-                      (shell-quote-argument (expand-file-name "../lisp" (file-name-directory (or load-file-name buffer-file-name))))
+                      (shell-quote-argument orv-dark--lisp-dir)
                       (shell-quote-argument
-                       "(progn (require 'office-reader-grid) (princ (mapcar #'facep '(tab-line-tab-current tab-line-tab tab-line-highlight tab-line))))")))))
+                       "(progn (require 'office-reader-grid) (princ (mapcar (lambda (f) (and (facep f) t)) '(tab-line-tab-current tab-line-tab tab-line-highlight tab-line))))")))))
     (should (string-match-p "(t t t t)" out))))
 
 (provide 'office-reader-verify-dark-test)

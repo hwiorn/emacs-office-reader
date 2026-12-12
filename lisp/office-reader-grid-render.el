@@ -21,6 +21,7 @@
 ;;; Code:
 
 (require 'cl-lib)
+(require 'color)
 (require 'subr-x)
 
 (declare-function office-reader-grid-dyn-viewport "office-reader-grid-dyn")
@@ -86,10 +87,23 @@
     (t :inverse-video t :underline t))
   "The active cell.")
 
+;; Relative luminance per WCAG 2.x.
+(defun office-reader-grid--luminance (color)
+  "Relative luminance of COLOR (a name or #rrggbb), or nil when unknown."
+  (when-let* ((rgb (color-name-to-rgb color)))
+    (cl-flet ((lin (c) (if (<= c 0.03928) (/ c 12.92) (expt (/ (+ c 0.055) 1.055) 2.4))))
+      (+ (* 0.2126 (lin (nth 0 rgb))) (* 0.7152 (lin (nth 1 rgb))) (* 0.0722 (lin (nth 2 rgb)))))))
+
+(defun office-reader-grid--text-color-on (background)
+  "Black or white, whichever reads better on BACKGROUND."
+  (let ((l (office-reader-grid--luminance background)))
+    (if (and l (< l 0.179)) "#ffffff" "#000000")))
+
 (defface office-reader-grid-fill-handle
-  '((((class color) (min-colors 88)) :background "#217346" :foreground "#217346")
+  '((((class color) (min-colors 88)) :background "#217346" :foreground "#ffffff")
     (t :inverse-video t))
-  "Fill handle at the bottom-right corner of the selection.")
+  "Fill handle at the bottom-right corner of the selection.
+It sits on the corner cell's last character, which stays readable on it.")
 
 (defface office-reader-grid-editing
   '((t :inherit highlight))
@@ -297,7 +311,13 @@ A number that does not fit shows as #### as in Excel."
                                                 '(:style double-line) t))))
     (when (aref style 3) (setq face (plist-put face :strike-through t)))
     (when (aref style 4) (setq face (plist-put face :foreground (aref style 4))))
-    (when (aref style 5) (setq face (plist-put face :background (aref style 5))))
+    (when (aref style 5)
+      (setq face (plist-put face :background (aref style 5)))
+      ;; A filled cell with automatic text colour gets black or white text by the
+      ;; fill's brightness, as Excel does, not the theme's foreground.
+      (unless (aref style 4)
+        (setq face (plist-put face :foreground
+                              (office-reader-grid--text-color-on (aref style 5))))))
     (when (and (aref borders 3) (not (plist-get face :underline)))
       (setq face (plist-put face :underline
                             (list :color (or (cdr (aref borders 3)) 'foreground-color)))))
