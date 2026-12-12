@@ -66,6 +66,12 @@
 (declare-function bookmark-delete "bookmark")
 (declare-function bookmark-maybe-load-default-file "bookmark")
 (declare-function nxml-mode "nxml-mode")
+(declare-function office-reader-epub--draw-annotations "office-reader-epub-reading")
+(declare-function office-reader-epub--remember-settings "office-reader-epub-reading")
+(declare-function office-reader-epub--restore-settings "office-reader-epub-reading")
+(declare-function office-reader-epub-progress "office-reader-epub-reading")
+(declare-function follow-scroll-up "follow")
+(declare-function follow-scroll-down "follow")
 
 (defvar shr-fill-text)
 (defvar bookmark-alist)
@@ -418,6 +424,7 @@ Insertion stays possible at both ends of every piece."
       (office-reader-epub--insert-chapter office-reader-epub--chapter))
     (goto-char (point-min))
     (set-buffer-modified-p modified)
+    (office-reader-epub--draw-annotations)
     (force-mode-line-update)))
 
 (defun office-reader-epub--rerender-chapter (index)
@@ -435,7 +442,8 @@ Insertion stays possible at both ends of every piece."
       (goto-char (if inside
                      (min (+ (car bounds) offset) (max (point-min) (1- (point))))
                    here))
-      (set-buffer-modified-p modified))))
+      (set-buffer-modified-p modified)
+      (office-reader-epub--draw-annotations))))
 
 ;;;; Positions: CFI
 
@@ -1055,15 +1063,21 @@ merge and resource edits."
         (when (eq (window-buffer) (current-buffer))
           (recenter -1))))))
 
+(defun office-reader-epub--end-visible-p ()
+  "Non-nil when the end of the buffer shows in a window of the book."
+  (cl-some (lambda (window) (pos-visible-in-window-p (point-max) window))
+           (get-buffer-window-list (current-buffer) nil t)))
+
 (defun office-reader-epub-next-page ()
-  "Show the next window-height page; past a chapter's end, the next chapter."
+  "Show the next window-height page; past a chapter's end, the next chapter.
+In a two-page spread the whole spread turns."
   (interactive)
   (if (or office-reader-epub--fixed
-          (and (not office-reader-epub--continuous) (pos-visible-in-window-p (point-max))))
+          (and (not office-reader-epub--continuous) (office-reader-epub--end-visible-p)))
       (office-reader-epub--chapter-boundary 1)
     (condition-case nil
         (let ((next-screen-context-lines 0))
-          (scroll-up nil))
+          (if (bound-and-true-p follow-mode) (follow-scroll-up) (scroll-up nil)))
       (end-of-buffer (if office-reader-epub--continuous
                          (message "End of book")
                        (office-reader-epub--chapter-boundary 1))))))
@@ -1076,7 +1090,7 @@ merge and resource edits."
       (office-reader-epub--chapter-boundary -1)
     (condition-case nil
         (let ((next-screen-context-lines 0))
-          (scroll-down nil))
+          (if (bound-and-true-p follow-mode) (follow-scroll-down) (scroll-down nil)))
       (beginning-of-buffer (if office-reader-epub--continuous
                                (message "Beginning of book")
                              (office-reader-epub--chapter-boundary -1))))))
@@ -1447,34 +1461,40 @@ merge and resource edits."
     (when-let* ((attrs (alist-get next office-reader-epub-themes)))
       (setq office-reader-epub--theme-cookie (apply #'face-remap-add-relative 'default attrs)))
     (setq office-reader-epub--theme next)
+    (office-reader-epub--remember-settings)
     (message "Theme: %s" next)
     next))
 
 (defun office-reader-epub-font-size-increase ()
   "Enlarge the text."
   (interactive)
-  (text-scale-increase 1))
+  (text-scale-increase 1)
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-font-size-decrease ()
   "Shrink the text."
   (interactive)
-  (text-scale-decrease 1))
+  (text-scale-decrease 1)
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-font-size-reset ()
   "Reset the text size."
   (interactive)
-  (text-scale-set 0))
+  (text-scale-set 0)
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-font-family (family)
   "Show the book in font FAMILY."
   (interactive (list (completing-read "Font family: "
                                       (and (display-graphic-p) (delete-dups (font-family-list))))))
-  (buffer-face-set (list :family family)))
+  (buffer-face-set (list :family family))
+  (office-reader-epub--remember-settings))
 
 (defun office-reader-epub-line-spacing (spacing)
   "Set the extra line SPACING (pixels or a fraction of the line height)."
   (interactive (list (read-number "Line spacing: " (or line-spacing 0))))
-  (setq-local line-spacing (and (> spacing 0) spacing)))
+  (setq-local line-spacing (and (> spacing 0) spacing))
+  (office-reader-epub--remember-settings))
 
 ;;;; Book edits
 
@@ -1865,8 +1885,9 @@ Printable keys in EDIT insert text, as typing in the preview should."
          (page (1+ (/ (count-lines (or (car (office-reader-epub--chapter-bounds index)) (point-min))
                                    (window-start))
                       height))))
-    (format " Ch%d/%d%s[%s]" (1+ index) (office-reader-epub--count)
+    (format " Ch%d/%d%s %d%%%%[%s]" (1+ index) (office-reader-epub--count)
             (if (or office-reader-epub--continuous office-reader-epub--fixed) "" (format " p%d" page))
+            (round (* 100 (office-reader-epub-progress)))
             (if buffer-read-only "RO" "EDIT"))))
 
 (defun office-reader-epub--load ()
@@ -1887,6 +1908,7 @@ Printable keys in EDIT insert text, as typing in the preview should."
           office-reader-epub--forward nil
           office-reader-epub--chapter (office-reader-epub--first-linear))
     (setq buffer-read-only t)
+    (office-reader-epub--restore-settings)
     (office-reader-epub--render)
     (set-buffer-modified-p nil)
     (office-reader--install-keymap)
@@ -1982,4 +2004,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
   (office-reader-build-module 'epub))
 
 (provide 'office-reader-epub)
+(require 'office-reader-epub-reading)
 ;;; office-reader-epub.el ends here
