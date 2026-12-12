@@ -20,6 +20,7 @@
 (require 'office-reader-core)
 (require 'office-reader-commands)
 (require 'office-reader-word-dialogs)
+(require 'office-reader-word-panes)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
@@ -28,6 +29,11 @@
 (declare-function office-reader-word-dyn-text "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-outline "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-preedit "office-reader-word-dyn" (doc text))
+(declare-function office-reader-word-dyn-revision "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-content-revision "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-object-at "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-selected-object "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-press-target "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-hit "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-caret-rect "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-selection-rects "office-reader-word-dyn")
@@ -617,7 +623,14 @@ to the next note reference.  In view mode, list the notes."
         ("file.save" . office-reader-save)
         ("file.saveAs" . office-reader-write-file)
         ("file.info" . office-reader-document-info)
-        ("view.darkMode" . office-reader-dark-mode)))
+        ("view.darkMode" . office-reader-dark-mode)
+        ("view.commentsPane" . office-reader-word-comments-pane)
+        ("review.comments" . office-reader-word-comments-pane)
+        ("review.issues" . office-reader-word-issues-pane)
+        ("review.changes" . office-reader-word-changes-pane)
+        ("view.stylesPane" . office-reader-word-styles-pane)
+        ("styles.pane" . office-reader-word-styles-pane)
+        ("view.navigationPane" . office-reader-word-navigation-pane)))
 
 ;;;; Remembered caret
 

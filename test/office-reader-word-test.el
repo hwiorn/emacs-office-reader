@@ -433,3 +433,4 @@ Return a function that stops recording and returns them in order."
               '((:bounds (:x 1.0 :y 1.0 :width 2.0 :height 2.0) :hover t :note "tip"))
               1.0 1)))
     (should (equal (nth 2 (car map)) '(help-echo "tip" pointer hand)))))
+(provide 'office-reader-word-test)

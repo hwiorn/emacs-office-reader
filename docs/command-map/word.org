@@ -1,7 +1,7 @@
 #+TITLE: Command map — word
 #+SUBTITLE: engine storytold/wordcraft @ 56d7f3a0947cefc53e4d79c080929b76865f1523
 
-Summary: visible 632, hidden 79, tool strip 30, with context menu 187
+Summary: visible 635, hidden 77, tool strip 30, with context menu 187
 
 * Commands
 ** Chart Design › Chart Layouts › Add Chart Element
@@ -945,6 +945,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 |-
 | 단어 개수 | Word Count | | | | | | | | | | =review.wordCount= |
 | 맞춤법 및 문법 검사 | Spelling & Grammar | =M-s-l= | | =<f7>= =M-<f7>= | =M-$= | | | | spelling-error | | =review.spelling= |
+| 맞춤법 문제 창 | Proofing Issues | | | | | | | | | | =review.issues= |
 | 사전에 추가 | Add to Dictionary | | | | | | | | spelling-error | | =review.addToDictionary= |
 | 모두 무시 | Ignore All | | | | | | | | spelling-error | | =review.ignoreAll= |
 | 추천 단어로 바꾸기 | Change | | | | | | | | spelling-error | | =review.applySuggestion= |
@@ -1205,7 +1206,9 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 여백 숨기기 | Hide White Space | | | | | | | | | | =view.hideWhiteSpace= |
 | 눈금자 | Ruler | | | | | | | | | | =view.ruler= |
 | 눈금선 | Gridlines | | | | | | | | | | =view.gridlines= |
+| 탐색 창(제목·쪽·검색) | Navigation Pane | | | | | | | | | | =view.navigationPane= |
 | 필드 코드 보기 | Field Codes | | | =M-<f9>= | | | | | | | =view.fieldCodes= |
+| 속성 창 | Properties Pane | | | | =C-c C-e= | | | | | | =ui.properties-pane= |
 | 탐색 창 | Navigation Pane | | | | =C-c C-o= | | | motion: =o= | | | =ui.outline= |
 
 ** View › Templates
@@ -1282,11 +1285,9 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | =draw.erase= | Erase Ink | mouse gesture with page coordinates; driven by the canvas mouse handlers |
 | =design.themes= | Theme List | data query used by the adapter, not a user command |
 | =arrange.copyTo= | Copy to | mouse: Ctrl+drag copy with page coordinates |
-| =review.issues= | Proofing Issues | data query used by the adapter, not a user command |
 | =review.suggestions= | Spelling Suggestions | data query used by the adapter, not a user command |
 | =readAloud.status= | Read Aloud Status | data query used by the adapter, not a user command |
 | =view.fullScreenView= | Full Screen View | superseded by toggle-frame-fullscreen |
-| =view.navigationPane= | Navigation Pane | superseded by ui.outline (Emacs side window) |
 | =view.zoom= | Zoom | superseded by ui.zoom-* (Emacs page-image scaling) |
 | =view.zoom100= | 100% | superseded by ui.zoom-reset |
 | =view.zoomIn= | Zoom In | superseded by ui.zoom-in |

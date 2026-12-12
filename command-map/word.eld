@@ -1247,7 +1247,8 @@
  :context (spelling-error)
  :embark (office-text-range)
  :mode both)
-(:id "review.issues" :hidden "data query used by the adapter, not a user command")
+(:id "review.issues" :ko "맞춤법 문제 창"
+ :mode both)
 (:id "review.suggestions" :hidden "data query used by the adapter, not a user command")
 (:id "review.addToDictionary" :ko "사전에 추가"
  :context (spelling-error)
@@ -1325,7 +1326,8 @@
  :mode both)
 (:id "view.gridlines" :ko "눈금선"
  :mode both)
-(:id "view.navigationPane" :hidden "superseded by ui.outline (Emacs side window)")
+(:id "view.navigationPane" :ko "탐색 창(제목·쪽·검색)"
+ :mode both)
 (:id "view.zoom" :hidden "superseded by ui.zoom-* (Emacs page-image scaling)")
 (:id "view.zoom100" :hidden "superseded by ui.zoom-reset")
 (:id "view.zoomIn" :hidden "superseded by ui.zoom-in")
@@ -1931,6 +1933,11 @@
  :evil (:motion "g p")
  :context (page-thumbnail)
  :embark (office-page)
+ :mode both)
+(:id "ui.properties-pane" :ko "속성 창"
+ :en "Properties Pane"
+ :menu ("View" "Show")
+ :keys (:emacs "C-c C-e")
  :mode both)
 (:id "ui.zoom-in" :ko "확대"
  :en "Zoom In"
