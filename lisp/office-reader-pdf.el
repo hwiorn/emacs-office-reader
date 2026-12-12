@@ -2165,4 +2165,5 @@ bindings that win over them."
 (provide 'office-reader-pdf)
 (require 'office-reader-pdf-panels)
 (require 'office-reader-pdf-objects)
+(require 'office-reader-pdf-props)
 ;;; office-reader-pdf.el ends here

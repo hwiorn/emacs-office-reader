@@ -82,6 +82,8 @@
   :keys (:emacs "T") :context (page-thumbnail) :mode both)
  (:id "ui.document-properties" :ko "문서 속성 편집" :en "Edit document properties" :menu ("File")
   :mode both)
+ (:id "ui.properties-pane" :ko "속성 창" :en "Properties Pane" :keys (:emacs "C-c C-e")
+  :menu ("View" "Show") :mode both)
  (:id "ui.attachments" :ko "첨부 파일 패널" :en "Attachments panel" :menu ("View" "Navigation Panes")
   :context (attachment) :mode both)
  (:id "ui.layers" :ko "레이어 패널" :en "Layers panel" :menu ("View" "Navigation Panes") :mode both)
