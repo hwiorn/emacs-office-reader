@@ -7,6 +7,7 @@
 //! argument is passed, and nil stands for the documented default.
 
 pub mod doc;
+pub mod ods;
 mod lisp;
 mod svg;
 
@@ -340,6 +341,14 @@ fn save(doc: &mut GridDoc, path: String, format: Value<'_>) -> Result<String> {
         None => None,
     };
     with_doc(doc, |d| d.save(&path, format).map(|v| json_string(&v)))
+}
+
+/// Write a copy of DOC to PATH as an OpenDocument spreadsheet (.ods) built from the workbook,
+/// without LibreOffice.  Return the result as a JSON string.  DOC keeps its path and its
+/// modified state.
+#[defun]
+fn save_ods(doc: &mut GridDoc, path: String) -> Result<String> {
+    with_doc(doc, |d| d.save_ods(&path).map(|v| json_string(&v)))
 }
 
 /// Return non-nil when DOC differs from what was last opened or saved.

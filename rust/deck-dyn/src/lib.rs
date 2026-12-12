@@ -5,6 +5,7 @@
 //! errors and panics signal `rust-error` with a message.
 
 mod deck;
+mod odp;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -95,6 +96,14 @@ fn open(path: String) -> Result<Deck> {
 #[defun(user_ptr)]
 fn new() -> Result<Deck> {
     lisp_err(guard(Deck::new_blank))
+}
+
+/// Write a copy of DOC to PATH as an OpenDocument presentation (.odp) built from the deck,
+/// without LibreOffice.  Return the number of bytes written.  DOC keeps its path and its
+/// modified state.
+#[defun]
+fn save_odp(doc: &mut Deck, path: String) -> Result<i64> {
+    with(doc, |d| d.save_odp(&path).map(|n| n as i64))
 }
 
 /// Number of slides in DOC.

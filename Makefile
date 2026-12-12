@@ -40,7 +40,7 @@ test-elisp:
 	$(BATCH) $(addprefix -l ,$(ELISP_TESTS)) -f ert-run-tests-batch-and-exit < /dev/null
 
 test-rust:
-	set -e; for dir in rust/office-common $(wildcard rust/*-dyn); do \
+	set -e; for dir in rust/office-common rust/odf-writer $(wildcard rust/*-dyn); do \
 	  $(CARGO) test --release --manifest-path $$dir/Cargo.toml $(CARGO_FLAGS); \
 	done
 

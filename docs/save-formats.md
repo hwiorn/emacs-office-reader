@@ -69,13 +69,14 @@ passes the format explicitly and never offers a name-driven save.
 | Macro-enabled workbook | .xlsm | yes | yes, copy | package kind from the extension (keeps the VBA project when the source had one) | execute `file.saveAs` | content type `...macroEnabled.main+xml`, M=grid reopen |
 | Template | .xltx .xltm | yes | yes, copy | template package kind | `file.saveAs` | content type `...template.main+xml`, M=grid reopen (.xltx) |
 | Excel 97-2003 | .xls .xlt | yes | no | "supported for import only" (`io.rs` save_bytes_as) | - | error text |
-| Excel binary, ODS, SYLK | .xlsb .ods .slk | yes | no | "supported for (data) import only" | - | error text |
+| Excel binary, SYLK | .xlsb .slk | yes | no | "supported for (data) import only" | - | error text |
+| OpenDocument spreadsheet | .ods | yes, values only (the engine imports typed values, shown text and merges; formulas become their cached results, styles and objects are dropped) | yes, copy | written by `rust/grid-dyn/src/ods` (no LibreOffice, no other tool); see "ODS writer" below | `grid-dyn-save-ods` | independent reader `craft-ods` (values, types, formulas), M=grid reopen (sheets, values, merges), ERT `test/office-reader-ods-test.el` |
 | CSV | .csv | yes | yes, copy | active sheet or every sheet (`<base>-<sheet>.csv`); delimiter comma, semicolon, tab, pipe, space or custom; UTF-8, UTF-8 with BOM, UTF-16LE/BE with BOM, Latin-1, CP949, EUC-KR, Shift-JIS, GBK ...; quoting minimal or all; shown text or raw values; formulas always as values | `office-reader-grid-save-text` (Lisp, from `grid-dyn-viewport`) | round trip through the import wizard, cell for cell |
 | TSV | .tsv .tab .txt | yes | yes, copy | same options, tab delimiter | same | same |
 | gridcraft JSON | .json | yes | yes, copy | native lossless format | `file.saveAs` | M=grid reopen |
 | HTML table | .html .htm | yes | yes, copy | active sheet | `file.saveAs` / `file.exportHtml` | M=grid reopen (reads the table back) |
 | PDF | .pdf | no | yes, copy | sheets active/all, cell range `A1:F40`, fit to page, honours Page Setup | `file.exportPdf` | M=pdf page count (3 for the 3-sheet fixture, 1 for A1:B3) |
-| Markdown, ODS, DBF | - | - | no | `file.saveAs` answers "unknown file format. Save as .xlsx, .csv, .tsv, .json or .html." | - | error text |
+| Markdown, DBF | - | - | no | `file.saveAs` answers "unknown file format. Save as .xlsx, .csv, .tsv, .json or .html." | - | error text |
 
 ## Deck: PPTX, PPT, ODP (deckcraft 463487f, `rust/deck-dyn`)
 
@@ -86,7 +87,8 @@ passes the format explicitly and never offers a name-driven save.
 | PowerPoint template | .potx | yes | yes, copy | content type `...template.main+xml` | `file.export` | content type; M=deck reopen |
 | DeckCraft native | .deckcraft | yes | yes, copy | zip with the engine's own model | `file.export` | M=deck reopen |
 | PowerPoint 97-2003, shows | .ppt .pps | yes (old-talk.pps fixture) | no | "DeckCraft cannot save this file type; save as .pptx, .potx, .ppsx, .deckcraft, .pdf, .png, .jpg/.jpeg, .gif, .txt, .md or .rtf" | - | error text |
-| Macro-enabled, ODP, Keynote, HTML, SVG | .pptm .odp .key | pptm: yes | no | same error | - | error text |
+| OpenDocument presentation | .odp | no (deckcraft has no ODP reader, so an `.odp` cannot be opened in this package) | yes, copy | written by `rust/deck-dyn/src/odp` (no LibreOffice, no other tool); see "ODP writer" below | `deck-dyn-save-odp` | own reader in the Rust tests (slides, texts, notes, hidden flag, shapes, pictures, tables, masters), package and XML well-formedness, ERT `test/office-reader-odp-test.el`; slides checked by eye against deckcraft's own render |
+| Macro-enabled, Keynote, HTML, SVG | .pptm .key | pptm: yes | no | same error | - | error text |
 | PDF | .pdf | no | yes, copy | layout slides / notes / handouts; handouts per page 1,2,3,4,6,9; paper letter/a4/legal/a3; portrait/landscape; DPI; slide range `1-3,5`; include hidden | `file.export format pdf` | M=pdf page count (8; handouts perPage 4 -> 2; range 1-2 -> 2) |
 | PNG per slide | .png | no | yes, copy | scale (px per pt, default 2 = 1920x1080), one file per slide `<base>-<n>.png`, transparent background | `file.export format png slide n` | PNG IHDR 1920x1080 at scale 2, 960x540 at 1 |
 | JPEG per slide | .jpg | no | yes, copy | same, quality by the engine | `file.export format jpeg slide n` | JFIF magic |
@@ -111,6 +113,69 @@ passes the format explicitly and never offers a name-driven save.
 | PDF | .pdf | no | yes, copy | Print Markup (comments in balloons), strict (refuse on unrenderable glyph), compress; page range, parity odd/even, copies, pages per sheet 1/2/4/6/9/16/booklet, paper size via `file.printPdf` | `file.saveAs copy:true`, `file.printPdf` | M=pdf page count (8; `pages "1-2"` -> 2) |
 | PNG page | .png | no | yes, copy | 1-based page, scale px per pt (default 2 = 1224x1584) | `file.exportPng` | IHDR size |
 | PDF/A, PDF/UA | - | no | no | no PDF/A in wordcraft; pass the exported PDF through the PDF engine's PDF/A conversion | - | grep over the crates |
+
+## ODS writer
+
+`office-reader-grid-dyn-save-ods DOC PATH` builds `.ods` (ODF 1.2 package: `mimetype` stored first,
+`content.xml`, `styles.xml`, `meta.xml`, `settings.xml`, manifest, `Pictures/`, `Object N/` charts)
+from the live workbook with the shared `rust/odf-writer` crate.  It is a copy: the engine reads ODS
+back as values only, so a visiting save would lose formulas and styles on the next open.
+
+Written: sheets (name, order, hidden, tab colour, right-to-left); typed values (number, text,
+boolean, error, and date, time, percentage or currency by the number format) with the shown text;
+formulas as OpenFormula with their cached results (A1 references, other sheets, whole rows and
+columns, table structured references resolved to ranges, array constants, array and spilled
+formulas as matrices, newer functions under `COM.MICROSOFT.`); number formats as ODF data styles
+(sections, `[>n]` conditions, colours, currency, date and time, elapsed time, scientific, fractions,
+text); cell styles (font name, size, bold, italic, underline, strike, colour, super/subscript, fill,
+borders with diagonals, alignment, wrap, shrink to fit, indent, rotation, protection flags); merges;
+column widths and row heights (with the automatic flag); hidden and filtered rows and columns;
+column and row default styles; frozen panes, zoom, grid lines and the active sheet (`settings.xml`);
+defined names (workbook and sheet scope; ranges as named ranges); comments (author, date, replies
+appended as paragraphs, visible flag); hyperlinks (web, mail, file, in-workbook); tables and the
+sheet AutoFilter as database ranges with filter buttons; pictures (embedded, position, size, alt
+text); charts of column, bar, line, area, pie, doughnut, scatter and radar kinds as embedded chart
+objects (series ranges, categories, title, axis titles, legend, grid lines, data labels, smooth
+lines, series colours, and a local table of the values at save time).
+
+Dropped: conditional formatting, data validation, sheet and workbook protection, page setup and
+print areas, row and column outline groups, pictures inside cells, shapes, text boxes, icons,
+sparklines, slicers, form controls, pivot tables, other chart kinds (combo, bubble, histogram,
+Pareto, waterfall, funnel, treemap, sunburst, box and whisker, stock), trendlines, secondary axes
+and chart data tables, hyperlink tooltips, filter criteria, VBA, macros and Python cells, theme
+references (colours are written as RGB), workbook view and calculation settings, phonetic text,
+custom lists, table styles.  Very hidden sheets are written as hidden.  A merged range of more
+than 1 000 000 cells is refused with an error.
+
+## ODP writer
+
+`office-reader-deck-dyn-save-odp DOC PATH` builds `.odp` the same way (one master page per used
+layout, `Pictures/`) from the live presentation.  deckcraft cannot open ODP, so the file is
+checked with a reader written for the tests and by drawing the slides.
+
+Written: slides in order with names, the hidden flag, backgrounds (solid, two-colour gradient,
+picture), basic transitions (fade, dissolve, push, cover, uncover, wipe, split, blinds, checker,
+random bars, zoom, clock; speed class; automatic advance), speaker notes, comments (author, date,
+text); slide size and orientation; document properties; one master page per used layout with its
+background and the layout's and master's graphics; shapes with their inherited position, fill, line
+and text resolved to explicit values: placeholders (as `presentation:class` frames), text boxes,
+rectangles, rounded rectangles, ellipses, straight, elbow and curved connectors with arrowheads,
+every other preset and custom geometry as `draw:path` (rotation, flips), groups (nested), pictures
+(embedded, crop, flip, opacity, outline, alt text), tables (column widths, row heights, merged
+cells, the fill, borders, text colour and weight of the table style, margins, vertical anchor);
+fills (solid, two-colour gradient, picture, pattern as its background colour), lines (width, colour,
+dash, caps, joins, arrowheads), outer shadows; text (insets, anchor, wrap, auto-fit, vertical
+text, paragraph alignment, margins and indents, line and paragraph spacing, right-to-left,
+bullets and numbering with nesting, start values and bullet fonts; runs with the theme's font
+resolved, size, bold, italic, underline, strike, capitals, super/subscript, letter spacing, colour,
+highlight, language, web and mail links; slide-number and date fields).
+
+Dropped: animations, audio and video, ink, 3-D models, charts (the chart object is left out),
+SmartArt without a fallback picture, equations (kept as their linear text), tags, sections, custom
+shows, slide-show settings, notes and handout masters, embedded fonts, glow, soft edges,
+reflections, bevels, gradient stops beyond the first and last, links to slides and actions,
+click and hover actions on shapes, picture adjustments and artistic effects, tab stops, text
+columns, comment replies.
 
 ## Notes
 

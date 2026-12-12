@@ -131,6 +131,19 @@ impl Deck {
         Ok(self.st()?.doc.slides.len())
     }
 
+    /// The presentation as it is now.
+    pub fn presentation(&self) -> R<&deckcraft_engine::model::Presentation> {
+        Ok(&self.st()?.doc)
+    }
+
+    /// Write a copy of the deck to `path` as an OpenDocument presentation; the deck keeps its
+    /// path and modified state. Returns the size of the file.
+    pub fn save_odp(&self, path: &str) -> R<usize> {
+        let bytes = crate::odp::write_odp(self.presentation()?)?;
+        std::fs::write(path, &bytes).map_err(|e| format!("{path}: {e}"))?;
+        Ok(bytes.len())
+    }
+
     /// Slide width and height in points.
     pub fn slide_size(&self) -> R<(f64, f64)> {
         let s = self.st()?.doc.slide_size;

@@ -1999,6 +1999,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "odf-writer"
+version = "0.1.0"
+dependencies = [
+ "zip",
+]
+
+[[package]]
 name = "office-common"
 version = "0.1.0"
 dependencies = [
@@ -2014,8 +2021,11 @@ version = "0.1.0"
 dependencies = [
  "deckcraft-engine",
  "emacs",
+ "odf-writer",
  "office-common",
+ "quick-xml",
  "serde_json",
+ "zip",
 ]
 
 [[package]]

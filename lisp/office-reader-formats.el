@@ -40,6 +40,8 @@
 (declare-function office-reader-deck-dyn-execute "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
 (declare-function office-reader-grid-dyn-execute "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-save-ods "office-reader-grid-dyn")
+(declare-function office-reader-deck-dyn-save-odp "office-reader-deck-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-chapter-xhtml "office-reader-epub-dyn")
 (defvar shr-use-fonts)
@@ -872,6 +874,19 @@ Printing, changes and copying limits apply when a permissions password is given.
             (:key :fit :type boolean :default nil :label ("쪽에 맞춤" . "Fit to page")))
  :writer #'office-reader-formats--grid-pdf)
 
+(defun office-reader-formats--grid-save-ods (file _options)
+  "Write a copy of the workbook to FILE as an OpenDocument spreadsheet.
+The engine reads ODS back as values only, so the buffer stays on its own file."
+  (office-reader-require-module 'grid)
+  (office-reader-grid-dyn-save-ods office-reader--doc file)
+  (list file))
+
+(office-reader-register-save-format
+ :id 'grid-ods :format 'grid :kind 'save :extensions '("ods")
+ :label '("OpenDocument 스프레드시트" . "OpenDocument spreadsheet")
+ :description '("수식, 서식, 병합, 이름, 메모, 그림, 차트 포함. 사본으로 저장됩니다" . "keeps formulas, styles, merges, names, comments, pictures and charts; saved as a copy")
+ :writer #'office-reader-formats--grid-save-ods)
+
 ;;;; Deck
 
 (defun office-reader-formats--deck-save-pptx (file _options)
@@ -927,6 +942,19 @@ Printing, changes and copying limits apply when a permissions password is given.
  :id 'deck-pptx :format 'deck :kind 'save :visits t :extensions '("pptx")
  :label '("PowerPoint 프레젠테이션" . "PowerPoint presentation")
  :writer #'office-reader-formats--deck-save-pptx)
+
+(defun office-reader-formats--deck-save-odp (file _options)
+  "Write a copy of the presentation to FILE as an OpenDocument presentation.
+The engine cannot open ODP, so the buffer stays on its own file."
+  (office-reader-require-module 'deck)
+  (office-reader-deck-dyn-save-odp office-reader--doc file)
+  (list file))
+
+(office-reader-register-save-format
+ :id 'deck-odp :format 'deck :kind 'save :extensions '("odp")
+ :label '("OpenDocument 프레젠테이션" . "OpenDocument presentation")
+ :description '("슬라이드, 도형, 표, 그림, 발표자 노트, 전환 효과 포함. 사본으로 저장됩니다" . "keeps slides, shapes, tables, pictures, notes and transitions; saved as a copy")
+ :writer #'office-reader-formats--deck-save-odp)
 
 (dolist (spec '((deck-ppsx "ppsx" save ("PowerPoint 쇼" . "PowerPoint show") ("열면 바로 슬라이드 쇼" . "opens straight into the slide show"))
                 (deck-potx "potx" save ("PowerPoint 서식 파일" . "PowerPoint template") nil)

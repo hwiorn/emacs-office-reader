@@ -13,7 +13,12 @@ crate-type = ["cdylib"]
 emacs = { version = "0.23", features = ["emacs-28"] }
 office-common = { path = "../office-common" }
 deckcraft-engine = { git = "https://github.com/storytold/deckcraft", rev = "463487f03a420816f4add2f60741a9f4be4a2a9d" }
+odf-writer = { path = "../odf-writer" }
 serde_json = "1"
+
+[dev-dependencies]
+quick-xml = "0.41"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [workspace]
 
