@@ -766,15 +766,19 @@ LEFT counts, per placeholder text, the ones left in the document (policy
   (condition-case nil (apply #'office-reader-org-template--w-exec w id params)
     (office-reader-org-template-error nil)))
 
+(defun office-reader-org-template--w-find (w raw &optional ahead)
+  "Select the first remaining RAW placeholder in the body of W, or return nil.
+AHEAD others still precede it.  (A placeholder of a header or footer is not
+in the body; `office-reader-org-template--w-global' fills those.)"
+  (office-reader-org-template--w-try
+   w "select.text" :text raw
+   :occurrence (+ 1 (gethash raw (office-reader-org-template--w-left w) 0) (or ahead 0))))
+
 (defun office-reader-org-template--w-select (w raw &optional ahead)
-  "Select the first remaining RAW placeholder of W; AHEAD others still precede it."
-  (condition-case nil
-      (office-reader-org-template--w-exec
-       w "select.text" :text raw
-       :occurrence (+ 1 (gethash raw (office-reader-org-template--w-left w) 0) (or ahead 0)))
-    (office-reader-org-template-error
-     (office-reader-org-template--error
-      "the template has no %s where the document text shows one; is it split by a field or a control?" raw))))
+  "Select the first remaining RAW placeholder in the body of W; signal when absent."
+  (or (office-reader-org-template--w-find w raw ahead)
+      (office-reader-org-template--error
+       "the template has no %s where the document text shows one; is it split by a field or a control?" raw)))
 
 (defun office-reader-org-template--w-count (raw nodes)
   "How many of the placeholder tokens inside NODES (nested ones too) read RAW."
@@ -856,7 +860,7 @@ RAW-OPEN names the opening marker in errors."
   "Export the Org text ORG to a document with the exporter; return its HTML clipboard."
   (let* ((directory (make-temp-file "office-reader-org-template" t))
          (file (expand-file-name "rich.org" directory))
-         (docx (expand-file-name "rich.docx" directory)))
+         docx)
     (unwind-protect
         (progn
           (with-temp-buffer
@@ -864,7 +868,7 @@ RAW-OPEN names the opening marker in errors."
             (let ((org-inhibit-startup t)) (org-mode))
             (setq buffer-file-name file)
             (setq default-directory (office-reader-org-template-ctx-directory ctx))
-            (unwind-protect (office-reader-org-export-to-file 'docx)
+            (unwind-protect (setq docx (office-reader-org-export-to-file 'docx))
               (set-buffer-modified-p nil)
               (setq buffer-file-name nil)))
           (office-reader-require-module 'word)
@@ -876,9 +880,8 @@ RAW-OPEN names the opening marker in errors."
                 (office-reader-org-template--error "the exporter gave no content for %s" org))))
       (delete-directory directory t))))
 
-(defun office-reader-org-template--w-put-text (w raw text)
-  "Replace the first remaining RAW of W by TEXT."
-  (office-reader-org-template--w-select w raw)
+(defun office-reader-org-template--w-put-text (w text)
+  "Replace the selection of W by TEXT."
   (if (string-empty-p text)
       (office-reader-org-template--w-exec w "text.delete")
     (apply #'office-reader-org-template--w-exec w "text.insert" :text text :raw t
@@ -896,31 +899,30 @@ RAW-OPEN names the opening marker in errors."
          (value (cdr found)))
     (when (and (eq (car-safe value) :record) (assoc "body" (cadr value)))
       (setq value (cdr (assoc "body" (cadr value)))))
-    (cond
-     ((null found)
-      (pcase (office-reader-org-template--w-missing w)
-        ('leave (cl-incf (gethash raw (office-reader-org-template--w-left w) 0)))
-        (_ (office-reader-org-template--w-put-text w raw ""))))
-     ((eq (car-safe value) :rich)
-      (office-reader-org-template--w-select w raw)
-      (office-reader-org-template--w-exec
-       w "edit.paste" :html (office-reader-org-template--w-rich-html w (cadr value))))
-     (t (office-reader-org-template--w-put-text
-         w raw (office-reader-org-template--value-text value name))))))
+    (when (office-reader-org-template--w-find w raw)
+      (cond
+       ((and (null found) (eq (office-reader-org-template--w-missing w) 'leave))
+        (cl-incf (gethash raw (office-reader-org-template--w-left w) 0)))
+       ((null found) (office-reader-org-template--w-put-text w ""))
+       ((eq (car-safe value) :rich)
+        (office-reader-org-template--w-exec
+         w "edit.paste" :html (office-reader-org-template--w-rich-html w (cadr value))))
+       (t (office-reader-org-template--w-put-text
+           w (office-reader-org-template--value-text value name)))))))
 
 (defun office-reader-org-template--w-img (w node scope)
   "Fill the picture placeholder NODE of W in SCOPE."
   (let* ((raw (nth 1 node)) (name (nth 2 node))
          (file (office-reader-org-template--image-file scope name (office-reader-org-template--w-ctx w))))
-    (cond
-     (file (office-reader-org-template--w-select w raw)
-           (office-reader-org-template--w-exec w "text.delete")
-           (office-reader-org-template--w-exec
-            w "insert.picture" :path file :alt name
-            :width (office-reader-org-template--w-picture-width file)))
-     ((eq (office-reader-org-template--w-missing w) 'leave)
-      (cl-incf (gethash raw (office-reader-org-template--w-left w) 0)))
-     (t (office-reader-org-template--w-put-text w raw "")))))
+    (when (office-reader-org-template--w-find w raw)
+      (cond
+       (file (office-reader-org-template--w-exec w "text.delete")
+             (office-reader-org-template--w-exec
+              w "insert.picture" :path file :alt name
+              :width (office-reader-org-template--w-picture-width file)))
+       ((eq (office-reader-org-template--w-missing w) 'leave)
+        (cl-incf (gethash raw (office-reader-org-template--w-left w) 0)))
+       (t (office-reader-org-template--w-put-text w ""))))))
 
 (defun office-reader-org-template--w-frames (w node scope)
   "Frames of the section NODE of W, empty when its value is unknown or false."

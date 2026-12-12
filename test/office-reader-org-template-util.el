@@ -102,6 +102,10 @@ a paragraph holding a content control."
            (ort-test--word-exec doc "text.insert" :text "] " :raw t))
          (ort-test--word-exec doc "text.newParagraph")
          (cl-incf index))
+        (`(:header ,text)
+         (ort-test--word-exec doc "insert.header" :text text)
+         (ort-test--word-exec doc "select.range" :anchor (list :story "body" :path (vector index) :off 0)
+                              :focus (list :story "body" :path (vector index) :off 0)))
         (`(:control ,title ,tag)
          (ort-test--word-exec doc "text.insert" :text "City: " :raw t)
          (ort-test--word-exec doc "developer.plainText" :title title :tag tag)
@@ -111,6 +115,25 @@ a paragraph holding a content control."
     (make-directory (file-name-directory file) t)
     (office-reader-word-dyn-save doc file)
     file))
+
+(defun ort-test--unzip (file member)
+  "Contents of MEMBER in the zip FILE, or the empty string."
+  (with-temp-buffer
+    (call-process "unzip" nil t nil "-p" file member)
+    (buffer-string)))
+
+(defun ort-test--unzip-list (file)
+  "Member names of the zip FILE."
+  (with-temp-buffer
+    (call-process "unzip" nil t nil "-Z1" file)
+    (split-string (buffer-string) "\n" t)))
+
+(defun ort-test--word-html (file)
+  "HTML clipboard flavour of the whole Word document FILE (formatting visible)."
+  (ort-test--module 'word)
+  (let ((doc (office-reader-word-dyn-open file)))
+    (ort-test--word-exec doc "select.all")
+    (plist-get (ort-test--word-exec doc "edit.copy") :html)))
 
 (defun ort-test--word-text (file)
   "Plain text of the Word document FILE."

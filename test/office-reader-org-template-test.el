@@ -290,11 +290,11 @@ Body two
 
 (ert-deftest ort-word-fills-scalars-paragraph-and-row-sections ()
   (ort-test--with-dir
-    (ort-test--make-docx (ort-test--file "t.docx")
+    (ort-test--make-docx (ort-test--file "tpl.docx")
                          "Dear {{name}}, {{title}} by {{author}} on {{today}}"
                          "{{#items}}" "Item {{n}} costs {{p}}" "{{/items}}"
                          "Bye" '(:table (("N" "P") ("{{#items}}{{n}}" "{{p}}{{/items}}"))) "end")
-    (let* ((files (ort-test--generate (concat "#+TEMPLATE: t.docx\n#+TEMPLATE_OUTPUT: o.docx\n" ort-test--people-org)))
+    (let* ((files (ort-test--generate (concat "#+TEMPLATE: tpl.docx\n#+TEMPLATE_OUTPUT: o.docx\n" ort-test--people-org)))
            (text (ort-test--word-text (car files))))
       (should (equal files (list (ort-test--file "o.docx"))))
       (should (string-prefix-p (format "Dear Ada, Quarterly by Ada on %s\nItem a costs 1\nItem b costs 2\nItem c costs 3\nBye\nN\tP\na\t1\nb\t2\nc\t3\n"
@@ -304,41 +304,41 @@ Body two
 
 (ert-deftest ort-word-inline-sections-and-escapes ()
   (ort-test--with-dir
-    (ort-test--make-docx (ort-test--file "t.docx")
+    (ort-test--make-docx (ort-test--file "tpl.docx")
                          "Tags: {{#tags}}[{{.}}] {{/tags}}done" "Literal \\{{name}} and {{!hidden}}shown")
     (let ((text (ort-test--word-text
-                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+NAME: tags\n- x\n- y\n- z\n")))))
+                 (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+NAME: tags\n- x\n- y\n- z\n")))))
       (should (string-prefix-p "Tags: [x] [y] [z] done\nLiteral {{name}} and shown\n" text)))))
 
 (ert-deftest ort-word-conditionals ()
   (ort-test--with-dir
-    (ort-test--make-docx (ort-test--file "t.docx")
+    (ort-test--make-docx (ort-test--file "tpl.docx")
                          "{{#if vip}}" "VIP area" "{{else}}" "Regular area" "{{/if}}"
                          "Status: {{#unless late}}on time{{/unless}}{{#if late}}late{{/if}}."
                          "{{#if hidden}}" "never shown" "{{/if}}" "Tail"
                          '(:table (("a" "b") ("{{#if hidden}}row" "gone{{/if}}") ("kept" "row"))))
     (let ((text (ort-test--word-text
-                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+VAR: vip yes\n#+VAR: late\n#+VAR: hidden no\n")))))
+                 (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+VAR: vip yes\n#+VAR: late\n#+VAR: hidden no\n")))))
       (should (string-prefix-p "VIP area\nStatus: on time.\nTail\na\tb\nkept\trow\n" text))
       (should-not (string-match-p "Regular\\|never\\|gone" text)))
     (let ((text (ort-test--word-text
-                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+VAR: vip no\n#+VAR: late 1\n#+VAR: hidden true\n" "u.org")))))
+                 (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+VAR: vip no\n#+VAR: late 1\n#+VAR: hidden true\n" "u.org")))))
       (should (string-prefix-p "Regular area\nStatus: late.\nnever shown\nTail\na\tb\nrow\tgone\nkept\trow\n" text)))))
 
 (ert-deftest ort-word-empty-section-removes-its-block ()
   (ort-test--with-dir
-    (ort-test--make-docx (ort-test--file "t.docx")
+    (ort-test--make-docx (ort-test--file "tpl.docx")
                          "Before" "{{#none}}" "Row {{x}}" "{{/none}}" "After"
                          '(:table (("h" "i") ("{{#none}}{{x}}" "{{x}}{{/none}}"))))
     (let ((text (ort-test--word-text
-                 (car (ort-test--generate "#+TEMPLATE: t.docx\n#+NAME: none\n| x |\n|---|\n")))))
+                 (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+NAME: none\n| x |\n|---|\n")))))
       (should (string-prefix-p "Before\nAfter\nh\ti\n" text))
       (should-not (string-match-p "Row\\|{{" text)))))
 
 (ert-deftest ort-word-unknown-placeholders-fail-before-writing ()
   (ort-test--with-dir
-    (ort-test--make-docx (ort-test--file "t.docx") "Hello {{nobody}} and {{#ghost}}{{x}}{{/ghost}}")
-    (let ((err (should-error (ort-test--generate "#+TEMPLATE: t.docx\n#+TEMPLATE_OUTPUT: o.docx\n")
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Hello {{nobody}} and {{#ghost}}{{x}}{{/ghost}}")
+    (let ((err (should-error (ort-test--generate "#+TEMPLATE: tpl.docx\n#+TEMPLATE_OUTPUT: o.docx\n")
                              :type 'office-reader-org-template-error)))
       (should (string-match-p "{{nobody}}" (error-message-string err)))
       (should (string-match-p "{{ghost}}" (error-message-string err)))
@@ -346,13 +346,124 @@ Body two
 
 (ert-deftest ort-word-leave-and-empty-policies ()
   (ort-test--with-dir
-    (ort-test--make-docx (ort-test--file "t.docx") "A {{x}} B {{a}} C {{x}} D {{#if x}}Y{{/if}}{{#a}}{{.}}{{/a}}")
+    (ort-test--make-docx (ort-test--file "tpl.docx") "A {{x}} B {{a}} C {{x}} D {{#if x}}Y{{/if}}{{#a}}{{.}}{{/a}}")
     (let ((leave (ort-test--word-text
-                  (car (ort-test--generate "#+TEMPLATE: t.docx\n#+TEMPLATE_MISSING: leave\n#+VAR: a 1\n" "l.org"))))
+                  (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+TEMPLATE_MISSING: leave\n#+VAR: a 1\n" "l.org"))))
           (empty (ort-test--word-text
-                  (car (ort-test--generate "#+TEMPLATE: t.docx\n#+TEMPLATE_OUTPUT: e.docx\n#+TEMPLATE_MISSING: empty\n#+VAR: a 1\n" "e.org")))))
+                  (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+TEMPLATE_OUTPUT: e.docx\n#+TEMPLATE_MISSING: empty\n#+VAR: a 1\n" "e.org")))))
       (should (string-prefix-p "A {{x}} B 1 C {{x}} D 1\n" leave))
       (should (string-prefix-p "A  B 1 C  D 1\n" empty)))))
+
+(ert-deftest ort-word-rich-subtree-keeps-formatting-tables-and-images ()
+  (ort-test--with-dir
+    (ort-test--fixture "logo.png")
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Intro" "{{summary}}" "Outro")
+    (let* ((out (car (ort-test--generate "#+TEMPLATE: tpl.docx
+* Summary
+:PROPERTIES:
+:TEMPLATE_FIELD: summary
+:END:
+Some *bold* words and /slanted/ ones.
+
+| k | v |
+|---+---|
+| x | 1 |
+
+[[file:logo.png]]
+")))
+           (text (ort-test--word-text out))
+           (html (ort-test--word-html out)))
+      (should (string-prefix-p "Intro\nSome bold words" text))
+      (should (string-match-p "Some bold words and slanted ones\\." text))
+      (should (string-match-p "k\tv\nx\t1" text))
+      (should (string-match-p "<strong>[^<]*\\(<[^>]*>\\)*bold" html))
+      (should (string-match-p "<table" html))
+      (should (string-match-p "<img" html))
+      (should (string-match-p "Outro" text))
+      (should-not (string-match-p "{{" text)))))
+
+(ert-deftest ort-word-pictures-from-org-links-and-vars ()
+  (ort-test--with-dir
+    (ort-test--fixture "logo.png")
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Logo: {{img:logo}}" "Again: {{img:mark}}" "File: {{img:logo.png}}")
+    (let* ((out (car (ort-test--generate "#+TEMPLATE: tpl.docx
+#+VAR: mark [[file:logo.png]]
+#+NAME: logo
+[[file:logo.png]]
+")))
+           (members (ort-test--unzip-list out)))
+      (should (>= (length (cl-remove-if-not (lambda (m) (string-prefix-p "word/media/" m)) members)) 1))
+      (should (= 3 (with-temp-buffer
+                     (insert (ort-test--unzip out "word/document.xml"))
+                     (how-many "<w:drawing" (point-min) (point-max)))))
+      (should-not (string-match-p "{{" (ort-test--word-text out))))
+    (should-error (ort-test--generate "#+TEMPLATE: tpl.docx\n#+VAR: mark nothing\n#+NAME: logo\n[[file:absent.png]]\n" "m.org")
+                  :type 'office-reader-org-template-error)))
+
+(ert-deftest ort-word-headers-controls-and-formatting ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") '(:header "Report {{title}}") "Body {{name}}" '(:control "City" "city"))
+    (let* ((out (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+TITLE: Q4\n#+VAR: name Ada\n#+VAR: city Seoul\n")))
+           (members (ort-test--unzip-list out)))
+      (should (cl-some (lambda (m) (and (string-match-p "word/header[0-9]*\\.xml" m)
+                                        (string-match-p "Report Q4" (ort-test--unzip out m))))
+                       members))
+      (should (string-match-p "Body Ada\nCity: Seoul" (ort-test--word-text out))))))
+
+(ert-deftest ort-word-merge-fields-use-the-engine-merge ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Hello" '(:fields "name" "city"))
+    (let* ((out (car (ort-test--generate "#+TEMPLATE: tpl.docx\n#+VAR: name Ada\n#+VAR: city Oslo\n")))
+           (text (ort-test--word-text out)))
+      (should (string-match-p "\\[Ada\\] \\[Oslo\\]" text))
+      (should-not (string-match-p "«" text)))))
+
+(defconst ort-test--clients-org "#+TEMPLATE: tpl.docx
+#+MERGE_SOURCE: clients
+#+MERGE_OUTPUT: out/{{name}}-{{@index}}.docx
+#+VAR: sender Bo
+#+NAME: clients
+| name | city |
+|------+------|
+| Ann  | Oslo |
+| Cy   | Rome |
+| Di   | Lima |
+")
+
+(ert-deftest ort-word-mail-merge-writes-one-document-per-record ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Dear {{name}} of {{city}}" "From {{sender}}")
+    (let ((files (ort-test--generate ort-test--clients-org)))
+      (should (equal files (mapcar #'ort-test--file '("out/Ann-1.docx" "out/Cy-2.docx" "out/Di-3.docx"))))
+      (should (string-prefix-p "Dear Ann of Oslo\nFrom Bo\n" (ort-test--word-text (nth 0 files))))
+      (should (string-prefix-p "Dear Cy of Rome\nFrom Bo\n" (ort-test--word-text (nth 1 files))))
+      (should (string-prefix-p "Dear Di of Lima\nFrom Bo\n" (ort-test--word-text (nth 2 files)))))))
+
+(ert-deftest ort-word-mail-merge-combined-document-has-page-breaks ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Dear {{name}} of {{city}}" "From {{sender}}"
+                         '(:table (("{{#pets}}{{p}}" "x{{/pets}}"))))
+    (let* ((files (ort-test--generate
+                   (concat (replace-regexp-in-string "#\\+MERGE_OUTPUT:.*\n" "#+MERGE_COMBINE: t\n#+TEMPLATE_OUTPUT: all.docx\n"
+                                                      ort-test--clients-org)
+                           "#+NAME: pets\n| p |\n|---|\n| cat |\n| dog |\n")))
+           (text (ort-test--word-text (car files)))
+           (xml (ort-test--unzip (car files) "word/document.xml")))
+      (should (equal files (list (ort-test--file "all.docx"))))
+      (should (string-match-p (mapconcat #'identity '("Dear Ann of Oslo" "From Bo" "cat" "dog" "Dear Cy of Rome"
+                                                       "From Bo" "cat" "dog" "Dear Di of Lima")
+                                         "\\(?:.\\|\n\\)*")
+                              text))
+      (should (>= (with-temp-buffer (insert xml) (how-many "w:br w:type=\"page\"\\|<w:pageBreakBefore" (point-min) (point-max))) 2)))))
+
+(ert-deftest ort-word-outputs-odt-pdf-and-from-dotx ()
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.dotx") "Hello {{name}}")
+    (let* ((files (ort-test--generate "#+TEMPLATE: tpl.dotx\n#+TEMPLATE_OUTPUT: a.odt\n#+TEMPLATE: tpl.dotx\n#+TEMPLATE_OUTPUT: b.pdf\n#+TEMPLATE: tpl.dotx\n#+VAR: name Ada\n")))
+      (should (equal (mapcar #'file-name-nondirectory files) '("a.odt" "b.pdf" "t.docx")))
+      (should (string-match-p "Hello Ada" (ort-test--word-text (nth 0 files))))
+      (should (string-prefix-p "%PDF" (with-temp-buffer (insert-file-contents-literally (nth 1 files) nil 0 8) (buffer-string))))
+      (should (string-match-p "Hello Ada" (ort-test--word-text (nth 2 files)))))))
 
 (provide 'office-reader-org-template-test)
 ;;; office-reader-org-template-test.el ends here
