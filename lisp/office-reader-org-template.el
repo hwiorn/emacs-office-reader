@@ -1550,6 +1550,51 @@ Return (KIND NAME OPEN-RAW CLOSE-RAW) with KIND `section', `if' or `unless'."
              (rust-error (office-reader-org-template--error "cannot write %s: %s" output (error-message-string err))))))
     output))
 
+;;;; Hangul
+
+(declare-function office-reader-hwp-dyn-open "office-reader-hwp-dyn")
+(declare-function office-reader-hwp-dyn-execute "office-reader-hwp-dyn")
+(declare-function office-reader-hwp-dyn-text "office-reader-hwp-dyn")
+(declare-function office-reader-hwp-dyn-save "office-reader-hwp-dyn")
+
+(defun office-reader-org-template--hwp-check (tree template)
+  "Signal when the parse TREE of the Hangul TEMPLATE uses what the engine cannot fill."
+  (dolist (node tree)
+    (when (memq (car node) '(section if img))
+      (office-reader-org-template--error
+       "%s: %s cannot be filled in a Hangul document (the engine replaces text only; repeat, condition and picture need Word, PowerPoint or Excel templates)"
+       (file-name-nondirectory template) (nth 1 node)))))
+
+(defun office-reader-org-template--fill-hwp (template output ctx scopes)
+  "Fill the Hangul TEMPLATE for the one scope of SCOPES and save it as OUTPUT."
+  (when (cdr scopes)
+    (office-reader-org-template--error
+     "%s: a combined merge needs a Word, PowerPoint or Excel template; give #+MERGE_OUTPUT: instead"
+     (file-name-nondirectory template)))
+  (unless (member (downcase (file-name-extension output)) '("hwp" "hwpx"))
+    (office-reader-org-template--error "%s: a Hangul template writes .hwp or .hwpx, not %s"
+                                       (file-name-nondirectory template) (file-name-nondirectory output)))
+  (office-reader-require-module 'hwp)
+  (let* ((doc (office-reader-hwp-dyn-open template nil))
+         (tree (office-reader-org-template--parse (office-reader-hwp-dyn-text doc)))
+         (scope (car scopes))
+         (missing (office-reader-org-template--missing-policy ctx))
+         (done nil))
+    (office-reader-org-template--hwp-check tree template)
+    (dolist (node tree)
+      (when (and (memq (car node) '(var escape comment)) (not (member (nth 1 node) done)))
+        (push (nth 1 node) done)
+        (let ((with (office-reader-org-template--render-nodes (list node) scope ctx missing)))
+          (unless (equal with (nth 1 node))
+            (office-reader-org-template--run
+             "Hangul" #'office-reader-hwp-dyn-execute doc "edit:replace-all"
+             (list :query (nth 1 node) :replacement with :case_sensitive t))))))
+    (make-directory (file-name-directory output) t)
+    (condition-case err
+        (office-reader-hwp-dyn-save doc output (downcase (file-name-extension output)))
+      (rust-error (office-reader-org-template--error "cannot write %s: %s" output (error-message-string err))))
+    output))
+
 ;;;; Plans: what to generate
 
 (defconst office-reader-org-template--formats
@@ -1640,7 +1685,12 @@ Each has :template, :output and :scopes (one per record the document holds)."
                                  (cl-loop for cells in (plist-get sheet :rows)
                                           for text = (mapconcat (lambda (cell) (if (stringp cell) cell "")) cells "\t")
                                           when (string-match-p "{{" text)
-                                          collect (office-reader-org-template--parse text)))))))))
+                                          collect (office-reader-org-template--parse text)))))))
+    ('hwp (office-reader-require-module 'hwp)
+          (let ((tree (office-reader-org-template--parse
+                       (office-reader-hwp-dyn-text (office-reader-hwp-dyn-open template nil)))))
+            (office-reader-org-template--hwp-check tree template)
+            (list tree)))))
 
 (defun office-reader-org-template--check-plan (ctx plan)
   "Signal one error listing every unknown placeholder of the templates of PLAN.
@@ -1678,7 +1728,8 @@ Nothing is checked under the `leave' and `empty' policies."
     (pcase (office-reader-org-template--format template)
       ('word (office-reader-org-template--fill-word template output ctx (plist-get item :scopes)))
       ('deck (office-reader-org-template--fill-deck template output ctx (plist-get item :scopes)))
-      ('grid (office-reader-org-template--fill-grid template output ctx (plist-get item :scopes))))))
+      ('grid (office-reader-org-template--fill-grid template output ctx (plist-get item :scopes)))
+      ('hwp (office-reader-org-template--fill-hwp template output ctx (plist-get item :scopes))))))
 
 (defun office-reader-org-template-generate-buffer (&optional only-stale)
   "Generate the documents the #+TEMPLATE: keywords of the current Org buffer ask for.

@@ -219,5 +219,24 @@ A slide is a plist with :title, :body, :notes and :table (rows of cell texts)."
                                        (plist-get (ort-test--grid-exec doc "sheet.read") :values)))))
             (append (office-reader-grid-dyn-sheets doc) nil))))
 
+(defun ort-test--make-hwpx (file &rest paragraphs)
+  "Write the Hangul template FILE whose body is PARAGRAPHS (strings)."
+  (ort-test--module 'hwp)
+  (make-directory (file-name-directory file) t)
+  (office-reader-hwp-dyn-write-blank file)
+  (let ((doc (office-reader-hwp-dyn-open file nil)) (first t))
+    (dolist (text paragraphs)
+      (unless first
+        (office-reader-hwp-dyn-edit-command doc (json-serialize '(:command "splitParagraph"))))
+      (setq first nil)
+      (office-reader-hwp-dyn-insert-text doc text))
+    (office-reader-hwp-dyn-save doc file (file-name-extension file))
+    file))
+
+(defun ort-test--hwp-text (file)
+  "Plain text of the Hangul document FILE."
+  (ort-test--module 'hwp)
+  (office-reader-hwp-dyn-text (office-reader-hwp-dyn-open file nil)))
+
 (provide 'office-reader-org-template-util)
 ;;; office-reader-org-template-util.el ends here

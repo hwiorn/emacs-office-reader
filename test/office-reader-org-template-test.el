@@ -545,5 +545,33 @@ Some *bold* words and /slanted/ ones.
            (sheets (ort-test--xlsx-sheets out)))
       (should (equal sheets '(("Card 1" ("Ann" "Oslo")) ("Card 2" ("Bo" "Rome"))))))))
 
+;;;; Hangul
+
+(ert-deftest ort-hwpx-fills-text-placeholders ()
+  (ort-test--with-dir
+    (ort-test--make-hwpx (ort-test--file "tpl.hwpx") "제목 {{title}} / {{author}}" "{{author}} 님께 \\{{raw}}{{!c}}" "가나다 {{city}}")
+    (let* ((out (car (ort-test--generate "#+TEMPLATE: tpl.hwpx\n#+TITLE: 보고서\n#+AUTHOR: 홍길동\n#+VAR: city 서울\n")))
+           (text (ort-test--hwp-text out)))
+      (should (equal (file-name-nondirectory out) "t.hwpx"))
+      (should (string-prefix-p "제목 보고서 / 홍길동\n홍길동 님께 {{raw}}\n가나다 서울\n" text)))))
+
+(ert-deftest ort-hwpx-reports-what-it-cannot-fill ()
+  (ort-test--with-dir
+    (ort-test--make-hwpx (ort-test--file "tpl.hwpx") "{{#items}}" "{{n}}" "{{/items}}")
+    (let ((err (should-error (ort-test--generate (concat "#+TEMPLATE: tpl.hwpx\n" ort-test--people-org))
+                             :type 'office-reader-org-template-error)))
+      (should (string-match-p "{{#items}}.*cannot be filled in a Hangul" (error-message-string err))))
+    (ort-test--make-hwpx (ort-test--file "one.hwpx") "{{name}}")
+    (let ((err (should-error (ort-test--generate (concat "#+TEMPLATE: one.hwpx\n#+MERGE_SOURCE: items\n#+MERGE_COMBINE: t\n" ort-test--people-org) "c.org")
+                             :type 'office-reader-org-template-error)))
+      (should (string-match-p "combined merge" (error-message-string err))))))
+
+(ert-deftest ort-hwpx-mail-merge-per-record ()
+  (ort-test--with-dir
+    (ort-test--make-hwpx (ort-test--file "tpl.hwpx") "{{n}}: {{p}}")
+    (let ((files (ort-test--generate (concat "#+TEMPLATE: tpl.hwpx\n#+MERGE_SOURCE: items\n#+MERGE_OUTPUT: m/{{n}}.hwpx\n" ort-test--people-org))))
+      (should (equal (mapcar #'file-name-nondirectory files) '("a.hwpx" "b.hwpx" "c.hwpx")))
+      (should (string-prefix-p "b: 2" (ort-test--hwp-text (nth 1 files)))))))
+
 (provide 'office-reader-org-template-test)
 ;;; office-reader-org-template-test.el ends here
