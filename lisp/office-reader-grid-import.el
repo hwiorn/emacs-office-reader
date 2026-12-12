@@ -298,7 +298,8 @@ SETTINGS is a plist (:delimiter :consecutive :qualifier :skip); a nil
 
 (defun office-reader-grid-import-matrix (text settings)
   "The values TEXT imports as under SETTINGS: a vector of row vectors.
-:formats maps column numbers to a format (see `office-reader-grid-import-convert'),
+:formats maps column numbers to a format (see
+`office-reader-grid-import-convert'),
 :default-format covers the others, :header keeps the first row as text,
 :decimal and :thousands are the number separators.  Skipped columns are left
 out; short rows are padded with :null so the matrix is rectangular."
@@ -716,7 +717,7 @@ DELIMITER defaults to a comma; QUOTING is `minimal' (default) or `all'."
                rows "\n")))
 
 (defun office-reader-grid-import--sheet-rows (sheet raw)
-  "Rows of fields of SHEET (index) of the buffer's workbook, as the engine exports them.
+  "Rows of fields of SHEET (an index) of the buffer's workbook, as exported.
 With RAW the values are unformatted (ISO 8601 dates, full precision numbers)."
   (let ((tmp (make-temp-file "office-reader-csv-" nil ".csv")))
     (unwind-protect
