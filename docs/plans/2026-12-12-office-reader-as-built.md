@@ -96,6 +96,53 @@ context menus, palette, transient, Embark, Evil — all generated from
   items fixed in 794e5e1. `omnia_task_review list` has no job for this
   workspace, so the verdict is recorded here.
 
+## 0.2.0 (after v0.1.0)
+
+Requests after the first release, all merged to `main` with tests.
+
+| Area | What was built | Record |
+|---|---|---|
+| PDF in every script | Edits pick an installed font per script and style (Korean, Japanese, Chinese, Arabic, Hebrew, Thai, Devanagari, Cyrillic, Greek, Vietnamese); pdfcraft fork joins lines split at accented letters and reads Arabic presentation forms; Thonburi-like AAT-only Thai faces are skipped | `rust/pdf-dyn/src/fonts.rs`, `test/office-reader-pdf-test.el` (every-script edit test) |
+| Symbols split from libraries | Release builds keep line tables, split `.dSYM` / `.debug` as separate assets with matching UUID / build id; `office-reader-download-module` fetches only the library and checks SHA256SUMS; `office-reader-download-symbols` for crash analysis | `tools/release-module.sh`, README "Prebuilt modules" |
+| Gap audit | 26 gaps + D1–D11 verification defects closed (commands that only errored, missing parameter prompts, dropped dialogs, Evil, context menus, panes, dark views, places, bookmarks) | `docs/plans/2026-12-12-gap-audit.md` |
+| Engine parity | Per-engine reviews against the upstream apps; features added per format (PDF panels and organizer, HWP stories/master pages/memos, Word panes and objects, grid formula bar/panes/outline, deck presenter/sorter/masters) | gap audit "Engine parity review" |
+| Properties panes | `C-c C-e` in every format; language in the mode line | `lisp/office-reader-props.el` and per-format files |
+| Annotations | Native (in the document) and external sidecars (org/tsv/el, org-noter) located by page/rect, sheet/range, slide/rect or EPUB CFI | `docs/specs/2026-12-12-annotations-design.md` |
+| Save formats | Every engine-writable format registered and round-trip verified; ODS and ODP writers in this project (`rust/odf-writer`); CSV/TSV import wizard and export; printing through lpr.el | `docs/save-formats.md` |
+| Org export | All engine-writable targets plus ODS/ODP; fine-grained keywords, headline properties, `#+ATTR_*`; ox-odt syntax honoured or refused by name | `docs/specs/2026-12-12-org-export-design.md` |
+| Org templates | `{{…}}` placeholders, repeats, conditions, images; mail merge; batch, make rules, auto-mode, Babel | `docs/specs/2026-12-12-org-template-design.md` |
+| Upstream tests | Applicable upstream cases ported to run through our adapters (pdfcraft, rbook, reed-pro, wordcraft, rhwp, gridcraft, deckcraft) | `docs/plans/2026-12-12-upstream-test-port*.md` |
+
+Not done, by decision: binary DOC/XLS/PPT writing (no engine writer and no
+LibreOffice dependency, per the user).
+
+### Defects found while verifying (fixed, each with a test)
+
+- `office-reader-saveplace-mode` broke `find-file` after a restart (records in
+  `save-place-alist` that Emacs reads as file names); places moved to
+  `office-reader-places-file`.
+- A window's page number leaked into the next document shown in it.
+- Copying page text failed in every format (backend called from a temp buffer).
+- Read-only PDFs could be changed by tools that edit; the engine now takes the
+  change back and refuses.
+- Password-protected PDFs had no text layer; EPUB TOC targets with a query,
+  percent-escaped names and empty spines; 0-byte `.docx` refused; date cells
+  edited as serial numbers; `.hml` saved as HWPX under its own name.
+- On Emacs 30 (bug#70541) quail composed without drawing the preedit.
+- Test isolation: a sweep left a transient prefix active; a prompt nobody
+  answered hung the suite (stdin is now closed); tests called modules without
+  checking them, which CI (one module per job) exposed.
+
+### Verification
+
+- `make test-command-map` 50/50; `make test-elisp` with all six modules
+  975 ERT tests, 0 unexpected (9 skipped: GUI colour, Embark); the same suite
+  with no module and with each module alone, 0 unexpected.
+- Executability sweep: every visible engine row of every format runs
+  (refusals by the engine on sample values are counted, not failures).
+- CI on macOS 15 and Ubuntu with spelling dictionaries and script fonts
+  required.
+
 ## Known limits
 
 - Batch tests cannot drive a real GUI window: page-editing overlay and IME
