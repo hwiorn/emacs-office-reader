@@ -1125,21 +1125,31 @@ active region every reference inside it."
            (value (or (plist-get info :text) (plist-get info :value) "")))
       (office-reader-grid--begin-edit (if (stringp value) value (format "%s" value)) 'edit))))
 
+(defun office-reader-grid--filter-button-p (row col)
+  "Non-nil when cell ROW, COL of the active sheet shows an AutoFilter button."
+  (let* ((vp (office-reader-grid-dyn-viewport office-reader--doc office-reader-grid--sheet
+                                              row col 1 1))
+         (cell (aref (aref (aref vp 4) 0) 0)))
+    (and cell (/= 0 (logand (aref cell 3) 4)))))
+
 (defun office-reader-grid-cell-dropdown ()
-  "Pick the active cell's value from its validation list."
+  "Pick the active cell's value from its validation list or filter checklist.
+On a filter header cell it opens the column's value checklist."
   (interactive)
   (office-reader-grid--in-grid
     (office-reader--require-editing)
-    (let* ((items (plist-get (office-reader-grid--call "data.validationList"
-                                                       (list :cell (office-reader-grid-active-ref)))
-                             :items))
-           (choice (completing-read "Value: " (mapcar (lambda (i) (format "%s" i)) items) nil t)))
-      (when (office-reader-grid-editing-p)
-        (office-reader-grid--end-edit))
-      (office-reader-grid--mutate "cell.set" (list :cell (office-reader-grid-active-ref)
-                                                   :input choice)))))
-
-;;;; Movement
+    (pcase-let ((`(,row . ,col) (office-reader-grid-active)))
+      (if (office-reader-grid--filter-button-p row col)
+          (office-reader-grid-filter-open col)
+        (let* ((items (plist-get (office-reader-grid--call "data.validationList"
+                                                           (list :cell (office-reader-grid-active-ref)))
+                                 :items))
+               (choice (completing-read "Value: " (mapcar (lambda (i) (format "%s" i)) items)
+                                        nil t)))
+          (when (office-reader-grid-editing-p)
+            (office-reader-grid--end-edit))
+          (office-reader-grid--mutate "cell.set" (list :cell (office-reader-grid-active-ref)
+                                                       :input choice)))))))
 
 (defun office-reader-grid--move (dr dc &optional extend jump)
   "Move the active cell by DR rows and DC columns.
@@ -1645,6 +1655,10 @@ A drag from a row border resizes the row, a drag from a chart moves it."
     (office-reader-grid--insert-reference event))
    ((office-reader-grid--event-prop event 'office-reader-grid-fill-handle)
     (office-reader-grid--fill-drag))
+   ((and (not buffer-read-only)
+         (office-reader-grid--event-prop event 'office-reader-grid-filter)
+         (office-reader-grid--event-cell event))
+    (office-reader-grid-filter-open (cdr (office-reader-grid--event-cell event))))
    ((office-reader-grid--event-prop event 'office-reader-grid-row-border)
     (office-reader-grid--row-resize-drag event))
    ((and (not buffer-read-only)

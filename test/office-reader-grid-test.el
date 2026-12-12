@@ -34,6 +34,14 @@
     (copy-file (expand-file-name name orgrid-test--fixtures) (expand-file-name name dir))
     (expand-file-name name dir)))
 
+(defun orgrid-test--reset-windows ()
+  "One window again: side panes closed, the main window selected."
+  (dolist (win (window-list nil 'no-minibuf))
+    (when (and (window-live-p win) (window-parameter win 'window-side))
+      (delete-window win)))
+  (select-window (window-main-window))
+  (delete-other-windows))
+
 (defmacro orgrid-test--visiting (file &rest body)
   "Visit FILE with `find-file' in the only window, run BODY, kill the buffer."
   (declare (indent 1))
@@ -48,7 +56,7 @@
          (when (buffer-live-p buf)
            (with-current-buffer buf (set-buffer-modified-p nil))
            (kill-buffer buf))
-         (delete-other-windows)))))
+         (orgrid-test--reset-windows)))))
 
 (defun orgrid-test--keys (keys)
   "Type KEYS in the selected window as a user would."
@@ -866,3 +874,48 @@
       (should-not (string-match-p "Sum: " line))
       (should-not (string-match-p "Average: " line)))
     (should (get-text-property 10 'local-map (office-reader-grid--mode-line)))))
+
+;;;; AutoFilter checklist
+
+(defun orgrid-test--filter-fixture ()
+  "A workbook with the values 10 20 30 40 under a filter header in A1."
+  (orgrid-test--built orgrid-test--numbers '("data.filter" :range "A1:A5")))
+
+(ert-deftest orgrid-filter-header-shows-a-button-and-opens-a-checklist ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--filter-fixture)
+    (orgrid-test--keys "C-x C-q")
+    (should (office-reader-grid--filter-button-p 0 0))
+    (should-not (office-reader-grid--filter-button-p 1 0))
+    (office-reader-grid-cell-dropdown)
+    (should (get-buffer (format "*Grid Filter A: %s*" (buffer-name))))))
+
+(ert-deftest orgrid-filter-checklist-searches-and-applies ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--filter-fixture)
+    (orgrid-test--keys "C-x C-q")
+    (let* ((grid (current-buffer))
+           (check (office-reader-grid-cell-dropdown)))
+      (ignore check)
+      (let ((buffer (get-buffer (format "*Grid Filter A: %s*" (buffer-name grid)))))
+        (should buffer)
+        (with-current-buffer buffer
+          (should (equal (mapcar (lambda (c) (plist-get c :label))
+                                 office-reader-grid-filter--choices)
+                         '("10" "20" "30" "40")))
+          (should (cl-every (lambda (c) (plist-get c :checked))
+                            office-reader-grid-filter--choices))
+          ;; Narrow to values containing "0" then uncheck all of them but 20.
+          (setq office-reader-grid-filter--search "2")
+          (office-reader-grid-filter--rebuild)
+          (should (equal (mapcar #'car (cdr office-reader-grid-filter--boxes)) '(1)))
+          (setq office-reader-grid-filter--search "")
+          (office-reader-grid-filter--rebuild)
+          (dolist (entry (cdr office-reader-grid-filter--boxes))
+            (widget-value-set (cdr entry) (memq (car entry) '(1 3))))
+          (office-reader-grid-filter-apply)))
+      (should-not (buffer-live-p (get-buffer (format "*Grid Filter A: %s*" (buffer-name grid)))))
+      (let ((hidden (seq-filter (lambda (r) (and (office-reader-grid-layout-cell-bounds
+                                                  office-reader-grid--layout r 0)))
+                                '(1 2 3 4))))
+        (should (equal hidden '(2 4)))))))

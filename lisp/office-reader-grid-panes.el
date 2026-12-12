@@ -31,6 +31,9 @@
 (declare-function office-reader-grid--selection-changed "office-reader-grid")
 (declare-function office-reader-grid-activate-sheet "office-reader-grid")
 (declare-function office-reader-grid--changed "office-reader-grid")
+(declare-function office-reader-grid-dyn-filter-choices "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-filter-params "office-reader-grid-dyn")
+(declare-function office-reader-grid-column-name "office-reader-grid-render")
 (declare-function office-reader-grid-dyn-comments "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-sheets "office-reader-grid-dyn")
 
@@ -259,6 +262,221 @@ ENTRIES are (TARGET [CELL ...]) as `tabulated-list-entries'; TARGET is
               (when (and glyph first)
                 (overlay-put ov 'before-string (propertize glyph 'face face)))
               (setq first nil))))))))
+
+;;;; AutoFilter checklist
+
+(require 'wid-edit)
+
+(defvar-local office-reader-grid-filter--grid nil "Grid buffer of a filter checklist.")
+(defvar-local office-reader-grid-filter--col nil "Zero-based column a checklist filters.")
+(defvar-local office-reader-grid-filter--choices nil
+  "Vector of the checklist plists (:label :value :identity :checked), edited in place.")
+(defvar-local office-reader-grid-filter--search "" "Text the checklist is narrowed to.")
+(defvar-local office-reader-grid-filter--boxes nil
+  "Alist of (INDEX . CHECKBOX) for the visible choices, and (:all . CHECKBOX) first.")
+(defvar-local office-reader-grid-filter--start nil "Marker where the checklist begins.")
+(defvar-local office-reader-grid-filter--end nil "Marker where the checklist ends.")
+(defvar-local office-reader-grid-filter--timer nil "Idle timer rebuilding the list after typing.")
+
+(defvar-keymap office-reader-grid-filter-mode-map
+  :doc "Keys of the AutoFilter checklist."
+  :parent widget-keymap
+  "C-c C-c" #'office-reader-grid-filter-apply
+  "C-c C-k" #'office-reader-grid-filter-cancel)
+
+(define-derived-mode office-reader-grid-filter-mode special-mode "Filter"
+  "Checklist of the values of a column; Apply filters the rows."
+  (setq-local buffer-read-only nil))
+
+(defun office-reader-grid-filter--visible ()
+  "Indices of the choices whose label contains the search text."
+  (cl-loop for choice across office-reader-grid-filter--choices
+           for i from 0
+           when (string-search office-reader-grid-filter--search
+                               (downcase (plist-get choice :label)))
+           collect i))
+
+(defun office-reader-grid-filter--collect ()
+  "Copy the checkbox states into the choices."
+  (pcase-dolist (`(,i . ,box) office-reader-grid-filter--boxes)
+    (when (integerp i)
+      (setf (plist-get (aref office-reader-grid-filter--choices i) :checked)
+            (and (widget-value box) t)))))
+
+(defun office-reader-grid-filter--build-list ()
+  "Insert (Select All) and the visible choices at point."
+  (let* ((visible (office-reader-grid-filter--visible))
+         (all (and visible
+                   (cl-every (lambda (i) (plist-get (aref office-reader-grid-filter--choices i)
+                                                    :checked))
+                             visible)))
+         boxes)
+    (push (cons :all (widget-create
+                      'checkbox :value all
+                      :notify (lambda (w &rest _)
+                                (dolist (i (office-reader-grid-filter--visible))
+                                  (setf (plist-get (aref office-reader-grid-filter--choices i)
+                                                   :checked)
+                                        (and (widget-value w) t)))
+                                (office-reader-grid-filter--rebuild))))
+          boxes)
+    (widget-insert (if (string-empty-p office-reader-grid-filter--search)
+                       " (Select All)\n"
+                     " (Select All Search Results)\n"))
+    (dolist (i visible)
+      (let ((choice (aref office-reader-grid-filter--choices i)))
+        (push (cons i (widget-create 'checkbox :value (plist-get choice :checked))) boxes)
+        (widget-insert " " (plist-get choice :label) "\n")))
+    (setq office-reader-grid-filter--boxes (nreverse boxes))))
+
+(defun office-reader-grid-filter--rebuild ()
+  "Rebuild the checklist below the search field for the current search text."
+  (office-reader-grid-filter--collect)
+  (let ((inhibit-read-only t)
+        (pos (point)))
+    (pcase-dolist (`(,_ . ,box) office-reader-grid-filter--boxes)
+      (widget-delete box))
+    (delete-region office-reader-grid-filter--start office-reader-grid-filter--end)
+    (goto-char office-reader-grid-filter--start)
+    (office-reader-grid-filter--build-list)
+    (set-marker office-reader-grid-filter--end (point))
+    (widget-setup)
+    (goto-char (min pos (point-max)))))
+
+(defun office-reader-grid-filter--search-changed (widget &rest _)
+  "Narrow the checklist to the text typed in the search WIDGET, after a short pause."
+  (let ((buffer (current-buffer))
+        (text (downcase (widget-value widget))))
+    (when (timerp office-reader-grid-filter--timer)
+      (cancel-timer office-reader-grid-filter--timer))
+    (setq office-reader-grid-filter--timer
+          (run-with-idle-timer
+           0.15 nil
+           (lambda ()
+             (when (buffer-live-p buffer)
+               (with-current-buffer buffer
+                 (setq office-reader-grid-filter--search text)
+                 (office-reader-grid-filter--rebuild))))))))
+
+(defun office-reader-grid-filter--serializable (json)
+  "Parse the params JSON of `filter-params' into a plist `json-serialize' can write back.
+Lists become vectors and nil flags the JSON false."
+  (let ((params (office-reader--parse-json json)))
+    (cl-loop for (key value) on params by #'cddr
+             append (list key (cond ((memq key '(:values :identities)) (vconcat value))
+                                    ((eq key :blanks) (if value t :false))
+                                    (t value))))))
+
+(defun office-reader-grid-filter--params ()
+  "The `data.filterBy' params for the visible choices as checked."
+  (office-reader-grid-filter--collect)
+  (let ((choices office-reader-grid-filter--choices)
+        (visible (office-reader-grid-filter--visible))
+        (col office-reader-grid-filter--col))
+    (with-current-buffer office-reader-grid-filter--grid
+      (office-reader-grid-filter--serializable
+       (office-reader-grid-dyn-filter-params
+        (office-reader-grid--doc) office-reader-grid--sheet col
+        (json-serialize
+         (vconcat
+          (mapcar (lambda (i)
+                    (let ((c (aref choices i)))
+                      (list :label (plist-get c :label)
+                            :value (or (plist-get c :value) :null)
+                            :identity (or (plist-get c :identity) :null)
+                            :checked (if (plist-get c :checked) t :false))))
+                  visible))))))))
+
+(defun office-reader-grid-filter-apply ()
+  "Filter the rows by the checked values."
+  (interactive)
+  (let ((grid office-reader-grid-filter--grid)
+        (params (office-reader-grid-filter--params)))
+    (office-reader-grid-filter-cancel)
+    (with-current-buffer grid
+      (office-reader-execute "data.filterBy" params))))
+
+(defun office-reader-grid-filter-cancel ()
+  "Close the checklist without filtering."
+  (interactive)
+  (let ((win (get-buffer-window (current-buffer))))
+    (kill-buffer (current-buffer))
+    (when (and win (window-live-p win) (window-parameter win 'window-side))
+      (delete-window win))))
+
+(defun office-reader-grid-filter--button (label function)
+  "Insert a push button LABEL calling FUNCTION in the checklist buffer."
+  (widget-create 'push-button :notify (lambda (&rest _) (funcall function)) label))
+
+(defun office-reader-grid-filter-open (col)
+  "Open the AutoFilter checklist of zero-based column COL of the active sheet."
+  (office-reader--require-editing)
+  (let* ((grid (current-buffer))
+         (letter (office-reader-grid-column-name col))
+         (choices (vconcat
+                   (office-reader--parse-json
+                    (office-reader-grid-dyn-filter-choices
+                     (office-reader-grid--doc) office-reader-grid--sheet col))))
+         (buffer (get-buffer-create (format "*Grid Filter %s: %s*" letter (buffer-name grid)))))
+    (when (zerop (length choices))
+      (user-error "Column %s has no values to filter" letter))
+    (with-current-buffer buffer
+      (office-reader-grid-filter-mode)
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (remove-overlays)
+        (setq office-reader-grid-filter--grid grid
+              office-reader-grid-filter--col col
+              office-reader-grid-filter--choices choices
+              office-reader-grid-filter--search ""
+              office-reader-grid-filter--boxes nil)
+        (use-local-map office-reader-grid-filter-mode-map)
+        (widget-insert (propertize (format "Filter column %s\n\n" letter) 'face 'bold))
+        (office-reader-grid-filter--button
+         "Sort A to Z"
+         (lambda ()
+           (let ((buffer (current-buffer)))
+             (with-current-buffer grid
+               (office-reader-execute "data.sortAscending" (list :column letter)))
+             (kill-buffer buffer))))
+        (widget-insert " ")
+        (office-reader-grid-filter--button
+         "Sort Z to A"
+         (lambda ()
+           (let ((buffer (current-buffer)))
+             (with-current-buffer grid
+               (office-reader-execute "data.sortDescending" (list :column letter)))
+             (kill-buffer buffer))))
+        (widget-insert "\n\nSearch: ")
+        (widget-create 'editable-field :size 24
+                       :notify #'office-reader-grid-filter--search-changed "")
+        (widget-insert "\n\n")
+        (setq office-reader-grid-filter--start (point-marker)
+              office-reader-grid-filter--end (point-marker))
+        (set-marker-insertion-type office-reader-grid-filter--end t)
+        (office-reader-grid-filter--build-list)
+        (set-marker office-reader-grid-filter--end (point))
+        (widget-insert "\n")
+        (office-reader-grid-filter--button "Apply" #'office-reader-grid-filter-apply)
+        (widget-insert " ")
+        (office-reader-grid-filter--button
+         "Clear Filter"
+         (lambda ()
+           (let ((buffer (current-buffer)))
+             (with-current-buffer grid
+               (office-reader-execute "data.filterBy" (list :column letter :clear t)))
+             (kill-buffer buffer))))
+        (widget-insert " ")
+        (office-reader-grid-filter--button "Cancel" #'office-reader-grid-filter-cancel)
+        (widget-insert "\n")
+        (widget-setup)
+        (goto-char (point-min))
+        (ignore-errors (widget-forward 3))))
+    (select-window (display-buffer-in-side-window
+                    buffer `((side . right) (slot . 1)
+                             (window-width . ,office-reader-grid-pane-width)
+                             (window-parameters (no-delete-other-windows . t)))))
+    buffer))
 
 ;;;; Hook: results of engine commands
 
