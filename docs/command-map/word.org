@@ -1,7 +1,7 @@
 #+TITLE: Command map — word
 #+SUBTITLE: engine storytold/wordcraft @ 56d7f3a0947cefc53e4d79c080929b76865f1523
 
-Summary: visible 632, hidden 79, tool strip 30, with context menu 187
+Summary: visible 636, hidden 77, tool strip 30, with context menu 188
 
 * Commands
 ** Chart Design › Chart Layouts › Add Chart Element
@@ -102,9 +102,9 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 탭 문자 삽입 | Tab Character | | | | =C-c TAB= | | | | | | =text.insertTab= |
 | 앞 문자 삭제 | Backspace | | | =<backspace>= | =DEL= | | | normal: =X= | | | =text.backspace= |
 | 뒤 문자 삭제 | Delete | | | =<delete>= | =C-d= | | | normal: =x= | | | =text.delete= |
-| 앞 단어 삭제 | Delete Previous Word | | =C-<backspace>= | | =M-DEL= | | | | | | =text.deleteWordBack= |
+| 앞 단어 삭제 | Delete Previous Word | =M-<backspace>= | =C-<backspace>= | | =M-DEL= | | | | | | =text.deleteWordBack= |
 | 앞 문장 삭제 | Delete Previous Sentence | =S-s-<backspace>= | =C-S-<backspace>= | | | | | | | | =text.deleteSentenceBack= |
-| 다음 단어 삭제 | Delete Next Word | | | =C-<delete>= | =M-d= | | | | | | =text.deleteWordForward= |
+| 다음 단어 삭제 | Delete Next Word | =M-<delete>= | | =C-<delete>= | =M-d= | | | | | | =text.deleteWordForward= |
 | 유니코드 문자 전환 | Toggle Unicode Character | | | | | | | | | | =text.toggleUnicode= |
 | 문자 코드 입력 | Type Character Code | | | | | | | | | | =text.typeCode= |
 | 스파이크로 잘라내기 | Spike | =s-<f3>= | =C-<f3>= | | | | | | | | =edit.spike= |
@@ -286,7 +286,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 |-
 | 찾기 | Find | =s-f= | =C-f= | | | | | normal: =/=, motion: =/= | | | =edit.find= |
 | 바꾸기 | Replace | | | | | | | | | | =edit.replace= |
-| 찾기 및 바꾸기 | Find and Replace | | =C-h= | | =M-%= | | | | | | =edit.findReplace= |
+| 찾기 및 바꾸기 | Find and Replace | =s-h= | =C-h= | | =M-%= | | | | | | =edit.findReplace= |
 
 ** Home › Editing › Find
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -816,6 +816,7 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 |-
 | 그림 크기 | Size | | | | | | | | picture | | =picture.size= |
 | 자르기 | Crop | | | | | | | | picture | | =picture.crop= |
+| 그림 자르기 모드 | Crop Picture Mode | | | | | | | | picture | | =ui.crop-picture= |
 
 ** Quick Access Toolbar
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -944,7 +945,8 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 단어 개수 | Word Count | | | | | | | | | | =review.wordCount= |
-| 맞춤법 및 문법 검사 | Spelling & Grammar | | | =<f7>= | =M-$= | | | | spelling-error | | =review.spelling= |
+| 맞춤법 및 문법 검사 | Spelling & Grammar | =M-s-l= | | =<f7>= =M-<f7>= | =M-$= | | | | spelling-error | | =review.spelling= |
+| 맞춤법 문제 창 | Proofing Issues | | | | | | | | | | =review.issues= |
 | 사전에 추가 | Add to Dictionary | | | | | | | | spelling-error | | =review.addToDictionary= |
 | 모두 무시 | Ignore All | | | | | | | | spelling-error | | =review.ignoreAll= |
 | 추천 단어로 바꾸기 | Change | | | | | | | | spelling-error | | =review.applySuggestion= |
@@ -1205,7 +1207,9 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | 여백 숨기기 | Hide White Space | | | | | | | | | | =view.hideWhiteSpace= |
 | 눈금자 | Ruler | | | | | | | | | | =view.ruler= |
 | 눈금선 | Gridlines | | | | | | | | | | =view.gridlines= |
+| 탐색 창(제목·쪽·검색) | Navigation Pane | | | | | | | | | | =view.navigationPane= |
 | 필드 코드 보기 | Field Codes | | | =M-<f9>= | | | | | | | =view.fieldCodes= |
+| 속성 창 | Properties Pane | | | | =C-c C-e= | | | | | | =ui.properties-pane= |
 | 탐색 창 | Navigation Pane | | | | =C-c C-o= | | | motion: =o= | | | =ui.outline= |
 
 ** View › Templates
@@ -1282,11 +1286,9 @@ Summary: visible 632, hidden 79, tool strip 30, with context menu 187
 | =draw.erase= | Erase Ink | mouse gesture with page coordinates; driven by the canvas mouse handlers |
 | =design.themes= | Theme List | data query used by the adapter, not a user command |
 | =arrange.copyTo= | Copy to | mouse: Ctrl+drag copy with page coordinates |
-| =review.issues= | Proofing Issues | data query used by the adapter, not a user command |
 | =review.suggestions= | Spelling Suggestions | data query used by the adapter, not a user command |
 | =readAloud.status= | Read Aloud Status | data query used by the adapter, not a user command |
 | =view.fullScreenView= | Full Screen View | superseded by toggle-frame-fullscreen |
-| =view.navigationPane= | Navigation Pane | superseded by ui.outline (Emacs side window) |
 | =view.zoom= | Zoom | superseded by ui.zoom-* (Emacs page-image scaling) |
 | =view.zoom100= | 100% | superseded by ui.zoom-reset |
 | =view.zoomIn= | Zoom In | superseded by ui.zoom-in |

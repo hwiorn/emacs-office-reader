@@ -11,96 +11,9 @@
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-word)
+(require 'office-reader-word-util)
 
 (defvar image-types)
-
-(defconst orw-test--fixtures
-  (expand-file-name "fixtures/word/" (file-name-directory (or load-file-name buffer-file-name))))
-
-(defun orw-test--require-module ()
-  "Load the word module, or skip unless OFFICE_READER_REQUIRE_MODULES lists word."
-  (let ((ready (or (featurep 'office-reader-word-dyn) (office-reader-module-path 'word))))
-    (if (member "word" (split-string (or (getenv "OFFICE_READER_REQUIRE_MODULES") "")
-                                     "[ ,]+" t))
-        (should ready)
-      (unless ready
-        (ert-skip "office-reader-word-dyn is not built")))
-    (office-reader-require-module 'word)))
-
-(defun orw-test--copy (name)
-  "Copy fixture NAME into a fresh temporary directory; return the copy."
-  (let ((dir (make-temp-file "orw-test" t)))
-    (copy-file (expand-file-name name orw-test--fixtures) (expand-file-name name dir))
-    (expand-file-name name dir)))
-
-(defmacro orw-test--visiting (file &rest body)
-  "Visit FILE with `find-file' as on a graphic display, run BODY, kill the buffer.
-Batch Emacs has no image display, so the image-capability checks answer yes;
-the page images themselves come from the engine."
-  (declare (indent 1))
-  `(cl-letf (((symbol-function 'office-reader--can-display-images-p) #'always)
-             ((symbol-function 'image-type-available-p)
-              (lambda (type) (memq type '(png svg))))
-             ((symbol-function 'image-size) (lambda (&rest _) '(80 . 100))))
-     (let* ((image-types (append '(png svg) (bound-and-true-p image-types)))
-            ;; A size regression fails an assertion instead of waiting at the
-            ;; "File is large, really open?" prompt forever.
-            (large-file-warning-threshold nil)
-            (buf (find-file ,file)))
-       (unwind-protect
-           (with-current-buffer buf
-             ;; What redisplay runs when the buffer appears in the window.
-             (run-hook-with-args 'window-buffer-change-functions (selected-window))
-             ,@body)
-         (with-current-buffer buf (set-buffer-modified-p nil))
-         (kill-buffer buf)))))
-
-(defun orw-test--display ()
-  "The image shown for the selected window's page."
-  (overlay-get (window-parameter (selected-window) 'office-reader-overlay) 'display))
-
-(defun orw-test--text ()
-  "Plain text of the current buffer's document."
-  (office-reader-backend-text 'word office-reader--doc))
-
-(defun orw-test--posn (x y)
-  "A mouse position on the page image at page point X Y."
-  (let ((scale (office-reader-current-scale)))
-    (list (selected-window) 1 (cons 0 0) 0 nil 1 (cons 0 0)
-          (orw-test--display)
-          (cons (round (* x scale)) (round (* y scale)))
-          (cons 100 100))))
-
-(defun orw-test--click (x y)
-  "Click the page at point X Y with the edit-mode mouse binding."
-  (let ((posn (orw-test--posn x y)))
-    (setq unread-command-events (list (list 'mouse-1 posn)))
-    (let ((last-input-event (list 'down-mouse-1 posn)))
-      (call-interactively (key-binding [down-mouse-1]) nil (vector last-input-event)))))
-
-(defun orw-test--caret-at (prefix char)
-  "Page point (PAGE X Y) inside the line of the paragraph starting with PREFIX at CHAR."
-  (let* ((lines (split-string (office-reader-word-dyn-text office-reader--doc) "\n"))
-         (pos (vector nil (vector (cl-position-if (lambda (l) (string-prefix-p prefix l)) lines))
-                      char))
-         (rect (office-reader-word-dyn-caret-rect office-reader--doc pos)))
-    (list (nth 0 rect) (+ (nth 1 rect) 0.5) (+ (nth 2 rect) (/ (nth 4 rect) 2.0)))))
-
-(defun orw-test--click-at (prefix char)
-  "Show the page of paragraph PREFIX and click before its CHAR-th character."
-  (pcase-let ((`(,page ,x ,y) (orw-test--caret-at prefix char)))
-    (office-reader-goto-page (1+ page))
-    (orw-test--click x y)))
-
-(defun orw-test--renders ()
-  "Start recording the pages the engine renders.
-Return a function that stops recording and returns them in order."
-  (let ((calls nil))
-    (advice-add 'office-reader-word-dyn-render-page-view :before
-                (lambda (_doc page &rest _) (push page calls))
-                '((name . orw-test--count)))
-    (lambda () (prog1 (reverse calls)
-                 (advice-remove 'office-reader-word-dyn-render-page-view 'orw-test--count)))))
 
 (ert-deftest orw-every-word-ui-id-resolves-to-a-defined-command ()
   (let* ((ids (cl-loop for row in (office-reader-command-map-rows 'word)
@@ -345,3 +258,103 @@ Return a function that stops recording and returns them in order."
                                                                   office-reader--doc))))))
 
 ;;; office-reader-word-test.el ends here
+
+(ert-deftest orw-input-method-composes-on-the-page ()
+  (orw-test--require-module)
+  (orw-test--visiting (orw-test--copy "sample.docx")
+    (office-reader-toggle-read-only)
+    (orw-test--click-at "Summarise" 0)
+    (let ((drawn nil)
+          (placeholder (buffer-string)))
+      (activate-input-method "korean-hangul")
+      (unwind-protect
+          (cl-letf* ((orig (symbol-function 'office-reader--set-preedit))
+                     ((symbol-function 'office-reader--set-preedit)
+                      (lambda (text &optional cursor)
+                        (push text drawn)
+                        (funcall orig text cursor))))
+            (execute-kbd-macro "gks ")
+            (should (member "한" drawn))
+            (should (member "하" drawn))
+            (should-not office-reader--preedit)
+            (should (equal (buffer-string) placeholder))
+            (should (string-match-p "한 Summarise" (orw-test--text))))
+        (deactivate-input-method)))))
+
+(ert-deftest orw-preedit-is-measured-by-the-engine ()
+  (orw-test--require-module)
+  (orw-test--visiting (orw-test--copy "sample.docx")
+    (office-reader-toggle-read-only)
+    (orw-test--click-at "Summarise" 0)
+    (let ((narrow (office-reader-backend-preedit-layout 'word office-reader--doc "ii"))
+          (wide (office-reader-backend-preedit-layout 'word office-reader--doc "WW")))
+      (should (= 3 (length (plist-get narrow :advances))))
+      (should (> (aref (plist-get wide :advances) 2)
+                 (* 1.5 (aref (plist-get narrow :advances) 2))))
+      (should (stringp (plist-get narrow :family)))
+      (should-not (office-reader-backend-preedit-layout 'word office-reader--doc "")))
+    (setq office-reader--preedit "한")
+    (office-reader--display-image)
+    (should (string-match-p "textLength=" (plist-get (cdr (orw-test--display)) :data)))))
+
+(ert-deftest orw-quail-translation-types-its-events-after-composing ()
+  (orw-test--require-module)
+  (orw-test--visiting (orw-test--copy "sample.docx")
+    (office-reader-toggle-read-only)
+    (orw-test--click-at "Summarise" 0)
+    (let ((drawn nil))
+      (activate-input-method "latin-postfix")
+      (unwind-protect
+          (cl-letf* ((orig (symbol-function 'office-reader--set-preedit))
+                     ((symbol-function 'office-reader--set-preedit)
+                      (lambda (text &optional cursor)
+                        (push text drawn)
+                        (funcall orig text cursor))))
+            (execute-kbd-macro "e' ")
+            (should (member "e" drawn))
+            (should (member "é" drawn))
+            (should (string-match-p "é Summarise" (orw-test--text))))
+        (deactivate-input-method)))))
+
+(ert-deftest orw-office-keys-cover-the-engine-shortcuts ()
+  (dolist (case '(("M-<f7>" . "review.spelling") ("<f7>" . "review.spelling")
+                  ("M-s-l" . "review.spelling") ("s-h" . "edit.findReplace")
+                  ("M-<backspace>" . "text.deleteWordBack")
+                  ("M-<delete>" . "text.deleteWordForward")))
+    (let ((cmd (orw-test--edit-binding (car case))))
+      (should (commandp cmd))
+      (should (string-match-p (regexp-quote (cdr case)) (format "%S" (symbol-function cmd)))))))
+
+(ert-deftest orw-decorations-draw-labels-leaders-and-hover-only-regions ()
+  (let ((svg (office-reader--decoration-svg
+              '((:bounds (:x 100.0 :y 50.0 :width 60.0 :height 14.0) :color "#ffd54f"
+                 :marker t :label "AB first words" :leader (20.0 . 60.0)
+                 :note "AB: first words")
+                (:bounds (:x 10.0 :y 10.0 :width 30.0 :height 8.0) :hover t :note "Inserted"))
+              2.0)))
+    (should (string-match-p ">AB first words</text>" svg))
+    (should (string-match-p "<line [^>]*x1=\"200.0\"[^>]*y1=\"114.0\"[^>]*x2=\"40.0\"[^>]*y2=\"120.0\"" svg))
+    (should (= 1 (with-temp-buffer (insert svg) (how-many "<rect" (point-min)))))
+    (should-not (string-match-p "<circle" svg)))
+  (let ((map (office-reader--decoration-map
+              '((:bounds (:x 1.0 :y 1.0 :width 2.0 :height 2.0) :hover t :note "tip"))
+              1.0 1)))
+    (should (equal (nth 2 (car map)) '(help-echo "tip" pointer hand)))))
+(ert-deftest orw-sidecar-annotations-highlight-the-selection-and-draw-on-the-page ()
+  (orw-test--require-module)
+  (let ((file (orw-test--copy "sample.docx"))
+        (office-reader-annotation-directory (make-temp-file "orw-annot" t)))
+    (orw-test--visiting file
+      (office-reader-toggle-read-only)
+      (orw-test--click-at "Summarise" 0)
+      (office-reader-word-dyn-set-selection
+       office-reader--doc (vector nil (vector 3) 0) (vector nil (vector 3) 9))
+      (office-reader--apply-result (office-reader-word--state office-reader--doc))
+      (office-reader-annotate-highlight "yellow")
+      (let* ((records (office-reader-annotation-records))
+             (record (car records)))
+        (should (= 1 (length records)))
+        (should (equal (plist-get record :quote) "Summarise"))
+        (should (cl-find-if (lambda (d) (equal (plist-get d :id) (plist-get record :id)))
+                            (office-reader--page-decorations 0)))))))
+

@@ -14,10 +14,24 @@ use std::time::{Duration, Instant};
 
 use office_common::text::{byte_to_char, char_to_byte};
 use serde_json::{Value, json};
-use wordcraft_doc::{Document, Path, Pos, StoryRef};
+use wordcraft_doc::{Document, InlineObject, Paragraph, Path, PartKind, Pos, StoryRef, para_block};
+use wordcraft_doc::props::Rgb;
+use wordcraft_engine::cmd::table_mouse::Spot;
+use wordcraft_engine::cmd::table_resize::Edge;
+use wordcraft_engine::cmd::view::ReadPageColor;
 use wordcraft_engine::{Registry, Selection, Session};
 use wordcraft_layout::{DocLayout, Page, ParaLayout, Placed};
 use wordcraft_render::RenderOptions;
+
+/// The page width the composition is measured on, wide enough that its text never wraps.
+const SCRATCH_PAGE_WIDTH: f32 = 20_000.0;
+
+/// The grey white paper turns on a dark page: darker than the engine's own editor draws it, so a
+/// page of mostly paper reads as dark in the page image.
+const DARK_PAPER: u8 = 0x1a;
+
+/// How far either side of a text box's border a press still grabs it, points.
+const OBJECT_EDGE: f32 = 4.0;
 
 pub type Result<T> = std::result::Result<T, String>;
 
@@ -40,6 +54,53 @@ pub struct PageRect {
     pub y: f32,
     pub w: f32,
     pub h: f32,
+}
+
+/// An input method's composition laid out where the caret is: the face and size of the text typed
+/// there, the baseline (page points) and the distance from the composition's start to the left
+/// of each character and past the last, `advances.len() == chars + 1`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Preedit {
+    pub page: usize,
+    pub x: f32,
+    pub baseline: f32,
+    pub size: f32,
+    pub family: String,
+    pub weight: f32,
+    pub italic: bool,
+    pub advances: Vec<f32>,
+}
+
+/// A picture, shape, text box, chart or group laid out on `page`: its frame in page points, what
+/// it is, where it sits in the text, and whether it floats.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObjectInfo {
+    pub page: usize,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub kind: &'static str,
+    pub pos: CharPos,
+    pub floating: bool,
+}
+
+/// What a press at a page point would take hold of: a table border (`detail` the edge: `column`,
+/// `row`, `corner`), a table's selection area or insert button (`detail` the spot) or an object
+/// (`detail` its kind).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Press {
+    pub kind: &'static str,
+    pub detail: String,
+    pub object: Option<ObjectInfo>,
+}
+
+/// A run of text that is a hyperlink: its first character, the place after its last, and its target.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LinkSpan {
+    pub start: CharPos,
+    pub end: CharPos,
+    pub url: String,
 }
 
 /// A heading of the body for the outline: `level` 1 is Heading 1.
@@ -119,6 +180,42 @@ pub fn caret_command(dir: Direction, unit: Unit) -> Result<&'static str> {
     })
 }
 
+/// Whether running command `id` with `params` cannot change the document: moving the caret,
+/// selecting, view commands and the queries the adapter makes after each edit.
+fn leaves_content(id: &str, params: &Value) -> bool {
+    const QUERIES: [&str; 12] = [
+        "edit.undoHistory", "format.state", "review.comments", "review.changes", "review.issues", "review.wordCount",
+        "styles.manage", "styles.list", "styles.inspect", "link.targets", "outline.state", "equation.get",
+    ];
+    const READS_WITHOUT_PARAMS: [&str; 4] = ["layout.section", "table.properties", "file.properties", "file.info"];
+    let empty = params.is_null() || params.as_object().is_some_and(|o| o.is_empty());
+    ["caret.", "select.", "view.", "document."].iter().any(|prefix| id.starts_with(prefix))
+        || QUERIES.contains(&id)
+        || (empty && READS_WITHOUT_PARAMS.contains(&id))
+}
+
+/// The equation command that does what command `id` does in the body, with its parameters, for
+/// the keys the equation takes over: text, deletion, Enter, Tab and the character and line
+/// moves. Word, paragraph, page and document moves stay with the body.
+fn equation_route(id: &str, params: &Value) -> Option<(&'static str, Value)> {
+    let step = |dir: &str| Some(("equation.move", json!({ "dir": dir })));
+    match id {
+        "text.insert" => Some(("equation.type", params.clone())),
+        "text.backspace" => Some(("equation.backspace", json!({}))),
+        "text.delete" => Some(("equation.delete", json!({}))),
+        "text.newParagraph" => Some(("equation.enter", json!({}))),
+        "text.tab" => step("next"),
+        "text.backTab" => step("prev"),
+        "caret.left" => step("left"),
+        "caret.right" => step("right"),
+        "caret.up" => step("up"),
+        "caret.down" => step("down"),
+        "caret.home" => step("home"),
+        "caret.end" => step("end"),
+        _ => None,
+    }
+}
+
 /// Every engine command, shared by all documents.
 pub fn registry() -> &'static Registry {
     static REGISTRY: OnceLock<Registry> = OnceLock::new();
@@ -139,6 +236,13 @@ pub struct WordDoc {
     keyed: Arc<DocLayout>,
     /// When text was last typed, for the pause boundary.
     last_typed: Option<Instant>,
+    /// What the page rasters showed besides the layout (marks, markup, paper colours), as of the
+    /// last [`WordDoc::changed_pages`].
+    render_key: u64,
+    /// Counts every command, selection change and caret move, so panes can tell when to refresh.
+    revision: u64,
+    /// Counts the commands that may change the document, not those that only move or view.
+    content_revision: u64,
 }
 
 impl WordDoc {
@@ -154,7 +258,9 @@ impl WordDoc {
         let keyed = session.layout();
         let mut para_keys = ParaKeys::new();
         let page_keys = page_keys(&keyed, &ParaKeys::new(), &mut para_keys);
-        Ok(WordDoc { session, saved, page_keys, para_keys, keyed, last_typed: None })
+        let mut doc = WordDoc { session, saved, page_keys, para_keys, keyed, last_typed: None, render_key: 0, revision: 0, content_revision: 0 };
+        doc.render_key = doc.current_render_key();
+        Ok(doc)
     }
 
     pub fn page_count(&mut self) -> usize {
@@ -168,23 +274,36 @@ impl WordDoc {
         Ok((p.w, p.h))
     }
 
-    /// `page` as a PNG `width` pixels wide.
-    pub fn render_page(&mut self, page: usize, width: u32) -> Result<Vec<u8>> {
+    /// `page` as a PNG `width` pixels wide, on a dark page when `dark` (or in Read Mode with the
+    /// inverse page colour).
+    pub fn render_page(&mut self, page: usize, width: u32, dark: bool) -> Result<Vec<u8>> {
         if width == 0 {
             return Err("render width must be positive".into());
         }
         let l = self.session.layout();
         let p = page_of(&l, page)?;
         let scale = width as f32 / p.w;
-        let img = wordcraft_render::render_page(&self.session.doc, p, scale, &self.render_options());
+        let img = wordcraft_render::render_page(&self.session.doc, p, scale, &self.render_options(dark));
         Ok(img.to_png())
     }
 
     /// Screen options as the engine's own editor draws pages: formatting marks, markup and ink
     /// follow the view, so the view commands (`view.marks`, `review.showMarkup` …) show.
-    fn render_options(&self) -> RenderOptions {
+    fn render_options(&self, dark: bool) -> RenderOptions {
         let mut opts = RenderOptions { baseline_snap: true, ..Default::default() };
         let (view, prefs) = (&self.session.view, &self.session.prefs);
+        opts.dark = if view.read_mode { view.read_page_color == ReadPageColor::Inverse } else { dark };
+        opts.dark_paper = DARK_PAPER;
+        if !opts.dark {
+            opts.paper = prefs.paper_color.color();
+        }
+        if view.read_mode {
+            opts.read_paper = Some(match view.read_page_color {
+                ReadPageColor::None => prefs.paper_color.color(),
+                ReadPageColor::Sepia => wordcraft_render::SEPIA_PAPER,
+                ReadPageColor::Inverse => Rgb::WHITE,
+            });
+        }
         opts.display.marks = view.marks;
         opts.display.always = prefs.marks;
         opts.display.placeholders = true;
@@ -194,8 +313,16 @@ impl WordDoc {
         opts
     }
 
+    /// The text of every story: the body, then each header, footer, note, comment and text box
+    /// in part order, a line per paragraph.
     pub fn text(&self) -> String {
-        self.session.doc.plain_text(StoryRef::Body)
+        let doc = &self.session.doc;
+        let mut text = doc.plain_text(StoryRef::Body);
+        for id in doc.parts.keys() {
+            text.push('\n');
+            text.push_str(&doc.plain_text(StoryRef::Part(*id)));
+        }
+        text
     }
 
     pub fn outline(&mut self) -> Vec<Heading> {
@@ -235,6 +362,151 @@ impl WordDoc {
         Ok(l.caret_on(&pos, self.session.page_hint).map(|c| PageRect { page: c.page, x: c.x, y: c.top, w: c.width, h: c.height }))
     }
 
+    /// Lay `text` out as the composition at the caret. `None` when there is none to draw: no text,
+    /// an equation being edited, turned text, or no caret in view.
+    pub fn preedit(&mut self, text: &str) -> Result<Option<Preedit>> {
+        if text.is_empty() || self.session.math.is_some() {
+            return Ok(None);
+        }
+        let focus = self.session.sel.focus.clone();
+        let hint = self.session.page_hint;
+        let l = self.session.layout();
+        let (Some(caret), Some((run, baseline))) = (l.caret_on(&focus, hint), l.typing_style(&focus, hint)) else {
+            return Ok(None);
+        };
+        let mut scratch = self.session.doc.clone();
+        let mut para = Paragraph::with_text(text, self.session.typing_props());
+        if let Some(style) = self.session.doc.para_at(&focus).and_then(|p| p.props.style.clone()) {
+            para.props.style = Some(style);
+        }
+        scratch.body = vec![para_block(para)];
+        scratch.parts.clear();
+        scratch.last_section.page_w = SCRATCH_PAGE_WIDTH;
+        scratch.last_section.margin_left = 0.0;
+        scratch.last_section.margin_right = 0.0;
+        let placed = wordcraft_layout::layout(&scratch, &mut wordcraft_layout::LayoutCache::default(), &wordcraft_layout::LayoutOptions::default());
+        let mut advances = Vec::new();
+        let mut off = 0;
+        for c in text.chars().map(Some).chain([None]) {
+            let at = placed.caret_on(&Pos::body(0, off), 0).ok_or("the composition has no caret")?;
+            advances.push(at.x - placed.caret_on(&Pos::body(0, 0), 0).map_or(0.0, |c| c.x));
+            off += c.map_or(0, char::len_utf8);
+        }
+        let face = run.requested_face.get();
+        Ok(Some(Preedit {
+            page: caret.page,
+            x: caret.x,
+            baseline,
+            size: run.size,
+            family: face.family.clone(),
+            weight: face.weight,
+            italic: face.italic,
+            advances,
+        }))
+    }
+
+    /// The picture, shape or text box a press at (`x`, `y`) of `page` grabs: anywhere on a picture
+    /// or shape, only on the border of a text box (inside is its text).
+    pub fn object_at(&mut self, page: usize, x: f32, y: f32) -> Result<Option<ObjectInfo>> {
+        let l = self.session.layout();
+        l.object_at(page, x, y, OBJECT_EDGE).map(|hit| self.object_info(&hit)).transpose()
+    }
+
+    /// The picture, shape or text box the object commands act on: the selected one, or the one
+    /// just before a collapsed caret.
+    pub fn selected_object(&mut self) -> Result<Option<ObjectInfo>> {
+        let Some((pos, _)) = wordcraft_engine::cmd::objects::selected(&self.session) else { return Ok(None) };
+        let l = self.session.layout();
+        l.object(&pos, self.session.page_hint).map(|hit| self.object_info(&hit)).transpose()
+    }
+
+    fn object_info(&self, hit: &wordcraft_layout::hit::ObjectHit) -> Result<ObjectInfo> {
+        let pos = self.to_char(&Pos { story: hit.story, path: hit.path.clone(), off: hit.off })?;
+        let object = self.session.doc.para(hit.story, &hit.path).and_then(|p| p.object_at(hit.off));
+        let kind = match object {
+            Some(InlineObject::Image { .. }) => "picture",
+            Some(InlineObject::Graphic { .. }) => "chart",
+            Some(InlineObject::Shape { story: Some(_), .. }) => "textBox",
+            Some(InlineObject::Shape { .. }) => "shape",
+            Some(InlineObject::Group { canvas: Some(_), .. }) => "canvas",
+            Some(InlineObject::Group { .. }) => "group",
+            _ => "object",
+        };
+        Ok(ObjectInfo {
+            page: hit.page,
+            x: hit.rect.x,
+            y: hit.rect.y,
+            w: hit.rect.w,
+            h: hit.rect.h,
+            kind,
+            pos,
+            floating: object.is_some_and(InlineObject::is_floating),
+        })
+    }
+
+    /// What a press at (`x`, `y`) of `page` takes hold of, `reach` points either side of a border:
+    /// an object, else a table border, else a table's selection area or move handle.
+    pub fn press_target(&mut self, page: usize, x: f32, y: f32, reach: f32) -> Result<Option<Press>> {
+        if let Some(object) = self.object_at(page, x, y)? {
+            return Ok(Some(Press { kind: "object", detail: object.kind.to_string(), object: Some(object) }));
+        }
+        let story = self.session.sel.focus.story;
+        let l = self.session.layout();
+        let doc = &self.session.doc;
+        if let Some(target) = wordcraft_engine::cmd::table_resize::resize_target(&l, doc, page, x, y, reach) {
+            let detail = match target.edge {
+                Edge::Column(_) => "column",
+                Edge::Row(_) => "row",
+                Edge::Corner => "corner",
+            };
+            return Ok(Some(Press { kind: "border", detail: detail.to_string(), object: None }));
+        }
+        Ok(wordcraft_engine::cmd::table_mouse::target_at(&l, doc, story, page, x, y, reach).map(|t| {
+            let detail = match t.spot {
+                Spot::Handle => "handle",
+                Spot::InsertRow(_) => "insertRow",
+                Spot::InsertColumn(_) => "insertColumn",
+                Spot::Column(_) => "column",
+                Spot::Row(_) => "row",
+                Spot::Cell(..) => "cell",
+            };
+            Press { kind: "spot", detail: detail.to_string(), object: None }
+        }))
+    }
+
+    /// Every hyperlink of the body (table cells included), in document order. A link that runs on
+    /// across several runs is one span.
+    pub fn links(&self) -> Vec<LinkSpan> {
+        let doc = &self.session.doc;
+        let mut spans = Vec::new();
+        for path in doc.para_paths(StoryRef::Body) {
+            let Some(para) = doc.para(StoryRef::Body, &path) else { continue };
+            let mut at = 0;
+            let mut open: Option<(usize, String)> = None;
+            let mut close = |open: &mut Option<(usize, String)>, end: usize, spans: &mut Vec<LinkSpan>| {
+                if let Some((from, url)) = open.take() {
+                    let pos = |off| self.to_char(&Pos { story: StoryRef::Body, path: path.clone(), off });
+                    if let (Ok(start), Ok(end)) = (pos(from), pos(end)) {
+                        spans.push(LinkSpan { start, end, url });
+                    }
+                }
+            };
+            for run in &para.runs {
+                match (&run.props.link, &open) {
+                    (Some(url), Some((_, current))) if url == current => {}
+                    (Some(url), _) => {
+                        close(&mut open, at, &mut spans);
+                        open = Some((at, url.clone()));
+                    }
+                    (None, _) => close(&mut open, at, &mut spans),
+                }
+                at += run.len;
+            }
+            close(&mut open, at, &mut spans);
+        }
+        spans
+    }
+
     /// What a selection from `a` to `b` shades, table rows and cells included.
     pub fn selection_rects(&mut self, a: &CharPos, b: &CharPos) -> Result<Vec<PageRect>> {
         let (a, b) = (self.to_byte(a)?, self.to_byte(b)?);
@@ -246,6 +518,7 @@ impl WordDoc {
     /// Select from `anchor` to `focus` (a caret when they are equal), as a click does: the move
     /// ends the typing undo step and forgets the goal x.
     pub fn set_selection(&mut self, anchor: &CharPos, focus: &CharPos) -> Result<()> {
+        self.revision += 1;
         let sel = Selection { anchor: self.to_byte(anchor)?, focus: self.to_byte(focus)? };
         self.session.set_selection(sel);
         self.session.goal_x = None;
@@ -261,7 +534,8 @@ impl WordDoc {
 
     /// Move the caret (or the selection's focus with `extend`) and return where it went.
     pub fn move_caret(&mut self, dir: Direction, unit: Unit, extend: bool) -> Result<CharPos> {
-        if matches!(unit, Unit::Char | Unit::Line) && matches!(dir, Direction::Up | Direction::Down) {
+        self.revision += 1;
+        if self.session.math.is_none() && matches!(unit, Unit::Char | Unit::Line) && matches!(dir, Direction::Up | Direction::Down) {
             let l = self.session.layout();
             let focus = self.session.sel.focus.clone();
             if let Some((to, gx, page)) = column_flow(&l, &focus, self.session.goal_x, self.session.page_hint, dir == Direction::Down) {
@@ -293,6 +567,21 @@ impl WordDoc {
     /// closes it too. The engine itself starts a new step for every other edit (Enter, paste,
     /// formatting) and on its caret commands.
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
+        self.revision += 1;
+        if !leaves_content(id, params) {
+            self.content_revision += 1;
+        }
+        if let Some(refusal) = self.refuse_note(id) {
+            return Err(refusal);
+        }
+        if self.session.math.is_some()
+            && let Some((id, params)) = equation_route(id, params)
+        {
+            return self.session.run(id, &params).map_err(|e| e.to_string());
+        }
+        if id == "text.newParagraph" && self.enter_text_box() {
+            return Ok(json!({}));
+        }
         let mut params = params.clone();
         self.convert_positions(&mut params, Units::CharToByte);
         let typing = id == "text.insert";
@@ -317,9 +606,51 @@ impl WordDoc {
     }
 
     /// Type `text` at the caret, replacing the selection.
+    ///
+    /// Typing inside an equation goes to the equation; typing with a text box or shape selected
+    /// goes to the end of its text. Typing into a story nothing lays out is refused: it would
+    /// change the document where no caret shows.
     pub fn insert_text(&mut self, text: &str) -> Result<CharPos> {
+        if self.session.math.is_none() {
+            self.enter_text_box();
+            let focus = self.session.sel.focus.clone();
+            if focus.story != StoryRef::Body && self.session.layout().caret_on(&focus, self.session.page_hint).is_none() {
+                return Err("nothing shows the caret in this story; click into the body to continue".into());
+            }
+        }
         self.execute("text.insert", &json!({ "text": text }))?;
         self.to_char(&self.session.sel.focus)
+    }
+
+    /// With a text box or a shape that holds text selected, put the caret at the end of its text,
+    /// where typing goes (a box linked from another shows the first box's story). True when the
+    /// caret moved there.
+    fn enter_text_box(&mut self) -> bool {
+        let session = &self.session;
+        let story = match wordcraft_engine::cmd::canvas::selected_member(session) {
+            Some((_, _, InlineObject::Shape { story: Some(id), .. })) => Some(*id),
+            _ => match wordcraft_engine::cmd::objects::object_selection(session) {
+                Some((_, InlineObject::Shape { story: Some(id), .. })) => Some(*id),
+                _ => None,
+            },
+        };
+        let Some(id) = story.filter(|id| session.doc.parts.get(id).is_some_and(|p| p.kind == PartKind::TextBox)) else {
+            return false;
+        };
+        let id = session.doc.text_box_chain(id).and_then(|c| c.first().copied()).unwrap_or(id);
+        let end = session.doc.end_of(StoryRef::Part(id));
+        self.session.run("caret.set", &json!({ "pos": end })).is_ok()
+    }
+
+    /// Why a footnote or endnote cannot be inserted at the caret, if it cannot: notes belong to
+    /// the body (and text boxes); the engine would put one where nothing lays it out.
+    fn refuse_note(&self, id: &str) -> Option<String> {
+        if !matches!(id, "references.footnote" | "references.endnote") {
+            return None;
+        }
+        let StoryRef::Part(part) = self.session.sel.focus.story else { return None };
+        let kind = self.session.doc.parts.get(&part)?.kind;
+        (kind != PartKind::TextBox).then(|| "a footnote or endnote cannot be inserted in a header, footer, note or comment".to_string())
     }
 
     /// End the open typing undo step: the next typed text starts a new one.
@@ -355,11 +686,29 @@ impl WordDoc {
         let l = self.session.layout();
         let mut para_keys = ParaKeys::new();
         let keys = page_keys(&l, &self.para_keys, &mut para_keys);
-        let changed = (0..keys.len().max(self.page_keys.len())).filter(|i| keys.get(*i) != self.page_keys.get(*i)).collect();
+        let render_key = self.current_render_key();
+        let repaint_all = render_key != self.render_key;
+        let changed = (0..keys.len().max(self.page_keys.len())).filter(|i| repaint_all || keys.get(*i) != self.page_keys.get(*i)).collect();
+        self.render_key = render_key;
         self.page_keys = keys;
         self.para_keys = para_keys;
         self.keyed = l;
         changed
+    }
+
+    /// A number that differs after any command, selection change or caret move.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// A number that differs after any command that may have changed the document: caret moves,
+    /// selections and view commands leave it.
+    pub fn content_revision(&self) -> u64 {
+        self.content_revision
+    }
+
+    fn current_render_key(&self) -> u64 {
+        hash_debug(&self.render_options(false))
     }
 
     pub fn modified(&self) -> bool {

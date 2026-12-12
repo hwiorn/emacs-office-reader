@@ -13,9 +13,10 @@ use std::path::Path as FsPath;
 
 use emacs::{Env, IntoLisp, Result, Value, Vector, defun};
 use office_common::{guard, with_mut, with_ref};
+use serde_json::json;
 use wordcraft_doc::StoryRef;
 
-use crate::word::{CharPos, Direction, PageRect, Unit, WordDoc};
+use crate::word::{CharPos, Direction, ObjectInfo, PageRect, Press, Unit, WordDoc};
 
 emacs::plugin_is_GPL_compatible!();
 
@@ -51,6 +52,31 @@ fn pos_to_lisp<'e>(env: &'e Env, p: &CharPos) -> Result<Value<'e>> {
     let path: Vec<Value<'_>> = p.path.iter().map(|i| (*i as i64).into_lisp(env)).collect::<Result<_>>()?;
     let path = env.vector(&path[..])?;
     env.vector([story, path, (p.ch as i64).into_lisp(env)?])
+}
+
+fn plist<'e>(env: &'e Env, items: Vec<(&str, Value<'e>)>) -> Result<Value<'e>> {
+    let mut flat = Vec::with_capacity(items.len() * 2);
+    for (key, value) in items {
+        flat.push(env.intern(&format!(":{key}"))?);
+        flat.push(value);
+    }
+    env.call("list", &flat)
+}
+
+fn object_to_lisp<'e>(env: &'e Env, o: &ObjectInfo) -> Result<Value<'e>> {
+    plist(
+        env,
+        vec![
+            ("page", (o.page as i64).into_lisp(env)?),
+            ("x", (o.x as f64).into_lisp(env)?),
+            ("y", (o.y as f64).into_lisp(env)?),
+            ("w", (o.w as f64).into_lisp(env)?),
+            ("h", (o.h as f64).into_lisp(env)?),
+            ("kind", o.kind.into_lisp(env)?),
+            ("pos", pos_to_lisp(env, &o.pos)?),
+            ("floating", o.floating.into_lisp(env)?),
+        ],
+    )
 }
 
 fn pos_from_lisp(v: Value<'_>) -> Result<CharPos> {
@@ -105,11 +131,12 @@ fn page_size<'e>(env: &'e Env, doc: &Doc, page: Value<'e>) -> Result<Value<'e>> 
 fn render_page<'e>(env: &'e Env, doc: &Doc, page: Value<'e>, width: Value<'e>) -> Result<Value<'e>> {
     let page = index(page, "PAGE")?;
     let width = u32::try_from(index(width, "WIDTH")?).map_err(|_| emacs::Error::msg("WIDTH too large"))?;
-    with_mut(doc, |d| d.render_page(page, width))?.into_lisp(env)
+    with_mut(doc, |d| d.render_page(page, width, false))?.into_lisp(env)
 }
 
 /// PAGE of DOC as PNG bytes WIDTH pixels wide before turning it clockwise by ROTATION degrees
-/// (a multiple of 90); colours are inverted when INVERT is non-nil.
+/// (a multiple of 90), drawn on a dark page (lightness inverted, hues and pictures kept) when
+/// INVERT is non-nil.
 #[defun]
 fn render_page_view<'e>(
     env: &'e Env,
@@ -121,8 +148,8 @@ fn render_page_view<'e>(
 ) -> Result<Value<'e>> {
     let page = index(page, "PAGE")?;
     let width = u32::try_from(index(width, "WIDTH")?).map_err(|_| emacs::Error::msg("WIDTH too large"))?;
-    let invert = invert.is_not_nil();
-    with_mut(doc, |d| office_common::image::transform_png(d.render_page(page, width)?, rotation, invert))?
+    let dark = invert.is_not_nil();
+    with_mut(doc, |d| office_common::image::transform_png(d.render_page(page, width, dark)?, rotation, false))?
         .into_lisp(env)
 }
 
@@ -163,6 +190,81 @@ fn caret_rect<'e>(env: &'e Env, doc: &Doc, pos: Value<'e>) -> Result<Value<'e>> 
         Some(r) => rect_to_lisp(env, &r),
         None => ().into_lisp(env),
     }
+}
+
+/// The picture, shape or text box a press at (X Y) of PAGE grabs in DOC, as a plist (`:page :x :y
+/// :w :h :kind :pos :floating`, the frame in page points), or nil.
+#[defun]
+fn object_at<'e>(env: &'e Env, doc: &Doc, page: Value<'e>, x: f64, y: f64) -> Result<Value<'e>> {
+    let page = index(page, "PAGE")?;
+    match with_mut(doc, |d| d.object_at(page, x as f32, y as f32))? {
+        Some(o) => object_to_lisp(env, &o),
+        None => ().into_lisp(env),
+    }
+}
+
+/// The selected picture, shape or text box of DOC as for `object-at`, or nil.
+#[defun]
+fn selected_object<'e>(env: &'e Env, doc: &Doc) -> Result<Value<'e>> {
+    match with_mut(doc, |d| d.selected_object())? {
+        Some(o) => object_to_lisp(env, &o),
+        None => ().into_lisp(env),
+    }
+}
+
+/// What a press at (X Y) of PAGE takes hold of in DOC, REACH points either side of a table border:
+/// a plist `(:type "object" :detail KIND :object PLIST)`, `(:type "border" :detail
+/// "column"|"row"|"corner")` or `(:type "spot" :detail "row"|"column"|"cell"|"handle"|...)`; nil
+/// for plain text.
+#[defun]
+fn press_target<'e>(env: &'e Env, doc: &Doc, page: Value<'e>, x: f64, y: f64, reach: f64) -> Result<Value<'e>> {
+    let page = index(page, "PAGE")?;
+    let Some(Press { kind, detail, object }) = with_mut(doc, |d| d.press_target(page, x as f32, y as f32, reach as f32))? else {
+        return ().into_lisp(env);
+    };
+    let mut items = vec![("type", kind.into_lisp(env)?), ("detail", detail.into_lisp(env)?)];
+    if let Some(o) = object {
+        items.push(("object", object_to_lisp(env, &o)?));
+    }
+    plist(env, items)
+}
+
+/// The hyperlinks of DOC's body as a list of (START END URL), the positions as in `selection`.
+#[defun]
+fn links<'e>(env: &'e Env, doc: &Doc) -> Result<Value<'e>> {
+    let spans = with_ref(doc, |d| Ok(d.links()))?;
+    let items = spans
+        .iter()
+        .map(|l| env.list((pos_to_lisp(env, &l.start)?, pos_to_lisp(env, &l.end)?, l.url.as_str())))
+        .collect::<Result<Vec<_>>>()?;
+    env.call("list", &items)
+}
+
+/// A number that changes whenever DOC's text, formatting or selection may have: panes compare it
+/// to know when to refresh.
+#[defun]
+fn revision(doc: &Doc) -> Result<i64> {
+    with_ref(doc, |d| Ok(d.revision() as i64))
+}
+
+/// A number that changes whenever a command that may have changed DOC's content ran; moving the
+/// caret, selecting and view commands leave it.
+#[defun]
+fn content_revision(doc: &Doc) -> Result<i64> {
+    with_ref(doc, |d| Ok(d.content_revision() as i64))
+}
+
+/// TEXT laid out as an input method's composition at the caret of DOC, as a JSON object with
+/// `page`, `x` and `baseline` (page points), `size`, `family`, `weight`, `italic` and `advances`
+/// (points from the composition's start to the left of each character and past the last); nil
+/// when there is nothing to draw (empty TEXT, an equation, turned text).
+#[defun]
+fn preedit(doc: &Doc, text: String) -> Result<Option<String>> {
+    Ok(with_mut(doc, |d| d.preedit(&text))?.map(|p| {
+        json!({"page": p.page, "x": p.x, "baseline": p.baseline, "size": p.size, "family": p.family,
+               "weight": p.weight, "italic": p.italic, "advances": p.advances})
+        .to_string()
+    }))
 }
 
 /// What a selection from A to B shades in DOC: a list of (PAGE X Y W H) in points.

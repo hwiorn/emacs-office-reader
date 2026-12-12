@@ -20,6 +20,10 @@
 (require 'office-reader-core)
 (require 'office-reader-commands)
 (require 'office-reader-word-dialogs)
+(require 'office-reader-word-panes)
+(require 'office-reader-word-markup)
+(require 'office-reader-word-objects)
+(require 'office-reader-word-results)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
@@ -27,6 +31,13 @@
 (declare-function office-reader-word-dyn-render-page-view "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-text "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-outline "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-preedit "office-reader-word-dyn" (doc text))
+(declare-function office-reader-word-dyn-take-ui-requests "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-revision "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-content-revision "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-object-at "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-selected-object "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-press-target "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-hit "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-caret-rect "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-selection-rects "office-reader-word-dyn")
@@ -214,6 +225,15 @@ It holds the changed pages, the page count and the edit state."
 (cl-defmethod office-reader-backend-state ((_ (eql word)) doc)
   (office-reader-word--state doc))
 
+(cl-defmethod office-reader-backend-preedit-layout ((_ (eql word)) doc text)
+  (when-let* ((json (office-reader-word-dyn-preedit doc text)))
+    (let ((layout (json-parse-string json :object-type 'plist :array-type 'array)))
+      (list :page (plist-get layout :page) :x (plist-get layout :x)
+            :baseline (plist-get layout :baseline) :size (plist-get layout :size)
+            :family (plist-get layout :family) :weight (plist-get layout :weight)
+            :italic (eq (plist-get layout :italic) t)
+            :advances (plist-get layout :advances)))))
+
 (cl-defmethod office-reader-backend-hit-test ((_ (eql word)) doc page x y extend)
   (when-let* ((pos (office-reader-word-dyn-hit doc page (float x) (float y)
                                                (round (car (office-reader-word-dyn-page-size doc page))))))
@@ -299,7 +319,8 @@ It holds the changed pages, the page count and the edit state."
 (cl-defmethod office-reader-backend-status ((_ (eql word)) doc)
   (let ((count (plist-get (office-reader-word--call doc "review.wordCount") :words))
         (lang (plist-get (office-reader-word--call doc "format.state") :lang)))
-    (format "%d words%s" count (if lang (concat " " lang) ""))))
+    (format "%d words%s%s" count (if lang (concat " " lang) "")
+            (or (office-reader-word-results-merge-status) ""))))
 (cl-defmethod office-reader-backend-undo ((_ (eql word)) doc)
   (office-reader-word-dyn-undo doc)
   (office-reader-word--result doc))
@@ -445,27 +466,36 @@ In edit mode the match is selected."
                             targets)))
     (when (plist-get (plist-get (office-reader-word--paragraph doc pos) :resolved) :numbering)
       (push 'list-item targets))
-    (append (nreverse targets) '(text paragraph))))
+    (delete-dups (append (office-reader-word-objects-targets doc pos)
+                         (nreverse targets) '(text paragraph)))))
 
 (defun office-reader-word-context-targets (page x y)
   "Context targets at X Y of PAGE, nearest first.
-In edit mode a click outside the selection moves the caret there first."
+In edit mode a click outside the selection moves the caret there first, or
+selects the picture, shape or text box it is on."
   (let* ((doc office-reader--doc)
+         (object (office-reader-word-dyn-object-at doc page (float x) (float y)))
          (pos (office-reader-word-dyn-hit doc page (float x) (float y)
                                           (round (car (office-reader-word-dyn-page-size doc page)))))
-         (inside (and (office-reader-editing-p)
+         (inside (and (not object) (office-reader-editing-p)
                       (not (plist-get (office-reader-word--state doc) :collapsed))
                       (cl-some (lambda (r) (and (= (nth 0 r) page)
                                                 (<= (nth 1 r) x (+ (nth 1 r) (nth 3 r)))
                                                 (<= (nth 2 r) y (+ (nth 2 r) (nth 4 r)))))
                                (let ((sel (office-reader-word-dyn-selection doc)))
                                  (office-reader-word-dyn-selection-rects doc (car sel) (cdr sel)))))))
-    (when (and pos (office-reader-editing-p) (not inside))
-      (office-reader-word-dyn-set-selection doc pos pos)
-      (office-reader--apply-result (office-reader-word--state doc)))
-    (append (and inside '(selection))
-            (and pos (office-reader-word--targets-at doc (if inside (cdr (office-reader-word-dyn-selection doc))
-                                                           pos))))))
+    (cond
+     (object
+      (when (office-reader-editing-p) (office-reader-word-objects-select object))
+      (append (office-reader-word-objects-object-targets object)
+              (office-reader-word--targets-at doc (plist-get object :pos))))
+     (t
+      (when (and pos (office-reader-editing-p) (not inside))
+        (office-reader-word-dyn-set-selection doc pos pos)
+        (office-reader--apply-result (office-reader-word--state doc)))
+      (append (and inside '(selection))
+              (and pos (office-reader-word--targets-at
+                        doc (if inside (cdr (office-reader-word-dyn-selection doc)) pos))))))))
 
 (defun office-reader-word-context-entries (targets)
   "Command entries offered for TARGETS in this buffer state, without duplicates."
@@ -607,7 +637,15 @@ to the next note reference.  In view mode, list the notes."
         ("file.save" . office-reader-save)
         ("file.saveAs" . office-reader-write-file)
         ("file.info" . office-reader-document-info)
-        ("view.darkMode" . office-reader-dark-mode)))
+        ("view.darkMode" . office-reader-dark-mode)
+        ("view.commentsPane" . office-reader-word-comments-pane)
+        ("review.comments" . office-reader-word-comments-pane)
+        ("review.issues" . office-reader-word-issues-pane)
+        ("review.changes" . office-reader-word-changes-pane)
+        ("view.stylesPane" . office-reader-word-styles-pane)
+        ("styles.pane" . office-reader-word-styles-pane)
+        ("view.navigationPane" . office-reader-word-navigation-pane)
+        ("mailings.finish" . office-reader-word-mailings-finish)))
 
 ;;;; Remembered caret
 
@@ -636,7 +674,8 @@ to the next note reference.  In view mode, list the notes."
 (defvar-keymap office-reader-word-edit-map
   :doc "User bindings for Word edit mode; they take precedence over generated keys."
   :parent office-reader-word-mode-map
-  "<remap> <yank>" #'office-reader-word-yank)
+  "<remap> <yank>" #'office-reader-word-yank
+  "<down-mouse-1>" #'office-reader-word-mouse-down)
 
 ;;;###autoload
 (define-derived-mode office-reader-word-mode office-reader-mode "Word"
@@ -652,6 +691,9 @@ come from command-map/word.eld; `office-reader-word-mode-map' and
     (office-reader-setup 'word
                          (make-composed-keymap office-reader-word-mode-map view)
                          (make-composed-keymap office-reader-word-edit-map edit)))
+  (office-reader-setup-input-method)
+  (add-hook 'office-reader-page-decoration-functions #'office-reader-word-markup-decorations nil t)
+  (add-hook 'office-reader-page-decoration-functions #'office-reader-word-objects-decorations nil t)
   (setq-local office-reader-position-function #'office-reader-word--position
               office-reader-restore-position-function #'office-reader-word--restore-position))
 

@@ -261,6 +261,8 @@ Return a result plist.")
   "Search match rectangles drawn on the pages in either mode.
 Plists shaped like `office-reader--selection-rects'.")
 (defvar-local office-reader--preedit nil "IME preedit string shown at the caret, or nil.")
+(defvar-local office-reader--preedit-cursor nil
+  "Characters into `office-reader--preedit' where the input method's cursor is, or nil for the end.")
 (defvar-local office-reader--mark-active nil "Non-nil while caret motions extend the selection.")
 (defvar-local office-reader--saved-mode-line-format nil "Mode line hidden by presentation mode.")
 
@@ -414,25 +416,39 @@ values are run, then the global ones (`run-hook' style, t means global).")
     out))
 
 (defun office-reader--decoration-svg (decorations s)
-  "SVG elements of DECORATIONS at render scale S."
+  "SVG elements of DECORATIONS at render scale S.
+Besides the keys of `office-reader-page-decoration-functions', a decoration
+may have `:label' (text drawn inside its box), `:leader' (X . Y), the page
+point a line runs to from the box's left edge, and `:hover' (nothing drawn:
+only its `:note' shows over the region)."
   (mapconcat
    (lambda (d)
-     (let* ((b (plist-get d :bounds))
-            (x (* s (plist-get b :x))) (y (* s (plist-get b :y)))
-            (w (* s (plist-get b :width))) (h (* s (plist-get b :height)))
-            (color (plist-get d :color)))
-       (concat
-        (if (plist-get d :marker)
-            (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\" stroke=\"black\" stroke-width=\"0.8\"/>"
-                    x y w h (/ w 4) color (or (plist-get d :opacity) 0.9))
-          (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\"/>"
-                  x y w h color (or (plist-get d :opacity) 0.35)))
-        (when (plist-get d :underline)
-          (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
-                  x (+ y h) (+ x w) (+ y h) color (max 1.0 (* 0.08 h))))
-        (when (and (plist-get d :note) (not (plist-get d :marker)))
-          (format "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\" stroke=\"black\" stroke-width=\"0.6\"/>"
-                  x y (max 3.0 (* 0.25 h)) color)))))
+     (unless (plist-get d :hover)
+       (let* ((b (plist-get d :bounds))
+              (x (* s (plist-get b :x))) (y (* s (plist-get b :y)))
+              (w (* s (plist-get b :width))) (h (* s (plist-get b :height)))
+              (color (plist-get d :color))
+              (label (plist-get d :label))
+              (leader (plist-get d :leader)))
+         (concat
+          (when leader
+            (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
+                    x (+ y (/ h 2)) (* s (car leader)) (* s (cdr leader)) color (max 0.6 (* 0.05 h))))
+          (if (plist-get d :marker)
+              (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\" stroke=\"black\" stroke-width=\"0.8\"/>"
+                      x y w h (/ w 4) color (or (plist-get d :opacity) 0.9))
+            (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\"/>"
+                    x y w h color (or (plist-get d :opacity) 0.35)))
+          (when label
+            (format "<text x=\"%.1f\" y=\"%.1f\" font-size=\"%.1f\" fill=\"black\">%s</text>"
+                    (+ x (* 0.06 w)) (+ y (* 0.7 h)) (* 0.6 h)
+                    (office-reader--xml-escape label)))
+          (when (plist-get d :underline)
+            (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
+                    x (+ y h) (+ x w) (+ y h) color (max 1.0 (* 0.08 h))))
+          (when (and (plist-get d :note) (not (plist-get d :marker)))
+            (format "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\" stroke=\"black\" stroke-width=\"0.6\"/>"
+                    x y (max 3.0 (* 0.25 h)) color))))))
    decorations ""))
 
 (defun office-reader--decoration-map (decorations s backing)
@@ -449,14 +465,19 @@ values are run, then the global ones (`run-hook' style, t means global).")
                        (help-echo ,(plist-get d :note) pointer hand)))))
 
 (defun office-reader-edit-svg (data width height render-scale page caret rects preedit
-                                     &optional highlights decorations)
+                                     &optional highlights decorations
+                                     preedit-layout preedit-cursor)
   "SVG text showing page image DATA (WIDTH x HEIGHT pixels) with edit layers.
 RENDER-SCALE converts page coordinates to image pixels.  CARET is a plist
 \(:page :x :y :height) drawn when on PAGE; RECTS are selection plists
 \(:page :bounds (:x :y :width :height)); PREEDIT is the IME composition
 string drawn underlined at the caret, or nil.  HIGHLIGHTS are search match
 plists shaped like RECTS; DECORATIONS come from
-`office-reader-page-decoration-functions'."
+`office-reader-page-decoration-functions'.  PREEDIT-LAYOUT is the engine's
+layout of PREEDIT (see `office-reader-backend-preedit-layout'): the text is
+then drawn in the face, size and baseline of the text typed there, each
+character at its measured advance, and the caret stands PREEDIT-CURSOR
+characters in (the end when nil), where the input method's cursor is."
   (let ((s render-scale)
         (parts nil))
     (push (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">"
@@ -493,17 +514,38 @@ plists shaped like RECTS; DECORATIONS come from
              (h (* s (plist-get caret :height)))
              (preedit-w 0.0))
         (when (and preedit (not (string-empty-p preedit)))
-          (setq preedit-w (* 0.95 h (string-width preedit)))
-          (push (format "<g class=\"preedit\"><rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"white\"/><text x=\"%.1f\" y=\"%.1f\" font-size=\"%.1f\" text-decoration=\"underline\" fill=\"black\">%s</text><line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"black\" stroke-width=\"%.1f\"/></g>"
-                        x y preedit-w h x (+ y (* 0.8 h)) (* 0.8 h)
-                        (office-reader--xml-escape preedit)
-                        x (+ y h) (+ x preedit-w) (+ y h) (max 1.0 (* 0.06 h)))
-                parts))
+          (let ((advances (and preedit-layout (plist-get preedit-layout :advances))))
+            (if advances
+                (let* ((cursor (min (or preedit-cursor (1- (length advances))) (1- (length advances))))
+                       (w (* s (aref advances (1- (length advances)))))
+                       (base (* s (plist-get preedit-layout :baseline)))
+                       (size (* s (plist-get preedit-layout :size))))
+                  (setq preedit-w (* s (aref advances cursor)))
+                  (push (format "<g class=\"preedit\"><rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"white\"/><text x=\"%.1f\" y=\"%.1f\" font-family=\"%s\" font-size=\"%.1f\" font-weight=\"%d\"%s textLength=\"%.1f\" lengthAdjust=\"spacing\" text-decoration=\"underline\" fill=\"black\">%s</text></g>"
+                                x y w h x base
+                                (office-reader--xml-escape (plist-get preedit-layout :family))
+                                size (round (plist-get preedit-layout :weight))
+                                (if (plist-get preedit-layout :italic) " font-style=\"italic\"" "")
+                                w (office-reader--xml-escape preedit))
+                        parts))
+              (setq preedit-w (* 0.95 h (string-width preedit)))
+              (push (format "<g class=\"preedit\"><rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"white\"/><text x=\"%.1f\" y=\"%.1f\" font-size=\"%.1f\" text-decoration=\"underline\" fill=\"black\">%s</text><line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"black\" stroke-width=\"%.1f\"/></g>"
+                            x y preedit-w h x (+ y (* 0.8 h)) (* 0.8 h)
+                            (office-reader--xml-escape preedit)
+                            x (+ y h) (+ x preedit-w) (+ y h) (max 1.0 (* 0.06 h)))
+                    parts))))
         (push (format "<rect class=\"caret\" x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\"/>"
                       (+ x preedit-w) y (max 1.5 (* 0.08 h)) h office-reader-caret-color)
               parts)))
     (push "</svg>" parts)
     (apply #'concat (nreverse parts))))
+
+(cl-defgeneric office-reader-backend-preedit-layout (_format _doc _text)
+  "Plist laying TEXT out as the composition at DOC's caret, or nil.
+Keys: `:page' `:x' `:baseline' `:size' `:family' `:weight' `:italic' and
+`:advances' (a vector of the distance in page points from the composition's
+start to each character and past the last).  Nil draws an estimate."
+  nil)
 
 (defun office-reader--image-spec (page scale rotation invert backing)
   "Emacs image of PAGE; an SVG with search highlights, the selection and, in
@@ -520,7 +562,12 @@ edit mode, caret/preedit layers."
                                                 office-reader--selection-rects
                                                 (and editing office-reader--preedit)
                                                 office-reader--highlight-rects
-                                                decorations)
+                                                decorations
+                                                (and editing office-reader--preedit
+                                                     (office-reader-backend-preedit-layout
+                                                      office-reader-format office-reader--doc
+                                                      office-reader--preedit))
+                                                office-reader--preedit-cursor)
                         'svg t :scale (/ 1.0 backing)
                         :map (office-reader--decoration-map decorations s backing)))
       (create-image (cdr data) (car data) t
@@ -1622,7 +1669,7 @@ the same reason."
   (office-reader--hit event nil)
   (office-reader-select-paragraph))
 
-;;;; IME preedit (macOS NS)
+;;;; IME preedit (macOS NS and Emacs input methods)
 
 (defun office-reader--ime-target-p ()
   "Non-nil when IME composition should draw on the page."
@@ -1631,9 +1678,12 @@ the same reason."
        (eq office-reader--view-mode 'image)
        (not (and (fboundp 'ns-in-echo-area) (ns-in-echo-area)))))
 
-(defun office-reader--set-preedit (text)
-  "Show IME preedit TEXT at the caret (nil clears it)."
-  (setq office-reader--preedit (and text (not (string-empty-p text)) text))
+(defun office-reader--set-preedit (text &optional cursor)
+  "Show IME preedit TEXT at the caret (nil clears it).
+CURSOR is how many characters into TEXT the input method's cursor stands."
+  (setq office-reader--preedit (and text (not (string-empty-p text)) text)
+        office-reader--preedit-cursor (and office-reader--preedit cursor
+                                           (min cursor (length office-reader--preedit))))
   (office-reader--display-image))
 
 (defvar ns-working-text)
@@ -1649,6 +1699,71 @@ the same reason."
   (if (office-reader--ime-target-p)
       (office-reader--set-preedit nil)
     (apply orig args)))
+
+;;; Emacs input methods (Quail, Hangul, ...) compose in a scratch buffer: the page
+;;; buffer's text is only a placeholder, so the composition is drawn on the page.
+
+(defvar-local office-reader--real-input-method nil
+  "The activated input method function the page wraps, or nil.")
+
+(defvar office-reader--compose-source nil
+  "The page buffer a composition is for, while the scratch buffer composes it.")
+
+(defun office-reader--compose-changed (&rest _)
+  "After the scratch buffer changed: draw what it holds as the preedit."
+  (when (buffer-live-p office-reader--compose-source)
+    (let ((text (buffer-string))
+          (cursor (- (point) (point-min))))
+      (with-current-buffer office-reader--compose-source
+        (office-reader--set-preedit text cursor)))))
+
+(defun office-reader--input-method (key)
+  "Run the activated input method on KEY, composing on the page.
+The input method works in a scratch buffer whose text the page draws as
+the preedit; what it leaves there is committed to the document, and the
+events it returns are typed as usual."
+  (let ((source (current-buffer))
+        (real office-reader--real-input-method)
+        (compose (get-buffer-create " *office-reader-compose*"))
+        (inputs (mapcar (lambda (var) (cons var (symbol-value var)))
+                        '(current-input-method current-input-method-title
+                          quail-current-package))))
+    (if (not (office-reader--ime-target-p))
+        (funcall real key)
+      (let (events committed)
+        (with-current-buffer compose
+          (erase-buffer)
+          (setq-local office-reader--compose-source source)
+          (dolist (input inputs)
+            (set (make-local-variable (car input)) (cdr input)))
+          (add-hook 'after-change-functions #'office-reader--compose-changed nil t)
+          (unwind-protect (setq events (funcall real key))
+            (setq committed (buffer-string))
+            (erase-buffer)
+            (kill-local-variable 'after-change-functions)))
+        (office-reader--set-preedit nil)
+        (unless (string-empty-p committed)
+          (office-reader-insert-text committed))
+        events))))
+
+(defun office-reader-setup-input-method ()
+  "Let the Emacs input methods compose on the page of the current buffer.
+Run from a format mode that draws the preedit; it follows each activation."
+  (add-hook 'input-method-activate-hook #'office-reader--wrap-input-method nil t)
+  (add-hook 'input-method-deactivate-hook #'office-reader--unwrap-input-method nil t)
+  (when current-input-method
+    (office-reader--wrap-input-method)))
+
+(defun office-reader--wrap-input-method ()
+  "After an input method was activated in a page buffer: compose on the page."
+  (when (and input-method-function
+             (not (eq input-method-function #'office-reader--input-method)))
+    (setq office-reader--real-input-method input-method-function
+          input-method-function #'office-reader--input-method)))
+
+(defun office-reader--unwrap-input-method ()
+  "After the input method was deactivated: forget the one the page wrapped."
+  (setq office-reader--real-input-method nil))
 
 (with-eval-after-load 'ns-win
   (advice-add 'ns-put-working-text :around #'office-reader--ns-put-working-text)

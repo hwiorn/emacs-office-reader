@@ -33,13 +33,13 @@
  :evil (:normal "x")
  :mode edit)
 (:id "text.deleteWordBack" :ko "앞 단어 삭제"
- :keys (:emacs "M-DEL" :cua "C-<backspace>")
+ :keys (:emacs "M-DEL" :mac "M-<backspace>" :cua "C-<backspace>")
  :mode edit)
 (:id "text.deleteSentenceBack" :ko "앞 문장 삭제"
  :keys (:mac "S-s-<backspace>" :cua "C-S-<backspace>")
  :mode edit)
 (:id "text.deleteWordForward" :ko "다음 단어 삭제"
- :keys (:emacs "M-d" :office "C-<delete>")
+ :keys (:emacs "M-d" :mac "M-<delete>" :office "C-<delete>")
  :mode edit)
 (:id "text.toggleUnicode" :ko "유니코드 문자 전환"
  :mode edit)
@@ -300,7 +300,7 @@
 (:id "edit.replace" :ko "바꾸기"
  :mode edit)
 (:id "edit.findReplace" :ko "찾기 및 바꾸기"
- :keys (:emacs "M-%" :cua "C-h")
+ :keys (:emacs "M-%" :mac "s-h" :cua "C-h")
  :mode both)
 (:id "edit.replaceAll" :ko "모두 바꾸기"
  :mode edit)
@@ -1243,11 +1243,12 @@
 (:id "review.changes" :ko "검토 창"
  :mode both)
 (:id "review.spelling" :ko "맞춤법 및 문법 검사"
- :keys (:emacs "M-$" :office "<f7>")
+ :keys (:emacs "M-$" :mac "M-s-l" :office ("<f7>" "M-<f7>"))
  :context (spelling-error)
  :embark (office-text-range)
  :mode both)
-(:id "review.issues" :hidden "data query used by the adapter, not a user command")
+(:id "review.issues" :ko "맞춤법 문제 창"
+ :mode both)
 (:id "review.suggestions" :hidden "data query used by the adapter, not a user command")
 (:id "review.addToDictionary" :ko "사전에 추가"
  :context (spelling-error)
@@ -1325,7 +1326,8 @@
  :mode both)
 (:id "view.gridlines" :ko "눈금선"
  :mode both)
-(:id "view.navigationPane" :hidden "superseded by ui.outline (Emacs side window)")
+(:id "view.navigationPane" :ko "탐색 창(제목·쪽·검색)"
+ :mode both)
 (:id "view.zoom" :hidden "superseded by ui.zoom-* (Emacs page-image scaling)")
 (:id "view.zoom100" :hidden "superseded by ui.zoom-reset")
 (:id "view.zoomIn" :hidden "superseded by ui.zoom-in")
@@ -1932,6 +1934,16 @@
  :context (page-thumbnail)
  :embark (office-page)
  :mode both)
+(:id "ui.properties-pane" :ko "속성 창"
+ :en "Properties Pane"
+ :menu ("View" "Show")
+ :keys (:emacs "C-c C-e")
+ :mode both)
+(:id "ui.crop-picture" :ko "그림 자르기 모드"
+ :en "Crop Picture Mode"
+ :menu ("Picture Format" "Size")
+ :context (picture)
+ :mode edit)
 (:id "ui.zoom-in" :ko "확대"
  :en "Zoom In"
  :menu ("View" "Zoom")

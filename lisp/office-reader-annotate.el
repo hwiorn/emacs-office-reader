@@ -555,7 +555,7 @@ the `office-reader-annotation-org-files' that name it."
 (cl-defgeneric office-reader-annotation-selection (format doc)
   "Plist (:location PLIST :quote STRING) of the selection in DOC, or nil.")
 
-(cl-defmethod office-reader-annotation-selection (_format _doc)
+(cl-defmethod office-reader-annotation-selection (_format doc)
   "Paged formats: the backend's selection rectangles on their first page."
   (let ((rects (and office-reader--selection-rects office-reader--selection-rects)))
     (when rects
