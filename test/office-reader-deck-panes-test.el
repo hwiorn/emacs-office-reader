@@ -62,6 +62,17 @@
   "Run the pane COMMAND, which selects the pane's window, and come back to the deck buffer."
   `(progn ,command (set-buffer ordp-test--deck)))
 
+;;;; Redrawing keeps the dialog a command asked for
+
+(ert-deftest ordp-reading-the-deck-to-redraw-keeps-the-ui-requests-of-the-command ()
+  (ordp-test--editing
+    (office-reader-deck-dyn-execute office-reader--doc "design.fonts" "{}")
+    (office-reader-deck--redisplay)
+    (office-reader-deck--exec "comment.list")
+    (office-reader-deck--exec "guide.list")
+    (let ((requests (office-reader-deck--json (office-reader-deck-dyn-take-ui-requests office-reader--doc))))
+      (should (equal "dialog" (plist-get (car requests) :kind))))))
+
 ;;;; Comments
 
 (ert-deftest ordp-comment-markers-are-hit-targets-with-comment-rows ()

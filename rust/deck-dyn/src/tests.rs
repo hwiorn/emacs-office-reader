@@ -348,3 +348,18 @@ fn masters_list_their_layouts_and_render() {
     assert!(d.render_layout_as(5, None, 400, 0, false).is_err());
     assert!(d.render_layout_as(0, Some(99), 400, 0, false).is_err());
 }
+
+#[test]
+fn query_keeps_the_ui_requests_the_last_command_queued() {
+    let mut d = open();
+    d.execute("design.fonts", "{}").expect("opens the fonts dialog");
+    let inspect = d.query("document.inspect", "{}").expect("inspect");
+    assert!(inspect.contains("\"slides\""));
+    let requests: Value = serde_json::from_str(&d.take_ui_requests().expect("requests")).expect("json");
+    assert_eq!(requests[0]["kind"], "dialog", "{requests}");
+    // A plain execute still starts with an empty queue.
+    d.execute("design.fonts", "{}").expect("again");
+    d.execute("document.inspect", "{}").expect("inspect");
+    let after: Value = serde_json::from_str(&d.take_ui_requests().expect("requests")).expect("json");
+    assert_eq!(after, json!([]));
+}

@@ -278,6 +278,13 @@ fn execute(doc: &mut Deck, id: String, params: String) -> Result<String> {
     with(doc, |d| d.execute(&id, &params))
 }
 
+/// Run engine command ID with PARAMS (a JSON string) like `execute`, without dropping the UI
+/// requests the last `execute` queued; for the host's own reads while it draws.
+#[defun]
+fn query(doc: &mut Deck, id: String, params: String) -> Result<String> {
+    with(doc, |d| d.query(&id, &params))
+}
+
 /// Keep DOC's AutoRecover files in the folder DIR (created on the first save), so the
 /// `file.recovery.*` commands work.
 #[defun]

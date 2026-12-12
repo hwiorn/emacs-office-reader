@@ -61,6 +61,7 @@
 (declare-function office-reader-deck-dyn-type-text "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-caret-rect "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-execute "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-query "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-commands "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-undo "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-redo "office-reader-deck-dyn")
@@ -147,9 +148,11 @@ thumbnail strip, the slide and the speaker notes."
   (office-reader--parse-json string))
 
 (defun office-reader-deck--exec (id &optional params)
-  "Run engine command ID with PARAMS (a plist) and return its parsed result."
+  "Run engine command ID with PARAMS (a plist) and return its parsed result.
+The UI requests the last command queued stay queued, so reading the deck
+to draw it after a command never drops the dialog that command asked for."
   (office-reader-deck--json
-   (office-reader-deck-dyn-execute (office-reader-deck--doc) id
+   (office-reader-deck-dyn-query (office-reader-deck--doc) id
                                    (if params (json-serialize params) "{}"))))
 
 (defun office-reader-deck--current ()

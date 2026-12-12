@@ -328,6 +328,15 @@ impl Deck {
         serde_json::to_string(&r).map_err(|e| e.to_string())
     }
 
+    /// Run engine command `id` for the host's own bookkeeping (comments, guides, inspections to
+    /// draw panes): the UI requests the previous command queued stay queued for the host to read.
+    pub fn query(&mut self, id: &str, params: &str) -> R<String> {
+        let pending = std::mem::take(&mut self.session.ui_requests);
+        let out = self.execute(id, params);
+        self.session.ui_requests = pending;
+        out
+    }
+
     /// Where `file.recovery.save`, `file.recovery.open` and `file.recovery.discard` keep the
     /// AutoRecover files; without it they fail with "no recovery folder is set".
     pub fn set_recovery_dir(&mut self, dir: &str) {
