@@ -52,7 +52,7 @@
 (defconst oex--failure-patterns
   (rx (or "not implemented" "has no engine tool" "unknown command" "no engine command"
           "missing `" "is required" (seq "has no form" eos) "has no handler" "does not support"
-          "did not finish"))
+          "did not finish" "waits for key input"))
   "Messages that mean a row does not run.
 A value the engine refuses (`invalid parameters ...: no such object') or a state
 it cannot act in is a refusal, not a failure.")
@@ -142,6 +142,10 @@ it cannot act in is a refusal, not a failure.")
         (office-reader-dialog-set form (plist-get field :name) (oex--sample-text field))))
     (office-reader-dialog-ok form)))
 
+(defun oex--no-key (&rest _)
+  "Stand-in for the key readers: a row that waits for a key press cannot be swept."
+  (error "waits for key input"))
+
 (defun oex--run-row (format id)
   "Run engine row ID of FORMAT; return nil, `refused' or a failure message."
   (let ((outcome nil))
@@ -156,9 +160,9 @@ it cannot act in is a refusal, not a failure.")
               ((symbol-function 'yes-or-no-p) (lambda (&rest _) nil))
               ((symbol-function 'read-passwd) (lambda (&rest _) "secret"))
               ((symbol-function 'read-from-minibuffer) (lambda (_prompt &optional initial &rest _) (or initial "1")))
-              ((symbol-function 'read-char) (lambda (&rest _) ?y))
-              ((symbol-function 'read-key) (lambda (&rest _) ?y))
-              ((symbol-function 'read-event) (lambda (&rest _) ?y))
+              ((symbol-function 'read-char) #'oex--no-key)
+              ((symbol-function 'read-key) #'oex--no-key)
+              ((symbol-function 'read-event) #'oex--no-key)
               ((symbol-function 'read-char-choice) (lambda (_prompt chars &rest _) (car chars)))
               ((symbol-function 'read-directory-name) (lambda (&rest _) temporary-file-directory))
               ((symbol-function 'completing-read-multiple) (lambda (&rest _) nil))
