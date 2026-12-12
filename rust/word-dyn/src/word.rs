@@ -16,6 +16,8 @@ use office_common::text::{byte_to_char, char_to_byte};
 use serde_json::{Value, json};
 use wordcraft_doc::{Document, InlineObject, Paragraph, Path, PartKind, Pos, StoryRef, para_block};
 use wordcraft_doc::props::Rgb;
+use wordcraft_engine::cmd::table_mouse::Spot;
+use wordcraft_engine::cmd::table_resize::Edge;
 use wordcraft_engine::cmd::view::ReadPageColor;
 use wordcraft_engine::{Registry, Selection, Session};
 use wordcraft_layout::{DocLayout, Page, ParaLayout, Placed};
@@ -23,6 +25,9 @@ use wordcraft_render::RenderOptions;
 
 /// The page width the composition is measured on, wide enough that its text never wraps.
 const SCRATCH_PAGE_WIDTH: f32 = 20_000.0;
+
+/// How far either side of a text box's border a press still grabs it, points.
+const OBJECT_EDGE: f32 = 4.0;
 
 pub type Result<T> = std::result::Result<T, String>;
 
@@ -60,6 +65,30 @@ pub struct Preedit {
     pub weight: f32,
     pub italic: bool,
     pub advances: Vec<f32>,
+}
+
+/// A picture, shape, text box, chart or group laid out on `page`: its frame in page points, what
+/// it is, where it sits in the text, and whether it floats.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObjectInfo {
+    pub page: usize,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub kind: &'static str,
+    pub pos: CharPos,
+    pub floating: bool,
+}
+
+/// What a press at a page point would take hold of: a table border (`detail` the edge: `column`,
+/// `row`, `corner`), a table's selection area or insert button (`detail` the spot) or an object
+/// (`detail` its kind).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Press {
+    pub kind: &'static str,
+    pub detail: String,
+    pub object: Option<ObjectInfo>,
 }
 
 /// A heading of the body for the outline: `level` 1 is Heading 1.
@@ -347,6 +376,74 @@ impl WordDoc {
             weight: face.weight,
             italic: face.italic,
             advances,
+        }))
+    }
+
+    /// The picture, shape or text box a press at (`x`, `y`) of `page` grabs: anywhere on a picture
+    /// or shape, only on the border of a text box (inside is its text).
+    pub fn object_at(&mut self, page: usize, x: f32, y: f32) -> Result<Option<ObjectInfo>> {
+        let l = self.session.layout();
+        l.object_at(page, x, y, OBJECT_EDGE).map(|hit| self.object_info(&hit)).transpose()
+    }
+
+    /// The picture, shape or text box that is the selection, if one is.
+    pub fn selected_object(&mut self) -> Result<Option<ObjectInfo>> {
+        let Some((pos, _)) = wordcraft_engine::cmd::objects::object_selection(&self.session) else { return Ok(None) };
+        let l = self.session.layout();
+        l.object(&pos, self.session.page_hint).map(|hit| self.object_info(&hit)).transpose()
+    }
+
+    fn object_info(&self, hit: &wordcraft_layout::hit::ObjectHit) -> Result<ObjectInfo> {
+        let pos = self.to_char(&Pos { story: hit.story, path: hit.path.clone(), off: hit.off })?;
+        let object = self.session.doc.para(hit.story, &hit.path).and_then(|p| p.object_at(hit.off));
+        let kind = match object {
+            Some(InlineObject::Image { .. }) => "picture",
+            Some(InlineObject::Graphic { .. }) => "chart",
+            Some(InlineObject::Shape { story: Some(_), .. }) => "textBox",
+            Some(InlineObject::Shape { .. }) => "shape",
+            Some(InlineObject::Group { canvas: Some(_), .. }) => "canvas",
+            Some(InlineObject::Group { .. }) => "group",
+            _ => "object",
+        };
+        Ok(ObjectInfo {
+            page: hit.page,
+            x: hit.rect.x,
+            y: hit.rect.y,
+            w: hit.rect.w,
+            h: hit.rect.h,
+            kind,
+            pos,
+            floating: object.is_some_and(InlineObject::is_floating),
+        })
+    }
+
+    /// What a press at (`x`, `y`) of `page` takes hold of, `reach` points either side of a border:
+    /// an object, else a table border, else a table's selection area or move handle.
+    pub fn press_target(&mut self, page: usize, x: f32, y: f32, reach: f32) -> Result<Option<Press>> {
+        if let Some(object) = self.object_at(page, x, y)? {
+            return Ok(Some(Press { kind: "object", detail: object.kind.to_string(), object: Some(object) }));
+        }
+        let story = self.session.sel.focus.story;
+        let l = self.session.layout();
+        let doc = &self.session.doc;
+        if let Some(target) = wordcraft_engine::cmd::table_resize::resize_target(&l, doc, page, x, y, reach) {
+            let detail = match target.edge {
+                Edge::Column(_) => "column",
+                Edge::Row(_) => "row",
+                Edge::Corner => "corner",
+            };
+            return Ok(Some(Press { kind: "border", detail: detail.to_string(), object: None }));
+        }
+        Ok(wordcraft_engine::cmd::table_mouse::target_at(&l, doc, story, page, x, y, reach).map(|t| {
+            let detail = match t.spot {
+                Spot::Handle => "handle",
+                Spot::InsertRow(_) => "insertRow",
+                Spot::InsertColumn(_) => "insertColumn",
+                Spot::Column(_) => "column",
+                Spot::Row(_) => "row",
+                Spot::Cell(..) => "cell",
+            };
+            Press { kind: "spot", detail: detail.to_string(), object: None }
         }))
     }
 

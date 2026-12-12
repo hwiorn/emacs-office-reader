@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use office_reader_word_dyn::word::{CharPos, Direction, Unit, WordDoc, registry};
+use office_reader_word_dyn::word::{CharPos, Direction, PageRect, Unit, WordDoc, registry};
 use serde_json::json;
 use wordcraft_doc::StoryRef;
 
@@ -488,4 +488,43 @@ fn content_revision_ignores_moves_selection_and_view_commands() {
     assert_eq!(doc.content_revision(), c0);
     doc.insert_text("x").unwrap();
     assert!(doc.content_revision() > c0);
+}
+
+#[test]
+fn a_picture_or_shape_under_the_pointer_is_an_object() {
+    let mut doc = open();
+    doc.execute("insert.shape", &json!({"kind": "rectangle", "width": 100, "height": 50})).unwrap();
+    let selected = doc.selected_object().unwrap().expect("the inserted shape is selected");
+    assert_eq!(selected.kind, "shape");
+    assert!(!selected.floating, "inserted in line with text");
+    assert!(selected.w > 90.0 && selected.h > 40.0, "{selected:?}");
+    let (cx, cy) = (selected.x + selected.w / 2.0, selected.y + selected.h / 2.0);
+    let hit = doc.object_at(selected.page, cx, cy).unwrap().expect("the pointer is on it");
+    assert_eq!((hit.kind, hit.pos.clone()), ("shape", selected.pos.clone()));
+    assert!(doc.object_at(selected.page, 2.0, 2.0).unwrap().is_none(), "the page corner holds none");
+    doc.execute("insert.textBox", &json!({"text": "box"})).unwrap();
+    let body = CharPos { story: Default::default(), path: vec![0], ch: 0 };
+    doc.set_selection(&body, &CharPos { ch: 1, ..body.clone() }).unwrap();
+    assert_eq!(doc.selected_object().unwrap().expect("text box selected").kind, "textBox");
+}
+
+#[test]
+fn a_press_on_a_table_border_or_selection_area_is_classified() {
+    let mut doc = open();
+    doc.execute("edit.find", &json!({"text": "A1 cell"})).expect("find");
+    doc.execute("table.selectTable", &json!({})).expect("select table");
+    let (a, b) = doc.selection().expect("selection");
+    let rects = doc.selection_rects(&a, &b).expect("rects");
+    let table = rects.iter().fold(rects[0], |acc, r| PageRect { x: acc.x.min(r.x), ..acc });
+    let mid = table.y + table.h / 2.0;
+    // The rectangles are the text; a cell's border lies one default cell margin (5.4 pt) left of it.
+    let inner = rects.iter().map(|r| r.x).filter(|x| *x > table.x + 5.0).fold(f32::MAX, f32::min) - 5.4;
+    let border = doc.press_target(table.page, inner, mid, 4.0).unwrap().expect("a column border");
+    assert_eq!(border.kind, "border");
+    assert_eq!(border.detail, "column");
+    let bar = doc.press_target(table.page, table.x - 11.0, mid, 4.0).unwrap().expect("row selection area");
+    assert!(["row", "insertRow"].contains(&bar.detail.as_str()), "{bar:?}");
+    let start = para_starting(&mut doc, "Summary");
+    let text = doc.caret_rect(&start).unwrap().expect("caret");
+    assert!(doc.press_target(text.page, text.x + 30.0, text.y + 3.0, 4.0).unwrap().is_none(), "plain text is no target");
 }
