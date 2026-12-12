@@ -87,6 +87,8 @@
  (:id "ui.redo" :ko "다시 실행" :en "Redo" :menu ("Edit")
   :keys (:emacs "C-?" :mac "s-Z" :cua "C-y") :evil (:normal "C-r")
   :context (text selection source-element) :strip t :mode edit)
+ (:id "ui.undo-history" :ko "실행 취소 기록" :en "Undo history…" :menu ("Edit")
+  :keys (:emacs "C-c C-/") :mode edit)
  (:id "ui.save" :ko "저장" :en "Save" :menu ("File")
   :keys (:emacs "C-x C-s" :mac "s-s" :cua "C-s") :strip t :mode edit)
 

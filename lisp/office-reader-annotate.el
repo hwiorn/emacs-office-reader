@@ -619,7 +619,8 @@ the `office-reader-annotation-org-files' that name it."
 
 (defun office-reader-annotation--refresh ()
   "Redraw the pages with the current annotations."
-  (when (and (derived-mode-p 'office-reader-mode) office-reader--doc)
+  ;; Paged views keep a page cache; grids, decks and EPUB draw their own way.
+  (when (and (derived-mode-p 'office-reader-mode) office-reader--doc office-reader--cache)
     (office-reader--cache-clear office-reader--cache)
     (office-reader--redisplay)))
 

@@ -62,9 +62,9 @@
  (:id "view.layout.cover" :ko "두 페이지 보기에서 표지 표시" :menu ("View" "Page Display") :mode both)
  (:id "view.fit_one_page" :ko "한 페이지 전체 맞추기" :menu ("View" "Page Display") :mode both)
  (:id "view.rotate.cw" :ko "보기 시계 방향 회전" :menu ("View" "Rotate View")
-  :keys (:emacs "r" :mac "S-s-=" :cua "C-S-=") :context (page) :mode view)
+  :keys (:emacs "r" :mac "s-+" :cua "C-S-=") :context (page) :mode view)
  (:id "view.rotate.ccw" :ko "보기 시계 반대 방향 회전" :menu ("View" "Rotate View")
-  :keys (:emacs "R" :mac "S-s--" :cua "C-S--") :context (page) :mode view)
+  :keys (:emacs "R" :mac "s-_" :cua "C-S--") :context (page) :mode view)
 
  ;; ---------------------------------------------------------------- View toggles and panels
  (:id "ui.toggle-text-view" :ko "이미지/텍스트 보기 전환" :en "Toggle image/text view" :menu ("View")
@@ -87,7 +87,7 @@
  (:id "view.toggle_interface" :ko "도구 모음 및 패널 표시/숨기기" :keys (:office "<f8>") :mode both)
  (:id "view.side_panel" :ko "탐색 창 표시/숨기기" :keys (:office "<f4>") :mode both)
  (:id "view.tools_pane" :ko "도구 창 표시/숨기기" :keys (:office "S-<f4>") :mode both)
- (:id "view.rulers" :ko "눈금자" :keys (:mac "s-r" :cua "C-r") :mode both)
+ (:id "view.rulers" :hidden "rulers and grids help place objects by eye; the Emacs view is a page image with no snapping, and measure.* rows give exact distances")
  (:id "view.next_tab" :hidden "document tabs are Emacs buffers/tab-line")
  (:id "view.previous_tab" :hidden "document tabs are Emacs buffers/tab-line")
  (:id "ui.dock.reset" :hidden "egui dock layout; no Emacs side-panel dock (engine id shares the ui. prefix)")
