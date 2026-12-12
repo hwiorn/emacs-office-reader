@@ -62,7 +62,7 @@
  (:id "insert.chartRecommendations" :hidden "query behind the Recommended Charts dialog")
  (:id "data.validate" :hidden "query used by the cell editor on commit")
  (:id "data.validationList" :hidden "query behind the drop-down picker (ui.cell-dropdown)")
- (:id "formulas.functions" :hidden "query behind formula completion and Insert Function")
+ (:id "formulas.functions" :hidden "query behind function-name completion (C-M-i) and the argument hint in the formula bar, and the Insert Function chooser (S-<f3>)")
  (:id "formulas.evaluate" :hidden "query behind the Evaluate Formula dialog")
  (:id "pivot.fields" :hidden "query behind the PivotTable Fields pane")
  (:id "pivot.list" :hidden "read-only engine query used by the adapter")

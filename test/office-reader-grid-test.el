@@ -777,3 +777,13 @@
       (should (cl-some (lambda (c) (string-suffix-p "!A1" c)) candidates))
       (should (> (length candidates) 1)))))
 
+
+(ert-deftest orgrid-insert-function-starts-a-formula-with-the-chosen-function ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "ext.xlsx")
+    (orgrid-test--keys "C-x C-q C-n C-f")
+    (cl-letf (((symbol-function 'completing-read) (lambda (&rest _) "SUMIF")))
+      (office-reader-run-command "formulas.insertFunction"))
+    (should (office-reader-grid-editing-p))
+    (should (equal (office-reader-grid-formula-text) "=SUMIF("))
+    (office-reader-grid-cell-cancel)))
