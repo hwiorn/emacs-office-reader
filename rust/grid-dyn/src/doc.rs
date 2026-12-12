@@ -7,7 +7,7 @@ use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::{CellRef, RangeRef, Value};
 use gridcraft_engine::io::FileKind;
 use gridcraft_engine::model::{
-    Anchor, ShapeKind, BorderLine, BorderStyle, Color, HAlign, PatternType, Sheet, Style, StyleId, Underline, VAlign,
+    Anchor, ShapeKind, SparklineKind, BorderLine, BorderStyle, Color, HAlign, PatternType, Sheet, Style, StyleId, Underline, VAlign,
     Visibility, Workbook,
 };
 use gridcraft_engine::{DocState, Session, UiRequest};
@@ -62,6 +62,8 @@ pub struct SheetInfo {
     /// `visible`, `hidden` or `very-hidden`.
     pub visibility: &'static str,
     pub active: bool,
+    /// Tab colour `#RRGGBB`, if the sheet has one.
+    pub tab_color: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -131,6 +133,10 @@ pub struct CellView {
     pub style: u32,
     /// `FLAG_*` bits.
     pub flags: u32,
+    /// Conditional data bar: fraction of the cell width (0..=1), colour `#RRGGBB`, gradient.
+    pub bar: Option<(f32, String, bool)>,
+    /// Conditional icon: icon set name and index in it (0 = lowest).
+    pub icon: Option<(String, usize)>,
 }
 
 /// Everything the grid needs to draw `nrows` x `ncols` cells from (`row0`, `col0`).
@@ -278,6 +284,7 @@ impl GridDoc {
                     Visibility::VeryHidden => "very-hidden",
                 },
                 active: i == active,
+                tab_color: sh.tab_color.and_then(|c| c.resolve(&wb.theme)).map(hex),
             })
             .collect())
     }
@@ -402,6 +409,126 @@ impl GridDoc {
             out.push(describe("control", format!("{:?}", c.kind), c.id, c.name.clone(), &c.anchor));
         }
         Ok(Json::Array(out))
+    }
+
+    /// The sparklines of `sheet` as `[{row, col, kind, color, markers, values}]`; `kind` is
+    /// `line`, `column` or `winLoss`, `color` `#RRGGBB`, `values` numbers with null for a gap.
+    pub fn sparklines(&self, sheet: usize) -> Result<Json> {
+        let (wb, sh) = self.sheet(sheet)?;
+        let out = sh
+            .sparklines
+            .iter()
+            .map(|sp| {
+                let vals: Vec<Option<f64>> =
+                    match gridcraft_engine::calc::evaluate(wb, sheet, sp.cell, &sp.source) {
+                        Value::Array(a) => a.data.iter().map(Value::as_f64).collect(),
+                        v => vec![v.as_f64()],
+                    };
+                let color = sp.color.resolve(&wb.theme).unwrap_or([0x2B, 0x7C, 0xD3]);
+                json!({
+                    "row": sp.cell.row, "col": sp.cell.col,
+                    "kind": match sp.kind {
+                        SparklineKind::Line => "line",
+                        SparklineKind::Column => "column",
+                        SparklineKind::WinLoss => "winLoss",
+                    },
+                    "color": hex(color), "markers": sp.markers, "source": sp.source,
+                    "values": vals,
+                })
+            })
+            .collect();
+        Ok(Json::Array(out))
+    }
+
+    /// The comments and notes of `sheet` as `[{row, col, cell, author, text, resolved,
+    /// threaded, replies: [{author, text}]}]` in sheet order.
+    pub fn comments(&self, sheet: usize) -> Result<Json> {
+        let (_, sh) = self.sheet(sheet)?;
+        let out = sh
+            .comments
+            .iter()
+            .map(|(at, c)| {
+                json!({
+                    "row": at.row, "col": at.col, "cell": at.a1(),
+                    "author": c.author, "text": c.text, "resolved": c.resolved,
+                    "threaded": c.threaded,
+                    "replies": c.replies.iter()
+                        .map(|(a, t)| json!({"author": a, "text": t}))
+                        .collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        Ok(Json::Array(out))
+    }
+
+    /// The outline of `sheet`: `{rows: {lines, groups, maxLevel, summaryBefore}, cols: {...}}`.
+    /// `lines` is `[[index, level]]` for each line in a group; `groups` is `[{level, start, end,
+    /// summary, hasSummary, collapsed}]`, inner groups first.
+    pub fn outline(&self, sheet: usize) -> Result<Json> {
+        let (_, sh) = self.sheet(sheet)?;
+        let describe = |rows: bool| {
+            let map = if rows { &sh.rows } else { &sh.cols };
+            let before = gridcraft_engine::outline::summary_before(sh, rows);
+            let lines: Vec<Json> = map
+                .iter()
+                .filter(|(_, l)| l.outline > 0)
+                .map(|(i, l)| json!([i, l.outline]))
+                .collect();
+            let groups: Vec<Json> = gridcraft_engine::outline::groups_with(map, before)
+                .iter()
+                .map(|g| {
+                    json!({
+                        "level": g.level, "start": g.start, "end": g.end,
+                        "summary": g.summary(), "hasSummary": g.has_summary(),
+                        "collapsed": g.collapsed,
+                    })
+                })
+                .collect();
+            json!({
+                "lines": lines, "groups": groups,
+                "maxLevel": gridcraft_engine::outline::max_level(map),
+                "summaryBefore": before,
+            })
+        };
+        Ok(json!({"rows": describe(true), "cols": describe(false),
+                  "show": sh.show_outline_symbols}))
+    }
+
+    /// The AutoFilter checklist of column `col` of `sheet`: `[{label, value, identity,
+    /// checked}]`; `value` is null for the (Blanks) entry.
+    pub fn filter_choices(&self, sheet: usize, col: u32) -> Result<Json> {
+        let (wb, _) = self.sheet(sheet)?;
+        let out = gridcraft_engine::cmd::data::filter_choices(wb, sheet, col)
+            .into_iter()
+            .map(|c| {
+                json!({"label": c.label, "value": c.value, "identity": c.identity,
+                       "checked": c.checked})
+            })
+            .collect();
+        Ok(Json::Array(out))
+    }
+
+    /// The `data.filterBy` params that apply CHOICES (the list from [`GridDoc::filter_choices`]
+    /// with `checked` edited) to column `col` of `sheet`.
+    pub fn filter_params(&self, sheet: usize, col: u32, choices: &Json) -> Result<Json> {
+        use gridcraft_engine::cmd::data::{
+            FilterChoice, filter_choices_params, filter_choices_selection,
+        };
+        let (wb, _) = self.sheet(sheet)?;
+        let edited: Vec<FilterChoice> = choices
+            .as_array()
+            .ok_or("filter choices must be an array")?
+            .iter()
+            .map(|c| FilterChoice {
+                label: c["label"].as_str().unwrap_or_default().to_string(),
+                value: c["value"].as_str().map(str::to_string),
+                identity: c["identity"].as_str().map(str::to_string),
+                checked: c["checked"].as_bool().unwrap_or(false),
+            })
+            .collect();
+        let merged = filter_choices_selection(wb, sheet, col, &edited);
+        let pairs: Vec<(&FilterChoice, bool)> = merged.iter().map(|c| (c, c.checked)).collect();
+        Ok(filter_choices_params(&col_letters(col), &pairs))
     }
 
     /// Chart `index` of `sheet` as a standalone SVG document, text included.
@@ -552,6 +679,19 @@ impl<'a> Looks<'a> {
     }
 }
 
+/// Column letters of the zero-based column `col` (0 = A).
+fn col_letters(col: u32) -> String {
+    let mut n = col + 1;
+    let mut out = Vec::new();
+    while n > 0 {
+        n -= 1;
+        out.push(b'A' + (n % 26) as u8);
+        n /= 26;
+    }
+    out.reverse();
+    String::from_utf8(out).unwrap_or_default()
+}
+
 fn hex(rgb: [u8; 3]) -> String {
     format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])
 }
@@ -568,14 +708,14 @@ fn effective_style(
     sh: &Sheet,
     c: CellRef,
     cf: &mut CfCache,
-) -> (Style, Option<[u8; 3]>, bool) {
+) -> (Style, CfExtras) {
     let mut style = wb.styles.get(sh.style_id(c)).clone();
     if let Some(t) = sh.table_at(c) {
         style =
             gridcraft_engine::tables::table_cell_shown_style(wb, si, t, cf.table_edges(sh, t), c);
     }
     let Some(look) = cf.look(wb, si, c) else {
-        return (style, None, false);
+        return (style, CfExtras::default());
     };
     if let Some(st) = &look.style {
         if st.fill.pattern != PatternType::None {
@@ -605,7 +745,22 @@ fn effective_style(
             }
         }
     }
-    (style, look.scale_fill, look.hide_value)
+    let extras = CfExtras {
+        scale_fill: look.scale_fill,
+        hide_value: look.hide_value,
+        bar: look.bar.map(|(f, rgb, gradient)| (f, hex(rgb), gradient)),
+        icon: look.icon,
+    };
+    (style, extras)
+}
+
+/// What a conditional format adds to a cell besides its style.
+#[derive(Default)]
+struct CfExtras {
+    scale_fill: Option<[u8; 3]>,
+    hide_value: bool,
+    bar: Option<(f32, String, bool)>,
+    icon: Option<(String, usize)>,
 }
 
 fn fill_hex(style: &Style, wb: &Workbook) -> Option<String> {
@@ -736,7 +891,8 @@ fn cell_view(
     looks: &mut Looks<'_>,
 ) -> Option<CellView> {
     let v = sh.value(c);
-    let (mut style, scale_fill, hide_value) = effective_style(wb, si, sh, c, cf);
+    let (mut style, CfExtras { scale_fill, hide_value, bar, icon }) =
+        effective_style(wb, si, sh, c, cf);
     let formula = sh.cell(c).is_some_and(|x| x.formula.is_some());
     let mut flags = 0;
     if formula {
@@ -774,6 +930,8 @@ fn cell_view(
     let view = style_view(wb, &style, fill, general);
     if display.is_empty()
         && flags == 0
+        && bar.is_none()
+        && icon.is_none()
         && view == looks.default
         && !sh.cells.get(c).is_some_and(|x| !x.input_text().is_empty())
     {
@@ -790,5 +948,7 @@ fn cell_view(
         input,
         style,
         flags,
+        bar,
+        icon,
     })
 }

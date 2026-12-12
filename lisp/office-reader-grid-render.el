@@ -26,6 +26,7 @@
 
 (declare-function office-reader-grid-dyn-viewport "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-chart-svg "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-sparklines "office-reader-grid-dyn")
 
 (defgroup office-reader-grid nil
   "Spreadsheet (XLSX/CSV) mode of office-reader."
@@ -398,7 +399,8 @@ fetched."
                       :row-line (make-hash-table) :cell-pos (make-hash-table)
                       :col-x col-x :col-w col-w :col-px col-px :row-px row-px
                       :frozen new-frozen :gridlines gridlines)))
-        (office-reader-grid--insert layout quads)
+        (let ((office-reader-grid--sparklines (office-reader-grid--sparkline-table doc sheet)))
+          (office-reader-grid--insert layout quads))
         (cons layout quads)))))
 
 (defun office-reader-grid--merge-map (layout quads)
@@ -484,6 +486,115 @@ A cell that has both shows both when it is at least three columns wide."
                         'office-reader-grid-comment t)))
    (t str)))
 
+;;;; Data bars, icon sets and sparklines
+
+(defconst office-reader-grid--icon-glyphs
+  '(("Arrows" "▼" "▶" "▲")
+    ("Flags" "⚑" "⚑" "⚑")
+    ("TrafficLights" "●" "●" "●")
+    ("Signs" "◆" "▲" "●")
+    ("Symbols" "✖" "!" "✔")
+    ("Stars" "☆" "★" "★")
+    ("Triangles" "▼" "▬" "▲")
+    ("Quarters" "○" "◔" "◑" "◕" "●")
+    ("Rating" "▁" "▃" "▅" "▇" "█")
+    ("Boxes" "□" "▫" "◪" "▣" "■")
+    ("Ratings" "▁" "▃" "▅" "▇" "█"))
+  "Glyphs for the icons of each icon-set family, lowest first.
+A family lists three glyphs for a three-icon set; sets of four and five
+icons spread the same glyphs, or use their own list when it has that many.")
+
+(defconst office-reader-grid--icon-colors
+  '("#d9534f" "#f0ad4e" "#5cb85c")
+  "Low, middle and high icon colours; larger sets interpolate by position.")
+
+(defun office-reader-grid--icon-family (set)
+  "The family name of icon SET: \"3Arrows\" and \"4ArrowsGray\" are \"Arrows\"."
+  (let ((name (replace-regexp-in-string "\\`[0-9]+\\|Gray\\([0-9]*\\)\\'" "" set)))
+    (replace-regexp-in-string "[0-9]+\\'" "" name)))
+
+(defun office-reader-grid--icon (set index)
+  "Glyph of icon INDEX (0 lowest) of icon SET, coloured by its position."
+  (let* ((count (string-to-number (substring set 0 1)))
+         (count (if (<= 3 count 5) count 3))
+         (family (office-reader-grid--icon-family set))
+         (glyphs (or (cdr (assoc family office-reader-grid--icon-glyphs))
+                     (cdr (assoc "Arrows" office-reader-grid--icon-glyphs))))
+         (n (length glyphs))
+         (glyph (if (= n count)
+                    (nth index glyphs)
+                  (nth (round (* (/ (float index) (1- count)) (1- n))) glyphs)))
+         (colors office-reader-grid--icon-colors)
+         (color (if (string-search "Gray" set)
+                    "#808080"
+                  (nth (round (* (/ (float index) (1- count)) (1- (length colors)))) colors))))
+    (propertize glyph 'face (list :foreground color)
+                'office-reader-grid-icon (cons set index))))
+
+(defun office-reader-grid--mix (color other fraction)
+  "COLOR (#RRGGBB) mixed with OTHER (#RRGGBB) by FRACTION of OTHER."
+  (apply #'format "#%02x%02x%02x"
+         (cl-mapcar (lambda (a b) (round (+ (* (- 1 fraction) a) (* fraction b))))
+                    (mapcar (lambda (v) (/ v 257)) (color-values color))
+                    (mapcar (lambda (v) (/ v 257)) (color-values other)))))
+
+(defun office-reader-grid--apply-bar (str bar)
+  "STR with the data BAR (FRACTION COLOR GRADIENT) painted as a background."
+  (let* ((fraction (nth 0 bar))
+         (len (length str))
+         (n (min len (max (if (> fraction 0) 1 0) (round (* fraction len)))))
+         (background (let ((bg (face-background 'default nil t)))
+                       (if (and (stringp bg) (color-defined-p bg)) bg "#ffffff")))
+         (fill (office-reader-grid--mix (nth 1 bar) background 0.45))
+         (str (copy-sequence str)))
+    (when (> n 0)
+      (add-face-text-property 0 n (list :background fill) nil str)
+      (put-text-property 0 len 'office-reader-grid-data-bar fraction str))
+    str))
+
+(defconst office-reader-grid--spark-blocks "▁▂▃▄▅▆▇█"
+  "Eight bar heights for line and column sparklines.")
+
+(defun office-reader-grid--spark-sample (values width)
+  "VALUES resampled to at most WIDTH entries, keeping the first and the last."
+  (let ((n (length values)))
+    (if (<= n width)
+        values
+      (cl-loop for i below width
+               collect (nth (round (* i (/ (float (1- n)) (max 1 (1- width))))) values)))))
+
+(defun office-reader-grid--sparkline-string (spark width)
+  "SPARK, a plist from `office-reader-grid-dyn-sparklines', drawn in WIDTH columns."
+  (let* ((raw (office-reader-grid--spark-sample (plist-get spark :values) width))
+         (nums (delq nil (mapcar (lambda (v) (and (numberp v) v)) raw)))
+         (lo (if nums (apply #'min nums) 0))
+         (hi (if nums (apply #'max nums) 0))
+         (kind (plist-get spark :kind))
+         (body
+          (mapconcat
+           (lambda (v)
+             (cond
+              ((not (numberp v)) " ")
+              ((equal kind "winLoss") (cond ((> v 0) "▀") ((< v 0) "▄") (t "─")))
+              ((= hi lo) (string (aref office-reader-grid--spark-blocks 3)))
+              (t (string (aref office-reader-grid--spark-blocks
+                               (round (* 7 (/ (- v lo) (- hi lo)))))))))
+           raw "")))
+    (propertize (office-reader-grid--fit body width 'left nil)
+                'face (list :foreground (plist-get spark :color))
+                'office-reader-grid-sparkline kind)))
+
+(defun office-reader-grid--sparkline-table (doc sheet)
+  "Hash of cell key to sparkline plist for SHEET of DOC, or nil without any."
+  (when-let* ((sparks (office-reader--parse-json (office-reader-grid-dyn-sparklines doc sheet))))
+    (let ((table (make-hash-table)))
+      (dolist (spark sparks table)
+        (puthash (office-reader-grid--key (plist-get spark :row) (plist-get spark :col))
+                 spark table)))))
+
+(defvar office-reader-grid--sparklines nil
+  "Sparklines of the sheet being drawn: a hash of cell key to plist, or nil.")
+
 (defun office-reader-grid--insert (layout quads)
   "Insert the text of LAYOUT, filled from QUADS, into the empty buffer."
   (let* ((rows (office-reader-grid-layout-rows layout))
@@ -537,8 +648,20 @@ A cell that has both shows both when it is at least three columns wide."
                              (office-reader-grid--overflow-end cols i r text quads merges col-w fc))
                             (t i)))
                      (total (office-reader-grid--span-width cols i span-end col-w))
+                     (bar (and shown (> (length cell) 4) (aref cell 4)))
+                     (icon (and shown (> (length cell) 5) (aref cell 5)))
+                     (spark (and (not merge) office-reader-grid--sparklines
+                                 (gethash (office-reader-grid--key r c)
+                                          office-reader-grid--sparklines)))
+                     (body (cond
+                            (spark (office-reader-grid--sparkline-string spark total))
+                            ((and icon (>= total 4))
+                             (concat (office-reader-grid--icon (car icon) (cdr icon)) " "
+                                     (office-reader-grid--fit text (- total 2) halign
+                                                              number-p)))
+                            (t (office-reader-grid--fit text total halign number-p))))
                      (str (office-reader-grid--decorate
-                           (office-reader-grid--fit text total halign number-p)
+                           (if bar (office-reader-grid--apply-bar body bar) body)
                            (if shown flags 0) total))
                      (cell-face (if link (list 'office-reader-grid-hyperlink face) face))
                      (anchor-key (and merge (office-reader-grid--key (aref merge 0) (aref merge 1))))

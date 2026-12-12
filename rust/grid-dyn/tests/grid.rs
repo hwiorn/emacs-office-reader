@@ -334,3 +334,114 @@ fn objects_lists_shapes_charts_and_equations_with_anchor_ranges() {
     assert_eq!((chart["row"].as_u64(), chart["col"].as_u64()), (Some(1), Some(7)));
     assert!(chart["x"].as_f64().unwrap() > 0.0 && chart["y"].as_f64().unwrap() > 0.0);
 }
+
+/// A new workbook holding the numbers 10, 20, 30, 40 in A1:A4 under a header "N" in A1.
+fn numbers_doc() -> GridDoc {
+    let mut doc = GridDoc::new_workbook();
+    for (cell, input) in [("A1", "N"), ("A2", "10"), ("A3", "20"), ("A4", "30"), ("A5", "40")] {
+        doc.execute("cell.set", json!({"cell": cell, "input": input})).unwrap();
+    }
+    doc
+}
+
+#[test]
+fn data_bars_and_icons_reach_the_viewport() {
+    let mut doc = numbers_doc();
+    doc.execute(
+        "home.conditionalFormat",
+        json!({"range": "A2:A5", "rule": {"type": "dataBar"}}),
+    )
+    .unwrap();
+    let v = doc.viewport(0, 0, 0, 6, 1).unwrap();
+    let (low, _, _) = v.cell(1, 0).unwrap().bar.clone().expect("bar on A2");
+    let (high, color, _) = v.cell(4, 0).unwrap().bar.clone().expect("bar on A5");
+    assert!(high > low && (0.0..=1.0).contains(&high), "{low} {high}");
+    assert!(color.starts_with('#') && color.len() == 7, "{color}");
+    assert!(v.cell(0, 0).unwrap().bar.is_none(), "the header has no bar");
+
+    let mut icons = numbers_doc();
+    icons
+        .execute(
+            "home.conditionalFormat",
+            json!({"range": "A2:A5", "rule": {"type": "iconSet", "set": "3Arrows"}}),
+        )
+        .unwrap();
+    let v = icons.viewport(0, 0, 0, 6, 1).unwrap();
+    assert_eq!(v.cell(1, 0).unwrap().icon, Some(("3Arrows".into(), 0)));
+    assert_eq!(v.cell(4, 0).unwrap().icon, Some(("3Arrows".into(), 2)));
+}
+
+#[test]
+fn sparklines_carry_their_values() {
+    let mut doc = numbers_doc();
+    doc.execute(
+        "insert.sparkline",
+        json!({"range": "A2:A5", "location": "C2", "type": "column"}),
+    )
+    .unwrap();
+    let sparks = doc.sparklines(0).unwrap();
+    let first = &sparks[0];
+    assert_eq!((first["row"].as_u64(), first["col"].as_u64()), (Some(1), Some(2)));
+    assert_eq!(first["kind"], "column");
+    assert_eq!(first["values"], json!([10.0, 20.0, 30.0, 40.0]));
+    assert!(first["color"].as_str().unwrap().starts_with('#'));
+}
+
+#[test]
+fn comments_list_with_author_text_and_cell() {
+    let mut doc = numbers_doc();
+    doc.execute("review.newComment", json!({"cell": "A3", "text": "check this", "author": "Ada"}))
+        .unwrap();
+    let comments = doc.comments(0).unwrap();
+    assert_eq!(comments.as_array().unwrap().len(), 1);
+    assert_eq!(comments[0]["cell"], "A3");
+    assert_eq!(comments[0]["text"], "check this");
+    assert_eq!(comments[0]["author"], "Ada");
+    assert_eq!((comments[0]["row"].as_u64(), comments[0]["col"].as_u64()), (Some(2), Some(0)));
+}
+
+#[test]
+fn outline_lists_groups_with_levels_and_summaries() {
+    let mut doc = numbers_doc();
+    doc.execute("data.group", json!({"rows": "2:3"})).unwrap();
+    doc.execute("data.group", json!({"cols": "B:C"})).unwrap();
+    let outline = doc.outline(0).unwrap();
+    assert_eq!(outline["rows"]["maxLevel"], 1);
+    assert_eq!(outline["rows"]["lines"], json!([[1, 1], [2, 1]]));
+    let group = &outline["rows"]["groups"][0];
+    assert_eq!((group["start"].as_u64(), group["end"].as_u64()), (Some(1), Some(2)));
+    assert_eq!(group["summary"], 3);
+    assert_eq!(group["collapsed"], false);
+    assert_eq!(outline["cols"]["maxLevel"], 1);
+    doc.execute("data.hideDetail", json!({"rows": "2:3"})).unwrap();
+    assert_eq!(doc.outline(0).unwrap()["rows"]["groups"][0]["collapsed"], true);
+}
+
+#[test]
+fn sheets_report_the_tab_colour() {
+    let mut doc = GridDoc::new_workbook();
+    assert_eq!(doc.sheets().unwrap()[0].tab_color, None);
+    doc.execute("sheet.tabColor", json!({"color": "#FF0000"})).unwrap();
+    assert_eq!(doc.sheets().unwrap()[0].tab_color.as_deref(), Some("#FF0000"));
+}
+
+#[test]
+fn filter_checklist_round_trips_into_filter_params() {
+    let mut doc = numbers_doc();
+    doc.execute("selection.set", json!({"ranges": "A1:A5", "active": "A1"})).unwrap();
+    doc.execute("data.filter", json!({"range": "A1:A5"})).unwrap();
+    let choices = doc.filter_choices(0, 0).unwrap();
+    let labels: Vec<&str> =
+        choices.as_array().unwrap().iter().filter_map(|c| c["label"].as_str()).collect();
+    assert_eq!(labels, ["10", "20", "30", "40"]);
+    let mut edited = choices.clone();
+    for c in edited.as_array_mut().unwrap() {
+        c["checked"] = json!(c["label"] == "20" || c["label"] == "40");
+    }
+    let params = doc.filter_params(0, 0, &edited).unwrap();
+    assert_eq!(params["column"], "A");
+    assert_eq!(params["values"], json!(["20", "40"]));
+    doc.execute("data.filterBy", params).unwrap();
+    let v = doc.viewport(0, 0, 0, 6, 1).unwrap();
+    assert!(v.hidden_rows.contains(&1) && v.hidden_rows.contains(&3), "{:?}", v.hidden_rows);
+}
