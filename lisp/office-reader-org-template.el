@@ -1,0 +1,733 @@
+;;; office-reader-org-template.el --- Fill office templates from Org  -*- lexical-binding: t; -*-
+
+;; Copyright (C) 2026  The emacs-office-reader authors
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;;; Commentary:
+
+;; Org to documents through templates.  A template document (DOCX, DOTX,
+;; ODT, OTT, PPTX, POTX, XLSX, XLTX, HWPX, HWP) holds `{{placeholders}}'; the
+;; Org buffer holds the values (keywords, #+VAR:, properties, named tables
+;; and lists, subtrees bound with :TEMPLATE_FIELD:).  The engines of this
+;; package (wordcraft, deckcraft, gridcraft, rhwp) fill the template, one
+;; document or one per record (mail merge), by hand, in batch, from make, on
+;; save, with Babel evaluated first.  The syntax and the per-format reach are
+;; in docs/specs/2026-12-12-org-template-design.md.
+
+;;; Code:
+
+(require 'cl-lib)
+(require 'subr-x)
+(require 'json)
+(require 'org)
+(require 'org-element)
+(require 'ox-ascii)
+(require 'ob-emacs-lisp)
+(require 'office-reader)
+
+(defgroup office-reader-org-template nil
+  "Fill office templates from Org."
+  :group 'office-reader)
+
+(defcustom office-reader-org-template-date-format "%Y-%m-%d"
+  "Format of an Org timestamp used as a value (`format-time-string')."
+  :type 'string)
+
+(defcustom office-reader-org-template-missing 'error
+  "What a placeholder without an Org source does: `error', `leave' or `empty'.
+#+TEMPLATE_MISSING: in the Org buffer overrides it."
+  :type '(choice (const error) (const leave) (const empty)))
+
+(defcustom office-reader-org-template-babel nil
+  "Non-nil evaluates the named Babel source blocks before filling.
+Evaluation happens in a copy of the buffer and respects
+`org-confirm-babel-evaluate'.  #+TEMPLATE_BABEL: in the buffer enables it too."
+  :type 'boolean)
+
+(define-error 'office-reader-org-template-error "Org template" 'user-error)
+
+(defun office-reader-org-template--error (format &rest args)
+  "Signal an Org template error with the message FORMAT and ARGS."
+  (signal 'office-reader-org-template-error (list (apply #'format-message format args))))
+
+;;;; Template language
+
+(defconst office-reader-org-template--token-regexp "\\(\\\\\\)?{{\\([^{}\n]*\\)}}"
+  "A placeholder; a leading backslash makes it literal.")
+
+(defconst office-reader-org-template--name-regexp "\\`\\(?:\\.\\|@?[[:alnum:]_.-]+\\)\\'"
+  "A placeholder name: `.', or letters, digits, `_', `-' and `.', `@' first for counters.")
+
+(defun office-reader-org-template--key (string)
+  "Normalised name of STRING: lower case, runs of other characters one `_'."
+  (let ((key (replace-regexp-in-string "[^[:alnum:]_]+" "_" (downcase (string-trim string)))))
+    (string-trim key "_+" "_+")))
+
+(defun office-reader-org-template--token (raw content)
+  "The node for the placeholder RAW whose text between the braces is CONTENT."
+  (let ((content (string-trim content)))
+    (cond
+     ((string-empty-p content)
+      (office-reader-org-template--error "empty placeholder %s" raw))
+     ((string-prefix-p "!" content) (list 'comment raw))
+     ((string= content "else") (list 'else raw))
+     ((string-match "\\`#\\(if\\|unless\\)[ \t]+\\(.+\\)\\'" content)
+      (office-reader-org-template--checked-name raw (match-string 2 content))
+      (list 'if-open raw (string-trim (match-string 2 content)) (equal (match-string 1 content) "unless")))
+     ((string-match "\\`/\\(if\\|unless\\)\\'" content) (list 'if-close raw (match-string 1 content)))
+     ((member content '("#if" "#unless"))
+      (office-reader-org-template--error "%s needs a name" raw))
+     ((string-prefix-p "#" content)
+      (let ((name (string-trim (substring content 1))))
+        (office-reader-org-template--checked-name raw name)
+        (list 'section-open raw name)))
+     ((string-prefix-p "/" content)
+      (let ((name (string-trim (substring content 1))))
+        (office-reader-org-template--checked-name raw name)
+        (list 'section-close raw name)))
+     ((string-prefix-p "img:" content)
+      (let ((name (string-trim (substring content 4))))
+        (office-reader-org-template--checked-name raw name)
+        (list 'img raw name)))
+     (t (office-reader-org-template--checked-name raw content)
+        (list 'var raw content)))))
+
+(defun office-reader-org-template--checked-name (raw name)
+  "Signal unless NAME (of the placeholder RAW) is a valid placeholder name."
+  (unless (string-match-p office-reader-org-template--name-regexp name)
+    (office-reader-org-template--error
+     "%s is not a placeholder (write \\{{ for literal braces)" raw)))
+
+(defun office-reader-org-template--scan (string)
+  "Flat list of nodes of STRING: (text S), (escape RAW) and placeholder tokens."
+  (let ((pos 0) nodes)
+    (while (string-match office-reader-org-template--token-regexp string pos)
+      (let ((beg (match-beginning 0)) (end (match-end 0)))
+        (when (> beg pos) (push (list 'text (substring string pos beg)) nodes))
+        (push (if (match-beginning 1)
+                  (list 'escape (match-string 0 string))
+                (office-reader-org-template--token (match-string 0 string) (match-string 2 string)))
+              nodes)
+        (setq pos end)))
+    (when (< pos (length string)) (push (list 'text (substring string pos)) nodes))
+    (nreverse nodes)))
+
+(defun office-reader-org-template--parse (string)
+  "Parse the template text STRING into a tree.
+Nodes: (text S) (escape RAW) (comment RAW) (var RAW NAME) (img RAW NAME)
+(section RAW NAME CHILDREN CLOSE-RAW) and
+\(if RAW NAME NEGATE THEN ELSE CLOSE-RAW ELSE-RAW)."
+  (car (office-reader-org-template--parse-block
+        (office-reader-org-template--scan string) nil)))
+
+(defun office-reader-org-template--parse-block (flat open)
+  "Parse the nodes FLAT up to the close of OPEN (nil: to the end).
+Return (NODES REST CLOSE ELSE-RAW ELSE-NODES); NODES is the part before an else."
+  (let (nodes then else-raw)
+    (cl-block nil
+      (while flat
+        (let ((node (pop flat)))
+          (pcase (car node)
+            ('section-open
+             (pcase-let ((`(,children ,rest ,close) (office-reader-org-template--parse-block flat node)))
+               (push (list 'section (nth 1 node) (nth 2 node) children (nth 1 close)) nodes)
+               (setq flat rest)))
+            ('if-open
+             (pcase-let ((`(,then-nodes ,rest ,close ,else-token ,else-nodes)
+                          (office-reader-org-template--parse-block flat node)))
+               (push (list 'if (nth 1 node) (nth 2 node) (nth 3 node) then-nodes else-nodes
+                           (nth 1 close) else-token)
+                     nodes)
+               (setq flat rest)))
+            ('else
+             (unless (eq (car open) 'if-open)
+               (office-reader-org-template--error "%s outside {{#if}}" (nth 1 node)))
+             (when else-raw
+               (office-reader-org-template--error "two %s in one {{#if}}" (nth 1 node)))
+             (setq then (nreverse nodes) nodes nil else-raw (nth 1 node)))
+            ('section-close
+             (unless (eq (car open) 'section-open)
+               (office-reader-org-template--error "%s closes nothing" (nth 1 node)))
+             (unless (equal (nth 2 node) (nth 2 open))
+               (office-reader-org-template--error "%s does not close %s" (nth 1 node) (nth 1 open)))
+             (cl-return (list (nreverse nodes) flat node)))
+            ('if-close
+             (unless (eq (car open) 'if-open)
+               (office-reader-org-template--error "%s closes nothing" (nth 1 node)))
+             (unless (equal (nth 2 node) (if (nth 3 open) "unless" "if"))
+               (office-reader-org-template--error "%s does not close %s" (nth 1 node) (nth 1 open)))
+             (cl-return (if else-raw
+                            (list then flat node else-raw (nreverse nodes))
+                          (list (nreverse nodes) flat node nil nil))))
+            (_ (push node nodes)))))
+      (when open
+        (office-reader-org-template--error "%s is never closed" (nth 1 open)))
+      (list (nreverse nodes) nil))))
+
+(defun office-reader-org-template--tokens (nodes)
+  "Placeholder nodes of the tree NODES in document order, nested ones included."
+  (cl-loop for node in nodes
+           append (pcase (car node)
+                    ((or 'var 'img) (list node))
+                    ('section (cons node (office-reader-org-template--tokens (nth 3 node))))
+                    ('if (append (list node)
+                                 (office-reader-org-template--tokens (nth 4 node))
+                                 (office-reader-org-template--tokens (nth 5 node)))))))
+
+;;;; Context
+
+(cl-defstruct (office-reader-org-template-ctx (:constructor office-reader-org-template--make-ctx)
+                                              (:copier nil))
+  "What an Org buffer offers a template.
+VARS maps a normalised name to a value, ORIGINS to a description of its
+source, GROUPS the normalised title of each headline with sub-headlines to
+their records; FRAME is VARS as an alist; JOBS, MERGE and OPTIONS are the keyword
+settings; DIRECTORY and FILE locate the Org buffer."
+  (vars (make-hash-table :test #'equal))
+  (origins (make-hash-table :test #'equal))
+  (groups (make-hash-table :test #'equal))
+  frame jobs merge options directory file)
+
+;; Values: a string, (:records LIST-OF-ALISTS), (:record ALIST),
+;; (:rich ORG-TEXT) or (:image FILE).
+
+(defun office-reader-org-template--set (ctx name value origin)
+  "Bind NAME to VALUE in CTX, found in ORIGIN."
+  (let ((key (office-reader-org-template--key name)))
+    (unless (string-empty-p key)
+      (puthash key value (office-reader-org-template-ctx-vars ctx))
+      (puthash key origin (office-reader-org-template-ctx-origins ctx)))))
+
+(defun office-reader-org-template--plain-inline (objects)
+  "Text of the Org OBJECTS without link syntax or text properties."
+  (let ((text (string-trim (substring-no-properties (org-element-interpret-data objects)))))
+    (setq text (replace-regexp-in-string "\\[\\[[^]]*\\]\\[\\([^]]*\\)\\]\\]" "\\1" text))
+    (replace-regexp-in-string "\\[\\[\\([^]]*\\)\\]\\]" "\\1" text)))
+
+(defun office-reader-org-template--timestamp (value)
+  "VALUE with an Org timestamp turned into a formatted date."
+  (if (string-match org-ts-regexp value)
+      (format-time-string office-reader-org-template-date-format
+                          (apply #'encode-time (org-parse-time-string (match-string 0 value))))
+    value))
+
+(defun office-reader-org-template--keyword-values (tree)
+  "List of (KEY . VALUE) of the keywords of TREE in buffer order, keys upper case."
+  (org-element-map tree 'keyword
+    (lambda (k) (cons (upcase (org-element-property :key k))
+                      (string-trim (org-element-property :value k))))))
+
+(defun office-reader-org-template--truthy-word (value)
+  "Whether the keyword VALUE reads as yes."
+  (not (member (downcase value) '("" "nil" "no" "false" "0" "off"))))
+
+(defun office-reader-org-template--var-split (value)
+  "Name and value of the text of a #+VAR: line."
+  (if (string-match "\\`\\([^ \t=]+\\)\\(?:[ \t]*=[ \t]*\\|[ \t]+\\)\\(.*\\)\\'" value)
+      (let ((text (match-string 2 value)) (name (match-string 1 value)))
+        (cons name (if (string-match "\\`\"\\(.*\\)\"\\'" text) (match-string 1 text) text)))
+    (cons (string-trim value) "")))
+
+(defun office-reader-org-template--link-file (text directory)
+  "Absolute file of the first file link (or the bare path) in TEXT, or nil."
+  (let ((path (cond ((string-match "\\[\\[\\(?:file:\\)?\\([^]:]+\\)\\(?:::[^]]*\\)?\\]\\(?:\\[[^]]*\\]\\)?\\]" text)
+                     (match-string 1 text))
+                    ((string-match "\\`file:\\(.+\\)\\'" (string-trim text)) (match-string 1 (string-trim text)))
+                    (t nil))))
+    (and path (expand-file-name path directory))))
+
+(defun office-reader-org-template--table-records (table)
+  "Records of the Org TABLE element: header row names the fields, else `col1'..."
+  (let* ((rows (cl-remove-if-not (lambda (row) (eq (org-element-property :type row) 'standard))
+                                 (org-element-contents table)))
+         (all (org-element-contents table))
+         (rule (cl-position-if (lambda (row) (eq (org-element-property :type row) 'rule)) all))
+         (header (and rule (> rule 0) (car rows)))
+         (data (if header (cdr rows) rows))
+         (cells (lambda (row) (mapcar (lambda (cell) (office-reader-org-template--plain-inline
+                                                      (org-element-contents cell)))
+                                      (org-element-contents row))))
+         (keys (if header
+                   (cl-loop for text in (funcall cells header) for i from 1
+                            collect (let ((key (office-reader-org-template--key text)))
+                                      (if (string-empty-p key) (format "col%d" i) key)))
+                 (cl-loop for _ in (funcall cells (or (car data) (car rows))) for i from 1
+                          collect (format "col%d" i)))))
+    (mapcar (lambda (row) (cl-mapcar #'cons keys (append (funcall cells row)
+                                                         (make-list (max 0 (- (length keys) (length (funcall cells row)))) ""))))
+            data)))
+
+(defun office-reader-org-template--list-records (list)
+  "Records of the top-level items of the Org plain LIST."
+  (mapcar
+   (lambda (item)
+     (let* ((paragraph (cl-find 'paragraph (org-element-contents item) :key #'org-element-type))
+            (text (if paragraph (office-reader-org-template--plain-inline (org-element-contents paragraph)) ""))
+            (tag (org-element-property :tag item)))
+       (if tag
+           `(("." . ,text) ("item" . ,text)
+             ("term" . ,(office-reader-org-template--plain-inline tag)))
+         `(("." . ,text) ("item" . ,text)))))
+   (org-element-contents list)))
+
+(defun office-reader-org-template--element-source (element)
+  "Org source text of the contents of ELEMENT."
+  (string-trim-right
+   (buffer-substring-no-properties (org-element-property :contents-begin element)
+                                   (org-element-property :contents-end element))))
+
+(defun office-reader-org-template--element-value (element directory)
+  "The value an Org ELEMENT (named or a result) stands for, or nil."
+  (pcase (org-element-type element)
+    ('table (list :records (office-reader-org-template--table-records element)))
+    ('plain-list (list :records (office-reader-org-template--list-records element)))
+    ('fixed-width (string-trim-right (substring-no-properties (org-element-property :value element))))
+    ('example-block (string-trim-right (substring-no-properties (org-element-property :value element))))
+    ('paragraph
+     (let* ((text (string-trim (buffer-substring-no-properties
+                                (org-element-property :contents-begin element)
+                                (org-element-property :contents-end element))))
+            (file (and (string-match-p "\\`\\[\\[[^]]+\\]\\(?:\\[[^]]*\\]\\)?\\]\\'" text)
+                       (office-reader-org-template--link-file text directory))))
+       (if file (list :image file) (list :rich (concat text "\n")))))
+    ('src-block (string-trim-right (substring-no-properties (org-element-property :value element))))
+    ((or 'quote-block 'special-block 'center-block)
+     (and (org-element-property :contents-begin element)
+          (list :rich (concat (office-reader-org-template--element-source element) "\n"))))))
+
+(defun office-reader-org-template--element-name (element)
+  "The #+NAME: or #+RESULTS: name of ELEMENT, or nil."
+  (or (org-element-property :name element)
+      (car-safe (org-element-property :results element))))
+
+(defun office-reader-org-template--describe (value)
+  "Short description of the kind and size of VALUE."
+  (pcase value
+    (`(:records ,records) (format "%d record%s" (length records) (if (= (length records) 1) "" "s")))
+    (`(:record . ,_) "record")
+    (`(:rich . ,_) "formatted text")
+    (`(:image . ,_) "picture")
+    (_ "text")))
+
+(defun office-reader-org-template--headline-properties (headline)
+  "Alist (NAME . VALUE) of the property drawer of HEADLINE."
+  (let ((section (cl-find 'section (org-element-contents headline) :key #'org-element-type)))
+    (when-let* ((drawer (and section
+                             (cl-find 'property-drawer (org-element-contents section) :key #'org-element-type))))
+      (mapcar (lambda (p) (cons (org-element-property :key p) (or (org-element-property :value p) "")))
+              (org-element-contents drawer)))))
+
+(defun office-reader-org-template--headline-body (headline)
+  "Org text of the section of HEADLINE after its drawers, without sub-headlines."
+  (let* ((section (cl-find 'section (org-element-contents headline) :key #'org-element-type))
+         (body (and section
+                    (cl-find-if-not (lambda (e) (memq (org-element-type e) '(property-drawer planning drawer)))
+                                    (org-element-contents section)))))
+    (if body
+        (concat (string-trim-right
+                 (buffer-substring-no-properties (org-element-property :begin body)
+                                                 (org-element-property :contents-end section)))
+                "\n")
+      "")))
+
+(defun office-reader-org-template--headline-records (headlines)
+  "Records of the HEADLINES: title, todo, tags, level, body, children and properties.
+Every record gets every property name of its siblings, empty when absent."
+  (let* ((records
+          (mapcar
+           (lambda (h)
+             (append
+              `(("title" . ,(substring-no-properties (org-element-property :raw-value h)))
+                ("todo" . ,(substring-no-properties (or (org-element-property :todo-keyword h) "")))
+                ("tags" . ,(mapconcat #'substring-no-properties (org-element-property :tags h) ", "))
+                ("level" . ,(number-to-string (org-element-property :level h)))
+                ("body" . (:rich ,(office-reader-org-template--headline-body h)))
+                ("children" . (:records
+                               ,(office-reader-org-template--headline-records
+                                 (cl-remove-if-not (lambda (e) (eq (org-element-type e) 'headline))
+                                                   (org-element-contents h))))))
+              (mapcar (lambda (p) (cons (office-reader-org-template--key (car p)) (cdr p)))
+                      (office-reader-org-template--headline-properties h))))
+           headlines))
+         (keys (delete-dups (cl-loop for r in records append (mapcar #'car r)))))
+    (mapcar (lambda (r) (mapcar (lambda (key) (or (assoc key r) (cons key ""))) keys)) records)))
+
+(defun office-reader-org-template--collect-jobs (ctx keywords)
+  "Read the #+TEMPLATE: family of KEYWORDS (list of (KEY . VALUE)) into CTX."
+  (let (jobs merge options pending-output)
+    (dolist (kw keywords)
+      (let ((value (cdr kw)))
+        (pcase (car kw)
+          ("TEMPLATE" (push (list :template value) jobs)
+           (when pending-output (setf (plist-get (car jobs) :output) pending-output pending-output nil)))
+          ("TEMPLATE_OUTPUT" (if jobs (setf (plist-get (car jobs) :output) value) (setq pending-output value)))
+          ("MERGE_SOURCE" (setf (plist-get merge :source) value))
+          ("MERGE_OUTPUT" (setf (plist-get merge :output) value))
+          ("MERGE_COMBINE" (when (office-reader-org-template--truthy-word value)
+                             (setf (plist-get merge :combine) t)))
+          ("TEMPLATE_MISSING"
+           (unless (member value '("error" "leave" "empty"))
+             (office-reader-org-template--error "#+TEMPLATE_MISSING: %s is not error, leave or empty" value))
+           (setf (plist-get options :missing) (intern value)))
+          ("TEMPLATE_BABEL" (when (office-reader-org-template--truthy-word value)
+                              (setf (plist-get options :babel) t))))))
+    (setf (office-reader-org-template-ctx-jobs ctx) (nreverse jobs)
+          (office-reader-org-template-ctx-merge ctx)
+          (cl-loop for key in '(:source :output :combine)
+                   when (plist-get merge key) append (list key (plist-get merge key)))
+          (office-reader-org-template-ctx-options ctx) options)))
+
+(defun office-reader-org-template--collect-values (ctx tree keywords)
+  "Fill CTX with the values of the Org TREE (and its KEYWORDS)."
+  (let ((directory (office-reader-org-template-ctx-directory ctx))
+        (headlines (org-element-map tree 'headline #'identity)))
+    (office-reader-org-template--set
+     ctx "today" (format-time-string office-reader-org-template-date-format) "built in")
+    (office-reader-org-template--set
+     ctx "now" (format-time-string (concat office-reader-org-template-date-format " %H:%M")) "built in")
+    (dolist (key '("TITLE" "AUTHOR" "DATE" "EMAIL" "DESCRIPTION" "LANGUAGE"))
+      (when-let* ((values (cl-loop for kw in keywords when (equal (car kw) key) collect (cdr kw))))
+        (office-reader-org-template--set
+         ctx key (office-reader-org-template--timestamp (string-join values " ")) (format "#+%s:" key))))
+    (let ((top (car (org-element-contents tree))))
+      (when (eq (org-element-type top) 'section)
+        (dolist (drawer (cl-remove-if-not (lambda (e) (eq (org-element-type e) 'property-drawer))
+                                          (org-element-contents top)))
+          (dolist (p (org-element-contents drawer))
+            (office-reader-org-template--set
+             ctx (org-element-property :key p) (or (org-element-property :value p) "")
+             "file property")))))
+    (dolist (kw keywords)
+      (when (equal (car kw) "PROPERTY")
+        (let ((pair (office-reader-org-template--var-split (cdr kw))))
+          (office-reader-org-template--set ctx (car pair) (cdr pair) "#+PROPERTY:"))))
+    (dolist (pass '(code named))
+      (org-element-map tree '(table plain-list paragraph src-block example-block fixed-width
+                              quote-block special-block center-block)
+        (lambda (e)
+          (when-let* ((name (office-reader-org-template--element-name e))
+                      (value (and (eq (eq (org-element-type e) 'src-block) (eq pass 'code))
+                                  (office-reader-org-template--element-value e directory))))
+            (office-reader-org-template--set
+             ctx name value
+             (format "named %s `%s' (%s)"
+                     (pcase (org-element-type e)
+                       ('table "table") ('plain-list "list") ('paragraph "paragraph")
+                       ('src-block "source block") (_ "block"))
+                     name (office-reader-org-template--describe value)))))))
+    (dolist (h headlines)
+      (when-let* ((children (cl-remove-if-not (lambda (e) (eq (org-element-type e) 'headline))
+                                              (org-element-contents h))))
+        (puthash (office-reader-org-template--key (org-element-property :raw-value h))
+                 (list :records (office-reader-org-template--headline-records children))
+                 (office-reader-org-template-ctx-groups ctx)))
+      (when-let* ((name (org-element-property :TEMPLATE_FIELD h)))
+        (let ((record (car (office-reader-org-template--headline-records (list h)))))
+          (office-reader-org-template--set
+           ctx name (list :record record)
+           (format "subtree `%s' (:TEMPLATE_FIELD: %s)"
+                   (substring-no-properties (org-element-property :raw-value h)) name)))))
+    (dolist (kw keywords)
+      (when (equal (car kw) "VAR")
+        (let* ((pair (office-reader-org-template--var-split (cdr kw)))
+               (file (and (string-match-p "\\`\\[\\[" (cdr pair))
+                          (office-reader-org-template--link-file (cdr pair) directory))))
+          (office-reader-org-template--set
+           ctx (car pair) (if file (list :image file) (cdr pair)) "#+VAR:"))))))
+
+(defun office-reader-org-template--evaluate-babel ()
+  "Run the named source blocks of the current buffer, which is a copy."
+  (dolist (marker (mapcar #'copy-marker
+                          (delq nil (org-element-map (org-element-parse-buffer) 'src-block
+                                      (lambda (b) (and (org-element-property :name b)
+                                                       (org-element-property :begin b)))))))
+    (when (and noninteractive org-confirm-babel-evaluate)
+      (office-reader-org-template--error
+       "Babel evaluation needs `org-confirm-babel-evaluate' set to nil in batch"))
+    (goto-char marker)
+    (condition-case err
+        (org-babel-execute-src-block)
+      (user-error (office-reader-org-template--error "Babel: %s" (error-message-string err))))))
+
+(defun office-reader-org-template-collect (&optional buffer babel)
+  "Collect the template context of the Org BUFFER (default the current one).
+With BABEL, or when `office-reader-org-template-babel' or #+TEMPLATE_BABEL:
+asks for it, the named source blocks run first in a copy of the buffer."
+  (with-current-buffer (or buffer (current-buffer))
+    (let ((file buffer-file-name)
+          (directory (file-name-as-directory (expand-file-name default-directory)))
+          (text (buffer-substring-no-properties (point-min) (point-max))))
+      (with-temp-buffer
+        (insert text)
+        (setq default-directory directory)
+        (let ((org-inhibit-startup t)) (org-mode))
+        (when (or babel office-reader-org-template-babel
+                  (save-excursion
+                    (goto-char (point-min))
+                    (and (re-search-forward "^#\\+TEMPLATE_BABEL:[ \t]*\\(.*\\)$" nil t)
+                         (office-reader-org-template--truthy-word (match-string 1)))))
+          (office-reader-org-template--evaluate-babel))
+        (let* ((tree (org-element-parse-buffer))
+               (keywords (office-reader-org-template--keyword-values tree))
+               (ctx (office-reader-org-template--make-ctx :directory directory :file file)))
+          (office-reader-org-template--collect-jobs ctx keywords)
+          (office-reader-org-template--collect-values ctx tree keywords)
+          (setf (office-reader-org-template-ctx-frame ctx)
+                (let (frame)
+                  (maphash (lambda (key value) (push (cons key value) frame))
+                           (office-reader-org-template-ctx-vars ctx))
+                  frame))
+          ctx)))))
+
+;;;; Scopes and values
+
+(defun office-reader-org-template--global-scope (ctx)
+  "The scope holding only the document-level values of CTX."
+  (list (office-reader-org-template-ctx-frame ctx)))
+
+(defun office-reader-org-template--lookup (scope name)
+  "Value of the placeholder NAME in SCOPE (a list of frames, innermost first), or nil."
+  (cdr (office-reader-org-template--resolve scope name)))
+
+(defun office-reader-org-template--segments (name)
+  "Path segments of NAME: normalised keys, or the counter or `.' kept as written."
+  (if (or (string-prefix-p "@" name) (equal name "."))
+      (list name)
+    (mapcar #'office-reader-org-template--key (split-string name "\\." t))))
+
+(defun office-reader-org-template--resolve (scope name)
+  "Cons (FRAME . VALUE) of NAME in SCOPE, or nil."
+  (let* ((segments (office-reader-org-template--segments name))
+         (frame (cl-find-if (lambda (f) (assoc (car segments) f)) scope))
+         (value (and frame (cdr (assoc (car segments) frame)))))
+    (dolist (segment (cdr segments))
+      (setq value (pcase value
+                    (`(:record ,alist) (cdr (assoc segment alist))))))
+    (and value (cons frame value))))
+
+(defun office-reader-org-template--truthy (value)
+  "Whether VALUE counts as true in a condition."
+  (pcase value
+    ((pred stringp) (let ((v (downcase (string-trim value))))
+                      (not (member v '("" "false" "no" "nil" "0" "off")))))
+    (`(:records ,records) (and records t))
+    (`nil nil)
+    (_ t)))
+
+(defun office-reader-org-template--org-plain (org)
+  "Plain text of the Org text ORG."
+  (string-trim
+   (substring-no-properties
+    (org-export-string-as org 'ascii t '(:with-toc nil :section-numbers nil :ascii-text-width 100000)))))
+
+(defun office-reader-org-template--value-text (value name)
+  "Text of VALUE, the value of NAME, where plain text is wanted."
+  (pcase value
+    ((pred stringp) value)
+    (`(:rich ,org) (office-reader-org-template--org-plain org))
+    (`(:record ,alist)
+     (if-let* ((body (cdr (assoc "body" alist))))
+         (office-reader-org-template--value-text body name)
+       (office-reader-org-template--error "{{%s}} is a record; name one of its fields ({{%s.title}})" name name)))
+    (`(:records . ,_)
+     (office-reader-org-template--error "{{%s}} is a table or list; repeat it with {{#%s}} ... {{/%s}}" name name name))
+    (`(:image ,file) (office-reader-org-template--error "{{%s}} is the picture %s; use {{img:%s}}" name file name))
+    (_ (office-reader-org-template--error "{{%s}} has no text" name))))
+
+(defun office-reader-org-template--source-of (frame name ctx)
+  "Description of where NAME was found, in the scope FRAME."
+  (let ((key (car (office-reader-org-template--segments name))))
+    (if (eq frame (and ctx (office-reader-org-template-ctx-frame ctx)))
+        (gethash key (office-reader-org-template-ctx-origins ctx) "")
+      (or (cdr (assoc "@source" frame)) "record"))))
+
+(defun office-reader-org-template--frames (value name origin)
+  "Frames the section NAME with VALUE (of ORIGIN) repeats over, innermost data first."
+  (let* ((records (pcase value
+                    (`(:records ,list) list)
+                    (`(:record ,alist) (list alist))
+                    ((pred stringp) (and (office-reader-org-template--truthy value)
+                                         (list `(("." . ,value)))))
+                    ('nil nil)
+                    (_ (list nil))))
+         (count (length records)))
+    (cl-loop for record in records for i from 1
+             collect (append `(("@index" . ,(number-to-string i))
+                               ("@count" . ,(number-to-string count))
+                               ("@first" . ,(if (= i 1) "yes" ""))
+                               ("@last" . ,(if (= i count) "yes" ""))
+                               ("@source" . ,(format "field of %s" origin)))
+                             record))))
+
+(defun office-reader-org-template--section-value (scope name ctx missing)
+  "Value for the section or condition NAME in SCOPE, or `missing' handling.
+Return (VALUE . ORIGIN); signal under MISSING `error' when NAME is unknown."
+  (let ((found (office-reader-org-template--resolve scope name)))
+    (cond (found (cons (cdr found) (office-reader-org-template--source-of (car found) name ctx)))
+          ((eq missing 'error)
+           (office-reader-org-template--error "unknown placeholder {{%s}}: no Org source gives it a value" name))
+          (t (cons nil "")))))
+
+;;;; Rendering in plain text
+
+(defvar office-reader-org-template--value-transform nil
+  "Function applied to every value `office-reader-org-template--render-string' inserts.")
+
+(defun office-reader-org-template--render-string (string scope ctx &optional missing)
+  "Render the template text STRING in SCOPE.
+MISSING (`error', `leave' or `empty') says what an unknown placeholder does;
+the default comes from CTX."
+  (let ((missing (or missing (plist-get (office-reader-org-template-ctx-options ctx) :missing)
+                     office-reader-org-template-missing)))
+    (office-reader-org-template--render-nodes
+     (office-reader-org-template--parse string) scope ctx missing)))
+
+(defun office-reader-org-template--render-nodes (nodes scope ctx missing)
+  "Text of NODES rendered in SCOPE under the MISSING policy."
+  (mapconcat
+   (lambda (node)
+     (pcase (car node)
+       ('text (nth 1 node))
+       ('escape (substring (nth 1 node) 1))
+       ('comment "")
+       ('img (office-reader-org-template--error "%s is a picture, which text cannot hold" (nth 1 node)))
+       ('var
+        (let ((found (office-reader-org-template--resolve scope (nth 2 node))))
+          (cond
+           (found (let ((text (office-reader-org-template--value-text (cdr found) (nth 2 node))))
+                    (if office-reader-org-template--value-transform
+                        (funcall office-reader-org-template--value-transform text)
+                      text)))
+           ((eq missing 'error)
+            (office-reader-org-template--error "unknown placeholder %s: no Org source gives it a value" (nth 1 node)))
+           ((eq missing 'leave) (nth 1 node))
+           (t ""))))
+       ('section
+        (pcase-let ((`(,value . ,origin) (office-reader-org-template--section-value
+                                          scope (nth 2 node) ctx missing)))
+          (mapconcat (lambda (frame)
+                       (office-reader-org-template--render-nodes (nth 3 node) (cons frame scope) ctx missing))
+                     (office-reader-org-template--frames value (nth 2 node) origin) "")))
+       ('if
+        (let* ((value (car (office-reader-org-template--section-value scope (nth 2 node) ctx missing)))
+               (on (eq (office-reader-org-template--truthy value) (not (nth 3 node)))))
+          (office-reader-org-template--render-nodes (if on (nth 4 node) (nth 5 node)) scope ctx missing)))))
+   nodes ""))
+
+;;;; Validation
+
+(defun office-reader-org-template--validate-tree (tree ctx &optional scope)
+  "Report on every placeholder of TREE against CTX: a list of plists.
+Each has :placeholder, :kind (`var', `img', `section' or `if'), :status
+\(`ok' or `missing') and :source, a description of the Org source."
+  (let ((scope (or scope (office-reader-org-template--global-scope ctx)))
+        report seen)
+    (cl-labels
+        ((note (placeholder kind source)
+           (let ((entry (list :placeholder placeholder :kind kind
+                              :status (if source 'ok 'missing) :source (or source ""))))
+             (unless (member (list placeholder kind (and source t)) seen)
+               (push (list placeholder kind (and source t)) seen)
+               (push entry report))))
+         (describe (scope name)
+           (when-let* ((found (office-reader-org-template--resolve scope name)))
+             (office-reader-org-template--source-of (car found) name ctx)))
+         (walk (nodes scope)
+           (dolist (node nodes)
+             (pcase (car node)
+               ('var (note (nth 2 node) 'var (describe scope (nth 2 node))))
+               ('img (note (concat "img:" (nth 2 node)) 'img
+                           (and (office-reader-org-template--image-file scope (nth 2 node) ctx)
+                                (or (describe scope (nth 2 node)) "file"))))
+               ('section
+                (let* ((found (office-reader-org-template--resolve scope (nth 2 node)))
+                       (origin (describe scope (nth 2 node))))
+                  (note (nth 2 node) 'section origin)
+                  (when found
+                    (when-let* ((frame (car (office-reader-org-template--frames
+                                             (cdr found) (nth 2 node) origin))))
+                      (walk (nth 3 node) (cons frame scope))))))
+               ('if
+                (note (nth 2 node) 'if (describe scope (nth 2 node)))
+                (walk (nth 4 node) scope)
+                (walk (nth 5 node) scope))))))
+      (walk tree scope))
+    (nreverse report)))
+
+;;;; Pictures
+
+(defun office-reader-org-template--image-file (scope name ctx)
+  "Absolute picture file the placeholder {{img:NAME}} stands for in SCOPE, or nil."
+  (let* ((directory (office-reader-org-template-ctx-directory ctx))
+         (found (cdr (office-reader-org-template--resolve scope name)))
+         (file (pcase found
+                 (`(:image ,file) file)
+                 ((pred stringp) (or (office-reader-org-template--link-file found directory)
+                                     (expand-file-name found directory)))
+                 (`(:rich ,org) (office-reader-org-template--link-file org directory))
+                 (`(:record ,alist)
+                  (let ((body (cdr (assoc "body" alist))))
+                    (and (eq (car-safe body) :rich)
+                         (office-reader-org-template--link-file (cadr body) directory))))
+                 (_ nil))))
+    (or (and file (file-exists-p file) file)
+        (and (null found) (let ((literal (expand-file-name name directory)))
+                            (and (file-regular-p literal) literal))))))
+
+;;;; Merge records and output names
+
+(defun office-reader-org-template--merge-records (ctx source)
+  "Records of the merge SOURCE of CTX: a name or the title of a headline."
+  (let* ((key (office-reader-org-template--key source))
+         (value (gethash key (office-reader-org-template-ctx-vars ctx)))
+         (value (if (eq (car-safe value) :record)
+                    (cdr (assoc "children" (cadr value)))
+                  (or value (gethash key (office-reader-org-template-ctx-groups ctx))))))
+    (pcase value
+      (`(:records ,records) records)
+      (_ (office-reader-org-template--error
+          "#+MERGE_SOURCE: %s is no named table, named list or headline with sub-headlines" source)))))
+
+(defun office-reader-org-template--safe-file-part (text)
+  "TEXT made safe to sit inside a file name."
+  (let ((safe (string-trim (replace-regexp-in-string "[/\\\\:*?\"<>|\n\r\t]+" "-" text) "[ -]+" "[ -]+")))
+    (if (member safe '("" "." "..")) "_" safe)))
+
+(defun office-reader-org-template--record-scope (ctx record index count)
+  "Scope of CTX with RECORD (number INDEX of COUNT) in front."
+  (cons (append `(("@index" . ,(number-to-string index))
+                  ("@count" . ,(number-to-string count))
+                  ("@source" . "merge record"))
+                record)
+        (office-reader-org-template--global-scope ctx)))
+
+(defun office-reader-org-template--merge-outputs (ctx records pattern base)
+  "Output files for RECORDS from PATTERN, relative to the directory BASE."
+  (let ((seen (make-hash-table :test #'equal))
+        (count (length records)))
+    (cl-loop for record in records for i from 1
+             collect
+             (let* ((office-reader-org-template--value-transform #'office-reader-org-template--safe-file-part)
+                    (name (expand-file-name
+                           (office-reader-org-template--render-string
+                            pattern (office-reader-org-template--record-scope ctx record i count) ctx 'error)
+                           base)))
+               (when-let* ((earlier (gethash name seen)))
+                 (office-reader-org-template--error
+                  "#+MERGE_OUTPUT: gives records %d and %d the same file %s" earlier i name))
+               (puthash name i seen)
+               name))))
+
+(defconst office-reader-org-template--output-extensions
+  '(("dotx" . "docx") ("dotm" . "docx") ("ott" . "odt") ("potx" . "pptx") ("potm" . "pptx")
+    ("xltx" . "xlsx") ("xltm" . "xlsx"))
+  "Output extension of a template extension that differs from it.")
+
+(defun office-reader-org-template--default-output (org-file template)
+  "Output file next to ORG-FILE for TEMPLATE: the Org name with the template's extension."
+  (let ((ext (downcase (or (file-name-extension template) ""))))
+    (concat (file-name-sans-extension org-file) "."
+            (or (cdr (assoc ext office-reader-org-template--output-extensions)) ext))))
+
+(provide 'office-reader-org-template)
+;;; office-reader-org-template.el ends here
