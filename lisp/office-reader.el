@@ -348,5 +348,8 @@ and addr2line).  The module itself is unchanged.  Return the folder."
   (let ((default-directory office-reader-root-directory))
     (compile (format "make module-%s" format))))
 
+(with-eval-after-load 'office-reader-core
+  (require 'office-reader-annotate))
+
 (provide 'office-reader)
 ;;; office-reader.el ends here

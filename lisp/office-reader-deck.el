@@ -165,7 +165,7 @@ thumbnail strip, the slide and the speaker notes."
   "Record INDEX as the shown slide in every window showing this buffer."
   (setq office-reader--current-page index)
   (dolist (win (get-buffer-window-list (current-buffer) nil t))
-    (set-window-parameter win 'office-reader-page index)))
+    (office-reader--set-window-param win 'office-reader-page index)))
 
 (defun office-reader-deck--sync (&optional structural)
   "Follow the engine after a change: slide, panes, modified flag, display.
@@ -450,9 +450,15 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
   (force-mode-line-update))
 
 (defun office-reader-deck--mode-line ()
-  "Mode-line position: slide number and read/edit state."
-  (format " Slide %d/%d[%s]" (1+ office-reader--current-page) (max 1 office-reader--page-count)
-          (if buffer-read-only "RO" "EDIT")))
+  "Mode-line position: slide number, clickable zoom and read/edit state."
+  (concat (format " Slide %d/%d " (1+ office-reader--current-page) (max 1 office-reader--page-count))
+          (propertize (format "%d%%" (round (* 100 office-reader-deck--zoom)))
+                      'local-map (let ((map (make-sparse-keymap)))
+                                   (define-key map [mode-line mouse-1] #'office-reader-deck-zoom-set)
+                                   map)
+                      'mouse-face 'mode-line-highlight
+                      'help-echo "mouse-1: set the zoom")
+          (format "[%s]" (if buffer-read-only "RO" "EDIT"))))
 
 (defun office-reader-deck--window-size-change (_window)
   "Refit the slide after its window changed size."
@@ -462,7 +468,7 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
 (defun office-reader-deck--window-buffer-change (window)
   "Lay out the deck layout the first time the buffer shows in WINDOW."
   (when (and (window-live-p window) (eq (window-buffer window) (current-buffer)))
-    (set-window-parameter window 'office-reader-page office-reader--current-page))
+    (office-reader--set-window-param window 'office-reader-page office-reader--current-page))
   (when (and office-reader-deck--layout-pending (window-live-p window)
              (eq (window-buffer window) (current-buffer)))
     (setq office-reader-deck--layout-pending nil)
@@ -582,6 +588,12 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
   (setq office-reader-deck--zoom (max 0.2 (min 5.0 zoom)))
   (office-reader-deck--redisplay)
   (message "Zoom %d%%" (round (* 100 office-reader-deck--zoom))))
+
+(defun office-reader-deck-zoom-set (&optional _event)
+  "Ask for the slide zoom in percent of the fitting size (mode-line click)."
+  (interactive "e")
+  (office-reader-deck--set-zoom
+   (/ (read-number "Zoom %: " (round (* 100 office-reader-deck--zoom))) 100.0)))
 
 (defun office-reader-deck-zoom-in ()
   "Enlarge the slide."
@@ -888,7 +900,7 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
                         (if picture "\n    " "") title "\n")
                 'office-reader-deck-slide index
                 'mouse-face 'highlight
-                'help-echo "mouse-1: show this slide; drag: move it")))
+                'help-echo "mouse-1: show this slide; Shift/Ctrl+mouse-1: select several; drag: move it")))
 
 (defun office-reader-deck--fill-thumbnails (deck)
   "Fill the current buffer with the sections and slides of DECK."
@@ -916,8 +928,35 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
     (when-let* ((match (text-property-search-forward 'office-reader-deck-slide index #'eql)))
       (prop-match-beginning match))))
 
+(defun office-reader-deck--selected-slides ()
+  "Indices of the slides selected together, in order, or nil for a single slide."
+  (let* ((doc (office-reader-deck--doc))
+         (ids (append (plist-get (office-reader-deck-dyn-selection doc) :slides) nil)))
+    (when (cdr ids)
+      (let ((slides (plist-get (office-reader-deck--exec "document.inspect") :slides)))
+        (sort (delq nil (mapcar (lambda (slide)
+                                  (and (memq (plist-get slide :id) ids) (plist-get slide :index)))
+                                slides))
+              #'<)))))
+
+(defun office-reader-deck--mark-selected (slides)
+  "Highlight the entries of SLIDES (indices) in the thumbnail buffer."
+  (dolist (ov (overlays-in (point-min) (point-max)))
+    (when (overlay-get ov 'office-reader-deck-selected)
+      (delete-overlay ov)))
+  (dolist (index slides)
+    (when-let* ((pos (office-reader-deck--thumbnail-pos index)))
+      (let ((ov (make-overlay pos (next-single-property-change pos 'office-reader-deck-slide
+                                                               nil (point-max)))))
+        (overlay-put ov 'office-reader-deck-selected t)
+        (overlay-put ov 'face 'secondary-selection)))))
+
 (defun office-reader-deck--mark-thumbnail (index)
   "Highlight slide INDEX in the thumbnail buffer and move point there."
+  (office-reader-deck--mark-selected
+   (and office-reader-deck--source
+        (buffer-live-p office-reader-deck--source)
+        (with-current-buffer office-reader-deck--source (office-reader-deck--selected-slides))))
   (let ((pos (office-reader-deck--thumbnail-pos index))
         (ov (or (car (cl-remove-if-not (lambda (o) (overlay-get o 'office-reader-deck-current))
                                        (overlays-in (point-min) (point-max))))
@@ -966,6 +1005,47 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
     (with-current-buffer deck
       (office-reader-deck-goto index))))
 
+(defun office-reader-deck-select-slide-range (index)
+  "Select the slides from the current one to INDEX."
+  (office-reader-deck--exec "slide.selectRange" (list :to index))
+  (office-reader-deck--sync))
+
+(defun office-reader-deck-toggle-slide-selection (index)
+  "Add slide INDEX to the selected slides, or take it out when it is in them."
+  (let* ((chosen (or (office-reader-deck--selected-slides) (list office-reader--current-page)))
+         (new (if (memq index chosen) (remq index chosen) (cons index chosen))))
+    (when new
+      (office-reader-deck--exec "slide.selectSlides" (list :indices (vconcat (sort new #'<))))
+      (office-reader-deck--sync))))
+
+(defun office-reader-deck-thumbnails-click (event)
+  "Click on a thumbnail: show the slide; Shift extends the selection to it,
+Ctrl or Super toggles it in the selection."
+  (interactive "e")
+  (let ((index (office-reader-deck--thumbnail-at (posn-point (event-start event))))
+        (modifiers (event-modifiers event)))
+    (with-current-buffer office-reader-deck--source
+      (cond ((memq 'shift modifiers) (office-reader-deck-select-slide-range index))
+            ((or (memq 'control modifiers) (memq 'super modifiers))
+             (office-reader-deck-toggle-slide-selection index))
+            (t (office-reader-deck-goto index))))))
+
+(defun office-reader-deck--move-slides (deck slides to)
+  "Move the selected SLIDES (indices) of DECK next to slide TO.
+They land after TO when TO lies below them, else before it, as dragging a
+single thumbnail does."
+  (with-current-buffer deck
+    (office-reader-deck--require-editing)
+    (unless (memq to slides)
+      (let ((target (cl-count-if (lambda (i)
+                                   (and (not (memq i slides))
+                                        (if (> to (car slides)) (<= i to) (< i to))))
+                                 (number-sequence 0 (1- office-reader--page-count)))))
+        (office-reader-execute
+         "slide.move"
+         (list :ids (plist-get (office-reader-deck-dyn-selection (office-reader-deck--doc)) :slides)
+               :to target))))))
+
 (defun office-reader-deck--move-slide (deck from to)
   "Move slide FROM of DECK to index TO."
   (with-current-buffer deck
@@ -975,27 +1055,45 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
       (office-reader-deck-goto to))))
 
 (defun office-reader-deck-thumbnails-drag (event)
-  "Move the slide dragged by EVENT to the slide it was dropped on."
+  "Move the slide dragged by EVENT to the slide it was dropped on.
+Dragging one of several selected slides moves them all."
   (interactive "e")
   (let ((from (get-text-property (posn-point (event-start event)) 'office-reader-deck-slide))
-        (to (get-text-property (posn-point (event-end event)) 'office-reader-deck-slide)))
+        (to (get-text-property (posn-point (event-end event)) 'office-reader-deck-slide))
+        (deck office-reader-deck--source))
     (when (and from to)
-      (office-reader-deck--move-slide office-reader-deck--source from to))))
+      (let ((selected (with-current-buffer deck (office-reader-deck--selected-slides))))
+        (if (memq from selected)
+            (office-reader-deck--move-slides deck selected to)
+          (office-reader-deck--move-slide deck from to))))))
 
 (defun office-reader-deck-thumbnails-move-up ()
   "Move the slide at point one place up."
   (interactive)
-  (let ((from (office-reader-deck--thumbnail-at)))
-    (when (> from 0)
-      (office-reader-deck--move-slide office-reader-deck--source from (1- from)))))
+  (let* ((from (office-reader-deck--thumbnail-at))
+         (selected (with-current-buffer office-reader-deck--source
+                     (office-reader-deck--selected-slides))))
+    (cond
+     ((memq from selected)
+      (when (> (car selected) 0)
+        (office-reader-deck--move-slides office-reader-deck--source selected (1- (car selected)))))
+     ((> from 0)
+      (office-reader-deck--move-slide office-reader-deck--source from (1- from))))))
 
 (defun office-reader-deck-thumbnails-move-down ()
   "Move the slide at point one place down."
   (interactive)
-  (let ((from (office-reader-deck--thumbnail-at))
-        (count (buffer-local-value 'office-reader--page-count office-reader-deck--source)))
-    (when (< from (1- count))
-      (office-reader-deck--move-slide office-reader-deck--source from (1+ from)))))
+  (let* ((from (office-reader-deck--thumbnail-at))
+         (count (buffer-local-value 'office-reader--page-count office-reader-deck--source))
+         (selected (with-current-buffer office-reader-deck--source
+                     (office-reader-deck--selected-slides))))
+    (cond
+     ((memq from selected)
+      (when (< (car (last selected)) (1- count))
+        (office-reader-deck--move-slides office-reader-deck--source selected
+                                         (1+ (car (last selected))))))
+     ((< from (1- count))
+      (office-reader-deck--move-slide office-reader-deck--source from (1+ from))))))
 
 (defun office-reader-deck-thumbnails-next ()
   "Show the next slide."
@@ -1017,7 +1115,10 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
 
 (defvar-keymap office-reader-deck-thumbnails-mode-map
   "RET" #'office-reader-deck-thumbnails-visit
-  "<mouse-1>" #'office-reader-deck-thumbnails-visit
+  "<mouse-1>" #'office-reader-deck-thumbnails-click
+  "S-<mouse-1>" #'office-reader-deck-thumbnails-click
+  "C-<mouse-1>" #'office-reader-deck-thumbnails-click
+  "s-<mouse-1>" #'office-reader-deck-thumbnails-click
   "<drag-mouse-1>" #'office-reader-deck-thumbnails-drag
   "<down-mouse-3>" #'office-reader-deck-thumbnails-context-menu
   "<mouse-3>" #'ignore
@@ -1548,8 +1649,13 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
 
 (setf (alist-get 'deck office-reader-engine-params)
       `(("slide.move" . ,(lambda ()
-                            (list :to (1- (read-number "Move the slide to position: "
-                                                       (1+ office-reader--current-page))))))
+                            (append
+                             (list :to (1- (read-number "Move the slide to position: "
+                                                        (1+ office-reader--current-page))))
+                             (when (office-reader-deck--selected-slides)
+                               (list :ids (plist-get (office-reader-deck-dyn-selection
+                                                      (office-reader-deck--doc))
+                                                     :slides))))))
         ("slide.rename" . ,(lambda () (list :name (read-string "Slide name: "))))
         ("slide.layout" . ,(lambda ()
                               (list :layout (completing-read

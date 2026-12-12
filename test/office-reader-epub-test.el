@@ -57,6 +57,95 @@
   (should (search-forward text nil t))
   (goto-char (match-beginning 0)))
 
+;;;; Undo keys and history
+
+(ert-deftest orep-redo-is-command-shift-z-and-undo-is-command-z ()
+  "The generated edit keymap binds the keys a Mac user types: s-z undoes, s-Z redoes."
+  (let ((edit (plist-get (office-reader-commands-table 'epub) :edit)))
+    (should (eq (keymap-lookup edit "s-z") #'office-reader-epub-undo))
+    (should (eq (keymap-lookup edit "s-Z") #'office-reader-epub-redo))
+    (should-not (keymap-lookup edit "S-s-z"))))
+
+(ert-deftest orep-edit-base-map-inherits-the-undo-package-remaps ()
+  "Undo commands of undo-fu, undo-tree, evil and vundo run the EPUB ones."
+  (pcase-dolist (`(,command . ,target)
+                 '((undo-fu-only-undo . office-reader-epub-undo)
+                   (undo-fu-only-redo . office-reader-epub-redo)
+                   (undo-tree-undo . office-reader-epub-undo)
+                   (undo-tree-redo . office-reader-epub-redo)
+                   (evil-undo . office-reader-epub-undo)
+                   (evil-redo . office-reader-epub-redo)
+                   (vundo . office-reader-epub-undo-history)))
+    (should (eq (lookup-key office-reader-epub-edit-base-map (vector 'remap command)) target))))
+
+(ert-deftest orep-undo-history-lists-the-edits-and-undoes-back-to-the-chosen-one ()
+  (orep-test--require-module)
+  (orep-test--with-places
+    (let ((file (orep-test--copy "epub3-ko.epub")))
+      (orep-test--visiting file
+        (office-reader-epub-goto 3)
+        (office-reader-toggle-read-only)
+        (orep-test--goto-text "안녕하세요")
+        (insert "가")
+        (undo-boundary)
+        (orep-test--goto-text "이것은")
+        (delete-char 3)
+        (let ((src (office-reader-epub--edit-source)))
+          (with-current-buffer src (undo-boundary))
+          (let (offered)
+            (cl-letf (((symbol-function 'completing-read)
+                       (lambda (_prompt choices &rest _)
+                         (setq offered (mapcar #'car choices))
+                         (car (car (last choices))))))
+              (office-reader-epub-undo-history))
+            (should (= (length offered) 2))
+            (should (string-match-p "Delete" (car offered)))
+            (should (string-match-p "Insert" (cadr offered))))
+          (should-not (string-match-p "반갑" (buffer-string)))
+          (with-current-buffer src
+            (should (string-match-p "<p>안녕하세요\\. 이것은 한국어" (buffer-string)))))))))
+
+(ert-deftest orep-undo-history-without-edits-says-so ()
+  (orep-test--require-module)
+  (orep-test--with-places
+    (orep-test--visiting (orep-test--copy "epub3-ko.epub")
+      (office-reader-toggle-read-only)
+      (should-error (office-reader-epub-undo-history) :type 'user-error))))
+
+;;;; Errors are reported
+
+(ert-deftest orep-image-that-cannot-be-loaded-says-why ()
+  (orep-test--require-module)
+  (orep-test--visiting (orep-test--copy "epub3-ko.epub")
+    (let (messages)
+      (cl-letf (((symbol-function 'office-reader--can-display-images-p) #'always)
+                ((symbol-function 'office-reader-epub-dyn-resource)
+                 (lambda (&rest _) (signal 'rust-error '("resource is damaged"))))
+                ((symbol-function 'message)
+                 (lambda (fmt &rest args) (push (apply #'format fmt args) messages))))
+        (with-temp-buffer
+          (office-reader-epub--insert-image "../media/file0.png" "cover" "EPUB/text/ch001.xhtml")
+          (should (equal (buffer-string) "[cover]"))))
+      (should (cl-some (lambda (m) (and (string-match-p "EPUB/media/file0\\.png" m)
+                                        (string-match-p "resource is damaged" m)))
+                       messages)))))
+
+(ert-deftest orep-saved-position-that-cannot-be-restored-says-why ()
+  (orep-test--require-module)
+  (orep-test--with-places
+    (let ((file (orep-test--copy "epub3-ko.epub")) messages)
+      (orep-test--visiting file
+        (office-reader-epub-save-position))
+      (cl-letf (((symbol-function 'office-reader-epub--goto-location)
+                 (lambda (&rest _) (signal 'rust-error '("no such place"))))
+                ((symbol-function 'message)
+                 (lambda (fmt &rest args) (push (apply #'format fmt args) messages))))
+        (orep-test--visiting file
+          (should (office-reader-epub--saved-location))))
+      (should (cl-some (lambda (m) (and (string-match-p "saved position" m)
+                                        (string-match-p "no such place" m)))
+                       messages)))))
+
 ;;;; Without the module
 
 (ert-deftest orep-every-ui-id-is-a-real-command ()

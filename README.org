@@ -162,6 +162,26 @@ and bookmarks are kept; =office-reader-epub-read-aloud= reads with =say=
 preview; text typed in the preview is written to the source.  Saving
 rewrites only changed archive entries.
 
+** Highlights and annotations
+
+Two kinds ([[file:docs/specs/2026-12-12-annotations-design.md][design]]):
+
+- *Native*, written into the document and visible in other programs:
+  =M-x office-reader-annotate-native-highlight= / =-native-note= (PDF
+  highlight and sticky note, DOCX/PPTX highlight and comment, XLSX cell
+  fill and note, HWP memo).  Edit mode, undoable, saved with the file.
+- *External*, kept in a sidecar file beside the document
+  (=report.pdf.annotations.org=, or =.tsv= / =.el=), never touching the
+  document: =C-c a h= highlights the selection (=C-u= asks the colour),
+  =C-c a n= adds a note, =C-c a l= lists them (=RET= jumps, =d= deletes),
+  =C-c a ]= / =C-c a [= move between them, =C-c a o= loads a sidecar someone
+  shared, =C-c a x= exports to org, TSV or Lisp.  Sharing the sidecar
+  shares the annotations: every position is a location string such as
+  =page=3;rect=72,100.5,200,14= with the quoted text, so it re-anchors when
+  the document changes.  Org files from org-noter (=:NOTER_PAGE:=) and org
+  files listed in =office-reader-annotation-org-files= are shown too.
+  Sidecars are parsed, never evaluated.
+
 ** Evil
 
 With Evil loaded, view mode is motion state (=j= =k= scroll, =J= =K= pages,

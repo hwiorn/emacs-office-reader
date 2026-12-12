@@ -42,7 +42,7 @@
  (:id "file.properties"
   :ko "속성"
   :mode both)
- (:id "file.recovery.save" :hidden "run by the Emacs auto-save timer")
+ (:id "file.recovery.save" :hidden "engine auto-recover primitive; nothing runs it yet because the deck module sets no recovery folder (Emacs auto-save stays off in office-reader buffers)")
  (:id "file.recovery.list" :hidden "data query behind file.recovery.open")
  (:id "file.recovery.open"
   :ko "저장되지 않은 프레젠테이션 복구"
@@ -177,8 +177,8 @@
   :ko "마지막 슬라이드"
   :keys (:office "<end>")
   :mode both)
- (:id "slide.selectRange" :hidden "driven by Shift+click in the thumbnail pane")
- (:id "slide.selectSlides" :hidden "driven by Ctrl/Cmd+click in the thumbnail pane")
+ (:id "slide.selectRange" :hidden "driven by Shift+click in the thumbnail pane (office-reader-deck-thumbnails-click)")
+ (:id "slide.selectSlides" :hidden "driven by Ctrl/Cmd+click in the thumbnail pane (office-reader-deck-thumbnails-click)")
  (:id "slide.hide"
   :ko "슬라이드 숨기기"
   :context (slide-thumbnail)

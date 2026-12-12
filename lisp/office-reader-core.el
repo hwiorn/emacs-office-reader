@@ -274,17 +274,21 @@ Plists shaped like `office-reader--selection-rects'.")
   office-reader--page-count)
 
 (defun office-reader--window-param (window name fallback)
-  "WINDOW's parameter NAME when it shows this buffer, else FALLBACK."
-  (let ((win (or window (selected-window))))
-    (or (and (window-live-p win) (eq (window-buffer win) (current-buffer))
-             (window-parameter win name))
-        fallback)))
+  "WINDOW's parameter NAME for this buffer, else FALLBACK.
+Values are stored with the buffer they belong to, so a window that showed
+another document (or this buffer's earlier visit) never lends its page."
+  (let* ((win (or window (selected-window)))
+         (cell (and (window-live-p win) (eq (window-buffer win) (current-buffer))
+                    (window-parameter win name))))
+    (if (and (consp cell) (eq (car cell) (current-buffer)))
+        (cdr cell)
+      fallback)))
 
 (defun office-reader--set-window-param (window name value)
-  "Set WINDOW's parameter NAME to VALUE when it shows this buffer."
+  "Set WINDOW's parameter NAME to VALUE for this buffer when it shows it."
   (let ((win (or window (selected-window))))
     (when (and (window-live-p win) (eq (window-buffer win) (current-buffer)))
-      (set-window-parameter win name value))
+      (set-window-parameter win name (cons (current-buffer) value)))
     value))
 
 (defun office-reader-current-page (&optional window)
@@ -395,14 +399,64 @@ Plists shaped like `office-reader--selection-rects'.")
    "[&<>\"]" (lambda (c) (pcase c ("&" "&amp;") ("<" "&lt;") (">" "&gt;") (_ "&quot;")))
    string t t))
 
+(defvar office-reader-page-decoration-functions nil
+  "Functions called with a 0-based page; each returns decorations to draw on it.
+A decoration is a plist (:bounds (:x :y :width :height) :color \"#rrggbb\"
+:opacity N :underline BOOL :marker BOOL :note STRING-OR-NIL :id STRING) in
+page coordinates; a :note shows when the mouse is over it.  Buffer-local
+values are run, then the global ones (`run-hook' style, t means global).")
+
+(defun office-reader--page-decorations (page)
+  "Decorations of 0-based PAGE from `office-reader-page-decoration-functions'."
+  (let ((out nil))
+    (run-hook-wrapped 'office-reader-page-decoration-functions
+                      (lambda (fn) (setq out (append out (funcall fn page))) nil))
+    out))
+
+(defun office-reader--decoration-svg (decorations s)
+  "SVG elements of DECORATIONS at render scale S."
+  (mapconcat
+   (lambda (d)
+     (let* ((b (plist-get d :bounds))
+            (x (* s (plist-get b :x))) (y (* s (plist-get b :y)))
+            (w (* s (plist-get b :width))) (h (* s (plist-get b :height)))
+            (color (plist-get d :color)))
+       (concat
+        (if (plist-get d :marker)
+            (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\" stroke=\"black\" stroke-width=\"0.8\"/>"
+                    x y w h (/ w 4) color (or (plist-get d :opacity) 0.9))
+          (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\"/>"
+                  x y w h color (or (plist-get d :opacity) 0.35)))
+        (when (plist-get d :underline)
+          (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
+                  x (+ y h) (+ x w) (+ y h) color (max 1.0 (* 0.08 h))))
+        (when (and (plist-get d :note) (not (plist-get d :marker)))
+          (format "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\" stroke=\"black\" stroke-width=\"0.6\"/>"
+                  x y (max 3.0 (* 0.25 h)) color)))))
+   decorations ""))
+
+(defun office-reader--decoration-map (decorations s backing)
+  "Image map of the DECORATIONS that carry a note, at render scale S over BACKING."
+  (cl-loop for d in decorations
+           for i from 0
+           for b = (plist-get d :bounds)
+           when (plist-get d :note)
+           collect (let ((k (/ s backing)))
+                     `((rect . ((,(round (* k (plist-get b :x))) . ,(round (* k (plist-get b :y))))
+                                . (,(round (* k (+ (plist-get b :x) (plist-get b :width))))
+                                   . ,(round (* k (+ (plist-get b :y) (plist-get b :height)))))))
+                       ,(intern (format "office-reader-annotation-%d" i))
+                       (help-echo ,(plist-get d :note) pointer hand)))))
+
 (defun office-reader-edit-svg (data width height render-scale page caret rects preedit
-                                     &optional highlights)
+                                     &optional highlights decorations)
   "SVG text showing page image DATA (WIDTH x HEIGHT pixels) with edit layers.
 RENDER-SCALE converts page coordinates to image pixels.  CARET is a plist
 \(:page :x :y :height) drawn when on PAGE; RECTS are selection plists
 \(:page :bounds (:x :y :width :height)); PREEDIT is the IME composition
 string drawn underlined at the caret, or nil.  HIGHLIGHTS are search match
-plists shaped like RECTS."
+plists shaped like RECTS; DECORATIONS come from
+`office-reader-page-decoration-functions'."
   (let ((s render-scale)
         (parts nil))
     (push (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">"
@@ -421,6 +475,8 @@ plists shaped like RECTS."
                         office-reader-highlight-color)
                 parts))))
     (push "</g>" parts)
+    (push (concat "<g class=\"annotations\">" (office-reader--decoration-svg decorations s) "</g>")
+          parts)
     (push "<g class=\"selection\">" parts)
     (dolist (rect rects)
       (when (eql (plist-get rect :page) page)
@@ -453,18 +509,20 @@ plists shaped like RECTS."
   "Emacs image of PAGE; an SVG with search highlights, the selection and, in
 edit mode, caret/preedit layers."
   (let ((data (office-reader--render-data page scale rotation invert backing))
-        (editing (office-reader-editing-p)))
-    (if (and (or editing office-reader--highlight-rects office-reader--selection-rects)
+        (editing (office-reader-editing-p))
+        (decorations (and (zerop (mod rotation 360)) (office-reader--page-decorations page))))
+    (if (and (or editing office-reader--highlight-rects office-reader--selection-rects decorations)
              (eq (car data) 'png) (image-type-available-p 'svg))
-        (let ((size (office-reader--png-size (cdr data))))
-          (create-image (office-reader-edit-svg data (car size) (cdr size)
-                                                (* (/ (round (* scale 100.0)) 100.0) backing)
-                                                page
+        (let* ((size (office-reader--png-size (cdr data)))
+               (s (* (/ (round (* scale 100.0)) 100.0) backing)))
+          (create-image (office-reader-edit-svg data (car size) (cdr size) s page
                                                 (and editing (plist-get office-reader--edit-state :caret))
                                                 office-reader--selection-rects
                                                 (and editing office-reader--preedit)
-                                                office-reader--highlight-rects)
-                        'svg t :scale (/ 1.0 backing)))
+                                                office-reader--highlight-rects
+                                                decorations)
+                        'svg t :scale (/ 1.0 backing)
+                        :map (office-reader--decoration-map decorations s backing)))
       (create-image (cdr data) (car data) t
                     :scale (if (eq (car data) 'svg) scale (/ 1.0 backing))))))
 
@@ -976,6 +1034,18 @@ Buffer-local window change hooks pass the window, global ones the frame."
 
 ;;;; Bookmarks and saveplace
 
+(defvar-local office-reader-position-function nil
+  "Function returning a plist of format-specific position details, or nil.
+Stored in bookmarks and remembered places as `position'; given back to
+`office-reader-restore-position-function'.")
+
+(defvar-local office-reader-restore-position-function nil
+  "Function called with the plist `office-reader-position-function' returned.")
+
+(defvar-local office-reader-own-position nil
+  "Non-nil when the format remembers its own last position (EPUB), so the
+remembered-places mode leaves it alone.")
+
 (defun office-reader-bookmark-make-record ()
   "Bookmark record of the current position."
   `((filename . ,(buffer-file-name))
@@ -983,21 +1053,29 @@ Buffer-local window change hooks pass the window, global ones the frame."
     (scale . ,(office-reader-current-scale))
     (rotation . ,(office-reader-current-rotation))
     (view-mode . ,office-reader--view-mode)
+    ,@(when office-reader-position-function
+        `((position . ,(funcall office-reader-position-function))))
     (handler . office-reader-bookmark-jump)))
+
+(defun office-reader--restore-record (record)
+  "Show the position RECORD (an alist as `office-reader-bookmark-make-record' makes)."
+  (let-alist record
+    ;; Page, zoom and view apply to paged documents (with a page cache); a grid has none.
+    (when office-reader--cache
+      (when (and .view-mode (not (eq .view-mode office-reader--view-mode)))
+        (office-reader-set-view-mode .view-mode))
+      (when .rotation (office-reader-set-rotation .rotation))
+      (when .scale (office-reader-set-scale .scale))
+      (office-reader-goto-page (1+ (or .page 0))))
+    (when (and .position office-reader-restore-position-function)
+      (funcall office-reader-restore-position-function .position))))
 
 ;;;###autoload
 (defun office-reader-bookmark-jump (bookmark)
   "Jump to an office-reader BOOKMARK."
   (switch-to-buffer (find-file-noselect (bookmark-prop-get bookmark 'filename)))
   (when (derived-mode-p 'office-reader-mode)
-    (let ((view (bookmark-prop-get bookmark 'view-mode))
-          (rotation (bookmark-prop-get bookmark 'rotation))
-          (scale (bookmark-prop-get bookmark 'scale)))
-      (when (and view (not (eq view office-reader--view-mode)))
-        (office-reader-set-view-mode view))
-      (when rotation (office-reader-set-rotation rotation))
-      (when scale (office-reader-set-scale scale))
-      (office-reader-goto-page (1+ (or (bookmark-prop-get bookmark 'page) 0))))))
+    (office-reader--restore-record (bookmark-get-bookmark-record bookmark))))
 
 (defun office-reader-bookmark-set ()
   "Set an Emacs bookmark at the current page."
@@ -1009,37 +1087,118 @@ Buffer-local window change hooks pass the window, global ones the frame."
   (interactive)
   (call-interactively #'bookmark-jump))
 
-(defun office-reader-saveplace--advice (orig &rest args)
-  "Around `save-place-to-alist' (ORIG with ARGS): store the reading position."
-  (if (and (derived-mode-p 'office-reader-mode) (buffer-file-name)
-           (boundp 'save-place-alist))
-      (setq save-place-alist
-            (cons (cons (buffer-file-name) (office-reader-bookmark-make-record))
-                  (assoc-delete-all (buffer-file-name) save-place-alist)))
-    (apply orig args)))
+(defcustom office-reader-places-file (locate-user-emacs-file "office-reader/places.eld")
+  "File remembering the last position of each office document.
+Kept apart from `save-place-file': its records are not buffer positions."
+  :type 'file
+  :group 'office-reader)
+
+(defcustom office-reader-places-limit 400
+  "Number of documents whose position `office-reader-places-file' keeps."
+  :type 'natnum
+  :group 'office-reader)
+
+(defvar office-reader--places nil
+  "Alist (FILE . RECORD) of remembered positions, newest first; t until read.")
+
+(defun office-reader--places ()
+  "The remembered positions, read from `office-reader-places-file' once."
+  (unless (listp office-reader--places)
+    (setq office-reader--places nil))
+  (or office-reader--places
+      (setq office-reader--places
+            (when (file-readable-p office-reader-places-file)
+              (condition-case err
+                  (with-temp-buffer
+                    (insert-file-contents office-reader-places-file)
+                    (let ((data (read (current-buffer))))
+                      (if (and (listp data) (cl-every (lambda (e) (and (consp e) (stringp (car e)))) data))
+                          data
+                        (message "office-reader: ignoring malformed %s" office-reader-places-file)
+                        nil)))
+                (error (message "office-reader: cannot read %s: %s"
+                                office-reader-places-file (error-message-string err))
+                       nil))))))
+
+(defun office-reader--places-write ()
+  "Write the remembered positions to `office-reader-places-file'."
+  (when office-reader--places
+    (make-directory (file-name-directory (expand-file-name office-reader-places-file)) t)
+    (let ((print-length nil) (print-level nil)
+          (coding-system-for-write 'utf-8))
+      (with-temp-file office-reader-places-file
+        (insert ";; -*- mode: lisp-data; coding: utf-8 -*-\n"
+                ";; Last positions of office documents (office-reader-saveplace-mode).\n")
+        (prin1 (seq-take office-reader--places office-reader-places-limit) (current-buffer))
+        (insert "\n")))))
+
+(defun office-reader-saveplace--remember ()
+  "Remember this buffer's position (on kill and when Emacs exits)."
+  (when (and (derived-mode-p 'office-reader-mode) (buffer-file-name)
+             (or office-reader--doc office-reader-position-function)
+             (not office-reader-own-position))
+    (let ((file (file-truename (buffer-file-name)))
+          (record (assq-delete-all 'handler (assq-delete-all 'filename
+                                                              (office-reader-bookmark-make-record)))))
+      (setq office-reader--places
+            (cons (cons file record) (assoc-delete-all file (office-reader--places)))))))
+
+(defun office-reader-saveplace--save-all ()
+  "Remember every office buffer's position and write the places file."
+  (dolist (buf (buffer-list))
+    (with-current-buffer buf (office-reader-saveplace--remember)))
+  (office-reader--places-write))
+
+(defun office-reader-saveplace--kill ()
+  "Remember the position of the buffer being killed and write the file."
+  (when (and (derived-mode-p 'office-reader-mode) (buffer-file-name))
+    (office-reader-saveplace--remember)
+    (office-reader--places-write)))
 
 (defun office-reader-saveplace--restore ()
-  "Restore the saved reading position."
-  (when-let* ((file (buffer-file-name))
-              (_ (boundp 'save-place-alist))
-              (rec (cdr (assoc file save-place-alist)))
-              (_ (and (listp rec) (assq 'page rec))))
-    (let-alist rec
-      (when .rotation (office-reader-set-rotation .rotation))
-      (when .scale (office-reader-set-scale .scale))
-      (office-reader-goto-page (1+ (or .page 0))))))
+  "Restore the remembered reading position."
+  (unless office-reader-own-position
+    (when-let* ((file (buffer-file-name))
+                (record (cdr (assoc (file-truename file) (office-reader--places)))))
+      (office-reader--restore-record record))))
+
+(defun office-reader-saveplace--scrub-save-place-file ()
+  "Drop the position records office-reader 0.1.0 wrote into `save-place-file'.
+Those (FILE . ((page . N) ...)) entries make Emacs 31's saveplace fail on
+every file it opens."
+  (when (and (boundp 'save-place-file) (file-readable-p save-place-file))
+    (let* ((data (condition-case nil
+                     (with-temp-buffer
+                       (insert-file-contents save-place-file)
+                       (read (current-buffer)))
+                   (error :unreadable)))
+           (bad (lambda (e) (and (consp e) (consp (cdr e)) (consp (cadr e))
+                                 (assq 'page (cdr e)) (assq 'scale (cdr e))))))
+      (when (and (listp data) (cl-some bad data))
+        (let ((print-length nil) (print-level nil))
+          (with-temp-file save-place-file
+            (insert ";;; -*- coding: utf-8; mode: lisp-data -*-\n")
+            (prin1 (cl-remove-if bad data) (current-buffer))
+            (insert "\n")))
+        (when (boundp 'save-place-alist)
+          (setq save-place-alist (cl-remove-if bad save-place-alist)))
+        (message "office-reader: removed old position records from %s" save-place-file)))))
 
 ;;;###autoload
 (define-minor-mode office-reader-saveplace-mode
-  "Remember the reading position of office documents (with `save-place-mode')."
+  "Remember the reading position of office documents in `office-reader-places-file'."
   :global t
   :group 'office-reader
-  (require 'saveplace)
   (if office-reader-saveplace-mode
-      (progn (advice-add 'save-place-to-alist :around #'office-reader-saveplace--advice)
-             (add-hook 'office-reader-mode-hook #'office-reader-saveplace--restore 90))
-    (advice-remove 'save-place-to-alist #'office-reader-saveplace--advice)
-    (remove-hook 'office-reader-mode-hook #'office-reader-saveplace--restore)))
+      (progn
+        (require 'saveplace)
+        (office-reader-saveplace--scrub-save-place-file)
+        (add-hook 'office-reader-mode-hook #'office-reader-saveplace--restore 90)
+        (add-hook 'kill-buffer-hook #'office-reader-saveplace--kill)
+        (add-hook 'kill-emacs-hook #'office-reader-saveplace--save-all))
+    (remove-hook 'office-reader-mode-hook #'office-reader-saveplace--restore)
+    (remove-hook 'kill-buffer-hook #'office-reader-saveplace--kill)
+    (remove-hook 'kill-emacs-hook #'office-reader-saveplace--save-all)))
 
 (defun office-reader-toggle-save-place ()
   "Toggle remembering reading positions."

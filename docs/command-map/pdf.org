@@ -1,7 +1,7 @@
 #+TITLE: Command map — pdf
 #+SUBTITLE: engine storytold/pdfcraft @ d1a2e37bac8975d52501f4c6611a8eb396df5776
 
-Summary: visible 246, hidden 27, tool strip 18, with context menu 83
+Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 
 * Commands
 ** (no menu)
@@ -59,10 +59,10 @@ Summary: visible 246, hidden 27, tool strip 18, with context menu 83
 | 다음 찾기 | Find next | | | | =M-n= | | | motion: =n= | | | =ui.search-next= |
 | 이전 찾기 | Find previous | | | | =M-p= | | | motion: =N= | | | =ui.search-previous= |
 | 검색 결과 목록 | List matches (occur) | | | | =s= | | | | | | =ui.occur= |
-| 바꾸기 | Replace… | =S-s-h= | =C-S-h= | | =M-%= | | | | | | =edit.replace= |
-| 고급 검색 | Advanced search… | =S-s-f= | =C-S-f= | | | | | | | | =edit.advanced_search= |
+| 바꾸기 | Replace… | =s-H= | =C-S-h= | | =M-%= | | | | | | =edit.replace= |
+| 고급 검색 | Advanced search… | =s-F= | =C-S-f= | | | | | | | | =edit.advanced_search= |
 | 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | page, text, selection, annotation, highlight, comment | ✓ | =edit.undo= |
-| 다시 실행 | Redo | =S-s-z= | =C-y= | | =C-?= | | | normal: =C-r= | page, text, selection, annotation, highlight, comment | ✓ | =edit.redo= |
+| 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | | | normal: =C-r= | page, text, selection, annotation, highlight, comment | ✓ | =edit.redo= |
 | 실행 취소 기록 | Undo history… | | | | =C-c C-/= | | | | | | =ui.undo-history= |
 | 환경 설정 | Preferences… | =s-,= | =C-,= | | | | | | | | =app.preferences= |
 | 복사 | Copy | =s-c= | =C-c= | | =M-w= | | | visual: =y= | text, selection, image | | =edit.copy= |
@@ -123,9 +123,9 @@ Summary: visible 246, hidden 27, tool strip 18, with context menu 83
 | 열기 | Open… | =s-o= | =C-o= | | | | | | | | =file.open= |
 | 파일 결합 | Combine files… | | | | | | | | | | =page.combine= |
 | 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =file.save= |
-| 다른 이름으로 저장 | Save as… | =S-s-s= | =C-S-s= | | =C-x C-w= | | | | | | =file.save_as= |
+| 다른 이름으로 저장 | Save as… | =s-S= | =C-S-s= | | =C-x C-w= | | | | | | =file.save_as= |
 | 닫기 | Close file | =s-w= | =C-w= | | =C-x k= | | | | | | =file.close= |
-| 모두 닫기 | Close all | =S-s-w= | =C-S-w= | | | | | | | | =file.close_all= |
+| 모두 닫기 | Close all | =s-W= | =C-S-w= | | | | | | | | =file.close_all= |
 | 되돌리기 | Revert | | | | =C-x x g= | | | motion: =g r= | | | =file.revert= |
 | 인쇄 | Print… | =s-p= | =C-p= | | | | | | page, page-thumbnail | | =print.dialog= |
 | 문서 속성 | Document properties… | =s-d= | =C-d= | | | | | | page | | =file.properties= |
@@ -211,16 +211,16 @@ Summary: visible 246, hidden 27, tool strip 18, with context menu 83
 | 페이지 구성 | Organize pages | | | | | | | | page-thumbnail | | =page.organize= |
 | 페이지 시계 방향 회전 | Rotate pages clockwise | | | | | | | | page, page-thumbnail | ✓ | =page.rotate= |
 | 페이지 시계 반대 방향 회전 | Rotate pages counterclockwise | | | | | | | | page, page-thumbnail | | =page.rotate_ccw= |
-| 페이지 회전 | Rotate pages… | =S-s-r= | =C-S-r= | | | | | | | | =page.rotate_dialog= |
-| 페이지 삭제 | Delete pages | =S-s-d= | =C-S-d= | | | | | | page, page-thumbnail | ✓ | =page.delete= |
+| 페이지 회전 | Rotate pages… | =s-R= | =C-S-r= | | | | | | | | =page.rotate_dialog= |
+| 페이지 삭제 | Delete pages | =s-D= | =C-S-d= | | | | | | page, page-thumbnail | ✓ | =page.delete= |
 | 빈 페이지 삽입 | Insert blank page | | | | | | | | page, page-thumbnail | ✓ | =page.insert_blank= |
-| 파일에서 페이지 삽입 | Insert pages from file… | =S-s-i= | =C-S-i= | | | | | | page-thumbnail | | =page.insert= |
+| 파일에서 페이지 삽입 | Insert pages from file… | =s-I= | =C-S-i= | | | | | | page-thumbnail | | =page.insert= |
 | 페이지 복제 | Duplicate pages | | | | | | | | page-thumbnail | | =page.duplicate= |
 | 페이지 바꾸기 | Replace pages… | | | | | | | | page-thumbnail | | =page.replace= |
 | 페이지 추출 | Extract pages… | | | | | | | | page-thumbnail | | =page.extract= |
 | 문서 분할 | Split document… | | | | | | | | | | =page.split= |
 | 페이지 순서 반전 | Reverse pages | | | | | | | | | | =page.reverse= |
-| 페이지 자르기 | Crop pages | =S-s-t= | =C-S-t= | | | | | | page | | =page.crop= |
+| 페이지 자르기 | Crop pages | =s-T= | =C-S-t= | | | | | | page | | =page.crop= |
 | 페이지 상자 설정 | Set page boxes… | | | | | | | | | | =page.boxes= |
 | 페이지 번호 매기기 | Number pages… | | | | | | | | page-thumbnail | | =page.number= |
 | 페이지 속성 | Page properties… | | | | | | | | page, page-thumbnail | | =page.properties= |
@@ -340,7 +340,6 @@ Summary: visible 246, hidden 27, tool strip 18, with context menu 83
 | 도구 모음 및 패널 표시/숨기기 | Show or hide toolbars and panels | | | =<f8>= | | | | | | | =view.toggle_interface= |
 | 탐색 창 표시/숨기기 | Show or hide the side panel | | | =<f4>= | | | | | | | =view.side_panel= |
 | 도구 창 표시/숨기기 | Show or hide the Tools panel | | | =S-<f4>= | | | | | | | =view.tools_pane= |
-| 눈금자 | Rulers | =s-r= | =C-r= | | | | | | | | =view.rulers= |
 | 도구 및 명령 찾기 | Find tools and commands… | =s-k= | =C-k= | | =M-X= | | | | | | =ui.command-palette= |
 | 주석 목록 | Comments panel | | | | | | | | annotation, comment, highlight | | =comment.list= |
 | 양식 필드 패널 | Form fields panel | | | | | | | | form-field | | =form.fields= |
@@ -377,15 +376,15 @@ Summary: visible 246, hidden 27, tool strip 18, with context menu 83
 | 위로 스크롤 또는 이전 페이지 | Scroll up or previous page | | | | =DEL= | | | | | | =ui.scroll-backward= |
 | 첫 페이지 | First page | | | =<home>= | =<= | | | motion: =g g= | | | =ui.first-page= |
 | 마지막 페이지 | Last page | | | =<end>= | =>= | | | | | | =ui.last-page= |
-| 페이지로 이동 | Go to page… | =S-s-n= | =C-S-n= | | =M-g g= | | | motion: =G= | page-thumbnail | | =ui.goto-page= |
+| 페이지로 이동 | Go to page… | =s-N= | =C-S-n= | | =M-g g= | | | motion: =G= | page-thumbnail | | =ui.goto-page= |
 | 이전 보기 | Previous view | =s-[= | =M-<left>= | | | | | motion: =C-o= | | | =view.previous_view= |
 | 다음 보기 | Next view | =s-]= | =M-<right>= | | | | | | | | =view.next_view= |
 
 ** View › Rotate View
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
-| 보기 시계 방향 회전 | Rotate view clockwise | =S-s-== | =C-S-== | | =r= | | | | page | | =view.rotate.cw= |
-| 보기 시계 반대 방향 회전 | Rotate view counterclockwise | =S-s--= | =C-S--= | | =R= | | | | page | | =view.rotate.ccw= |
+| 보기 시계 방향 회전 | Rotate view clockwise | =s-+= | =C-S-== | | =r= | | | | page | | =view.rotate.cw= |
+| 보기 시계 반대 방향 회전 | Rotate view counterclockwise | =s-_= | =C-S--= | | =R= | | | | page | | =view.rotate.ccw= |
 
 ** View › Zoom
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -411,6 +410,7 @@ Summary: visible 246, hidden 27, tool strip 18, with context menu 83
 | =view.zoom.page_level= | Zoom to page level | superseded by ui.fit-page |
 | =view.zoom.actual_size= | Actual size | superseded by ui.zoom-reset |
 | =view.zoom.fit_width= | Fit to width | superseded by ui.fit-width |
+| =view.rulers= | Rulers | rulers and grids help place objects by eye; the Emacs view is a page image with no snapping, and measure.* rows give exact distances |
 | =view.next_tab= | Next tab | document tabs are Emacs buffers/tab-line |
 | =view.previous_tab= | Previous tab | document tabs are Emacs buffers/tab-line |
 | =ui.dock.reset= | Reset side panels | egui dock layout; no Emacs side-panel dock (engine id shares the ui. prefix) |

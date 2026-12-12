@@ -477,10 +477,15 @@ frozen column divider FC."
       (let ((parts nil)
             (bol pos))
         (cl-flet ((emit (s) (push s parts) (setq pos (+ pos (length s)))))
-          (emit (propertize (concat (string-pad (number-to-string (1+ r)) (1- pw) nil t) " ")
+          (emit (propertize (string-pad (number-to-string (1+ r)) (1- pw) nil t)
                             'face 'office-reader-grid-header
                             'office-reader-grid-row-header r
                             'mouse-face 'highlight))
+          (emit (propertize " "
+                            'face 'office-reader-grid-header
+                            'office-reader-grid-row-border r
+                            'pointer 'vdrag
+                            'help-echo "Drag to resize the row"))
           (puthash r (cons bol pos) row-line)
           (let ((i 0))
             (while (< i ncols)
