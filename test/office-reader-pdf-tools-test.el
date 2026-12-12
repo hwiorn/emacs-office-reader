@@ -1,8 +1,9 @@
-;;; office-reader-pdf-parity-test.el --- PDF parity features  -*- lexical-binding: t; -*-
+;;; office-reader-pdf-tools-test.el --- PDF parity features  -*- lexical-binding: t; -*-
 
 ;; Read-only protection, link following and the panels (outline, comments,
 ;; pages, properties, attachments, layers, signatures) against real fixtures.
-;; Helpers come from office-reader-pdf-test.el.
+;; Helpers come from office-reader-pdf-test.el, which sorts (and so loads
+;; under `make test-elisp') before this file; a second load of it would fail.
 
 (require 'ert)
 (require 'cl-lib)
@@ -477,5 +478,5 @@
     (should (equal "Edited title" (plist-get (office-reader-pdf--call office-reader--doc "doc_info" nil)
                                              :title)))))
 
-(provide 'office-reader-pdf-parity-test)
-;;; office-reader-pdf-parity-test.el ends here
+(provide 'office-reader-pdf-tools-test)
+;;; office-reader-pdf-tools-test.el ends here

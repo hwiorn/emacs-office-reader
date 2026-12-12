@@ -1,8 +1,9 @@
-;;; office-reader-epub-parity-test.el --- EPUB parity features  -*- lexical-binding: t; -*-
+;;; office-reader-epub-viewing-test.el --- EPUB parity features  -*- lexical-binding: t; -*-
 
 ;; Undo of structural edits, per-book view settings, progress, margins,
 ;; two-page spread, reader highlights and notes.  Helpers come from
-;; office-reader-epub-test.el.
+;; office-reader-epub-test.el, which sorts (and so loads under `make test-elisp')
+;; before this file; a second load of it would fail.
 
 (require 'ert)
 (require 'cl-lib)
@@ -267,5 +268,5 @@
     (should-error (office-reader-annotate-highlight "yellow") :type 'user-error)
     (should-not (office-reader-annotation-records))))
 
-(provide 'office-reader-epub-parity-test)
-;;; office-reader-epub-parity-test.el ends here
+(provide 'office-reader-epub-viewing-test)
+;;; office-reader-epub-viewing-test.el ends here
