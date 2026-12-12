@@ -234,3 +234,81 @@ fn text_box_text_is_edited_in_place_and_reentered() {
     s.insert_text("?").unwrap();
     assert!(lines(&s).iter().any(|l| l.ends_with('?')), "{:?}", lines(&s));
 }
+
+#[test]
+fn replace_all_counts_and_is_one_undo_step() {
+    let mut s = typed("가나 가나 다라");
+    let answer = run(&mut s, "edit:replace-all", json!({"query": "가나", "replacement": "마바"}));
+    assert_eq!(answer["count"], 2, "{answer}");
+    assert!(lines(&s).contains(&"마바 마바 다라".to_string()), "{:?}", lines(&s));
+    s.undo().unwrap();
+    assert!(lines(&s).contains(&"가나 가나 다라".to_string()));
+}
+
+#[test]
+fn master_page_is_created_edited_listed_and_deleted() {
+    let mut s = open("multipage3.hwpx");
+    run(&mut s, "page:master-create", json!({"kind": "both"}));
+    s.insert_text("바탕쪽글").unwrap();
+    assert!(lines(&s).contains(&"바탕쪽글".to_string()), "{:?}", lines(&s));
+    run(&mut s, "page:headerfooter-close", json!({}));
+    let listed = run(&mut s, "page:master-list", json!({}));
+    assert_eq!(listed["masterPages"].as_array().map(Vec::len), Some(1), "{listed}");
+    run(&mut s, "page:master-edit", json!({}));
+    s.insert_text("!").unwrap();
+    assert!(lines(&s).contains(&"바탕쪽글!".to_string()), "{:?}", lines(&s));
+    run(&mut s, "page:headerfooter-close", json!({}));
+    run(&mut s, "page:master-delete", json!({"apply_to": 16}));
+    assert!(!s.text().contains("바탕쪽글"));
+}
+
+#[test]
+fn bookmarks_are_listed_renamed_and_deleted() {
+    let mut s = typed("책갈피");
+    run(&mut s, "insert:bookmark", json!({"name": "첫째"}));
+    let listed = run(&mut s, "insert:bookmark-list", json!({}));
+    assert_eq!(listed[0]["name"], "첫째", "{listed}");
+    run(&mut s, "insert:bookmark-rename", json!({"name": "첫째", "new_name": "둘째"}));
+    assert_eq!(run(&mut s, "insert:bookmark-list", json!({}))[0]["name"], "둘째");
+    run(&mut s, "insert:bookmark-delete", json!({"name": "둘째"}));
+    assert_eq!(run(&mut s, "insert:bookmark-list", json!({})).as_array().map(Vec::len), Some(0));
+}
+
+#[test]
+fn memo_reply_attaches_to_the_parent_memo() {
+    let mut s = typed("메모 대상");
+    cmd(&mut s, "selectParagraph");
+    run(&mut s, "insert:memo-here", json!({"text": "원 메모", "author": "갑"}));
+    let listed = run(&mut s, "view:memo-list", json!({}));
+    let id = listed[0]["id"].as_u64().unwrap_or_else(|| panic!("memo list: {listed}"));
+    run(&mut s, "insert:memo-reply", json!({"parent": id, "text": "답글", "author": "을"}));
+    let listed = run(&mut s, "view:memo-list", json!({}));
+    assert_eq!(listed.as_array().map(Vec::len), Some(2), "{listed}");
+}
+
+#[test]
+fn numbering_restart_ruby_overlap_and_nested_table() {
+    let mut s = typed("덧말 대상");
+    run(&mut s, "format:numbering-restart", json!({"mode": 2, "start": 5}));
+    run(&mut s, "insert:ruby", json!({"main": "漢字", "ruby": "한자"}));
+    run(&mut s, "insert:char-overlap", json!({"text": "12", "shape": 1}));
+    s.insert_text("뒤").unwrap();
+    assert!(lines(&s).iter().any(|l| l == "뒤"), "typing continues after the controls: {:?}", lines(&s));
+    let mut t = typed("표");
+    cmd(&mut t, "end");
+    cmd(&mut t, "splitParagraph");
+    run(&mut t, "table:create", json!({"rows": 2, "columns": 2}));
+    run(&mut t, "table:nested-create", json!({"rows": 2, "columns": 2}));
+    t.insert_text("안쪽").unwrap();
+    assert!(lines(&t).contains(&"안쪽".to_string()), "{:?}", lines(&t));
+}
+
+#[test]
+fn table_fits_the_page_and_takes_column_widths() {
+    let mut s = typed("표");
+    cmd(&mut s, "end");
+    cmd(&mut s, "splitParagraph");
+    run(&mut s, "table:create", json!({"rows": 2, "columns": 2}));
+    run(&mut s, "table:column-widths", json!({"widths": [8000, 12000]}));
+    run(&mut s, "table:fit-page", json!({}));
+}

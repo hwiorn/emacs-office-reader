@@ -262,53 +262,27 @@ pub fn story_paragraphs(core: &DocumentCore) -> Vec<StoryParagraph> {
     out
 }
 
-fn collect_outline(val: &serde_json::Value, core: &DocumentCore, out: &mut Vec<OutlineEntry>) {
-    match val {
-        serde_json::Value::Object(map) => {
-            if let Some(title) = map
-                .get("heading")
-                .or_else(|| map.get("title"))
-                .or_else(|| map.get("text"))
-                .and_then(|v| v.as_str())
-            {
-                let trimmed = title.trim();
-                if !trimmed.is_empty() {
-                    let level = map
-                        .get("level")
-                        .and_then(|v| v.as_u64())
-                        .map_or(1, |l| l.clamp(1, 9) as u8);
-                    let page = map
-                        .get("page")
-                        .and_then(|v| v.as_u64())
-                        .map(|p| p as u32)
-                        .or_else(|| core.grep(trimmed, true, Some(1)).first().and_then(|m| m.page))
-                        .unwrap_or(0);
-                    out.push(OutlineEntry { level, title: trimmed.to_string(), page });
-                }
-            }
-            for key in ["roots", "headings", "outline", "sections", "children", "items", "nodes"] {
-                if let Some(child) = map.get(key) {
-                    collect_outline(child, core, out);
-                }
-            }
-        }
-        serde_json::Value::Array(items) => {
-            for item in items {
-                collect_outline(item, core, out);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// Headings with their 0-based page; empty when the document has none.
+/// Outline headings (개요 paragraphs) with their 0-based page, as the engine
+/// numbers them; empty when the document has none.
 pub fn outline(core: &DocumentCore) -> Result<Vec<OutlineEntry>, String> {
     let json = core
-        .get_structure_native("auto")
+        .get_outline_navigation_native()
         .map_err(|err| format!("outline error: {err}"))?;
     let value: serde_json::Value =
         serde_json::from_str(&json).map_err(|err| format!("outline JSON error: {err}"))?;
-    let mut entries = Vec::new();
-    collect_outline(&value, core, &mut entries);
-    Ok(entries)
+    let items = value
+        .get("outline")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| format!("outline answer has no `outline` list: {json}"))?;
+    Ok(items
+        .iter()
+        .filter_map(|item| {
+            let title = item.get("title")?.as_str()?.trim();
+            let number = item.get("number").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+            let level = item.get("level").and_then(serde_json::Value::as_u64).map_or(1, |l| l.clamp(1, 9) as u8);
+            let page = item.get("page").and_then(serde_json::Value::as_u64).map_or(0, |p| p.saturating_sub(1) as u32);
+            let title = if number.is_empty() { title.to_string() } else { format!("{number} {title}") };
+            (!title.is_empty()).then_some(OutlineEntry { level, title, page })
+        })
+        .collect())
 }

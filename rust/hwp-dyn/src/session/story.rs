@@ -16,7 +16,7 @@ use rhwp::DocumentCore;
 use serde_json::{Map, Value};
 
 use super::ops::{parse_json, Done};
-use super::{body, is_word, EditResult, HwpSession};
+use super::{is_word, EditResult, HwpSession};
 
 fn engine<T>(result: Result<T, rhwp::HwpError>) -> Result<T, String> {
     result.map_err(|err| err.to_string())
@@ -219,7 +219,7 @@ impl Story {
         self.kind.paragraphs(core).ok_or_else(|| "the story no longer exists".to_string())
     }
 
-    fn length(&self, core: &DocumentCore, para: usize) -> usize {
+    pub fn length(&self, core: &DocumentCore, para: usize) -> usize {
         self.kind
             .paragraphs(core)
             .and_then(|paragraphs| paragraphs.get(para))

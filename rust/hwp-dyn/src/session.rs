@@ -37,6 +37,7 @@ use office_common::json::{param_str, param_u64, parse_params};
 use crate::html::{self, OutlineEntry};
 
 mod format;
+mod extras;
 mod insert;
 mod ops;
 mod page;
@@ -121,6 +122,21 @@ const SUPPORTED_COMMANDS: &[&str] = &[
     "insert:image",
     "insert:textbox",
     "insert:textbox-edit",
+    "edit:replace-all",
+    "page:master-list",
+    "page:master-create",
+    "page:master-edit",
+    "page:master-delete",
+    "insert:memo-reply",
+    "insert:bookmark-list",
+    "insert:bookmark-rename",
+    "insert:bookmark-delete",
+    "format:numbering-restart",
+    "table:nested-create",
+    "table:fit-page",
+    "table:column-widths",
+    "insert:ruby",
+    "insert:char-overlap",
     "insert:note-edit",
     "insert:note-close",
     "page:header-edit",
@@ -1322,6 +1338,9 @@ impl HwpSession {
                     return result;
                 }
                 if let Some(result) = self.execute_view(id, &params) {
+                    return result;
+                }
+                if let Some(result) = self.execute_extra(id, &params) {
                     return result;
                 }
                 Err(format!("`{id}` is not an engine command of the hwp catalog"))

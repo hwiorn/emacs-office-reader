@@ -641,6 +641,154 @@ The object comes from `office-reader-hwp--object-param' (KINDS limits it)."
                     memos "\n")
        "The document has no memos."))))
 
+;;;; Stories: header, footer, note, text box, master page
+
+(defun office-reader-hwp-header-edit ()
+  "Edit the header of the current page on the page."
+  (interactive)
+  (office-reader-execute "page:header-edit"))
+
+(defun office-reader-hwp-footer-edit ()
+  "Edit the footer of the current page on the page."
+  (interactive)
+  (office-reader-execute "page:footer-edit"))
+
+(defun office-reader-hwp-note-edit ()
+  "Edit the footnote or endnote nearest before the caret."
+  (interactive)
+  (office-reader-execute "insert:note-edit"))
+
+(defun office-reader-hwp-textbox-edit ()
+  "Edit the text box nearest before the caret."
+  (interactive)
+  (office-reader-execute "insert:textbox-edit"))
+
+(defconst office-reader-hwp--master-kinds
+  '(("both pages" . "both") ("odd pages" . "odd") ("even pages" . "even")
+    ("last page" . "last") ("one page of the section" . "page"))
+  "Kinds of master page (바탕쪽) and the engine names for them.")
+
+(defun office-reader-hwp-master-page-create ()
+  "Create a master page (바탕쪽) and edit it on the page."
+  (interactive)
+  (let* ((label (completing-read "Master page for: " (mapcar #'car office-reader-hwp--master-kinds) nil t))
+         (kind (cdr (assoc label office-reader-hwp--master-kinds)))
+         (params (list :kind kind)))
+    (when (equal kind "page")
+      (setq params (append params (list :page_number (read-number "Page number in the section: " 2)))))
+    (when (member kind '("last" "page"))
+      (setq params (append params (list :overlap (y-or-n-p "Draw over the base master page? ")))))
+    (office-reader-execute "page:master-create" params)))
+
+(defun office-reader-hwp-master-page-edit ()
+  "Edit the master page that draws on the current page."
+  (interactive)
+  (office-reader-execute "page:master-edit"))
+
+(defun office-reader-hwp-master-page-delete ()
+  "Delete one master page of the section."
+  (interactive)
+  (let* ((listed (plist-get (office-reader-execute "page:master-list") :result))
+         (pages (append (plist-get listed :masterPages) nil)))
+    (unless pages
+      (user-error "This section has no master page"))
+    (let* ((choices (mapcar (lambda (m)
+                              (cons (format "%d: %s%s" (plist-get m :index)
+                                            (pcase (plist-get m :applyTo) (0 "both") (1 "even") (2 "odd") (_ "?"))
+                                            (if (eq (plist-get m :isExtension) t) " (extension)" ""))
+                                    (+ 16 (plist-get m :index))))
+                            pages))
+           (label (completing-read "Delete master page: " (mapcar #'car choices) nil t)))
+      (office-reader-execute "page:master-delete" (list :apply_to (cdr (assoc label choices)))))))
+
+;;;; Find, memo, bookmark, numbering, tables, composed text
+
+(defun office-reader-hwp-replace-all ()
+  "Replace every occurrence of a text in the document and report the count."
+  (interactive)
+  (let* ((query (read-string "Replace all: "))
+         (replacement (read-string (format "Replace all %s with: " query)))
+         (result (plist-get (office-reader-execute
+                             "edit:replace-all"
+                             (list :query query :replacement replacement
+                                   :case_sensitive (if (y-or-n-p "Match case? ") t :false)))
+                            :result)))
+    (message "Replaced %s occurrence(s)" (or (plist-get result :count) 0))))
+
+(defun office-reader-hwp-memo-reply ()
+  "Reply to a memo chosen from the document's memos."
+  (interactive)
+  (let* ((memos (append (plist-get (office-reader-execute "view:memo-list") :result) nil))
+         (choices (mapcar (lambda (m)
+                            (cons (format "%s: %s" (or (plist-get m :author) "?") (or (plist-get m :text) ""))
+                                  (plist-get m :id)))
+                          memos)))
+    (unless choices
+      (user-error "The document has no memos"))
+    (let ((parent (cdr (assoc (completing-read "Reply to memo: " (mapcar #'car choices) nil t) choices))))
+      (office-reader-execute "insert:memo-reply"
+                             (list :parent parent :text (read-string "Reply: ")
+                                   :author (read-string "Author: " user-full-name))))))
+
+(defun office-reader-hwp-bookmark-manage ()
+  "List the bookmarks and rename or delete the chosen one."
+  (interactive)
+  (let* ((names (mapcar (lambda (b) (plist-get b :name))
+                        (append (plist-get (office-reader-execute "insert:bookmark-list") :result) nil))))
+    (unless names
+      (user-error "The document has no bookmarks"))
+    (let ((name (completing-read "Bookmark: " names nil t))
+          (action (completing-read "Action: " '("rename" "delete") nil t)))
+      (if (equal action "rename")
+          (office-reader-execute "insert:bookmark-rename"
+                                 (list :name name :new_name (read-string (format "Rename %s to: " name))))
+        (office-reader-execute "insert:bookmark-delete" (list :name name))))))
+
+(defun office-reader-hwp-numbering-restart ()
+  "Set how the numbering of the caret's paragraph starts."
+  (interactive)
+  (let* ((modes '(("continue the previous list" . 0) ("continue the list before that" . 1) ("start a new list" . 2)))
+         (mode (cdr (assoc (completing-read "Numbering: " (mapcar #'car modes) nil t) modes))))
+    (office-reader-execute "format:numbering-restart"
+                           (list :mode mode :start (if (= mode 2) (read-number "Start at: " 1) 1)))))
+
+(defun office-reader-hwp-nested-table ()
+  "Insert a table inside the table cell at the caret."
+  (interactive)
+  (office-reader-execute "table:nested-create"
+                         (list :rows (read-number "Rows: " 2) :columns (read-number "Columns: " 2))))
+
+(defun office-reader-hwp-table-fit-page ()
+  "Shrink the table at the caret to the text width of the page."
+  (interactive)
+  (office-reader-execute "table:fit-page"))
+
+(defun office-reader-hwp-table-column-widths ()
+  "Set the width of every column of the table at the caret, in millimetres."
+  (interactive)
+  (let* ((answer (read-string "Column widths in mm, separated by spaces: "))
+         (widths (mapcar #'office-reader-hwp--mm (split-string answer))))
+    (unless widths
+      (user-error "Give one width per column"))
+    (office-reader-execute "table:column-widths" (list :widths (apply #'vector widths)))))
+
+(defun office-reader-hwp-ruby ()
+  "Insert ruby text (덧말) above or below a base text at the caret."
+  (interactive)
+  (office-reader-execute "insert:ruby"
+                         (list :main (read-string "Base text: ")
+                               :ruby (read-string "Ruby text: ")
+                               :below (if (y-or-n-p "Ruby below the base text? ") t :false))))
+
+(defun office-reader-hwp-char-overlap ()
+  "Insert overlapped characters (글자 겹침) at the caret."
+  (interactive)
+  (office-reader-execute "insert:char-overlap"
+                         (list :text (read-string "Characters to overlap: ")
+                               :shape (read-number "Frame shape 0-13 (0 none, 1 circle, 2 square...): " 1)
+                               :inner_size (read-number "Inner character size -8 to 2: " 0)
+                               :overlap (if (y-or-n-p "Overlap the characters? ") t :false))))
+
 (defun office-reader-hwp-document-history ()
   "List the edits that can be undone, most recent first."
   (interactive)
