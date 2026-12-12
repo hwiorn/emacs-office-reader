@@ -33,6 +33,8 @@
 (require 'office-reader-core)
 (require 'office-reader-commands)
 (require 'office-reader-deck-dialogs)
+(require 'office-reader-deck-overlay)
+(require 'office-reader-deck-present)
 
 (declare-function office-reader-deck-dyn-open "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-new "office-reader-deck-dyn")
@@ -96,6 +98,10 @@ thumbnail strip, the slide and the speaker notes."
 
 (defcustom office-reader-deck-pen-color "#e53935"
   "Colour of slide show pen strokes."
+  :type 'color)
+
+(defcustom office-reader-deck-highlighter-color "#ffe600"
+  "Colour of the slide show highlighter."
   :type 'color)
 
 (defcustom office-reader-deck-selection-color "#1a73e8"
@@ -364,11 +370,33 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
                                                      (">" "&gt;") (_ "&quot;")))
                             string t t))
 
-(defun office-reader-deck-overlay-svg (png width height factor rects caret &optional strokes)
+(defun office-reader-deck--stroke-svg (stroke f)
+  "SVG of ink STROKE, scaled by F.
+A stroke is a polyline of (X . Y) points drawn with the pen, or (TOOL . POINTS)
+with TOOL `highlighter' (wide, translucent) or `laser' (a dot at the last point)."
+  (let ((tool (and (symbolp (car stroke)) (car stroke)))
+        (points (if (symbolp (car stroke)) (cdr stroke) stroke)))
+    (pcase tool
+      ('laser
+       (format "<circle class=\"laser\" cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"#ff1a1a\" fill-opacity=\"0.85\" stroke=\"#ffffff\" stroke-opacity=\"0.5\" stroke-width=\"3\"/>"
+               (* f (car (car (last points)))) (* f (cdr (car (last points)))) (* f 9)))
+      (_
+       (format "<polyline class=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"%.1f\" stroke-linecap=\"round\" stroke-linejoin=\"round\"%s points=\"%s\"/>"
+               (if tool "highlight" "ink")
+               (if tool office-reader-deck-highlighter-color
+                 (office-reader-deck--svg-escape office-reader-deck-pen-color))
+               (if tool (* f 22) 3)
+               (if tool " stroke-opacity=\"0.4\"" "")
+               (mapconcat (lambda (p) (format "%.1f,%.1f" (* f (car p)) (* f (cdr p)))) points " "))))))
+
+(defun office-reader-deck-overlay-svg (png width height factor rects caret &optional strokes
+                                        layers decorations)
   "SVG of slide PNG (WIDTH x HEIGHT pixels) with edit and ink layers.
 FACTOR converts reference pixels to image pixels.  RECTS are selected
 shape boxes (X Y W H) outlined with resize handles, CARET is the caret
-line (X1 Y1 X2 Y2) or nil, STROKES are pen polylines (lists of (X . Y))."
+line (X1 Y1 X2 Y2) or nil, STROKES are pen polylines (lists of (X . Y)).
+LAYERS is a function of FACTOR giving SVG drawn over the slide (guides,
+rulers), DECORATIONS are the comment markers and annotations."
   (let ((parts nil)
         (f factor))
     (push (format "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">"
@@ -377,6 +405,10 @@ line (X1 Y1 X2 Y2) or nil, STROKES are pen polylines (lists of (X . Y))."
     (push (format "<image x=\"0\" y=\"0\" width=\"%d\" height=\"%d\" xlink:href=\"data:image/png;base64,%s\"/>"
                   width height (base64-encode-string png t))
           parts)
+    (when layers
+      (push (funcall layers f) parts))
+    (when decorations
+      (push (office-reader--decoration-svg decorations f) parts))
     (push "<g class=\"selection\">" parts)
     (dolist (r rects)
       (pcase-let ((`(,x ,y ,w ,h) (mapcar (lambda (v) (* f v)) r)))
@@ -396,22 +428,23 @@ line (X1 Y1 X2 Y2) or nil, STROKES are pen polylines (lists of (X . Y))."
                       x1 y1 x2 y2 office-reader-caret-color)
               parts)))
     (dolist (stroke strokes)
-      (push (format "<polyline class=\"ink\" fill=\"none\" stroke=\"%s\" stroke-width=\"3\" stroke-linecap=\"round\" points=\"%s\"/>"
-                    (office-reader-deck--svg-escape office-reader-deck-pen-color)
-                    (mapconcat (lambda (p) (format "%.1f,%.1f" (* f (car p)) (* f (cdr p)))) stroke " "))
-            parts))
+      (push (office-reader-deck--stroke-svg stroke f) parts))
     (push "</svg>" parts)
     (apply #'concat (nreverse parts))))
 
-(defun office-reader-deck--image-spec (png backing &optional rects caret strokes)
+(defun office-reader-deck--image-spec (png backing &optional rects caret strokes layers decorations)
   "Image descriptor of slide PNG rendered BACKING times the displayed size.
-RECTS, CARET and STROKES are drawn over it when SVG is available."
-  (let ((size (office-reader--png-size png)))
-    (if (and (or rects caret strokes) (image-type-available-p 'svg))
-        (list 'image :type 'svg :ascent 'center :scale (/ 1.0 backing)
-              :data (office-reader-deck-overlay-svg png (car size) (cdr size)
-                                                    (/ (float (car size)) office-reader-deck--ref-width)
-                                                    rects caret strokes))
+RECTS, CARET, STROKES, LAYERS and DECORATIONS are drawn over it when SVG is
+available; decorations with a note show it on hover."
+  (let* ((size (office-reader--png-size png))
+         (factor (/ (float (car size)) office-reader-deck--ref-width)))
+    (if (and (or rects caret strokes layers decorations) (image-type-available-p 'svg))
+        (append (list 'image :type 'svg :ascent 'center :scale (/ 1.0 backing)
+                      :data (office-reader-deck-overlay-svg png (car size) (cdr size) factor
+                                                            rects caret strokes layers decorations))
+                (and decorations
+                     (when-let* ((map (office-reader--decoration-map decorations factor backing)))
+                       (list :map map))))
       (list 'image :type 'png :ascent 'center :scale (/ 1.0 backing) :data png))))
 
 (defun office-reader-deck--selection-boxes ()
@@ -439,18 +472,26 @@ RECTS, CARET and STROKES are drawn over it when SVG is available."
          (win (or (office-reader-deck--main-window) (selected-window))))
     (erase-buffer)
     (if (not (office-reader--can-display-images-p))
-        (progn (setq office-reader-deck--display-width nil)
+        (progn (setq office-reader-deck--display-width nil
+                     office-reader-deck--decorations nil)
                (insert (office-reader-deck--text-view index)))
       (let* ((backing (office-reader--backing-scale win))
              (width (office-reader-deck--fit-width win))
              (png (office-reader-deck--render index (round (* width backing))))
-             (editing (not buffer-read-only)))
-        (setq office-reader-deck--display-width width)
+             (editing (not buffer-read-only))
+             (decorations (office-reader-deck-overlay--decorations index)))
+        (setq office-reader-deck--display-width width
+              office-reader-deck--decorations decorations)
         (insert (propertize " " 'display
                             (office-reader-deck--image-spec
                              png backing
                              (and editing (office-reader-deck--selection-boxes))
-                             (and editing (office-reader-deck--caret-rect)))
+                             (and editing (office-reader-deck--caret-rect))
+                             nil
+                             (and editing (office-reader-deck-overlay--layers
+                                           (office-reader-deck-dyn-slide-size
+                                            (office-reader-deck--doc))))
+                             decorations)
                             'pointer 'arrow))))
     (goto-char (point-min))
     (set-buffer-modified-p modified)
@@ -903,8 +944,12 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
   (let ((doc (office-reader-deck--doc)))
     (cond
      ((office-reader-deck--editing-text-p) 'text-in-shape)
+     ((and xy (office-reader-deck-overlay-comment-index-at xy))
+      (setq office-reader-deck--comment-index (office-reader-deck-overlay-comment-index-at xy))
+      'comment)
      (xy (let ((hit (office-reader-deck-dyn-hit-test doc (car xy) (cdr xy)
                                                      office-reader-deck--ref-width)))
+           (setq office-reader-deck--click-point xy)
            (if (plist-get hit :id)
                (office-reader-deck--shape-target (plist-get hit :id))
              'slide-canvas)))
@@ -926,7 +971,9 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
   (let ((xy (and event (office-reader-deck--event-xy event))))
     (when (and xy (not buffer-read-only))
       (office-reader-deck-pointer 'context-click (car xy) (cdr xy) nil))
-    (office-reader-deck--popup (if buffer-read-only 'slide-canvas
+    (office-reader-deck--popup (if (and buffer-read-only
+                                        (not (and xy (office-reader-deck-overlay-comment-index-at xy))))
+                                   'slide-canvas
                                  (office-reader-deck-context-target-at xy))
                                event)))
 
@@ -1047,7 +1094,8 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
         (office-reader-deck--mark-thumbnail index)))
     (when (office-reader-deck--panes-live-p office-reader-deck--notes-buffer)
       (with-current-buffer office-reader-deck--notes-buffer
-        (office-reader-deck--fill-notes deck index)))))
+        (office-reader-deck--fill-notes deck index)))
+    (office-reader-deck-panes-refresh)))
 
 (defun office-reader-deck--thumbnail-at (&optional pos)
   "Slide index of the thumbnail at POS (default point)."
@@ -1336,7 +1384,8 @@ Dragging one of several selected slides moves them all."
       (other-window 1))))
 
 (defun office-reader-deck--kill-panes ()
-  "Kill the thumbnail and notes buffers with the deck."
+  "Kill the thumbnail, notes and side pane buffers with the deck."
+  (office-reader-deck-panes-kill)
   (dolist (buf (list office-reader-deck--thumbnails-buffer office-reader-deck--notes-buffer))
     (when (office-reader-deck--panes-live-p buf)
       (kill-buffer buf))))
@@ -1347,7 +1396,10 @@ Dragging one of several selected slides moves them all."
 (defvar-local office-reader-deck--show-digits "" "Slide number typed before RET.")
 (defvar-local office-reader-deck--show-screen nil
   "nil (the slide), `black', `white' or `end' (after the last slide).")
-(defvar-local office-reader-deck--show-tool 'pointer "`pointer' or `pen'.")
+(defvar-local office-reader-deck--show-tool 'pointer
+  "Mouse tool of the show, one of `office-reader-deck--show-tools'.")
+(defvar-local office-reader-deck--show-zoom nil
+  "Magnification of the shown slide: nil, or (FACTOR CX . CY) with the centre as slide fractions.")
 (defvar-local office-reader-deck--show-ink nil "Pen strokes: hash of slide index to polylines.")
 (defvar-local office-reader-deck--show-frame nil "Frame the show created, or nil.")
 (defvar-local office-reader-deck--show-winconf nil "Window configuration before the show.")
@@ -1356,22 +1408,53 @@ Dragging one of several selected slides moves them all."
 
 (defvar office-reader-deck--show-map nil "Keymap of slide shows, built from the `:show' layer.")
 
+(defconst office-reader-deck--show-tools '(pointer pen highlighter laser eraser)
+  "Tools of a slide show; all but `pointer' act while the left button is down.")
+
+(defun office-reader-deck--show-erase-near (points)
+  "Remove the strokes of the shown slide that pass within 20 pixels of POINTS."
+  (let* ((index office-reader-deck--show-index)
+         (ink (gethash index office-reader-deck--show-ink))
+         (near (lambda (stroke)
+                 (cl-some (lambda (q)
+                            (cl-some (lambda (p) (< (+ (expt (- (car p) (car q)) 2)
+                                                       (expt (- (cdr p) (cdr q)) 2))
+                                                    400))
+                                     points))
+                          (if (symbolp (car stroke)) (cdr stroke) stroke)))))
+    (puthash index (cl-remove-if near ink) office-reader-deck--show-ink)
+    (office-reader-deck--show-draw)))
+
+(defun office-reader-deck--show-tool-stroke (points temporary)
+  "Apply the current tool to the drag POINTS; TEMPORARY while the button is down."
+  (pcase office-reader-deck--show-tool
+    ('pen (office-reader-deck--show-add-stroke points temporary))
+    ('highlighter (office-reader-deck--show-add-stroke (cons 'highlighter points) temporary))
+    ('laser (office-reader-deck--show-draw
+             (and temporary
+                  (append (gethash office-reader-deck--show-index office-reader-deck--show-ink)
+                          (list (cons 'laser points))))))
+    ('eraser (office-reader-deck--show-erase-near points))))
+
 (defun office-reader-deck-show-pen-down (event)
-  "Draw with the pen from EVENT until the button is released."
+  "Draw, highlight, point or erase with the current tool from EVENT until the button is released."
   (interactive "e")
-  (if (not (eq office-reader-deck--show-tool 'pen))
+  (if (or (eq office-reader-deck--show-tool 'pointer) office-reader-deck--show-zoom)
       (ignore event)
     (let ((points nil) ev)
       (when-let* ((p (office-reader-deck--show-event-xy event)))
-        (push p points))
+        (push p points)
+        (office-reader-deck--show-tool-stroke (list p) t))
       (track-mouse
         (while (progn (setq ev (read-event))
                       (mouse-movement-p ev))
           (when-let* ((p (office-reader-deck--show-event-xy ev)))
             (push p points)
-            (office-reader-deck--show-add-stroke (reverse points) t))))
-      (when (cdr points)
-        (office-reader-deck--show-add-stroke (nreverse points) nil)))))
+            (office-reader-deck--show-tool-stroke (reverse points) t))))
+      (when points
+        (office-reader-deck--show-tool-stroke (nreverse points) nil)
+        (when (eq office-reader-deck--show-tool 'laser)
+          (office-reader-deck--show-draw))))))
 
 (defvar-keymap office-reader-deck-show-base-map
   :doc "Bindings of slide shows besides the command map's `:show' keys."
@@ -1473,17 +1556,33 @@ Dragging one of several selected slides moves them all."
          (let* ((win (office-reader-deck--show-window))
                 (backing (office-reader--backing-scale win))
                 (width (office-reader-deck--show-fit win))
+                (zoom (or (car office-reader-deck--show-zoom) 1.0))
                 (ink (or strokes (gethash index office-reader-deck--show-ink)))
+                (png (with-current-buffer deck
+                       (office-reader-deck-dyn-thumbnail office-reader--doc index
+                                                         (round (* width zoom backing)) 0 nil)))
                 (spec (with-current-buffer deck
-                        (office-reader-deck--image-spec
-                         (office-reader-deck-dyn-thumbnail office-reader--doc index
-                                                           (round (* width backing)) 0 nil)
-                         backing nil nil ink)))
+                        (office-reader-deck--image-spec png (/ backing zoom) nil nil ink)))
+                (size (office-reader--png-size png))
+                (height (round (/ (* width (cdr size)) (float (car size)))))
                 (edges (window-inside-pixel-edges win))
-                (pad (max 0 (/ (- (nth 2 edges) (nth 0 edges) width) 2))))
-           (insert (propertize " " 'display spec 'office-reader-deck-width width
+                (win-w (- (nth 2 edges) (nth 0 edges)))
+                (win-h (- (nth 3 edges) (nth 1 edges)))
+                (pad (max 0 (/ (- win-w width) 2)))
+                (display (if (> zoom 1.0)
+                             (let* ((cx (cadr office-reader-deck--show-zoom))
+                                    (cy (cddr office-reader-deck--show-zoom))
+                                    (full-w (round (* zoom width))) (full-h (round (* zoom height)))
+                                    (vw (min win-w full-w)) (vh (min win-h full-h))
+                                    (x (max 0 (min (- full-w vw) (round (- (* cx full-w) (/ vw 2))))))
+                                    (y (max 0 (min (- full-h vh) (round (- (* cy full-h) (/ vh 2)))))))
+                               (list (list 'slice x y vw vh) spec))
+                           spec)))
+           (insert (propertize " " 'display display 'office-reader-deck-width width
+                               'office-reader-deck-height height
                                'line-prefix (propertize " " 'display `(space :width (,pad)))))))))
-    (goto-char (point-min))))
+    (goto-char (point-min))
+    (office-reader-deck-presenter-update)))
 
 (defun office-reader-deck--show-start (index)
   "Start a slide show at slide INDEX of the current deck."
@@ -1512,7 +1611,9 @@ Dragging one of several selected slides moves them all."
                                                (car (last slides)))
             office-reader-deck--show-frame frame
             office-reader-deck--show-winconf (and (not frame) winconf))
-      (office-reader-deck--show-set-screen nil))
+      (office-reader-deck--show-set-screen nil)
+      (when office-reader-deck-show-presenter-view
+        (office-reader-deck-presenter-view)))
     buf))
 
 (defun office-reader-deck-show-from-start ()
@@ -1535,7 +1636,8 @@ Dragging one of several selected slides moves them all."
 (defun office-reader-deck--show-go (index)
   "Show slide INDEX in the running show."
   (setq office-reader-deck--show-index index
-        office-reader-deck--show-digits "")
+        office-reader-deck--show-digits ""
+        office-reader-deck--show-zoom nil)
   (office-reader-deck--show-set-screen nil))
 
 (defun office-reader-deck-show-next ()
@@ -1613,19 +1715,74 @@ Dragging one of several selected slides moves them all."
   (office-reader-deck--show-require)
   (office-reader-deck--show-go index))
 
+(defun office-reader-deck--show-use-tool (tool message)
+  "Make TOOL the mouse tool of the running show and say MESSAGE."
+  (office-reader-deck--show-require)
+  (setq office-reader-deck--show-tool tool)
+  (message "%s" message))
+
 (defun office-reader-deck-show-pen ()
   "Draw on the slides with the mouse."
   (interactive)
+  (office-reader-deck--show-use-tool 'pen "Pen: drag to draw; C-a for the pointer"))
+
+(defun office-reader-deck-show-highlighter ()
+  "Highlight on the slides with the mouse."
+  (interactive)
+  (office-reader-deck--show-use-tool 'highlighter "Highlighter: drag to highlight; C-a for the pointer"))
+
+(defun office-reader-deck-show-laser ()
+  "Point with a laser dot that follows the mouse while the button is down."
+  (interactive)
+  (office-reader-deck--show-use-tool 'laser "Laser pointer: hold the button; C-a for the pointer"))
+
+(defun office-reader-deck-show-eraser ()
+  "Erase the pen and highlighter strokes the mouse is dragged over."
+  (interactive)
+  (office-reader-deck--show-use-tool 'eraser "Eraser: drag over strokes; C-a for the pointer"))
+
+(defun office-reader-deck-show-erase-all ()
+  "Erase every pen and highlighter stroke on the shown slide."
+  (interactive)
   (office-reader-deck--show-require)
-  (setq office-reader-deck--show-tool 'pen)
-  (message "Pen: drag to draw; C-a for the pointer"))
+  (puthash office-reader-deck--show-index nil office-reader-deck--show-ink)
+  (office-reader-deck--show-draw))
 
 (defun office-reader-deck-show-pointer ()
   "Use the mouse as the arrow pointer again (clicks advance)."
   (interactive)
+  (office-reader-deck--show-use-tool 'pointer "Pointer"))
+
+(defun office-reader-deck--show-mouse-fraction ()
+  "Position of the mouse on the whole slide as fractions (X . Y); the centre when unknown."
+  (let* ((pos (mouse-pixel-position))
+         (win (office-reader-deck--show-window))
+         (origin (office-reader-deck--image-origin win))
+         (width (get-text-property (point-min) 'office-reader-deck-width))
+         (height (get-text-property (point-min) 'office-reader-deck-height))
+         (edges (window-inside-pixel-edges win))
+         (zoom (or (car office-reader-deck--show-zoom) 1.0)))
+    (if (and (eq (car pos) (window-frame win)) (cadr pos) origin width height)
+        (cons (/ (- (cadr pos) (nth 0 edges) (car origin)) (* zoom width))
+              (/ (- (cddr pos) (nth 1 edges) (cdr origin)) (* zoom height)))
+      (cons 0.5 0.5))))
+
+(defun office-reader-deck-show-zoom-in ()
+  "Magnify the shown slide around the mouse (up to 4 times); the pen is off while zoomed."
+  (interactive)
   (office-reader-deck--show-require)
-  (setq office-reader-deck--show-tool 'pointer)
-  (message "Pointer"))
+  (let ((factor (min 4.0 (* 1.5 (or (car office-reader-deck--show-zoom) 1.0))))
+        (centre (office-reader-deck--show-mouse-fraction)))
+    (setq office-reader-deck--show-zoom
+          (cons factor (if office-reader-deck--show-zoom (cdr office-reader-deck--show-zoom) centre)))
+    (office-reader-deck--show-draw)))
+
+(defun office-reader-deck-show-zoom-reset ()
+  "Show the whole slide again."
+  (interactive)
+  (office-reader-deck--show-require)
+  (setq office-reader-deck--show-zoom nil)
+  (office-reader-deck--show-draw))
 
 (defun office-reader-deck-show-end ()
   "End the show and return to the deck at the last shown slide."
@@ -1636,6 +1793,8 @@ Dragging one of several selected slides moves them all."
         (frame office-reader-deck--show-frame)
         (winconf office-reader-deck--show-winconf)
         (show (current-buffer)))
+    (when (buffer-live-p office-reader-deck--presenter)
+      (kill-buffer office-reader-deck--presenter))
     (cond ((frame-live-p frame) (delete-frame frame))
           (winconf (set-window-configuration winconf)))
     (kill-buffer show)
@@ -1840,6 +1999,8 @@ command-map/deck.eld; `office-reader-deck-mode-map' and
   "Build the deck module from source."
   (interactive)
   (office-reader-build-module 'deck))
+
+(require 'office-reader-deck-panes)
 
 (provide 'office-reader-deck)
 ;;; office-reader-deck.el ends here
