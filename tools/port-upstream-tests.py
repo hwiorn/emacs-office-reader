@@ -43,7 +43,8 @@ def split_items(src):
     while i < n:
         c = src[i]
         if start is None and not c.isspace():
-            start, item_line = i, line
+            line_start = src.rfind("\n", 0, i) + 1
+            start, item_line = (line_start if not src[line_start:i].strip() else i), line
         if c == "\n":
             line += 1
             i += 1
