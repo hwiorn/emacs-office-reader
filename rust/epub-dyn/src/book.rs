@@ -29,7 +29,7 @@ pub const DUBLIN_CORE: [&str; 15] = [
     "contributor", "coverage", "creator", "date", "description", "format", "identifier", "language",
     "publisher", "relation", "rights", "source", "subject", "title", "type",
 ];
-const REQUIRED: [&str; 3] = ["identifier", "title", "language"];
+pub const REQUIRED: [&str; 3] = ["identifier", "title", "language"];
 const DC_NS: &str = "http://purl.org/dc/elements/1.1/";
 
 #[derive(Debug, Clone, PartialEq)]
@@ -99,9 +99,10 @@ pub struct Book {
     redo: Vec<Step>,
 }
 
-/// Archive path of an rbook href ("/EPUB/a%20b.xhtml#f" -> "EPUB/a b.xhtml").
+/// Archive path of an rbook href ("/EPUB/a%20b.xhtml?q=1#f" -> "EPUB/a b.xhtml"); a literal
+/// "?" or "#" in a file name is percent-encoded, so the first one starts the query or fragment.
 fn archive_path(rbook_href: &str) -> String {
-    let path = rbook_href.split('#').next().unwrap_or("");
+    let path = rbook_href.split(['#', '?']).next().unwrap_or("");
     href::percent_decode(path.trim_start_matches('/'))
 }
 

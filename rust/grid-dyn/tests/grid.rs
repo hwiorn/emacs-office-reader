@@ -456,3 +456,16 @@ fn chart_detail_lists_series_ranges_and_settings() {
     assert!(series[0]["values"].as_str().unwrap().contains("$B$2:$B$4"), "{series:?}");
     assert!(doc.chart_detail(0, 5).is_err());
 }
+
+/// The input `cell.get` reports starts the formula bar and the cell editor, so a date cell must
+/// give the date back as typed (gridcraft's `editing_a_date_cell_shows_a_date_not_the_serial`).
+#[test]
+fn cell_get_input_of_a_date_cell_is_the_date_text_not_the_serial() {
+    let mut doc = GridDoc::new_workbook();
+    doc.execute("cell.set", json!({"cell": "A1", "input": "2026-03-04"})).unwrap();
+    let cell = doc.cell_get(0, "A1").unwrap();
+    assert_eq!(cell["input"], "2026-03-04");
+    assert_eq!(cell["type"], "number", "the value stays a serial");
+    let shown = doc.viewport(0, 0, 0, 1, 1).unwrap();
+    assert_eq!(shown.cell(0, 0).unwrap().input, "2026-03-04", "the viewport already agrees");
+}

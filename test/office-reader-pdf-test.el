@@ -983,4 +983,11 @@ refuse with a user-error that asks for something the page lacks."
       (should (string-prefix-p orig saved)))))
 
 (provide 'office-reader-pdf-test)
+(ert-deftest orp-copy-page-text-puts-the-page-text-on-the-kill-ring ()
+  "The page HTML is read in the document buffer, not in a temporary one."
+  (orp-test--visiting (orp-test--copy "korean-chrome.pdf")
+    (let ((kill-ring nil))
+      (office-reader-copy-page-text)
+      (should (string-match-p "안녕하세요" (current-kill 0))))))
+
 ;;; office-reader-pdf-test.el ends here

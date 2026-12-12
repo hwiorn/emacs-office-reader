@@ -56,8 +56,12 @@
                                      (office-reader--page-decorations 0)))
            (notes (mapcar (lambda (d) (plist-get d :note)) hovers)))
       (should (cl-some (lambda (n) (string-match-p "\\`https://example.org/x" n)) notes))
-      (should (cl-some (lambda (n) (string-match-p "\\`Inserted by WordCraft User, [0-9-]+ [0-9:]+\nNEWWORD" n))
-                       notes))
+      ;; The engine dates each revision to the second, so typing that crosses a
+      ;; second is two adjacent insertions; together they hold the typed text.
+      (let ((inserted (cl-loop for n in notes
+                               when (string-match "\\`Inserted by WordCraft User, [0-9-]+ [0-9:]+\n\\(.*\\)" n)
+                               concat (match-string 1 n))))
+        (should (string-search "NEWWORD" inserted)))
       (let ((map (office-reader--decoration-map hovers 1.0 1)))
         (should (= (length hovers) (length map)))))))
 

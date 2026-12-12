@@ -69,6 +69,9 @@ Rules:
   engine's). An empty layer such as `(:emacs nil)` does not count.
 - `:evil` states are `:normal :visual :motion :insert :emacs :operator
   :replace`; any other state is reported as `unknown-layer`.
+- `:view` keys bind in the view keymap only (sharing its main layer for
+  clashes), so a row that also works while editing can carry the one-letter
+  reading keys the other paged formats use (`0`, `t`, `o` ...).
 - `:hancom` is allowed only in `hwp` and `:show` only in `deck` (the
   validator reports `layer-not-allowed`).
 
