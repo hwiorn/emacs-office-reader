@@ -349,7 +349,10 @@ and addr2line).  The module itself is unchanged.  Return the folder."
     (compile (format "make module-%s" format))))
 
 (with-eval-after-load 'office-reader-core
-  (require 'office-reader-annotate))
+  (require 'office-reader-annotate)
+  (require 'office-reader-formats)
+  (require 'office-reader-grid-import)
+  (require 'office-reader-print))
 
 (provide 'office-reader)
 ;;; office-reader.el ends here
