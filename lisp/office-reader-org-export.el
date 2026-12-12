@@ -832,6 +832,8 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
                     ('hwp (office-reader-org-export--to-hwp format file subtreep visible-only ext-plist))
                     (engine (office-reader-org-export--error "no exporter for %s" engine)))))
         (when copy (kill-buffer copy)))
+      (when (equal ext "pdf")
+        (mapc #'office-reader-org-export--apply-pdf-controls office-reader-org-export-last-files))
       (car office-reader-org-export-last-files))))
 
 ;;;; Block list (PPTX, XLSX and HWPX)

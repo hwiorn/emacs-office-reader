@@ -193,6 +193,120 @@ VALUES lists the parsed values of the keyword in buffer order.")
                                  (_ raw))))))
     (cons name plist)))
 
+;;; PDF, presentation, workbook and book values
+
+(defun office-reader-org-export--parse-choice (key value choices &optional what)
+  "The member of CHOICES (strings) VALUE names, compared in lower case."
+  (let ((text (downcase (string-trim value))))
+    (or (car (member text choices))
+        (office-reader-org-export--control-error
+         key "bad %s `%s' (%s)" (or what "value") value (mapconcat #'identity choices " ")))))
+
+(defun office-reader-org-export--parse-pdf-a (key value)
+  "The PDF/A level (\"2b\" or \"3b\") of VALUE, or nil for off."
+  (let ((text (downcase (replace-regexp-in-string "\\`pdf/a-?" "" (string-trim value)))))
+    (cond ((member text '("off" "no" "none")) nil)
+          ((member text '("2b" "3b")) text)
+          (t (office-reader-org-export--control-error
+              key "bad PDF/A level `%s' (the PDF engine writes 2b and 3b; or off)" value)))))
+
+(defun office-reader-org-export--parse-permissions (key value)
+  "Plist (:printing :changes :copy) of `printing=high changes=none copy=no'."
+  (let (plist)
+    (dolist (word (split-string (string-trim value) "[ ,]+" t))
+      (pcase (split-string word "=")
+        (`("printing" ,v) (setq plist (plist-put plist :printing
+                                                 (office-reader-org-export--parse-choice
+                                                  key v '("none" "low" "high") "printing"))))
+        (`("changes" ,v) (setq plist (plist-put plist :changes
+                                                (office-reader-org-export--parse-choice
+                                                 key v '("none" "pages" "fill-sign" "comment-fill-sign"
+                                                         "any-except-extract")
+                                                 "changes"))))
+        (`("copy" ,v) (setq plist (plist-put plist :copy
+                                             (equal "yes" (office-reader-org-export--parse-choice
+                                                           key v '("yes" "no") "copy")))))
+        (_ (office-reader-org-export--control-error
+            key "bad permission `%s' (printing=none|low|high changes=none|pages|fill-sign|comment-fill-sign|any-except-extract copy=yes|no)" word))))
+    (or plist (office-reader-org-export--control-error key "needs at least one permission"))))
+
+(defun office-reader-org-export--parse-slide-size (key value)
+  "The preset (`widescreen', `standard') or (WIDTH . HEIGHT) in points of VALUE."
+  (let ((text (string-trim value)))
+    (pcase text
+      ("16:9" 'widescreen)
+      ("4:3" 'standard)
+      (_ (if (string-match-p "[x×]" text)
+             (office-reader-org-export--parse-page-size key text)
+           (office-reader-org-export--control-error
+            key "bad slide size `%s' (16:9, 4:3 or WIDTHxHEIGHT)" value))))))
+
+(defun office-reader-org-export--parse-transition (key value)
+  "Plist (:kind NAME :duration MS) of `NAME [DURATIONms]'; NAME `none' removes it."
+  (let ((words (split-string (string-trim value) "[ ]+" t)))
+    (unless (and words (<= (length words) 2) (string-match-p "\\`[a-zA-Z]+\\'" (car words)))
+      (office-reader-org-export--control-error key "bad transition `%s' (NAME [DURATIONms], e.g. fade 500ms)" value))
+    (list :kind (car words)
+          :duration (and (cadr words)
+                         (if (string-match "\\`\\([0-9]+\\)\\(ms\\)?\\'" (cadr words))
+                             (string-to-number (match-string 1 (cadr words)))
+                           (office-reader-org-export--control-error key "bad duration `%s' (milliseconds)" (cadr words)))))))
+
+(defun office-reader-org-export--parse-color (key value)
+  (let ((text (string-trim value)))
+    (unless (string-match-p "\\`#?[0-9A-Fa-f]\\{6\\}\\'" text)
+      (office-reader-org-export--control-error key "bad colour `%s' (#RRGGBB)" value))
+    (concat "#" (upcase (string-remove-prefix "#" text)))))
+
+(defun office-reader-org-export--parse-yes-no (key value)
+  (equal "yes" (office-reader-org-export--parse-choice
+                key (pcase (downcase (string-trim value)) ((or "t" "true") "yes") ((or "nil" "false") "no") (v v))
+                '("yes" "no"))))
+
+(defun office-reader-org-export--parse-freeze (key value)
+  "`none', `row', `column' or a cell such as B2 (rows above and columns left of it freeze)."
+  (let ((text (string-trim value)))
+    (cond ((member (downcase text) '("none" "row" "column")) (intern (downcase text)))
+          ((string-match-p "\\`[A-Za-z]+[0-9]+\\'" text) (upcase text))
+          (t (office-reader-org-export--control-error
+              key "bad freeze `%s' (none, row, column or a cell such as B2)" value)))))
+
+(defun office-reader-org-export--parse-column-widths (key value)
+  "Alist (COLUMNS . CHARACTERS) of `A=20 B:C=12'."
+  (mapcar (lambda (word)
+            (unless (string-match "\\`\\([A-Za-z]+\\(?::[A-Za-z]+\\)?\\)=\\([0-9.]+\\)\\'" word)
+              (office-reader-org-export--control-error key "bad column width `%s' (COLUMN=CHARACTERS, e.g. A=20)" word))
+            (cons (upcase (match-string 1 word)) (string-to-number (match-string 2 word))))
+          (split-string (string-trim value) "[ ,]+" t)))
+
+(defconst office-reader-org-export--number-format-names
+  '("General" "Number" "Currency" "Accounting" "Short Date" "Long Date" "Time" "Percentage"
+    "Fraction" "Scientific" "Text")
+  "Named number formats of the grid engine.")
+
+(defun office-reader-org-export--parse-number-formats (key value)
+  "Alist (COLUMN . FORMAT) of `C=0.00 D=Percentage'; FORMAT is a name or a code (underscores for spaces)."
+  (mapcar (lambda (word)
+            (unless (string-match "\\`\\([A-Za-z]+\\)=\\(.+\\)\\'" word)
+              (office-reader-org-export--control-error key "bad number format `%s' (COLUMN=FORMAT, e.g. C=0.00)" word))
+            (cons (upcase (match-string 1 word)) (replace-regexp-in-string "_" " " (match-string 2 word))))
+          (split-string (string-trim value) "[ ,]+" t)))
+
+(defun office-reader-org-export--parse-sheet-names (key value)
+  (let ((names (mapcar #'string-trim (split-string value ","))))
+    (when (cl-some (lambda (n) (or (string-empty-p n) (> (length n) 31)
+                                   (string-match-p "[][:*?/\\\\]" n)))
+                   names)
+      (office-reader-org-export--control-error
+       key "bad sheet names `%s' (comma separated, each 1-31 characters without []:*?/\\)" value))
+    names))
+
+(defun office-reader-org-export--parse-epub-version (key value)
+  (pcase (downcase (string-trim value))
+    ((or "2" "2.0" "epub2") "2.0")
+    ((or "3" "3.0" "epub3") "3.0")
+    (_ (office-reader-org-export--control-error key "bad EPUB version `%s' (2 or 3)" value))))
+
 ;;;; Control table
 
 (defconst office-reader-org-export--controls-table
@@ -213,6 +327,19 @@ VALUES lists the parsed values of the keyword in buffer order.")
        ("DOCX_TOC_LEVELS" (word) level)
        ("DOCX_TEMPLATE" (word) existing) ("PPTX_TEMPLATE" (deck) existing)
        ("HWP_TEMPLATE" (hwp) existing) ("PPTX_SLIDE_LEVEL" (deck) existing)
+       ("PDF_A" (word deck grid hwp) pdf-a) ("PDF_VERSION" (word deck grid hwp) pdf-version)
+       ("PDF_PASSWORD" (word deck grid hwp) password)
+       ("PDF_OWNER_PASSWORD" (word deck grid hwp) password)
+       ("PDF_PERMISSIONS" (word deck grid hwp) permissions)
+       ("PDF_CIPHER" (word deck grid hwp) cipher)
+       ("PPTX_THEME" (deck) text) ("PPTX_SIZE" (deck) slide-size)
+       ("PPTX_LAYOUT" (deck) text) ("PPTX_TRANSITION" (deck) transition)
+       ("PPTX_BACKGROUND" (deck) color) ("PPTX_FOOTER" (deck) text)
+       ("PPTX_SLIDE_NUMBERS" (deck) yes-no)
+       ("XLSX_FREEZE" (grid) freeze) ("XLSX_COLUMN_WIDTHS" (grid) column-widths)
+       ("XLSX_NUMBER_FORMATS" (grid) number-formats) ("XLSX_SHEET_NAMES" (grid) sheet-names)
+       ("EPUB_VERSION" (epub) epub-version) ("EPUB_COVER" (epub) file)
+       ("EPUB_LANGUAGE" (epub) language)
        ("EXPORT_FORMAT" () existing))))
   "Control keywords: (KEY ENGINES PARSER [multi]).
 ENGINES are those the keyword applies to; PARSER names the value parser.
@@ -241,6 +368,21 @@ not listed here are errors.")
       ('line-spacing (office-reader-org-export--parse-line-spacing key value))
       ('level (office-reader-org-export--parse-level key value))
       ('style (office-reader-org-export--parse-style key value))
+      ('pdf-a (office-reader-org-export--parse-pdf-a key value))
+      ('pdf-version (office-reader-org-export--parse-choice key value '("1.4" "1.5" "1.6" "1.7" "2.0") "PDF version"))
+      ('password (if (string-empty-p value) (office-reader-org-export--control-error key "needs a password") value))
+      ('permissions (office-reader-org-export--parse-permissions key value))
+      ('cipher (office-reader-org-export--parse-choice key value '("aes-256" "aes-128" "rc4-128" "rc4-40") "cipher"))
+      ('slide-size (office-reader-org-export--parse-slide-size key value))
+      ('transition (office-reader-org-export--parse-transition key value))
+      ('color (office-reader-org-export--parse-color key value))
+      ('yes-no (office-reader-org-export--parse-yes-no key value))
+      ('freeze (office-reader-org-export--parse-freeze key value))
+      ('column-widths (office-reader-org-export--parse-column-widths key value))
+      ('number-formats (office-reader-org-export--parse-number-formats key value))
+      ('sheet-names (office-reader-org-export--parse-sheet-names key value))
+      ('epub-version (office-reader-org-export--parse-epub-version key value))
+      ('file (office-reader-org-export--parse-text key value))
       ('existing value)
       (kind (office-reader-org-export--error "no parser %s for #+%s:" kind key)))))
 
@@ -360,6 +502,68 @@ FONT keywords."
                                       :basedOn (or (plist-get props :based-on) "Normal")))
     (apply #'office-reader-org-export--word doc "styles.modify" :style name
            (append (and chr (list :chr chr)) (and para (list :para para))))))
+
+;;;; PDF
+
+(declare-function office-reader-pdf-dyn-open "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-execute "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-save "office-reader-pdf-dyn")
+(declare-function office-reader-require-module "office-reader")
+
+(defun office-reader-org-export--pdf-tool (doc tool &rest params)
+  "Run the PDF engine TOOL with PARAMS on DOC; return the answer as a plist."
+  (condition-case err
+      (json-parse-string
+       (office-reader-pdf-dyn-execute doc tool (apply #'office-reader-org-export--json params))
+       :object-type 'plist :array-type 'list :null-object nil :false-object nil)
+    (rust-error (office-reader-org-export--error "%s failed: %s" tool (error-message-string err)))))
+
+(defun office-reader-org-export--apply-pdf-controls (file)
+  "Apply the #+PDF_* controls to the PDF FILE in place: version, PDF/A, then encryption."
+  (let* ((engine (office-reader-org-export--engine office-reader-org-export--format))
+         (level (office-reader-org-export--control "PDF_A" engine))
+         (version (office-reader-org-export--control "PDF_VERSION" engine))
+         (open (office-reader-org-export--control "PDF_PASSWORD" engine))
+         (owner (office-reader-org-export--control "PDF_OWNER_PASSWORD" engine))
+         (permissions (office-reader-org-export--control "PDF_PERMISSIONS" engine))
+         (cipher (office-reader-org-export--control "PDF_CIPHER" engine)))
+    (when (and permissions (not owner))
+      (office-reader-org-export--control-error "PDF_PERMISSIONS" "needs #+PDF_OWNER_PASSWORD: to enforce them"))
+    (when (and cipher (not (or open owner)))
+      (office-reader-org-export--control-error "PDF_CIPHER" "needs #+PDF_PASSWORD: or #+PDF_OWNER_PASSWORD:"))
+    (when (and level (or open owner))
+      (office-reader-org-export--control-error
+       "PDF_A" "PDF/A forbids encryption; drop #+PDF_PASSWORD: and #+PDF_OWNER_PASSWORD:"))
+    (when (or level version open owner)
+      (office-reader-require-module 'pdf)
+      (let ((current file) (temps nil))
+        (cl-flet ((next () (let ((tmp (make-temp-file "office-reader-pdf" nil ".pdf")))
+                             (push tmp temps) tmp)))
+          (unwind-protect
+              (progn
+                (when version
+                  (let ((out (next)))
+                    (office-reader-org-export--pdf-tool (office-reader-pdf-dyn-open current) "doc_optimize"
+                                                        :path out :preset "standard" :compatibility version)
+                    (setq current out)))
+                (when level
+                  (let ((doc (office-reader-pdf-dyn-open current)) (out (next)))
+                    (office-reader-org-export--pdf-tool doc "pdfa_convert" :level level)
+                    (office-reader-pdf-dyn-save doc out 'full)
+                    (setq current out)))
+                (when (or open owner)
+                  (let ((doc (office-reader-pdf-dyn-open current)) (out (next)))
+                    (office-reader-org-export--pdf-tool
+                     doc "doc_protect"
+                     :open_password open :permissions_password owner
+                     :printing (and owner (or (plist-get permissions :printing) "high"))
+                     :changes (and owner (or (plist-get permissions :changes) "none"))
+                     :copy (and owner (if (plist-get permissions :copy) t :false))
+                     :compatibility (or cipher "aes-256"))
+                    (office-reader-pdf-dyn-save doc out 'full)
+                    (setq current out)))
+                (unless (equal current file) (copy-file current file t)))
+            (mapc #'delete-file temps)))))))
 
 (provide 'office-reader-org-export-controls)
 ;;; office-reader-org-export-controls.el ends here
