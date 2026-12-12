@@ -493,7 +493,8 @@ Going through `office-reader-execute' would open a result buffer and select it."
       (orwu-test--exec "review.newComment" '(:text "Check this"))
       (orwu-test--exec "review.trackChanges" '(:value t))
       (orwu-test--exec "caret.docEnd")
-      (orwu-test--type " added")
+      ;; One command: typed one key at a time, a pause (a loaded machine) splits the change.
+      (orwu-test--exec "text.insert" '(:text " added"))
       (save-buffer))
     (orw-test--visiting file
       (should (equal (plist-get (car (orwu-test--query "review.comments")) :text) "Check this"))
