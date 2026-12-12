@@ -364,3 +364,23 @@ fn object_at_reports_hyperlinks_cells_and_cell_blocks() {
     s.edit_command(r#"{"command":"selectAll"}"#).unwrap();
     assert_eq!(s.object_at(caret.page, point.0, point.1).unwrap()["kind"], "table");
 }
+
+#[test]
+fn properties_report_the_caret_shapes_and_per_language_fonts_apply() {
+    let mut s = typed("가 abc");
+    select_all_text(&mut s);
+    run(&mut s, "format:char-shape", json!({"properties": {"fontNames": {"1": "Courier New"}, "bold": true}}));
+    let info = s.query("properties").unwrap();
+    let fonts = info["char"]["fontFamilies"].as_array().unwrap();
+    assert_eq!(fonts[1], "Courier New");
+    assert_ne!(fonts[0], "Courier New", "only the Latin slot changes");
+    assert_eq!(info["char"]["bold"], true);
+    assert_eq!(info["char"]["script"]["name"], "Korean", "the caret stands on a Hangul letter");
+    assert!(info["para"]["alignment"].is_string());
+    assert!(info["page"]["width"].as_i64().unwrap() > 0);
+    assert_eq!(info["columns"]["count"], 1);
+    assert!(info["object"].is_null());
+    assert!(info["cell"].is_null(), "no table at the caret");
+    s.undo().unwrap();
+    assert_ne!(s.query("properties").unwrap()["char"]["fontFamilies"][1], "Courier New");
+}

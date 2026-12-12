@@ -97,7 +97,30 @@ pub(super) fn spans(core: &DocumentCore, site: &Site, whole: bool) -> Result<Vec
     Ok(out)
 }
 
+/// Turn `fontNames` (font slot to face name) into the `fontIds` the engine
+/// takes, keeping the faces of the slots that are not named.
+fn resolve_font_names(core: &mut DocumentCore, span: &Span, properties: &str) -> Result<String, String> {
+    let mut value = parse_json(properties)?;
+    let Some(names) = value.as_object_mut().and_then(|map| map.remove("fontNames")) else {
+        return Ok(properties.to_string());
+    };
+    let names = names.as_object().ok_or("`fontNames` must map a font slot (0-6) to a face name")?;
+    let shape = char_properties(core, span)?;
+    let id = shape.get("charShapeId").and_then(Value::as_u64).ok_or("the engine reported no character shape")? as usize;
+    let mut ids = core.document().doc_info.char_shapes.get(id).ok_or("character shape out of range")?.font_ids;
+    for (slot, name) in names {
+        let slot: usize = slot.parse().ok().filter(|slot| *slot < 7).ok_or_else(|| format!("`{slot}` is not a font slot (0-6)"))?;
+        let name = name.as_str().ok_or("a face name must be a string")?;
+        let found = core.find_or_create_font_id_for_lang(slot, name);
+        ids[slot] = u16::try_from(found).map_err(|_| format!("no font `{name}` for slot {slot}"))?;
+    }
+    value["fontIds"] = json!(ids);
+    Ok(value.to_string())
+}
+
 fn apply_char(core: &mut DocumentCore, span: &Span, properties: &str) -> Result<String, String> {
+    let resolved = resolve_font_names(core, span, properties)?;
+    let properties = resolved.as_str();
     let p = &span.position;
     if p.cell_path.is_empty() {
         engine(core.apply_char_format_native(p.section as usize, p.paragraph as usize, span.start, span.end, properties))
