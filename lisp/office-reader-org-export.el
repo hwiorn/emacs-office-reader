@@ -89,12 +89,12 @@ A subtree export is not updated."
   :type 'number)
 
 (defconst office-reader-org-export-formats
-  '((docx . "docx") (pdf . "pdf") (pptx . "pptx") (xlsx . "xlsx")
-    (epub . "epub") (hwpx . "hwpx") (hwp . "hwp"))
+  '((docx . "docx") (pdf . "pdf") (odt . "odt") (ott . "ott") (fodt . "fodt") (rtf . "rtf")
+    (pptx . "pptx") (xlsx . "xlsx") (epub . "epub") (hwpx . "hwpx") (hwp . "hwp"))
   "Export formats and their file name extensions.")
 
 (defconst office-reader-org-export--modules
-  '((docx word) (pdf word) (pptx deck) (xlsx grid) (epub epub) (hwpx hwp) (hwp hwp))
+  '((docx word) (pdf word) (odt word) (ott word) (fodt word) (rtf word) (pptx deck) (xlsx grid) (epub epub) (hwpx hwp) (hwp hwp))
   "Modules each format needs.")
 
 (defconst office-reader-org-export--options
@@ -782,7 +782,8 @@ CAPTIONS is an alist (LABEL . TEXTS) for the lists of figures and tables."
       (apply #'office-reader-org-export--word doc "file.properties" params))))
 
 (defun office-reader-org-export--to-word (file subtreep visible-only ext-plist)
-  "Write the current Org buffer to FILE; the extension makes it a DOCX or a PDF."
+  "Write the current Org buffer to FILE through the Word engine.
+The extension picks the format: DOCX, PDF, ODT, OTT, FODT or RTF."
   (office-reader-require-module 'word)
   (let* ((office-reader-org-export--markers nil)
          (office-reader-org-export--target 'docx)
@@ -831,7 +832,7 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
       (unwind-protect
           (with-current-buffer (or copy source)
             (pcase format
-              ((or 'docx 'pdf)
+              ((or 'docx 'pdf 'odt 'ott 'fodt 'rtf)
                (office-reader-org-export--to-word file subtreep visible-only ext-plist))
               ('pptx (office-reader-org-export--to-pptx file subtreep visible-only ext-plist))
               ('xlsx (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
@@ -1909,7 +1910,9 @@ Return the pictures RUNS refer to."
       file)))
 
 (defconst office-reader-org-export--menu
-  (cl-loop for (key format description) in '((?d docx "DOCX") (?p pdf "PDF") (?s pptx "PPTX")
+  (cl-loop for (key format description) in '((?d docx "DOCX") (?p pdf "PDF") (?o odt "ODT")
+                                             (?t ott "OTT (ODT template)") (?f fodt "FODT (flat ODT)")
+                                             (?r rtf "RTF") (?s pptx "PPTX")
                                              (?x xlsx "XLSX") (?e epub "EPUB") (?h hwpx "HWPX")
                                              (?w hwp "HWP"))
            collect (list key (format "As %s file" description)
