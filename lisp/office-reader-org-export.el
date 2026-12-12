@@ -173,7 +173,7 @@ Return DEFAULT when VALUE is nil."
            unless (memq key allowed)
            do (office-reader-org-export--error "unsupported %s attribute %s" what key)))
 
-(defun office-reader-org-export--image-size (file)
+(defun office-reader-org-export-image-size (file)
   "Pixel size (WIDTH . HEIGHT) of the PNG, JPEG or GIF FILE."
   (with-temp-buffer
     (set-buffer-multibyte nil)
@@ -731,7 +731,7 @@ is reset, which would also drop the emphasis; the pair puts it back."
 
 (defun office-reader-org-export--picture-width (file attrs)
   "Width in points of picture FILE under ATTRS (:width :scale :rel-width)."
-  (let* ((natural (* 0.75 (car (office-reader-org-export--image-size file))))
+  (let* ((natural (* 0.75 (car (office-reader-org-export-image-size file))))
          (scale (plist-get attrs :scale))
          (rel (plist-get attrs :rel-width))
          (explicit (office-reader-org-export--length-points (plist-get attrs :width) nil)))
@@ -1305,7 +1305,7 @@ when there are none, scaled to stay inside the slide."
         (office-reader-org-export--deck deck "shape.resize" :w (* scale-x 420) :ids (vector id))))
     (dolist (image images)
       (pcase-let* ((file (plist-get image :file))
-                   (`(,pw . ,ph) (office-reader-org-export--image-size file))
+                   (`(,pw . ,ph) (office-reader-org-export-image-size file))
                    (attrs (plist-get image :attrs))
                    (want-w (and (plist-get attrs :width)
                                 (office-reader-org-export--length-points (plist-get attrs :width) nil)))
