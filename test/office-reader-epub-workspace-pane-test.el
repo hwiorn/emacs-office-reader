@@ -1,4 +1,5 @@
-;;; office-reader-epub-props-test.el --- Tests of the EPUB properties pane  -*- lexical-binding: t; -*-
+;;; office-reader-epub-workspace-pane-test.el --- Tests of the EPUB properties pane  -*- lexical-binding: t; -*-
+;; Named to sort after office-reader-epub-test.el, whose helpers it requires.
 
 ;; Open a book, move point in the preview and the chapter source, and check
 ;; that the pane shows the metadata, chapter and element values, that a
@@ -213,5 +214,5 @@
         (office-reader-epub-properties-pane)
         (should-not (buffer-live-p pane))))))
 
-(provide 'office-reader-epub-props-test)
-;;; office-reader-epub-props-test.el ends here
+(provide 'office-reader-epub-workspace-pane-test)
+;;; office-reader-epub-workspace-pane-test.el ends here

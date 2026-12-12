@@ -1,4 +1,5 @@
-;;; office-reader-pdf-props-test.el --- Tests of the PDF properties pane  -*- lexical-binding: t; -*-
+;;; office-reader-pdf-workspace-pane-test.el --- Tests of the PDF properties pane  -*- lexical-binding: t; -*-
+;; Named to sort after office-reader-pdf-test.el, whose helpers it requires.
 
 ;; Open fixtures, click an annotation, added text, form field or link, and
 ;; check that the pane shows the engine's values, applies a change through
@@ -235,5 +236,5 @@
     (office-reader-undo)
     (should (equal "ko" (substring-no-properties (office-reader-backend-status 'pdf office-reader--doc))))))
 
-(provide 'office-reader-pdf-props-test)
-;;; office-reader-pdf-props-test.el ends here
+(provide 'office-reader-pdf-workspace-pane-test)
+;;; office-reader-pdf-workspace-pane-test.el ends here
