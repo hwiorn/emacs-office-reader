@@ -46,7 +46,7 @@ FILE is the file the export returned and FILES all it wrote."
   (should (string-match-p "Introduction" (ore-test--word-text file))))
 
 (ore-test--deftarget dotm word "A macro-enabled template."
-  (should (ore-test--content-type file "macroEnabled\\.template\\.main")))
+  (should (ore-test--content-type file "template\\.macroEnabledTemplate\\.main")))
 
 (ore-test--deftarget odt word "An OpenDocument text with the body in content.xml."
   (should (equal "application/vnd.oasis.opendocument.text" (ore-test--unzip file "mimetype")))
