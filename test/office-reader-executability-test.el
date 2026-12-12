@@ -170,7 +170,8 @@ it cannot act in is a refusal, not a failure.")
               ((symbol-function 'find-file) #'ignore)
               ((symbol-function 'pop-to-buffer) (lambda (buffer &rest _) (set-buffer buffer)))
               ((symbol-function 'message) #'ignore))
-      (let ((office-reader-params-field-reader #'oex--sample))
+      (let ((office-reader-params-field-reader #'oex--sample)
+            (overriding-terminal-local-map nil))  ; rows that arm a repeat map must not leave it
         (condition-case err
             (with-timeout (20 (setq outcome "the row did not finish in 20 s (waiting for input?)"))
               (office-reader-run-engine-command format id)
