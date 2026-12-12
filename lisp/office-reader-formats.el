@@ -142,7 +142,7 @@ A blank SPEC names every page.  Signal a `user-error' for a page outside
                (hi (cond ((not dash) lo)
                          ((string-empty-p to) total)
                          (t (string-to-number to)))))
-          (when (and (string-empty-p from) (not dash))
+          (when (and (string-empty-p from) (string-empty-p to))
             (user-error "Not a page range: %s" part))
           (when (or (< lo 1) (> hi total) (> lo hi))
             (user-error "Pages %s are outside 1-%d" part total))
@@ -181,7 +181,7 @@ Signal a `user-error' naming the first character CODING cannot hold."
                     (replace-regexp-in-string "\r?\n" "\r\n" string t t)
                   (replace-regexp-in-string "\r\n" "\n" string t t)))
         (cs (or coding 'utf-8)))
-    (when-let* ((bad (unencodable-char-position 0 (length string) cs 1 string)))
+    (when-let* ((bad (unencodable-char-position 0 (length string) cs nil string)))
       (user-error "The character %c (U+%04X) is not in %s; choose a Unicode encoding"
                   (aref string bad) (aref string bad)
                   (or (cdr (assq cs office-reader-formats-encodings)) cs)))
@@ -567,9 +567,11 @@ Edits made to the copy never reach the buffer's document."
     (list file)))
 
 (defun office-reader-formats--pdf-encrypted (file options)
-  "Write a copy protected with the passwords and permissions of OPTIONS."
-  (let ((open (plist-get options :open-password))
-        (owner (plist-get options :permissions-password)))
+  "Write a copy protected with the passwords of OPTIONS.
+Printing, changes and copying limits apply when a permissions password is given."
+  (let* ((open (plist-get options :open-password))
+         (owner (plist-get options :permissions-password))
+         (restrict (not (string-blank-p (or owner "")))))
     (when (and (string-blank-p (or open "")) (string-blank-p (or owner "")))
       (user-error "Give an open password, a permissions password or both"))
     (office-reader-formats--pdf-scratch
@@ -577,10 +579,10 @@ Edits made to the copy never reach the buffer's document."
        (office-reader-formats--pdf-tool
         doc "doc_protect"
         :open_password (and (not (string-blank-p (or open ""))) open)
-        :permissions_password (and (not (string-blank-p (or owner ""))) owner)
-        :printing (symbol-name (plist-get options :printing))
-        :changes (symbol-name (plist-get options :changes))
-        :copy (office-reader-formats--bool (plist-get options :copy))
+        :permissions_password (and restrict owner)
+        :printing (and restrict (symbol-name (plist-get options :printing)))
+        :changes (and restrict (symbol-name (plist-get options :changes)))
+        :copy (and restrict (office-reader-formats--bool (plist-get options :copy)))
         :compatibility (symbol-name (plist-get options :cipher)))
        (office-reader-pdf-dyn-save doc file 'full)))
     (list file)))
