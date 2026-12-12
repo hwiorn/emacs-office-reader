@@ -588,7 +588,7 @@
   :ko "눈금 및 안내선"
   :menu ("View" "Show" "Guides")
   :mode edit)
- (:id "guide.list" :hidden "data query used to draw guides")
+ (:id "guide.list" :hidden "data query behind the guides drawn over the slide (ui.toggle-guides)")
 
  ;; ---- Arrange (정렬)
  (:id "arrange.bringToFront"
@@ -1041,7 +1041,10 @@
   :keys (:office "M-V")
   :mode edit)
  (:id "animation.list" :hidden "gallery data query behind animation.set")
- (:id "animation.get" :hidden "data query behind the animation pane")
+ (:id "animation.get"
+  :ko "애니메이션 창"
+  :menu ("Animations" "Animation Pane")
+  :mode both)
 
  ;; ---- Table Design / Table Layout (테이블 디자인, 레이아웃)
  (:id "table.insertRowAbove"
@@ -1290,6 +1293,51 @@
   :keys (:emacs "C-c C-l")
   :evil (:normal "z d" :motion "z d")
   :mode both)
+ (:id "ui.properties-pane"
+  :ko "속성 창"
+  :menu ("View" "Panes")
+  :keys (:emacs "C-c C-p")
+  :evil (:normal "z p" :motion "z p")
+  :mode both)
+ (:id "ui.selection-pane"
+  :ko "선택 창"
+  :menu ("View" "Panes")
+  :keys (:emacs "C-c C-s")
+  :evil (:normal "z s" :motion "z s")
+  :mode both)
+ (:id "ui.sorter-view"
+  :ko "슬라이드 정렬"
+  :menu ("View" "Presentation Views")
+  :keys (:emacs "C-c C-v")
+  :evil (:normal "z v" :motion "z v")
+  :mode both)
+ (:id "ui.outline-view"
+  :ko "개요 보기"
+  :menu ("View" "Presentation Views")
+  :keys (:emacs "C-c C-o")
+  :evil (:normal "z o" :motion "z o")
+  :mode both)
+ (:id "ui.toggle-guides"
+  :ko "안내선 표시"
+  :menu ("View" "Show")
+  :mode both)
+ (:id "ui.toggle-gridlines"
+  :ko "눈금선 표시"
+  :menu ("View" "Show")
+  :mode both)
+ (:id "ui.toggle-rulers"
+  :ko "눈금자 표시"
+  :menu ("View" "Show")
+  :mode both)
+ (:id "ui.presenter-view"
+  :ko "발표자 보기"
+  :menu ("Slide Show")
+  :keys (:emacs "M-<f5>" :show "v")
+  :mode both)
+ (:id "ui.notes-page-view"
+  :ko "슬라이드 노트 페이지 보기"
+  :menu ("View" "Presentation Views")
+  :mode both)
  (:id "ui.focus-thumbnails"
   :ko "슬라이드 축소판 창으로 이동"
   :menu ("View" "Presentation Views")
@@ -1487,6 +1535,36 @@
   :ko "펜"
   :menu ("Slide Show")
   :keys (:show "C-p")
+  :mode view)
+ (:id "ui.show-highlighter"
+  :ko "형광펜"
+  :menu ("Slide Show")
+  :keys (:show "H")
+  :mode view)
+ (:id "ui.show-laser"
+  :ko "레이저 포인터"
+  :menu ("Slide Show")
+  :keys (:show "C-l")
+  :mode view)
+ (:id "ui.show-eraser"
+  :ko "지우개"
+  :menu ("Slide Show")
+  :keys (:show "C-e")
+  :mode view)
+ (:id "ui.show-erase-all"
+  :ko "슬라이드의 잉크 모두 지우기"
+  :menu ("Slide Show")
+  :keys (:show ("e" "E"))
+  :mode view)
+ (:id "ui.show-zoom-in"
+  :ko "확대 (슬라이드 쇼)"
+  :menu ("Slide Show")
+  :keys (:show ("+" "="))
+  :mode view)
+ (:id "ui.show-zoom-reset"
+  :ko "전체 슬라이드 보기"
+  :menu ("Slide Show")
+  :keys (:show "z")
   :mode view)
  (:id "ui.show-pointer"
   :ko "화살표 포인터"

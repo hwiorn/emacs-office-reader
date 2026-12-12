@@ -1,7 +1,7 @@
 #+TITLE: Command map — grid
 #+SUBTITLE: engine storytold/gridcraft @ 2acbe102f47facceeb91b65a2cdb3ee64589cba2
 
-Summary: visible 409, hidden 50, tool strip 23, with context menu 130
+Summary: visible 412, hidden 50, tool strip 23, with context menu 130
 
 * Commands
 ** (no menu)
@@ -67,7 +67,7 @@ Summary: visible 409, hidden 50, tool strip 23, with context menu 130
 | 열 너비 줄이기 | Narrow Column | | | | =C-c [= | | | normal: =< <= | | | =ui.column-narrow= |
 | 행 높이 늘리기 | Increase Row Height | | | | =C-c }= | | | | | | =ui.row-taller= |
 | 행 높이 줄이기 | Decrease Row Height | | | | =C-c {= | | | | | | =ui.row-shorter= |
-| 하이퍼링크 열기 | Open Hyperlink | | | | =C-c C-o= | | | | hyperlink | | =link.open= |
+| 하이퍼링크 열기 | Open Hyperlink | | | | =C-c C-v= | | | | hyperlink | | =link.open= |
 | 확인란 선택/해제 | Toggle Checkbox | | | | | | | | cell | | =cell.toggleCheckbox= |
 | 컨트롤 서식 | Format Control | | | | | | | | shape | | =control.format= |
 | 매크로 지정 | Assign Action | | | | | | | | shape | | =control.assign= |
@@ -387,6 +387,11 @@ Summary: visible 409, hidden 50, tool strip 23, with context menu 130
 | 선택하여 붙여넣기 | Paste Special… | =C-s-v= | =C-M-v= | | | | | | cell, range, row-header, column-header, table | | =edit.pasteSpecial= |
 | 복사 취소 | Cancel Copy | | | | | | | | | | =edit.clearClipboard= |
 | 서식 복사 | Format Painter | | | | | | | | cell, range | | =edit.formatPainter= |
+
+** Home › Editing
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 모두 찾기 | Find All | | | | | | | | | | =ui.find-all= |
 
 ** Home › Editing › Clear
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -721,6 +726,8 @@ Summary: visible 409, hidden 50, tool strip 23, with context menu 130
 ** View › Show
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 속성 창 | Properties Pane | | | | =C-c C-p= | | | | | | =ui.properties-pane= |
+| 다음 차트 선택 | Select Next Chart | | | | =C-c C-x= | | | | | | =ui.chart-next= |
 | 눈금자 | Ruler | | | | | | | | | | =view.ruler= |
 | 눈금선 | Gridlines | | | | | | | | | | =view.gridlines= |
 | 수식 입력줄 | Formula Bar | | | | | | | | | | =view.formulaBar= |
@@ -796,9 +803,9 @@ Summary: visible 409, hidden 50, tool strip 23, with context menu 130
 | =insert.chartRecommendations= | Chart Recommendations | query behind the Recommended Charts dialog |
 | =data.validate= | Check Value Against Validation | query used by the cell editor on commit |
 | =data.validationList= | Validation List Items | query behind the drop-down picker (ui.cell-dropdown) |
-| =formulas.functions= | List Functions | query behind formula completion and Insert Function |
+| =formulas.functions= | List Functions | query behind function-name completion (C-M-i) and the argument hint in the formula bar, and the Insert Function chooser (S-<f3>) |
 | =formulas.evaluate= | Evaluate | query behind the Evaluate Formula dialog |
-| =pivot.fields= | PivotTable Fields | query behind the PivotTable Fields pane |
+| =pivot.fields= | PivotTable Fields | same query as pivot.fieldList, which opens the PivotTable Fields pane (a add, d remove, m move) |
 | =pivot.list= | PivotTables | read-only engine query used by the adapter |
 | =macro.list= | List Macros | query behind the Macros dialog |
 | =macro.get= | Get Macro | query behind the Macros dialog |

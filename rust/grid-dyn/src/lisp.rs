@@ -114,8 +114,33 @@ pub fn viewport<'e>(env: &'e Env, v: &Viewport) -> Result<Value<'e>> {
                     } else {
                         cell.input.as_str().into_lisp(env)?
                     };
-                    make_vector
-                        .call([display, input, int(cell.style)?, int(cell.flags)?].as_slice())?
+                    if cell.bar.is_some() || cell.icon.is_some() {
+                        let bar = match &cell.bar {
+                            Some((fraction, color, gradient)) => list(
+                                env,
+                                &[
+                                    f64::from(*fraction).into_lisp(env)?,
+                                    color.as_str().into_lisp(env)?,
+                                    gradient.into_lisp(env)?,
+                                ],
+                            )?,
+                            None => nil,
+                        };
+                        let icon = match &cell.icon {
+                            Some((set, index)) => {
+                                env.cons(set.as_str(), *index as i64)?
+                            }
+                            None => nil,
+                        };
+                        make_vector.call(
+                            [display, input, int(cell.style)?, int(cell.flags)?, bar, icon]
+                                .as_slice(),
+                        )?
+                    } else {
+                        make_vector.call(
+                            [display, input, int(cell.style)?, int(cell.flags)?].as_slice(),
+                        )?
+                    }
                 }
                 None => nil,
             });
@@ -169,6 +194,7 @@ pub fn sheets<'e>(env: &'e Env, sheets: &[SheetInfo]) -> Result<Value<'e>> {
                     s.name.as_str().into_lisp(env)?,
                     syms.get(s.visibility)?,
                     s.active.into_lisp(env)?,
+                    s.tab_color.as_deref().into_lisp(env)?,
                 ],
             )
         })

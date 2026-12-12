@@ -32,6 +32,9 @@
 (require 'office-reader-commands)
 (require 'office-reader-grid-render)
 (require 'office-reader-grid-dialogs)
+(require 'office-reader-grid-formula)
+(require 'office-reader-grid-panes)
+(require 'office-reader-grid-props)
 (require 'tab-line)
 
 (declare-function office-reader-grid-dyn-open "office-reader-grid-dyn")
@@ -49,6 +52,7 @@
 (declare-function office-reader-grid-dyn-redo "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-undo-history "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-selection "office-reader-grid-dyn")
+(declare-function office-reader-run-command "office-reader-commands")
 (declare-function office-reader-grid-dyn-charts "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-save "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-modified-p "office-reader-grid-dyn")
@@ -369,7 +373,8 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
                           office-reader-grid--widths)))))
       (setq office-reader-grid--layout (car result)
             office-reader-grid--size (cons lines width))
-      (office-reader-grid--place-charts))
+      (office-reader-grid--place-charts)
+      (office-reader-grid-panes-annotate-comments))
     (setq window-start-pos (point-min))
     (dolist (win (get-buffer-window-list (current-buffer) nil t))
       (set-window-start win window-start-pos t)
@@ -446,28 +451,65 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   (office-reader-grid--update-stats)
   (office-reader-grid--update-formula-bar)
   (office-reader-grid--update-mirror)
+  (when office-reader-grid--edit
+    (with-current-buffer (office-reader-grid-formula-buffer)
+      (office-reader-grid-formula-highlight)))
+  (office-reader-grid-panes-draw-trace)
+  (office-reader-grid-panes-draw-annotations)
+  (office-reader-grid-props-draw-chart-ranges)
+  (office-reader-grid-pane--refresh-all)
+  (office-reader-grid-props-refresh)
   (force-mode-line-update))
 
 ;;;; Mode line, header line and tab line
 
 (defun office-reader-grid--number (n)
   "N as short text."
-  (if (and (numberp n) (= n (ffloor n)) (< (abs n) 1e15))
+  (if (and (numberp n) (= n (ffloor (float n))) (< (abs n) 1e15))
       (format "%d" n)
     (format "%.6g" n)))
+
+(defconst office-reader-grid--aggregates
+  '((:average "Average" :average) (:count "Count" :count)
+    (:numericalCount "Numerical Count" :numeric) (:minimum "Min" :min)
+    (:maximum "Max" :max) (:sum "Sum" :sum))
+  "Status-bar aggregates: engine flag, label and key in `selection.stats'.")
+
+(defvar-local office-reader-grid--status-flags nil
+  "The aggregates `view.statusBar' shows, as its plist of booleans.")
+
+(defun office-reader-grid--status-flags ()
+  "The aggregates shown for a selection, asked from the engine once."
+  (or office-reader-grid--status-flags
+      (setq office-reader-grid--status-flags (office-reader-grid--call "view.statusBar"))))
 
 (defun office-reader-grid--update-stats ()
   "Recompute the selection statistics shown in the mode line."
   (setq office-reader-grid--stats
         (when (and office-reader-grid-show-stats (office-reader-grid--multi-p))
           (let* ((s (office-reader-grid--call "selection.stats"))
-                 (count (or (plist-get s :count) 0))
+                 (flags (office-reader-grid--status-flags))
                  (numeric (or (plist-get s :numeric) 0)))
-            (concat (when (> numeric 0)
-                      (format "  Average: %s" (office-reader-grid--number (plist-get s :average))))
-                    (format "  Count: %d" count)
-                    (when (> numeric 0)
-                      (format "  Sum: %s" (office-reader-grid--number (plist-get s :sum)))))))))
+            (propertize
+             (mapconcat
+              (lambda (agg)
+                (pcase-let ((`(,flag ,label ,key) agg))
+                  (when (and (plist-get flags flag)
+                             (or (memq flag '(:count :numericalCount))
+                                 (> numeric 0)))
+                    (format "  %s: %s" label (office-reader-grid--number
+                                              (or (plist-get s key) 0))))))
+              office-reader-grid--aggregates "")
+             'local-map (let ((map (make-sparse-keymap)))
+                          (define-key map [mode-line mouse-1] #'office-reader-grid-status-aggregates)
+                          map)
+             'mouse-face 'mode-line-highlight
+             'help-echo "mouse-1: choose the statistics shown")))))
+
+(defun office-reader-grid-status-aggregates ()
+  "Choose which statistics the status bar shows for a selection."
+  (interactive)
+  (office-reader-run-command "view.statusBar"))
 
 (defun office-reader-grid--sheet-name (&optional sheet)
   "Name of SHEET (default the active one)."
@@ -509,6 +551,18 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
         (setq pos next)))
     strip))
 
+(defun office-reader-grid--tab-face (current color)
+  "Face of a sheet tab; CURRENT marks the active sheet, COLOR is its #RRGGBB tab colour or nil."
+  (let ((base (if current 'tab-line-tab-current 'tab-line-tab)))
+    (if (null color)
+        base
+      (list :inherit base :background color
+            :foreground (if (> (apply #'+ (mapcar (lambda (v) (/ v 257)) (color-values color)))
+                               380)
+                            "#000000"
+                          "#ffffff")
+            :weight (if current 'bold 'normal)))))
+
 (defun office-reader-grid--tab-line ()
   "Tab line: clickable sheet tabs, a new-sheet button and the tool strip."
   (if (not office-reader--doc)
@@ -517,10 +571,11 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
       (dolist (s (office-reader-grid-dyn-sheets office-reader--doc))
         (when (eq (aref s 1) 'visible)
           (push (propertize (format " %s " (aref s 0))
-                            'face (if (= i office-reader-grid--sheet) 'tab-line-tab-current 'tab-line-tab)
+                            'face (office-reader-grid--tab-face (= i office-reader-grid--sheet)
+                                                                (aref s 3))
                             'office-reader-grid-sheet i
                             'mouse-face 'tab-line-highlight
-                            'help-echo "mouse-1: activate, mouse-3: sheet menu")
+                            'help-echo "mouse-1: activate, drag: move (with Ctrl: copy), mouse-3: sheet menu")
                 tabs)
           (push (propertize "│" 'face 'tab-line) tabs))
         (setq i (1+ i)))
@@ -542,6 +597,8 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   "TAB" #'office-reader-grid-cell-commit-right
   "<tab>" #'office-reader-grid-cell-commit-right
   "<backtab>" #'office-reader-grid-cell-commit-left
+  "C-M-i" #'office-reader-grid-formula-complete
+  "M-<tab>" #'office-reader-grid-formula-complete
   "C-c C-c" #'office-reader-grid-cell-commit
   "C-c C-k" #'office-reader-grid-cell-cancel
   "<escape>" #'office-reader-grid-cell-cancel
@@ -571,7 +628,10 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
   (setq-local tab-line-format nil)
   (setq-local truncate-lines t)
   (setq-local buffer-read-only t)
-  (add-hook 'after-change-functions #'office-reader-grid--formula-changed nil t))
+  (add-hook 'after-change-functions #'office-reader-grid--formula-changed nil t)
+  (add-hook 'completion-at-point-functions #'office-reader-grid-formula-capf nil t)
+  (add-hook 'eldoc-documentation-functions #'office-reader-grid-formula-eldoc nil t)
+  (eldoc-mode 1))
 
 (defun office-reader-grid--grid-buffer ()
   "The grid buffer of the current grid or formula bar buffer."
@@ -701,6 +761,7 @@ caret.  AT-START puts the caret before the text."
 (defun office-reader-grid--end-edit ()
   "Stop editing without writing the cell; back to the grid window."
   (office-reader-grid--in-grid
+    (office-reader-grid-formula-clear-highlights)
     (setq office-reader-grid--edit nil)
     (when office-reader-grid--mirror
       (delete-overlay office-reader-grid--mirror)
@@ -725,7 +786,8 @@ caret.  AT-START puts the caret before the text."
     (let ((text (buffer-substring-no-properties (point-min) (point-max))))
       (with-current-buffer grid
         (when office-reader-grid--edit
-          (office-reader-grid--update-mirror text))))))
+          (office-reader-grid--update-mirror text)))
+      (office-reader-grid-formula-highlight))))
 
 (defun office-reader-grid--update-mirror (&optional text)
   "Show TEXT (default the formula bar's) over the edited cell."
@@ -933,31 +995,99 @@ selection stays."
     (when (and pos (eq (current-buffer) (window-buffer (posn-window (event-start event)))))
       (goto-char (min pos (point-max))))))
 
-(defconst office-reader-grid--ref-regexp "\\$?[A-Za-z]\\{1,3\\}\\$?[0-9]+"
-  "A cell reference in a formula.")
+(defconst office-reader-grid--ref-regexp
+  (let ((cell "\\$?[A-Za-z]\\{1,3\\}\\$?[0-9]+")
+        (col "\\$?[A-Za-z]\\{1,3\\}")
+        (row "\\$?[0-9]+"))
+    (format "\\(?:%s:%s\\|%s:%s\\|%s:%s\\|%s\\)" cell cell col col row row cell))
+  "A cell, cell range, column range or row range reference in a formula.")
+
+(defun office-reader-grid--reference-tokens ()
+  "Return (BEG . END) of each reference in the buffer, outside strings.
+A name immediately followed by an opening parenthesis is a function."
+  (let ((case-fold-search t)
+        (in-string nil)
+        tokens)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward (concat "\"\\|" office-reader-grid--ref-regexp) nil t)
+        (cond ((equal (match-string 0) "\"") (setq in-string (not in-string)))
+              ((or in-string
+                   (memq (char-after) '(?\( ?_ ?.))
+                   (and (char-after) (string-match-p "[A-Za-z0-9]" (string (char-after))))
+                   (and (> (match-beginning 0) (point-min))
+                        (string-match-p "[A-Za-z0-9_.]"
+                                        (string (char-before (match-beginning 0)))))))
+              (t (push (cons (match-beginning 0) (match-end 0)) tokens)))))
+    (nreverse tokens)))
+
+(defun office-reader-grid--reference-parts (token)
+  "Split TOKEN (A1, A1:B2, A:A, 1:1) into a list of (COL-ABS COL ROW-ABS ROW)."
+  (mapcar (lambda (part)
+            (string-match "\\`\\(\\$?\\)\\([A-Za-z]*\\)\\(\\$?\\)\\([0-9]*\\)\\'" part)
+            (list (not (string-empty-p (match-string 1 part)))
+                  (match-string 2 part)
+                  (not (string-empty-p (match-string 3 part)))
+                  (match-string 4 part)))
+          (split-string token ":")))
+
+(defun office-reader-grid--next-anchoring (first)
+  "Return the (COL-ABS . ROW-ABS) that follows FIRST, a part from `--reference-parts'.
+Cells go A1, $A$1, A$1, $A1; a column or row alone toggles its $."
+  (pcase-let ((`(,col-abs ,col ,row-abs ,row) first))
+    (cond ((string-empty-p row) (cons (not col-abs) nil))
+          ((string-empty-p col) (cons nil (not row-abs)))
+          (t (pcase (cons col-abs row-abs)
+               ('(nil . nil) '(t . t))
+               ('(t . t) '(nil . t))
+               ('(nil . t) '(t . nil))
+               (_ '(nil . nil)))))))
+
+(defun office-reader-grid--cycle-token (beg end)
+  "Cycle the reference between BEG and END; every end follows the first one."
+  (let* ((parts (office-reader-grid--reference-parts
+                 (buffer-substring-no-properties beg end)))
+         (next (office-reader-grid--next-anchoring (car parts)))
+         (cycled (mapconcat
+                  (lambda (part)
+                    (pcase-let ((`(,_ ,col ,_ ,row) part))
+                      (concat (and (car next) (not (string-empty-p col)) "$") col
+                              (and (cdr next) (not (string-empty-p row)) "$") row)))
+                  parts ":")))
+    (goto-char beg)
+    (delete-region beg end)
+    (insert cycled)))
 
 (defun office-reader-grid--cycle-reference ()
-  "Cycle the reference at point: A1, $A$1, A$1, $A1."
-  (save-excursion
-    (skip-chars-backward "$A-Za-z0-9")
-    (unless (looking-at office-reader-grid--ref-regexp)
+  "Cycle the anchoring of the reference at point: A1, $A$1, A$1, $A1.
+Both ends of a range follow its first end; A:A and 1:1 toggle one `$'.
+Right after `)' or blanks the reference before point is used, and with an
+active region every reference inside it."
+  (let* ((tokens (office-reader-grid--reference-tokens))
+         (chosen
+          (if (use-region-p)
+              (seq-filter (lambda (tok) (and (>= (car tok) (region-beginning))
+                                             (<= (cdr tok) (region-end))))
+                          tokens)
+            (let ((here (seq-find (lambda (tok) (and (<= (car tok) (point))
+                                                     (<= (point) (cdr tok))))
+                                  tokens))
+                  (before (car (last (seq-filter (lambda (tok) (<= (cdr tok) (point)))
+                                                 tokens)))))
+              (cond (here (list here))
+                    ((and before
+                          (string-match-p "\\`[) \t]*\\'"
+                                          (buffer-substring-no-properties (cdr before) (point))))
+                     (list before)))))))
+    (unless chosen
       (user-error "No cell reference at point"))
-    (let* ((beg (match-beginning 0))
-           (end (match-end 0))
-           (ref (match-string 0))
-           (abs-col (string-prefix-p "$" ref))
-           (abs-row (string-match-p "[A-Za-z]\\$" ref))
-           (plain (string-replace "$" "" ref))
-           (split (progn (string-match "\\([A-Za-z]+\\)\\([0-9]+\\)" plain)
-                         (cons (match-string 1 plain) (match-string 2 plain))))
-           (next (pcase (cons (and abs-col t) (and abs-row t))
-                   ('(nil . nil) (format "$%s$%s" (car split) (cdr split)))
-                   ('(t . t) (format "%s$%s" (car split) (cdr split)))
-                   ('(nil . t) (format "$%s%s" (car split) (cdr split)))
-                   (_ plain))))
-      (delete-region beg end)
-      (goto-char beg)
-      (insert next))))
+    ;; Back to front so earlier tokens keep their positions.
+    (let ((end-point (copy-marker (cdr (car (last chosen))))))
+      (dolist (tok (reverse chosen))
+        (office-reader-grid--cycle-token (car tok) (cdr tok)))
+      (when (use-region-p) (deactivate-mark))
+      (goto-char (if (cdr chosen) end-point (point)))
+      (set-marker end-point nil))))
 
 (defun office-reader-grid-repeat-or-cycle-reference ()
   "In a cell edit, cycle the reference at point; else repeat the last command."
@@ -1012,21 +1142,31 @@ selection stays."
            (value (or (plist-get info :text) (plist-get info :value) "")))
       (office-reader-grid--begin-edit (if (stringp value) value (format "%s" value)) 'edit))))
 
+(defun office-reader-grid--filter-button-p (row col)
+  "Non-nil when cell ROW, COL of the active sheet shows an AutoFilter button."
+  (let* ((vp (office-reader-grid-dyn-viewport office-reader--doc office-reader-grid--sheet
+                                              row col 1 1))
+         (cell (aref (aref (aref vp 4) 0) 0)))
+    (and cell (/= 0 (logand (aref cell 3) 4)))))
+
 (defun office-reader-grid-cell-dropdown ()
-  "Pick the active cell's value from its validation list."
+  "Pick the active cell's value from its validation list or filter checklist.
+On a filter header cell it opens the column's value checklist."
   (interactive)
   (office-reader-grid--in-grid
     (office-reader--require-editing)
-    (let* ((items (plist-get (office-reader-grid--call "data.validationList"
-                                                       (list :cell (office-reader-grid-active-ref)))
-                             :items))
-           (choice (completing-read "Value: " (mapcar (lambda (i) (format "%s" i)) items) nil t)))
-      (when (office-reader-grid-editing-p)
-        (office-reader-grid--end-edit))
-      (office-reader-grid--mutate "cell.set" (list :cell (office-reader-grid-active-ref)
-                                                   :input choice)))))
-
-;;;; Movement
+    (pcase-let ((`(,row . ,col) (office-reader-grid-active)))
+      (if (office-reader-grid--filter-button-p row col)
+          (office-reader-grid-filter-open col)
+        (let* ((items (plist-get (office-reader-grid--call "data.validationList"
+                                                           (list :cell (office-reader-grid-active-ref)))
+                                 :items))
+               (choice (completing-read "Value: " (mapcar (lambda (i) (format "%s" i)) items)
+                                        nil t)))
+          (when (office-reader-grid-editing-p)
+            (office-reader-grid--end-edit))
+          (office-reader-grid--mutate "cell.set" (list :cell (office-reader-grid-active-ref)
+                                                       :input choice)))))))
 
 (defun office-reader-grid--move (dr dc &optional extend jump)
   "Move the active cell by DR rows and DC columns.
@@ -1532,10 +1672,21 @@ A drag from a row border resizes the row, a drag from a chart moves it."
     (office-reader-grid--insert-reference event))
    ((office-reader-grid--event-prop event 'office-reader-grid-fill-handle)
     (office-reader-grid--fill-drag))
+   ((and (not buffer-read-only)
+         (office-reader-grid--event-prop event 'office-reader-grid-filter)
+         (office-reader-grid--event-cell event))
+    (office-reader-grid-filter-open (cdr (office-reader-grid--event-cell event))))
    ((office-reader-grid--event-prop event 'office-reader-grid-row-border)
     (office-reader-grid--row-resize-drag event))
    ((and (not buffer-read-only)
-         (office-reader-grid--event-prop event 'office-reader-grid-chart)
+         (office-reader-grid--event-prop event 'office-reader-grid-outline-toggle))
+    (pcase-let ((`(,row . ,level)
+                 (office-reader-grid--event-prop event 'office-reader-grid-outline-toggle)))
+      (office-reader-grid-outline-toggle row level)))
+   ((and (not buffer-read-only)
+         (office-reader-grid--event-prop event 'office-reader-grid-chart-handle))
+    (office-reader-grid-props-resize-range-drag))
+   ((and (office-reader-grid--event-prop event 'office-reader-grid-chart)
          (office-reader-grid--event-cell event))
     (office-reader-grid--chart-drag event))
    ((office-reader-grid--event-row event)
@@ -1624,6 +1775,10 @@ Shift-drag of a selected column moves the selected columns."
   (cond
    ((office-reader-grid--event-prop event 'office-reader-grid-col-border)
     (office-reader-grid--resize-drag event))
+   ((office-reader-grid--event-prop event 'office-reader-grid-outline-level)
+    (unless buffer-read-only
+      (office-reader-grid-outline-level
+       (office-reader-grid--event-prop event 'office-reader-grid-outline-level))))
    ((office-reader-grid--event-prop event 'office-reader-grid-corner)
     (office-reader-grid-select-all))
    ((and (memq 'shift (event-modifiers event))
@@ -1688,16 +1843,19 @@ Shift-drag of a selected column moves the selected columns."
                                   (list :rows (format "%d:%d" (1+ row) (1+ row)) :height new)))))
 
 (defun office-reader-grid--chart-drag (event)
-  "Select the cell under EVENT; when dragged to another cell move the chart there."
+  "Select the chart and the cell under EVENT; dragged to another cell it moves there."
   (let ((index (office-reader-grid--event-prop event 'office-reader-grid-chart))
         (from (office-reader-grid--event-cell event)))
     (when office-reader-grid--edit
       (office-reader-grid--commit nil))
     (office-reader-grid--select-cell (car from) (cdr from))
-    (when-let* ((release (office-reader-grid--track #'ignore))
+    (office-reader-grid-select-chart index)
+    (when-let* (((not buffer-read-only))
+                (release (office-reader-grid--track #'ignore))
                 (to (office-reader-grid--event-cell release)))
       (unless (equal from to)
-        (office-reader-grid-move-chart index (- (car to) (car from)) (- (cdr to) (cdr from)))))))
+        (office-reader-grid-move-chart index (- (car to) (car from)) (- (cdr to) (cdr from)))
+        (office-reader-grid-select-chart index)))))
 
 (defun office-reader-grid-move-chart (index drow dcol)
   "Move the active sheet's chart INDEX by DROW rows and DCOL columns."
@@ -1781,6 +1939,50 @@ The drag starts inside the selection; the selection follows its cells."
           ((office-reader-grid--event-prop event 'office-reader-grid-sheet)
            (office-reader-grid-activate-sheet
             (office-reader-grid--event-prop event 'office-reader-grid-sheet))))))
+
+(defun office-reader-grid--tab-at (posn)
+  "Sheet index of the tab under POSN, a tab-line position, or nil."
+  (when-let* ((str (posn-string posn)))
+    (get-text-property (cdr str) 'office-reader-grid-sheet (car str))))
+
+(defun office-reader-grid-move-sheet (from to copy)
+  "Move the sheet FROM (an index) to index TO, or put a copy there when COPY."
+  (office-reader-grid--in-grid
+    (office-reader--require-editing)
+    (office-reader-grid--mutate "sheet.move" (list :sheet from :to to :copy (if copy t :false)))))
+
+(defun office-reader-grid-outline-toggle (row level)
+  "Collapse or expand the outline group of LEVEL summarised by the 0-based ROW."
+  (office-reader-grid--in-grid
+    (office-reader--require-editing)
+    (let* ((outline (plist-get (office-reader-grid--outline office-reader--doc
+                                                            office-reader-grid--sheet)
+                               :rows))
+           (group (seq-find (lambda (g) (and (= (plist-get g :level) level)
+                                             (plist-get g :hasSummary)
+                                             (= (plist-get g :summary) row)))
+                            (append (plist-get outline :groups) nil))))
+      (unless group
+        (user-error "No outline group is summarised by row %d" (1+ row)))
+      (office-reader-grid--mutate (if (eq (plist-get group :collapsed) t)
+                                      "data.showDetail" "data.hideDetail")
+                                  (list :rows (number-to-string (1+ row)) :level level)))))
+
+(defun office-reader-grid-outline-level (level)
+  "Show the outline down to LEVEL only (1 shows just the top-level summaries)."
+  (office-reader-grid--in-grid
+    (office-reader--require-editing)
+    (office-reader-grid--mutate "data.showLevels" (list :rows level))))
+
+(defun office-reader-grid-tab-drag (event)
+  "Drag of a sheet tab at EVENT: dropped on another tab it moves there (Ctrl copies)."
+  (interactive "e")
+  (with-current-buffer (window-buffer (posn-window (event-start event)))
+    (let ((from (office-reader-grid--tab-at (event-start event)))
+          (to (office-reader-grid--tab-at (event-end event))))
+      (cond ((or (null from) (null to)) nil)
+            ((= from to) (office-reader-grid-activate-sheet from))
+            (t (office-reader-grid-move-sheet from to (memq 'control (event-modifiers event))))))))
 
 (defun office-reader-grid-tab-wheel (event)
   "Wheel over the sheet tabs at EVENT: next or previous sheet."
@@ -1932,6 +2134,8 @@ The drag starts inside the selection; the selection follows its cells."
   "<header-line> <wheel-down>" #'office-reader-grid-mouse-wheel
   "<header-line> <wheel-up>" #'office-reader-grid-mouse-wheel
   "<tab-line> <mouse-1>" #'office-reader-grid-tab-mouse
+  "<tab-line> <drag-mouse-1>" #'office-reader-grid-tab-drag
+  "<tab-line> C-<drag-mouse-1>" #'office-reader-grid-tab-drag
   "<tab-line> <down-mouse-3>" #'office-reader-grid-context-menu
   "<tab-line> <mouse-3>" #'ignore
   "<tab-line> <wheel-down>" #'office-reader-grid-tab-wheel
@@ -1982,11 +2186,31 @@ The drag starts inside the selection; the selection follows its cells."
         (substring name 0 (min 7 (length name)))
       (apply #'color-rgb-to-hex (append (color-name-to-rgb name) '(2))))))
 
+(defun office-reader-grid--params-status-bar ()
+  "Parameters of Customize Status Bar: the aggregates picked from the current ones."
+  (let* ((current (office-reader-grid--call "view.statusBar"))
+         (labels (mapcar (lambda (a) (cons (nth 1 a) (car a))) office-reader-grid--aggregates))
+         (picked (completing-read-multiple
+                  "Statistics (comma separated): " (mapcar #'car labels) nil t
+                  (mapconcat #'car
+                             (cl-remove-if-not (lambda (l) (plist-get current (cdr l))) labels)
+                             ","))))
+    (setq office-reader-grid--status-flags nil)
+    (cl-loop for (label . flag) in labels
+             append (list flag (if (member label picked) t :false)))))
+
 (defun office-reader-grid--params-find ()
   "Parameters of Find."
-  (let ((what (read-string "Find: " nil nil office-reader-grid--last-find)))
+  (let ((what (read-string (if current-prefix-arg "Find all: " "Find: ")
+                           nil nil office-reader-grid--last-find)))
     (setq office-reader-grid--last-find what)
-    (list :what what)))
+    (append (list :what what) (and current-prefix-arg (list :all t)))))
+
+(defun office-reader-grid-find-all ()
+  "Find every cell holding the text asked for and list the hits in a pane."
+  (interactive)
+  (let ((current-prefix-arg '(4)))
+    (office-reader-run-command "edit.find")))
 
 (setf (alist-get 'grid office-reader-engine-overrides)
       '(("file.new" . office-reader-grid-new-workbook)
@@ -2003,8 +2227,9 @@ The drag starts inside the selection; the selection follows its cells."
 
 (setf (alist-get 'grid office-reader-engine-params)
       `(("edit.paste" . ,(lambda () (list :text (current-kill 0))))
-        ("edit.goTo" . ,(lambda () (list :reference (read-string "Go to (B5, Sheet2!A1, name): "))))
+        ("edit.goTo" . ,(lambda () (list :reference (office-reader-grid-name-box-read))))
         ("edit.find" . office-reader-grid--params-find)
+        ("view.statusBar" . office-reader-grid--params-status-bar)
         ("edit.replace" . ,(lambda ()
                              (let ((what (read-string "Replace: " nil nil office-reader-grid--last-find)))
                                (list :what what :with (read-string (format "Replace %s with: " what))
@@ -2066,6 +2291,8 @@ The drag starts inside the selection; the selection follows its cells."
         office-reader-grid--layout nil
         office-reader-grid--edit nil
         office-reader-grid--charts nil
+        office-reader-grid--trace nil
+        office-reader-grid--status-flags nil
         office-reader-grid--mark-active nil))
 
 (defun office-reader-grid--load ()
@@ -2133,7 +2360,8 @@ through a buffer-local `window-buffer-change-functions'."
             (delete-window win)))))))
 
 (defun office-reader-grid--kill ()
-  "Kill the formula bar with its grid."
+  "Kill the formula bar and the panes with their grid."
+  (office-reader-grid-panes-kill (current-buffer))
   (when (buffer-live-p office-reader-grid--formula-buffer)
     (kill-buffer office-reader-grid--formula-buffer)))
 

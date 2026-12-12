@@ -76,7 +76,7 @@
   (let* ((doc (office-reader-grid-dyn-open (office-reader-grid-dyn-test--fixture "ext.xlsx")))
          (vp (office-reader-grid-dyn-test--view doc)))
     (should (user-ptrp doc))
-    (should (equal (office-reader-grid-dyn-sheets doc) '(["Data" visible t])))
+    (should (equal (office-reader-grid-dyn-sheets doc) '(["Data" visible t nil])))
     (should (equal (office-reader-grid-dyn-dims doc 0) [0 0 6 3]))
     (should (equal (list (aref vp 0) (aref vp 1) (aref vp 2) (aref vp 3)) '(0 0 10 8)))
     (should (equal (office-reader-grid-dyn-test--text vp 0 0) "Item"))
@@ -196,3 +196,35 @@
 (provide 'office-reader-grid-dyn-test)
 
 ;;; office-reader-grid-dyn-test.el ends here
+
+(ert-deftest office-reader-grid-dyn-test-bars-icons-sparklines-and-lists ()
+  (office-reader-grid-dyn-test--load)
+  (let ((doc (office-reader-grid-dyn-new)))
+    (dolist (c '(("A1" "N") ("A2" "10") ("A3" "40")))
+      (office-reader-grid-dyn-execute doc "cell.set" (json-serialize (list :cell (car c) :input (cadr c)))))
+    (office-reader-grid-dyn-execute
+     doc "home.conditionalFormat" (json-serialize '(:range "A2:A3" :rule (:type "dataBar"))))
+    (office-reader-grid-dyn-execute
+     doc "insert.sparkline" (json-serialize '(:range "A2:A3" :location "C2" :type "column")))
+    (office-reader-grid-dyn-execute
+     doc "review.newComment" (json-serialize '(:cell "A3" :text "hi" :author "Ada")))
+    (let* ((vp (office-reader-grid-dyn-viewport doc 0 0 0 4 1))
+           (cell (aref (aref (aref vp 4) 2) 0)))
+      (should (= (length (aref (aref (aref vp 4) 1) 0)) 6))
+      (should (floatp (car (aref cell 4))))
+      (should (string-prefix-p "#" (cadr (aref cell 4))))
+      (should-not (aref cell 5))
+      (should (= (length (aref (aref (aref vp 4) 0) 0)) 4)))
+    (should (equal (plist-get (car (json-parse-string (office-reader-grid-dyn-sparklines doc 0)
+                                                      :object-type 'plist :array-type 'list))
+                              :values)
+                   '(10.0 40.0)))
+    (should (equal (plist-get (car (json-parse-string (office-reader-grid-dyn-comments doc 0)
+                                                      :object-type 'plist :array-type 'list))
+                              :cell)
+                   "A3"))
+    (should (string-match-p "\"maxLevel\":0" (office-reader-grid-dyn-outline doc 0)))
+    (should (string-match-p "\"values\"" (office-reader-grid-dyn-chart-detail
+                                          (office-reader-grid-dyn-open
+                                           (office-reader-grid-dyn-test--fixture "ext.xlsx"))
+                                          0 0)))))

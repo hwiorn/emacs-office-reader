@@ -175,6 +175,23 @@ fn thumbnail<'e>(doc: &mut Deck, i: i64, width: i64, rotation: i64, invert: Valu
     with(doc, |d| d.thumbnail_as(i, width, rotation, invert))
 }
 
+/// The slide masters of DOC: a vector of plists (:name NAME :layouts [NAME...]).
+#[defun]
+fn masters<'e>(env: &'e Env, doc: &mut Deck) -> Result<Value<'e>> {
+    let v = with(doc, |d| d.masters())?;
+    to_lisp(env, &v)
+}
+
+/// Layout LAYOUT (or the master itself when LAYOUT is nil) of master MASTER rendered WIDTH
+/// pixels wide, as a unibyte PNG string, turned ROTATION degrees and inverted when INVERT.
+#[defun]
+fn render_layout<'e>(doc: &mut Deck, master: i64, layout: Option<i64>, width: i64, rotation: i64, invert: Value<'e>) -> Result<Vec<u8>> {
+    let (master, width) = (index(master)?, pixels(width)?);
+    let layout = layout.map(index).transpose()?;
+    let invert = invert.is_not_nil();
+    with(doc, |d| d.render_layout_as(master, layout, width, rotation, invert))
+}
+
 /// Milliseconds the last render-slide or thumbnail call of DOC took.
 #[defun]
 fn render_time(doc: &mut Deck) -> Result<f64> {
@@ -259,6 +276,13 @@ fn caret_rect<'e>(env: &'e Env, doc: &mut Deck, width: Value<'e>) -> Result<Valu
 #[defun]
 fn execute(doc: &mut Deck, id: String, params: String) -> Result<String> {
     with(doc, |d| d.execute(&id, &params))
+}
+
+/// Run engine command ID with PARAMS (a JSON string) like `execute`, without dropping the UI
+/// requests the last `execute` queued; for the host's own reads while it draws.
+#[defun]
+fn query(doc: &mut Deck, id: String, params: String) -> Result<String> {
+    with(doc, |d| d.query(&id, &params))
 }
 
 /// Keep DOC's AutoRecover files in the folder DIR (created on the first save), so the

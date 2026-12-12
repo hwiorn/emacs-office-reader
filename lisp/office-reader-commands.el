@@ -361,7 +361,10 @@ When nil, a selection exists if the backend reported selection rectangles.")
   "Bind KEY to COMMAND in MAP.
 Binding a prefix key of `office-reader-commands--prefix-keys' (Office cut
 and copy under CUA) takes effect only while there is a selection, as in
-`cua-mode'; otherwise the key stays the Emacs prefix."
+`cua-mode'; otherwise the key stays the Emacs prefix.  A terminal sends TAB, never
+<tab>, so binding <tab> binds TAB too."
+  (when (equal key "<tab>")
+    (keymap-set map "TAB" command))
   (if (member key office-reader-commands--prefix-keys)
       (let ((prefix (keymap-lookup map key)))
         (keymap-set map key

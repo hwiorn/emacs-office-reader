@@ -9,7 +9,7 @@ use deckcraft_engine::cmd::text::caret_line;
 use deckcraft_engine::cmd::xfrm_of;
 use deckcraft_engine::geom::Point;
 use deckcraft_engine::model::ShapeId;
-use deckcraft_engine::render::{RenderOpts, dpi_for_scale, render_slide};
+use deckcraft_engine::render::{RenderOpts, dpi_for_scale, render_layout, render_slide};
 use deckcraft_engine::{DocState, EngineError, Mods, PointerEvent, PointerKind, Session, page_size};
 use serde_json::{Value, json};
 
@@ -225,6 +225,36 @@ impl Deck {
         office_common::image::transform_png(png, rotation, invert)
     }
 
+    /// `[{name, layouts: [name…]}]`: the slide masters and their layouts.
+    pub fn masters(&self) -> R<Value> {
+        let masters = self
+            .st()?
+            .doc
+            .masters
+            .iter()
+            .map(|m| json!({ "name": m.name, "layouts": m.layouts.iter().map(|l| l.name.clone()).collect::<Vec<_>>() }))
+            .collect();
+        Ok(Value::Array(masters))
+    }
+
+    /// Layout `layout` of master `master` (the master itself when `layout` is `None`) as PNG
+    /// bytes `width` pixels wide, turned and inverted as [`Deck::render_slide_as`] does.
+    pub fn render_layout_as(&mut self, master: usize, layout: Option<usize>, width: u32, rotation: i64, invert: bool) -> R<Vec<u8>> {
+        {
+            let doc = &self.st()?.doc;
+            let m = doc.masters.get(master).ok_or_else(|| format!("master {master} out of range (deck has {})", doc.masters.len()))?;
+            if layout.is_some_and(|l| l >= m.layouts.len()) {
+                return Err(format!("layout {} out of range (master has {})", layout.unwrap_or_default(), m.layouts.len()));
+            }
+        }
+        let scale = self.scale(f64::from(width))?;
+        let img = render_layout(&self.st()?.doc, master, layout, &RenderOpts { scale, edit: self.edit_view, ..Default::default() });
+        if img.width == 0 || img.height == 0 {
+            return Err("layout rendered empty".to_string());
+        }
+        office_common::image::transform_png(img.to_png_at(dpi_for_scale(scale)), rotation, invert)
+    }
+
     /// Milliseconds the last render (rasterize + PNG encode) took.
     pub fn last_render_ms(&self) -> f64 {
         self.last_render_ms
@@ -296,6 +326,15 @@ impl Deck {
         };
         let r = self.exec(id, params)?;
         serde_json::to_string(&r).map_err(|e| e.to_string())
+    }
+
+    /// Run engine command `id` for the host's own bookkeeping (comments, guides, inspections to
+    /// draw panes): the UI requests the previous command queued stay queued for the host to read.
+    pub fn query(&mut self, id: &str, params: &str) -> R<String> {
+        let pending = std::mem::take(&mut self.session.ui_requests);
+        let out = self.execute(id, params);
+        self.session.ui_requests = pending;
+        out
     }
 
     /// Where `file.recovery.save`, `file.recovery.open` and `file.recovery.discard` keep the

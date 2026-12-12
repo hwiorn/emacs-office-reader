@@ -87,7 +87,8 @@ fn new() -> Result<GridDoc> {
     guard(|| Ok(GridDoc::new_workbook()))
 }
 
-/// Return the sheets of DOC as a list of [NAME VISIBILITY ACTIVE-P].
+/// Return the sheets of DOC as a list of [NAME VISIBILITY ACTIVE-P TAB-COLOR].
+/// TAB-COLOR is "#RRGGBB" or nil.
 /// VISIBILITY is `visible', `hidden' or `very-hidden'.
 #[defun]
 fn sheets<'e>(env: &'e Env, doc: &mut GridDoc) -> Result<Value<'e>> {
@@ -125,7 +126,9 @@ fn dims<'e>(env: &'e Env, doc: &mut GridDoc, sheet: i64) -> Result<Value<'e>> {
 /// The value is [ROW0 COL0 NROWS NCOLS CELLS STYLES MERGES COL-WIDTHS ROW-HEIGHTS FROZEN
 /// HIDDEN-ROWS HIDDEN-COLS GRIDLINES]:
 ///   CELLS        vector of NROWS rows, each a vector of NCOLS entries: nil for an empty cell
-///                with the default look, else [DISPLAY INPUT STYLE FLAGS].  DISPLAY is the
+///                with the default look, else [DISPLAY INPUT STYLE FLAGS] plus, when a
+///                conditional format draws a data bar or icon, BAR (FRACTION COLOR GRADIENT) and
+///                ICON (SET . INDEX), either nil.  DISPLAY is the
 ///                shown text, INPUT the formula bar text, STYLE an index into STYLES, FLAGS
 ///                bits 1 comment, 2 hyperlink, 4 filter button, 8 formula, 16 number.
 ///   STYLES       vector of [BOLD ITALIC UNDERLINE STRIKE FONT-COLOR FILL-COLOR HALIGN VALIGN
@@ -276,6 +279,56 @@ fn objects(doc: &mut GridDoc, sheet: i64) -> Result<String> {
 fn chart_svg(doc: &mut GridDoc, sheet: i64, index: i64) -> Result<String> {
     let (sheet, index) = (to_usize(sheet, "sheet")?, to_usize(index, "index")?);
     with_doc(doc, |d| d.chart_svg(sheet, index))
+}
+
+/// Return the sparklines of SHEET in DOC as a JSON array string of `{row, col, kind, color,
+/// markers, source, values}`.
+#[defun]
+fn sparklines(doc: &mut GridDoc, sheet: i64) -> Result<String> {
+    let sheet = to_usize(sheet, "sheet")?;
+    with_doc(doc, |d| d.sparklines(sheet).map(|v| json_string(&v)))
+}
+
+/// Return the comments of SHEET in DOC as a JSON array string of `{row, col, cell, author,
+/// text, resolved, threaded, replies}`.
+#[defun]
+fn comments(doc: &mut GridDoc, sheet: i64) -> Result<String> {
+    let sheet = to_usize(sheet, "sheet")?;
+    with_doc(doc, |d| d.comments(sheet).map(|v| json_string(&v)))
+}
+
+/// Return the row and column outline of SHEET in DOC as a JSON string
+/// `{rows, cols, show}`; see `GridDoc::outline`.
+#[defun]
+fn outline(doc: &mut GridDoc, sheet: i64) -> Result<String> {
+    let sheet = to_usize(sheet, "sheet")?;
+    with_doc(doc, |d| d.outline(sheet).map(|v| json_string(&v)))
+}
+
+/// Return the AutoFilter checklist of zero-based column COL of SHEET in DOC as a JSON array
+/// string of `{label, value, identity, checked}`.
+#[defun]
+fn filter_choices(doc: &mut GridDoc, sheet: i64, col: i64) -> Result<String> {
+    let (sheet, col) = (to_usize(sheet, "sheet")?, to_u32(col, "col")?);
+    with_doc(doc, |d| d.filter_choices(sheet, col).map(|v| json_string(&v)))
+}
+
+/// Return the `data.filterBy` params, as a JSON string, that apply CHOICES (a JSON array
+/// string from `filter-choices` with `checked` edited) to zero-based column COL of SHEET.
+#[defun]
+fn filter_params(doc: &mut GridDoc, sheet: i64, col: i64, choices: String) -> Result<String> {
+    let (sheet, col) = (to_usize(sheet, "sheet")?, to_u32(col, "col")?);
+    let choices: Json = serde_json::from_str(&choices)
+        .map_err(|e| emacs::Error::msg(format!("filter choices are not JSON: {e}")))?;
+    with_doc(doc, |d| d.filter_params(sheet, col, &choices).map(|v| json_string(&v)))
+}
+
+/// Return chart INDEX of SHEET in DOC in detail as a JSON string: kind, title, legend,
+/// axis titles, source range and each series' name, categories, values and colour.
+#[defun]
+fn chart_detail(doc: &mut GridDoc, sheet: i64, index: i64) -> Result<String> {
+    let (sheet, index) = (to_usize(sheet, "sheet")?, to_usize(index, "index")?);
+    with_doc(doc, |d| d.chart_detail(sheet, index).map(|v| json_string(&v)))
 }
 
 /// Save DOC to PATH as FORMAT (`xlsx' or `csv'; nil goes by PATH's extension).

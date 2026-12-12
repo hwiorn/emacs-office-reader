@@ -22,6 +22,8 @@
 (require 'office-reader-results)
 (require 'office-reader-grid-render)
 
+(declare-function office-reader-grid-formula-catalog "office-reader-grid-formula")
+(declare-function office-reader-grid-formula--entry "office-reader-grid-formula")
 (declare-function office-reader-grid-active-ref "office-reader-grid")
 (declare-function office-reader-grid--begin-edit "office-reader-grid")
 (declare-function office-reader-grid-cell-input "office-reader-grid")
@@ -148,6 +150,24 @@
     (office-reader-execute
      id (append params (list :sheet (completing-read "Unhide sheet: " sheets nil t))))))
 
+(defun office-reader-grid-dialogs--insert-function (_format _id _params _request _result)
+  "Choose a function by name, category or signature and start a formula with it."
+  (let* ((catalog (office-reader-grid-formula-catalog))
+         (table (lambda (string pred action)
+                  (if (eq action 'metadata)
+                      `(metadata
+                        (annotation-function
+                         . ,(lambda (name)
+                              (when-let* ((f (office-reader-grid-formula--entry name)))
+                                (format "  %s — %s" (plist-get f :signature)
+                                        (plist-get f :category)))))
+                        (category . office-reader-grid-function))
+                    (complete-with-action action
+                                          (mapcar (lambda (f) (plist-get f :name)) catalog)
+                                          string pred))))
+         (name (completing-read "Insert function: " table nil t)))
+    (office-reader-grid-dialogs--insert-name (concat name "("))))
+
 (defun office-reader-grid-dialogs--options (_format _id _params _request result)
   "Show the workbook options RESULT."
   (office-reader-results-describe "Options" result))
@@ -166,6 +186,8 @@
       #'office-reader-grid-dialogs--insert-picture
       (alist-get "unhideSheet" office-reader-dialog-kinds nil nil #'equal)
       #'office-reader-grid-dialogs--unhide-sheet
+      (alist-get "insertFunction" office-reader-dialog-kinds nil nil #'equal)
+      #'office-reader-grid-dialogs--insert-function
       (alist-get "options" office-reader-dialog-kinds nil nil #'equal)
       #'office-reader-grid-dialogs--options)
 
