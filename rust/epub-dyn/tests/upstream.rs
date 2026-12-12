@@ -816,3 +816,70 @@ fn an_id_assertion_with_special_characters_finds_its_spine_item() {
     assert_eq!(book.cfi_resolve("epubcfi(/6/4[chap0^]!/1ref^^]!/4/10/3:0)").unwrap(), (1, 10));
     assert_eq!(book.cfi_resolve("epubcfi(/6/2[chap0^]!/1ref^^]!/4/10/3:0)").unwrap(), (1, 10), "the assertion wins over a stale step");
 }
+
+// ---- reed-pro tests/test_packager.py ------------------------------------------------------
+
+#[test]
+fn a_saved_book_has_its_mimetype_first_and_stored_even_when_the_source_did_not() {
+    let dir = tmpdir("mimetype-first");
+    let out = dir.join("out.epub");
+    let bytes = build(&Variant { mimetype_first: false, mimetype_stored: false, ..Variant::default() });
+    let mut book = Book::from_bytes(bytes).unwrap();
+    book.set_metadata(&[("title".into(), vec!["Baru".into()])]).unwrap();
+    book.save(&out).unwrap();
+    let mut z = ZipArchive::new(std::fs::File::open(&out).unwrap()).unwrap();
+    let first = z.by_index_raw(0).unwrap();
+    assert_eq!(first.name().unwrap(), "mimetype");
+    assert_eq!(first.compression(), CompressionMethod::Stored);
+    drop(first);
+    let mut content = String::new();
+    z.by_name("mimetype").unwrap().read_to_string(&mut content).unwrap();
+    assert_eq!(content, "application/epub+zip");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn editing_a_chapter_changes_only_that_entry_and_a_new_resource_is_appended() {
+    let dir = tmpdir("only-target");
+    let base = dir.join("base.epub");
+    std::fs::write(&base, build(&Variant::default())).unwrap();
+    let mut book = Book::open(&base).unwrap();
+    let edited = book.chapter_xhtml(0).unwrap().replace("Halo dunia", "Halo bumi");
+    book.set_chapter(0, &edited).unwrap();
+    book.add_resource("OEBPS/gaya.css", "text/css", b"body{color:red}".to_vec(), None).unwrap();
+    let out = dir.join("out.epub");
+    book.save(&out).unwrap();
+    assert!(!book.modified(), "saving reloads the session from the file");
+    let before: std::collections::HashMap<_, _> = raw(&base).into_iter().map(|e| (e.0, (e.1, e.2))).collect();
+    let after = raw(&out);
+    let changed: Vec<&str> = after
+        .iter()
+        .filter(|e| e.0 != "mimetype" && before.get(&e.0).is_none_or(|b| *b != (e.1.clone(), e.2)))
+        .map(|e| e.0.as_str())
+        .collect();
+    assert!(changed.contains(&"OEBPS/ch1.xhtml") && changed.contains(&"OEBPS/gaya.css") && changed.contains(&"OEBPS/content.opf"), "{changed:?}");
+    assert_eq!(changed.len(), 3, "nothing else is rewritten: {changed:?}");
+    assert_eq!(after.last().unwrap().0, "OEBPS/gaya.css", "a new entry goes at the end of the archive");
+    let reopened = Book::open(&out).unwrap();
+    assert_eq!(reopened.resource("OEBPS/gaya.css", None).unwrap(), b"body{color:red}");
+    assert!(reopened.chapter_xhtml(0).unwrap().contains("Halo bumi"));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_save_that_cannot_replace_its_target_leaves_no_temporary_file_and_the_target_alone() {
+    let dir = tmpdir("atomic");
+    let target = dir.join("target.epub");
+    std::fs::create_dir(&target).unwrap();
+    std::fs::write(target.join("keep.txt"), "kept").unwrap();
+    let mut book = Book::from_bytes(build(&Variant::default())).unwrap();
+    book.set_metadata(&[("title".into(), vec!["Baru".into()])]).unwrap();
+    assert!(book.save(&target).is_err());
+    let mut left: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    left.sort();
+    assert_eq!(left, ["target.epub"], "no temporary file is left behind");
+    assert_eq!(std::fs::read_to_string(target.join("keep.txt")).unwrap(), "kept");
+    assert!(book.modified(), "a failed save keeps the unsaved edit");
+    assert!(book.save(&dir.join("elsewhere.epub")).is_ok(), "the book can still be saved elsewhere");
+    let _ = std::fs::remove_dir_all(dir);
+}
