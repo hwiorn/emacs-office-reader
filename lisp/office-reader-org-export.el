@@ -605,9 +605,8 @@ is reset, which would also drop the emphasis; the pair puts it back."
   "Export the current Org buffer to a complete HTML string for the engines."
   (let ((org-html-htmlize-output-type nil)
         (org-html-doctype "xhtml5")
-        (org-html-html5-fancy (not (equal (nth 4 (assq office-reader-org-export--format
-                                                       office-reader-org-export-targets))
-                                          "2.0")))
+        (org-html-html5-fancy (not (and (eq office-reader-org-export--target 'epub)
+                                        (equal (office-reader-org-export--epub-version) "2.0"))))
         (org-html-text-markup-alist
          '((bold . "<b>%s</b>") (code . "<code>%s</code>") (italic . "<i>%s</i>")
            (strike-through . "<s>%s</s>") (underline . "<u>%s</u>")
@@ -1562,10 +1561,16 @@ front matter ahead of the first top-level headline."
                               "<meta http-equiv=\"Content-Type\" content=\"application/xhtml+xml; charset=utf-8\"/>"
                               xhtml t t)))
 
+(defun office-reader-org-export--epub-cover-body (file)
+  "Body HTML of the cover page showing the picture FILE; the picture is stored with the book."
+  (let ((href (concat "../images/cover." (file-name-extension file))))
+    (push (cons file href) office-reader-org-export--images)
+    (format "<div class=\"cover\"><img src=\"%s\" alt=\"Cover\"/></div>\n" href)))
+
 (defun office-reader-org-export--to-epub (file subtreep visible-only ext-plist)
   "Write the current Org buffer to FILE as an EPUB with a chapter per top-level headline."
   (office-reader-require-module 'epub)
-  (let* ((version (nth 4 (office-reader-org-export--target office-reader-org-export--format)))
+  (let* ((version (office-reader-org-export--epub-version))
          (office-reader-org-export--markers nil)
          (office-reader-org-export--target 'epub)
          (office-reader-org-export--images nil)
@@ -1576,20 +1581,30 @@ front matter ahead of the first top-level headline."
          (front (car split))
          (bodies (office-reader-org-export--epub-relink (delq nil (cons front (cdr split)))))
          (title (or (office-reader-org-export--title info) "Untitled"))
-         (language (let ((l (plist-get info :language))) (if (and l (not (string-empty-p l))) l "en")))
+         (language (or (office-reader-org-export--control "LANGUAGE" 'epub)
+                       (let ((l (plist-get info :language))) (if (and l (not (string-empty-p l))) l "en"))))
          (author (let ((a (plist-get info :author))) (and a (office-reader-org-export--plain a))))
+         (cover (when-let* ((name (office-reader-org-export--control "COVER" 'epub)))
+                  (office-reader-org-export--existing-file name "EPUB cover")))
          (entries (append (and front (list (list 1 title nil 0)))
                           (office-reader-org-export--epub-nav-entries info front)))
          (top-titles (cl-loop for e in (if front (cdr entries) entries)
                               when (= (car e) 1) collect (nth 1 e)))
          (chapters
-          (cl-loop for body in bodies for index from 0
-                   collect (let ((xhtml (office-reader-org-export--epub-chapter
-                                         (or (nth (if front (1- index) index) top-titles) title)
-                                         body language office-reader-org-export--footnote-html)))
+          (cl-loop for body in (if cover (cons (office-reader-org-export--epub-cover-body cover) bodies) bodies)
+                   for index from 0
+                   collect (let* ((n (if cover (1- index) index))
+                                  (xhtml (office-reader-org-export--epub-chapter
+                                          (cond ((< n 0) "Cover")
+                                                (t (or (nth (if front (1- n) n) top-titles) title)))
+                                          body language office-reader-org-export--footnote-html)))
                              (if (equal version "2.0")
                                  (office-reader-org-export--epub2-chapter xhtml)
                                xhtml))))
+         (entries (if cover
+                      (cons (list 1 "Cover" nil 0)
+                            (mapcar (lambda (e) (append (cl-subseq e 0 3) (list (1+ (nth 3 e))))) entries))
+                    entries))
          (book (condition-case err
                    (office-reader-epub-dyn-new
                     title language (format "urn:uuid:%s" (org-id-uuid))

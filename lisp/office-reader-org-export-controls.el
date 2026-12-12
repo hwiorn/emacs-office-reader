@@ -25,6 +25,9 @@
 (declare-function office-reader-org-export--word-body "office-reader-org-export")
 
 (defvar office-reader-org-export--format)
+(defvar office-reader-org-export--target)
+(defvar office-reader-org-export-targets)
+(defvar office-reader-org-export--images)
 (defvar office-reader-org-export--base-directory)
 
 (defvar office-reader-org-export--controls nil
@@ -502,6 +505,18 @@ FONT keywords."
                                       :basedOn (or (plist-get props :based-on) "Normal")))
     (apply #'office-reader-org-export--word doc "styles.modify" :style name
            (append (and chr (list :chr chr)) (and para (list :para para))))))
+
+;;;; EPUB
+
+(defun office-reader-org-export--epub-version ()
+  "The EPUB version, \"2.0\" or \"3.0\", of the target and #+EPUB_VERSION:."
+  (let* ((entry (assq office-reader-org-export--format office-reader-org-export-targets))
+         (explicit (and (memq (car entry) '(epub2 epub3)) (nth 4 entry)))
+         (keyword (office-reader-org-export--control "VERSION" 'epub)))
+    (when (and explicit keyword (not (equal explicit keyword)))
+      (office-reader-org-export--control-error
+       "EPUB_VERSION" "%s conflicts with the %s target" keyword (car entry)))
+    (or explicit keyword "3.0")))
 
 ;;;; PDF
 
