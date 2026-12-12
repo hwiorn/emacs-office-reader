@@ -1,0 +1,16 @@
+[package]
+name = "odf-writer"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "OpenDocument package, XML and unit helpers shared by the ODS and ODP writers"
+publish = false
+
+[lib]
+name = "odf_writer"
+path = "src/lib.rs"
+
+[dependencies]
+zip = { version = "9.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[workspace]
