@@ -19,7 +19,9 @@ native-skia = ["rhwp/native-skia"]
 [dependencies]
 office-common = { path = "../office-common" }
 emacs = { version = "0.23", features = ["emacs-28"] }
-rhwp = { version = "0.9.2", default-features = false }
+# `wasm-api` is the only public route to the document-wide view flags (paragraph
+# marks, control codes, transparent borders, clipping); it adds no runtime behavior natively.
+rhwp = { version = "0.9.2", default-features = false, features = ["wasm-api"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
