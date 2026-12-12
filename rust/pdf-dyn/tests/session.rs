@@ -235,3 +235,28 @@ fn tool_schemas_describe_every_tool_with_its_command() {
         .iter()
         .any(|t| t["name"] == "form_fill" && t["command"].is_null()));
 }
+
+#[test]
+fn a_view_only_call_refuses_every_tool_that_edits_and_leaves_the_document_as_it_was() {
+    let (dir, path) = scratch("four-pages.pdf", "viewonly");
+    let mut s = PdfSession::open(&path, None).unwrap();
+    let first_page = |s: &mut PdfSession| format!("{:?}", lines(s));
+    let before = first_page(&mut s);
+
+    let moved = s.execute_view("page_move", &json!({"pages": [1], "to": 3}).to_string());
+    assert!(
+        moved.as_ref().is_err_and(|e| e.contains("C-x C-q")),
+        "page_move must be refused: {moved:?}"
+    );
+    let hidden = s.execute_view("comments_hide", &json!({"hide": true}).to_string());
+    assert!(hidden.is_err(), "comments_hide must be refused: {hidden:?}");
+    assert!(!s.modified(), "a refused tool leaves the document unmodified");
+    assert_eq!(first_page(&mut s), before, "page order is untouched");
+    assert!(s.undo_label().unwrap().is_none(), "no step is left to undo");
+
+    let listed = s.execute_view("doc_info", &json!({}).to_string());
+    assert!(listed.is_ok(), "a read-only tool runs: {listed:?}");
+    let printed = s.execute_view("comment_list", &json!({}).to_string());
+    assert!(printed.is_ok(), "comment_list runs: {printed:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -22,7 +22,7 @@ use crate::fonts;
 const MAX_DPI: f64 = 600.0;
 
 /// The undo history as ids, mirrored from the engine's step count.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct History {
     undo: Vec<u64>,
     redo: Vec<u64>,
@@ -360,6 +360,34 @@ impl PdfSession {
         office_common::json::to_json(&out)
     }
 
+    /// Like `execute`, for a document that may not be edited. A tool the engine declares
+    /// read-only runs as is. Any other runs, and when it changed the document (its edit
+    /// generation moved) the step is taken back and the call fails, so the document is exactly
+    /// as it was; a tool that only writes files elsewhere (export, print) goes through.
+    pub fn execute_view(&mut self, tool: &str, params: &str) -> Result<String, String> {
+        let refusal = |tool: &str| format!("{tool} edits the document; press C-x C-q to edit");
+        match tool {
+            "edit_undo" | "edit_redo" | "text_edit" => return Err(refusal(tool)),
+            _ => {}
+        }
+        let (depth, generation) = self
+            .document()
+            .map(|d| (d.undo_depth(), d.edit_generation()))?;
+        let history = self.history.clone();
+        let out = self.execute(tool, params)?;
+        let (after, now) = self
+            .document()
+            .map(|d| (d.undo_depth(), d.edit_generation()))?;
+        if now == generation {
+            return Ok(out);
+        }
+        for _ in depth..after {
+            self.call("edit_undo", json!({}))?;
+        }
+        self.history = history;
+        Err(refusal(tool))
+    }
+
     /// Call a tool and record what it did to the undo history.
     fn recorded(&mut self, tool: &str, args: Value) -> Result<Value, String> {
         let (depth, generation) = self
@@ -459,6 +487,9 @@ impl PdfSession {
 
     /// Redo the last undone step; returns its label.
     pub fn redo(&mut self) -> Result<String, String> {
+        if self.history.redo.is_empty() {
+            return Err("nothing to redo".into());
+        }
         let out = self.call("edit_redo", json!({}))?;
         self.history.redone();
         Ok(out["redone"].as_str().unwrap_or_default().to_owned())
@@ -471,7 +502,8 @@ impl PdfSession {
 
     /// What Redo would redo.
     pub fn redo_label(&self) -> Result<Option<String>, String> {
-        Ok(self.document()?.can_redo().map(str::to_owned))
+        let label = self.document()?.can_redo().map(str::to_owned);
+        Ok(label.filter(|_| !self.history.redo.is_empty()))
     }
 
     /// Whether the document differs from the file last saved (or opened).

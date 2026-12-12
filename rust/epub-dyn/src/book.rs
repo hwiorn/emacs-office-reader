@@ -9,7 +9,7 @@ use crate::chapter;
 use crate::cfi::{self, Cfi};
 use crate::href;
 use crate::relink::{self, LinkMap, Target};
-use crate::store::{Bytes, Source, Store};
+use crate::store::{Bytes, Entry, Source, Store};
 use crate::validate::{self, Finding};
 use crate::xml::{Document, NodeId, strip_bom};
 use rbook::Epub;
@@ -84,11 +84,19 @@ pub struct Item {
     pub properties: String,
 }
 
+/// One step of the structural history: the archive entries as they were before it.
+struct Step {
+    label: String,
+    entries: Vec<Entry>,
+}
+
 pub struct Book {
     store: Store,
     epub: Epub,
     opf_path: String,
     modified: bool,
+    undo: Vec<Step>,
+    redo: Vec<Step>,
 }
 
 /// Archive path of an rbook href ("/EPUB/a%20b.xhtml#f" -> "EPUB/a b.xhtml").
@@ -149,7 +157,7 @@ impl Book {
         let store = Store::new(data.clone())?;
         let epub = read_epub(data)?;
         let opf_path = archive_path(epub.package().location().as_str());
-        Ok(Book { store, epub, opf_path, modified: false })
+        Ok(Book { store, epub, opf_path, modified: false, undo: Vec::new(), redo: Vec::new() })
     }
 
     pub fn store(&self) -> &Store {
@@ -199,7 +207,9 @@ impl Book {
         Ok(())
     }
 
-    fn edit<T>(&mut self, f: impl FnOnce(&mut Book) -> Result<T, String>) -> Result<T, String> {
+    /// Run an edit; with a `label` it becomes one step of the structural history (undone with
+    /// `undo`). Chapter text edits (`label` is `None`) are the source buffers' own undo.
+    fn edit<T>(&mut self, label: Option<&str>, f: impl FnOnce(&mut Book) -> Result<T, String>) -> Result<T, String> {
         let saved = self.store.entries.clone();
         let package = self.package_paths();
         let result = f(self).and_then(|value| {
@@ -217,6 +227,10 @@ impl Book {
         match result {
             Ok(value) => {
                 self.modified = true;
+                if let Some(label) = label {
+                    self.undo.push(Step { label: label.into(), entries: saved });
+                    self.redo.clear();
+                }
                 Ok(value)
             }
             Err(e) => {
@@ -377,7 +391,11 @@ impl Book {
     pub fn set_chapter(&mut self, index: usize, xhtml: &str) -> Result<(), String> {
         let path = self.chapter_path(index)?;
         parse_doc(&path, xhtml)?;
-        self.edit(|book| {
+        if self.store.read(&path)? == xhtml.as_bytes() {
+            return Ok(());
+        }
+        self.redo.clear();
+        self.edit(None, |book| {
             book.store.put(&path, xhtml.as_bytes().to_vec());
             Ok(())
         })
@@ -394,7 +412,7 @@ impl Book {
                 return Err(format!("dc:{key} is required and cannot be removed"));
             }
         }
-        self.edit(|book| {
+        self.edit(Some("Edit metadata"), |book| {
             let mut opf = book.opf()?;
             let metadata = opf.child_by_local(opf.root, "metadata").ok_or("package has no <metadata>")?;
             let prefix = dc_prefix(&opf, metadata);
@@ -422,7 +440,7 @@ impl Book {
     /// Split spine item `index` at byte `offset` of its XHTML; returns the
     /// spine index of the new second half.
     pub fn split_chapter(&mut self, index: usize, offset: usize) -> Result<usize, String> {
-        self.edit(|book| {
+        self.edit(Some("Split chapter"), |book| {
             let path = book.chapter_path(index)?;
             if Some(&path) == book.nav_path().as_ref() {
                 return Err("the navigation document cannot be split".into());
@@ -466,7 +484,7 @@ impl Book {
 
     /// Append spine item `index + 1` to spine item `index` and remove it.
     pub fn merge_chapters(&mut self, index: usize) -> Result<(), String> {
-        self.edit(|book| {
+        self.edit(Some("Merge chapters"), |book| {
             let left_path = book.chapter_path(index)?;
             let right_path = book.chapter_path(index + 1)?;
             let nav = book.nav_path();
@@ -553,7 +571,7 @@ impl Book {
         if self.store.contains(&path) {
             return Err(format!("{path} already exists"));
         }
-        self.edit(|book| {
+        self.edit(Some("Add resource"), |book| {
             if is_markup(media_type) {
                 let text = std::str::from_utf8(&data).map_err(|e| format!("{path} is not UTF-8: {e}"))?;
                 parse_doc(&path, text)?;
@@ -593,7 +611,7 @@ impl Book {
         if protected.contains(&Some(path.clone())) || path == crate::store::MIMETYPE {
             return Err(format!("{path} is a package file and cannot be removed"));
         }
-        self.edit(|book| {
+        self.edit(Some("Remove resource"), |book| {
             book.store.remove(&path)?;
             let opf_path = book.opf_path.clone();
             let mut opf = book.opf()?;
@@ -619,7 +637,7 @@ impl Book {
         if new.is_empty() || new == crate::store::MIMETYPE || new.starts_with("META-INF/") {
             return Err(format!("{new} is not a valid content path"));
         }
-        self.edit(|book| {
+        self.edit(Some("Rename resource"), |book| {
             book.store.rename(&old, &new)?;
             let opf_path = book.opf_path.clone();
             let mut opf = book.opf()?;
@@ -674,6 +692,44 @@ impl Book {
             findings.extend(validate::epubcheck(cmd, &self.store)?);
         }
         Ok(findings)
+    }
+
+    /// Labels of the structural steps `undo` can take back, newest first.
+    pub fn undo_labels(&self) -> Vec<String> {
+        self.undo.iter().rev().map(|s| s.label.clone()).collect()
+    }
+
+    /// Labels of the structural steps `redo` can bring back, newest first.
+    pub fn redo_labels(&self) -> Vec<String> {
+        self.redo.iter().rev().map(|s| s.label.clone()).collect()
+    }
+
+    /// Take back the newest structural step; return its label.
+    pub fn undo(&mut self) -> Result<String, String> {
+        let step = self.undo.pop().ok_or("Nothing to undo")?;
+        self.travel(step, true)
+    }
+
+    /// Bring back the structural step last undone; return its label.
+    pub fn redo(&mut self) -> Result<String, String> {
+        let step = self.redo.pop().ok_or("Nothing to redo")?;
+        self.travel(step, false)
+    }
+
+    /// Swap the archive entries with those of `step`, keeping the current ones as the step that
+    /// reverses it (`undone`: on the redo stack, else on the undo stack).
+    fn travel(&mut self, step: Step, undone: bool) -> Result<String, String> {
+        let current = std::mem::replace(&mut self.store.entries, step.entries.clone());
+        if let Err(e) = self.reparse() {
+            self.store.entries = current;
+            if undone { self.undo.push(step) } else { self.redo.push(step) }
+            return Err(e);
+        }
+        let label = step.label.clone();
+        let reverse = Step { label: step.label, entries: current };
+        if undone { self.redo.push(reverse) } else { self.undo.push(reverse) }
+        self.modified = true;
+        Ok(label)
     }
 
     /// Save atomically to `path` and continue from the saved file.

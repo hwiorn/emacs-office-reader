@@ -153,6 +153,13 @@ fn execute(doc: &Doc, tool: String, params: String) -> Result<String> {
     with_mut(doc, |s| s.execute(&tool, &params))
 }
 
+/// Like `execute' for a document that may not be edited: a tool that changes DOC is taken back
+/// and signals an error naming `C-x C-q'.
+#[defun]
+fn execute_view(doc: &Doc, tool: String, params: String) -> Result<String> {
+    with_mut(doc, |s| s.execute_view(&tool, &params))
+}
+
 /// JSON list of the engine's commands (menu, label, shortcut, enabled, tool) for DOC.
 #[defun]
 fn commands(doc: &Doc) -> Result<String> {

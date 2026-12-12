@@ -298,3 +298,43 @@ fn epubcheck_findings_are_mapped_to_archive_files() {
     assert_eq!((f.file.as_str(), f.line, f.column), ("EPUB/text/ch001.xhtml", Some(14), Some(3)));
     assert!(f.message.starts_with("RSC-005: element"));
 }
+
+#[test]
+fn structural_edits_undo_and_redo_one_step_each() {
+    let mut book = open("epub2.epub");
+    let spine = book.spine();
+    let toc = book.toc();
+    let title = book.metadata().elements.iter().find(|(k, _)| k == "title").map(|(_, v)| v.clone());
+    let src = book.chapter_xhtml(2).unwrap();
+    assert!(book.undo().is_err(), "nothing to undo in an unedited book");
+
+    book.set_metadata(&[("title".into(), vec!["Changed".into()])]).unwrap();
+    let at = src.find("<div id=\"s11\"").unwrap();
+    book.split_chapter(2, at).unwrap();
+    book.add_resource("EPUB/fonts/a.otf", "font/otf", b"OTTO".to_vec(), None).unwrap();
+    assert_eq!(book.undo_labels(), ["Add resource", "Split chapter", "Edit metadata"]);
+
+    assert_eq!(book.undo().unwrap(), "Add resource");
+    assert!(book.resource("EPUB/fonts/a.otf", None).is_err());
+    assert_eq!(book.spine().len(), spine.len() + 1, "the split is still in place");
+    assert_eq!(book.redo_labels(), ["Add resource"]);
+
+    assert_eq!(book.undo().unwrap(), "Split chapter");
+    assert_eq!(book.spine(), spine);
+    assert_eq!(book.toc(), toc);
+    assert_eq!(book.chapter_xhtml(2).unwrap(), src);
+
+    assert_eq!(book.undo().unwrap(), "Edit metadata");
+    let after = book.metadata().elements.iter().find(|(k, _)| k == "title").map(|(_, v)| v.clone());
+    assert_eq!(after, title);
+
+    assert_eq!(book.redo().unwrap(), "Edit metadata");
+    assert_eq!(book.redo().unwrap(), "Split chapter");
+    assert_eq!(book.spine().len(), spine.len() + 1);
+    assert!(book.chapter_xhtml(3).unwrap().contains("<h2>Section 1.1</h2>"));
+    assert!(book.validate(None).unwrap().iter().all(|f| f.severity != Severity::Error));
+
+    book.set_metadata(&[("title".into(), vec!["Other".into()])]).unwrap();
+    assert!(book.redo().is_err(), "a new edit drops the redo steps");
+    assert!(book.modified());
+}

@@ -40,6 +40,7 @@
 (declare-function office-reader-pdf-dyn-outline "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-info "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-execute "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-execute-view "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-tools "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-undo "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-redo "office-reader-pdf-dyn")
@@ -79,11 +80,18 @@
   (json-parse-string string :object-type 'plist :array-type 'list
                      :null-object nil :false-object nil))
 
+(defvar office-reader-pdf--view-only nil
+  "Non-nil while engine tools run for a read-only buffer: a tool that edits is refused.")
+
 (defun office-reader-pdf--call (doc tool params)
   "Run engine TOOL on DOC with PARAMS and parse the result.
-PARAMS is a plist with vectors for arrays."
+PARAMS is a plist with vectors for arrays.  With `office-reader-pdf--view-only'
+a tool that changes DOC is taken back by the engine and signals an error."
   (office-reader-pdf--json
-   (office-reader-pdf-dyn-execute doc tool (if params (json-serialize params) "{}"))))
+   (funcall (if office-reader-pdf--view-only
+                #'office-reader-pdf-dyn-execute-view
+              #'office-reader-pdf-dyn-execute)
+            doc tool (if params (json-serialize params) "{}"))))
 
 (defvar office-reader-pdf--tools nil
   "Engine tools by name: plists (:command :read_only :input_schema ...).")
@@ -1146,7 +1154,8 @@ ID itself is the tool when it names one."
       (user-error "office-reader: pdf command %s has no engine tool" id))
     (let* ((read-only (plist-get (office-reader-pdf--tool tool) :read_only))
            (before (office-reader-pdf-dyn-undo-label doc))
-           (result (office-reader-pdf--call doc tool params))
+           (result (let ((office-reader-pdf--view-only buffer-read-only))
+                     (office-reader-pdf--call doc tool params)))
            (after (nth 3 (assoc id office-reader-pdf-command-tools))))
       (when after (funcall after result params))
       (if read-only

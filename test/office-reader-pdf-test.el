@@ -982,4 +982,5 @@ refuse with a user-error that asks for something the page lacks."
       (should (> (length saved) (length orig)))
       (should (string-prefix-p orig saved)))))
 
+(provide 'office-reader-pdf-test)
 ;;; office-reader-pdf-test.el ends here

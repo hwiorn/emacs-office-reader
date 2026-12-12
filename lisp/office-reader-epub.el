@@ -55,6 +55,9 @@
 (declare-function office-reader-epub-dyn-add-resource "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-remove-resource "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-rename-resource "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-undo "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-redo "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-undo-labels "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-validate "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-save "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-modified-p "office-reader-epub-dyn")
@@ -919,31 +922,55 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
       (office-reader-epub--rerender-chapter index))))
 
 (defun office-reader-epub--edit-source ()
-  "Source buffer that preview undo and redo act on."
-  (or (office-reader-epub--source-buffer (office-reader-epub--chapter-at))
-      (user-error "No edits in this chapter")))
+  "Source buffer of this chapter's text edits, or nil."
+  (office-reader-epub--source-buffer (office-reader-epub--chapter-at)))
+
+(defun office-reader-epub--source-groups (src)
+  "Undo groups of the source buffer SRC, newest first."
+  (and src (with-current-buffer src
+             (office-reader-epub--undo-groups (cons nil buffer-undo-list)))))
+
+(defun office-reader-epub--structural (step)
+  "Run the book's structural STEP (`undo' or `redo'); show the book as it is now."
+  (office-reader-epub--require-editing)
+  (let ((label (condition-case err
+                   (if (eq step 'undo)
+                       (office-reader-epub-dyn-undo office-reader--doc)
+                     (office-reader-epub-dyn-redo office-reader--doc))
+                 (rust-error (user-error "%s" (cadr err))))))
+    (office-reader-epub--reload-structure
+     (min (or office-reader-epub--chapter 0)
+          (1- (length (office-reader-epub-dyn-spine office-reader--doc)))))
+    (set-buffer-modified-p t)
+    (message "%s: %s" (if (eq step 'undo) "Undid" "Redid") label)))
+
+(defun office-reader-epub--text-step (src step)
+  "Undo or redo (STEP) one edit of the source buffer SRC; nil when it has none."
+  (with-current-buffer src
+    (let ((office-reader-epub--source-inhibit t))
+      (condition-case nil
+          (progn (undo-boundary)
+                 (if (eq step 'undo) (undo-only) (undo-redo))
+                 (office-reader-epub-source-apply)
+                 t)
+        (user-error nil)))))
+
+(defun office-reader-epub--history-step (step)
+  "Undo or redo (STEP) the newest edit: a text edit of this chapter, else a book edit."
+  (let ((src (office-reader-epub--edit-source)))
+    (unless (and src (office-reader-epub--text-step src step))
+      (office-reader-epub--structural step))))
 
 (defun office-reader-epub-undo ()
-  "Undo the last edit of this chapter's source and update the preview."
+  "Undo the last edit: of this chapter's source, else of the book structure.
+Metadata, split, merge and resource changes are one step each."
   (interactive)
-  (office-reader-epub--in-book
-    (let ((src (office-reader-epub--edit-source)))
-      (with-current-buffer src
-        (let ((office-reader-epub--source-inhibit t))
-          (undo-boundary)
-          (undo-only))
-        (office-reader-epub-source-apply)))))
+  (office-reader-epub--in-book (office-reader-epub--history-step 'undo)))
 
 (defun office-reader-epub-redo ()
-  "Redo the last undone edit of this chapter's source and update the preview."
+  "Redo the last undone edit of this chapter's source or of the book structure."
   (interactive)
-  (office-reader-epub--in-book
-    (let ((src (office-reader-epub--edit-source)))
-      (with-current-buffer src
-        (let ((office-reader-epub--source-inhibit t))
-          (undo-boundary)
-          (undo-redo))
-        (office-reader-epub-source-apply)))))
+  (office-reader-epub--in-book (office-reader-epub--history-step 'redo)))
 
 (defun office-reader-epub--undo-group-label (group)
   "Label of the undo entries GROUP of a source buffer."
@@ -968,26 +995,23 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
     (nreverse groups)))
 
 (defun office-reader-epub-undo-history ()
-  "Undo back to an edit chosen from this chapter's edit list, newest first."
+  "Undo back to an edit chosen from the edit list, newest first.
+The list holds this chapter's text edits, then the book's metadata, split,
+merge and resource edits."
   (interactive)
   (office-reader-epub--in-book
     (let* ((src (office-reader-epub--edit-source))
-           (groups (with-current-buffer src
-                     (office-reader-epub--undo-groups (cons nil buffer-undo-list))))
-           (choices (cl-loop for group in groups for step from 1
-                             collect (cons (format "%d. %s" step
-                                                   (office-reader-epub--undo-group-label group))
-                                           step))))
+           (labels (append (mapcar #'office-reader-epub--undo-group-label
+                                   (office-reader-epub--source-groups src))
+                           (office-reader-epub-dyn-undo-labels office-reader--doc)))
+           (choices (cl-loop for label in labels for step from 1
+                             collect (cons (format "%d. %s" step label) step))))
       (unless choices (user-error "No undo history"))
-      (let ((steps (cdr (assoc (completing-read "Undo back to: " choices nil t) choices))))
-        (with-current-buffer src
-          (let ((office-reader-epub--source-inhibit t)
-                (last-command last-command))
-            (dotimes (_ steps)
-              (undo-boundary)
-              (undo-only)
-              (setq last-command 'undo)))
-          (office-reader-epub-source-apply))))))
+      (let ((steps (cdr (assoc (completing-read "Undo back to: " choices nil t) choices)))
+            (last-command last-command))
+        (dotimes (_ steps)
+          (office-reader-epub--history-step 'undo)
+          (setq last-command 'undo))))))
 
 (defun office-reader-epub-save ()
   "Save the book."
