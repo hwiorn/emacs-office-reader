@@ -933,31 +933,99 @@ selection stays."
     (when (and pos (eq (current-buffer) (window-buffer (posn-window (event-start event)))))
       (goto-char (min pos (point-max))))))
 
-(defconst office-reader-grid--ref-regexp "\\$?[A-Za-z]\\{1,3\\}\\$?[0-9]+"
-  "A cell reference in a formula.")
+(defconst office-reader-grid--ref-regexp
+  (let ((cell "\\$?[A-Za-z]\\{1,3\\}\\$?[0-9]+")
+        (col "\\$?[A-Za-z]\\{1,3\\}")
+        (row "\\$?[0-9]+"))
+    (format "\\(?:%s:%s\\|%s:%s\\|%s:%s\\|%s\\)" cell cell col col row row cell))
+  "A cell, cell range, column range or row range reference in a formula.")
+
+(defun office-reader-grid--reference-tokens ()
+  "Return (BEG . END) of each reference in the buffer, outside strings.
+A name immediately followed by an opening parenthesis is a function."
+  (let ((case-fold-search t)
+        (in-string nil)
+        tokens)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward (concat "\"\\|" office-reader-grid--ref-regexp) nil t)
+        (cond ((equal (match-string 0) "\"") (setq in-string (not in-string)))
+              ((or in-string
+                   (memq (char-after) '(?\( ?_ ?.))
+                   (and (char-after) (string-match-p "[A-Za-z0-9]" (string (char-after))))
+                   (and (> (match-beginning 0) (point-min))
+                        (string-match-p "[A-Za-z0-9_.]"
+                                        (string (char-before (match-beginning 0)))))))
+              (t (push (cons (match-beginning 0) (match-end 0)) tokens)))))
+    (nreverse tokens)))
+
+(defun office-reader-grid--reference-parts (token)
+  "Split TOKEN (A1, A1:B2, A:A, 1:1) into a list of (COL-ABS COL ROW-ABS ROW)."
+  (mapcar (lambda (part)
+            (string-match "\\`\\(\\$?\\)\\([A-Za-z]*\\)\\(\\$?\\)\\([0-9]*\\)\\'" part)
+            (list (not (string-empty-p (match-string 1 part)))
+                  (match-string 2 part)
+                  (not (string-empty-p (match-string 3 part)))
+                  (match-string 4 part)))
+          (split-string token ":")))
+
+(defun office-reader-grid--next-anchoring (first)
+  "Return the (COL-ABS . ROW-ABS) that follows FIRST, a part from `--reference-parts'.
+Cells go A1, $A$1, A$1, $A1; a column or row alone toggles its $."
+  (pcase-let ((`(,col-abs ,col ,row-abs ,row) first))
+    (cond ((string-empty-p row) (cons (not col-abs) nil))
+          ((string-empty-p col) (cons nil (not row-abs)))
+          (t (pcase (cons col-abs row-abs)
+               ('(nil . nil) '(t . t))
+               ('(t . t) '(nil . t))
+               ('(nil . t) '(t . nil))
+               (_ '(nil . nil)))))))
+
+(defun office-reader-grid--cycle-token (beg end)
+  "Cycle the reference between BEG and END; every end follows the first one."
+  (let* ((parts (office-reader-grid--reference-parts
+                 (buffer-substring-no-properties beg end)))
+         (next (office-reader-grid--next-anchoring (car parts)))
+         (cycled (mapconcat
+                  (lambda (part)
+                    (pcase-let ((`(,_ ,col ,_ ,row) part))
+                      (concat (and (car next) (not (string-empty-p col)) "$") col
+                              (and (cdr next) (not (string-empty-p row)) "$") row)))
+                  parts ":")))
+    (goto-char beg)
+    (delete-region beg end)
+    (insert cycled)))
 
 (defun office-reader-grid--cycle-reference ()
-  "Cycle the reference at point: A1, $A$1, A$1, $A1."
-  (save-excursion
-    (skip-chars-backward "$A-Za-z0-9")
-    (unless (looking-at office-reader-grid--ref-regexp)
+  "Cycle the anchoring of the reference at point: A1, $A$1, A$1, $A1.
+Both ends of a range follow its first end; A:A and 1:1 toggle one `$'.
+Right after `)' or blanks the reference before point is used, and with an
+active region every reference inside it."
+  (let* ((tokens (office-reader-grid--reference-tokens))
+         (chosen
+          (if (use-region-p)
+              (seq-filter (lambda (tok) (and (>= (car tok) (region-beginning))
+                                             (<= (cdr tok) (region-end))))
+                          tokens)
+            (let ((here (seq-find (lambda (tok) (and (<= (car tok) (point))
+                                                     (<= (point) (cdr tok))))
+                                  tokens))
+                  (before (car (last (seq-filter (lambda (tok) (<= (cdr tok) (point)))
+                                                 tokens)))))
+              (cond (here (list here))
+                    ((and before
+                          (string-match-p "\\`[) \t]*\\'"
+                                          (buffer-substring-no-properties (cdr before) (point))))
+                     (list before)))))))
+    (unless chosen
       (user-error "No cell reference at point"))
-    (let* ((beg (match-beginning 0))
-           (end (match-end 0))
-           (ref (match-string 0))
-           (abs-col (string-prefix-p "$" ref))
-           (abs-row (string-match-p "[A-Za-z]\\$" ref))
-           (plain (string-replace "$" "" ref))
-           (split (progn (string-match "\\([A-Za-z]+\\)\\([0-9]+\\)" plain)
-                         (cons (match-string 1 plain) (match-string 2 plain))))
-           (next (pcase (cons (and abs-col t) (and abs-row t))
-                   ('(nil . nil) (format "$%s$%s" (car split) (cdr split)))
-                   ('(t . t) (format "%s$%s" (car split) (cdr split)))
-                   ('(nil . t) (format "$%s%s" (car split) (cdr split)))
-                   (_ plain))))
-      (delete-region beg end)
-      (goto-char beg)
-      (insert next))))
+    ;; Back to front so earlier tokens keep their positions.
+    (let ((end-point (copy-marker (cdr (car (last chosen))))))
+      (dolist (tok (reverse chosen))
+        (office-reader-grid--cycle-token (car tok) (cdr tok)))
+      (when (use-region-p) (deactivate-mark))
+      (goto-char (if (cdr chosen) end-point (point)))
+      (set-marker end-point nil))))
 
 (defun office-reader-grid-repeat-or-cycle-reference ()
   "In a cell edit, cycle the reference at point; else repeat the last command."

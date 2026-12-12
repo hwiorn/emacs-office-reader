@@ -119,6 +119,44 @@
       (office-reader-grid--cycle-reference)
       (should (equal (buffer-string) want)))))
 
+(defun orgrid-test--cycled (text point &optional times)
+  "TEXT after cycling the reference at POINT TIMES (default once) times."
+  (with-temp-buffer
+    (insert text)
+    (goto-char point)
+    (dotimes (_ (or times 1))
+      (office-reader-grid--cycle-reference))
+    (buffer-string)))
+
+(ert-deftest orgrid-reference-cycling-covers-both-range-ends ()
+  (should (equal (orgrid-test--cycled "=SUM(A1:B2)" 8) "=SUM($A$1:$B$2)"))
+  (should (equal (orgrid-test--cycled "=SUM(A1:B2)" 11 2) "=SUM(A$1:B$2)"))
+  (should (equal (orgrid-test--cycled "=SUM(A1:B2)" 8 4) "=SUM(A1:B2)")))
+
+(ert-deftest orgrid-reference-cycling-works-after-a-closing-paren ()
+  (should (equal (orgrid-test--cycled "=SUM(A1:B2)" 12) "=SUM($A$1:$B$2)"))
+  (should (equal (orgrid-test--cycled "=A1+SUM(C3)" 12) "=A1+SUM($C$3)")))
+
+(ert-deftest orgrid-reference-cycling-handles-column-and-row-references ()
+  (should (equal (orgrid-test--cycled "=SUM(A:A)" 7) "=SUM($A:$A)"))
+  (should (equal (orgrid-test--cycled "=SUM(A:A)" 7 2) "=SUM(A:A)"))
+  (should (equal (orgrid-test--cycled "=SUM(1:1)" 8) "=SUM($1:$1)"))
+  (should (equal (orgrid-test--cycled "=SUM(A:C)" 10) "=SUM($A:$C)")))
+
+(ert-deftest orgrid-reference-cycling-leaves-functions-and-strings-alone ()
+  (should-error (orgrid-test--cycled "=LOG10(5)" 6) :type 'user-error)
+  (should-error (orgrid-test--cycled "=\"A1\"" 4) :type 'user-error))
+
+(ert-deftest orgrid-reference-cycling-follows-the-region ()
+  (with-temp-buffer
+    (setq-local transient-mark-mode t)
+    (insert "=A1+B2+C3")
+    (set-mark 2)
+    (goto-char 7)
+    (activate-mark)
+    (office-reader-grid--cycle-reference)
+    (should (equal (buffer-string) "=$A$1+$B$2+C3"))))
+
 ;;;; With the module
 
 (ert-deftest orgrid-find-file-draws-the-grid-read-only ()
