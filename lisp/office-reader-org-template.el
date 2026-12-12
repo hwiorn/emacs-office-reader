@@ -542,8 +542,8 @@ asks for it, the named source blocks run first in a copy of the buffer."
         (gethash key (office-reader-org-template-ctx-origins ctx) "")
       (or (cdr (assoc "@source" frame)) "record"))))
 
-(defun office-reader-org-template--frames (value name origin)
-  "Frames the section NAME with VALUE (of ORIGIN) repeats over, innermost data first."
+(defun office-reader-org-template--frames (value origin)
+  "Frames a section over VALUE (found in ORIGIN) repeats over: one per record."
   (let* ((records (pcase value
                     (`(:records ,list) list)
                     (`(:record ,alist) (list alist))
@@ -608,7 +608,7 @@ the default comes from CTX."
                                           scope (nth 2 node) ctx missing)))
           (mapconcat (lambda (frame)
                        (office-reader-org-template--render-nodes (nth 3 node) (cons frame scope) ctx missing))
-                     (office-reader-org-template--frames value (nth 2 node) origin) "")))
+                     (office-reader-org-template--frames value origin) "")))
        ('if
         (let* ((value (car (office-reader-org-template--section-value scope (nth 2 node) ctx missing)))
                (on (eq (office-reader-org-template--truthy value) (not (nth 3 node)))))
@@ -646,7 +646,7 @@ Each has :placeholder, :kind (`var', `img', `section' or `if'), :status
                   (note (nth 2 node) 'section origin)
                   (when found
                     (when-let* ((frame (car (office-reader-org-template--frames
-                                             (cdr found) (nth 2 node) origin))))
+                                             (cdr found) origin))))
                       (walk (nth 3 node) (cons frame scope))))))
                ('if
                 (note (nth 2 node) 'if (describe scope (nth 2 node)))
@@ -930,7 +930,7 @@ RAW-OPEN names the opening marker in errors."
                (office-reader-org-template--section-value
                 scope (nth 2 node) (office-reader-org-template--w-ctx w)
                 (office-reader-org-template--w-missing w))))
-    (office-reader-org-template--frames value (nth 2 node) origin)))
+    (office-reader-org-template--frames value origin)))
 
 (defun office-reader-org-template--w-section (w node scope)
   "Fill the section NODE of W in SCOPE: repeat its block once per record."
@@ -1276,7 +1276,7 @@ A loop is a row whose cells hold `{{#name}}' and, in this or a later cell, `{{/n
                       (loop (office-reader-org-template--d-row-loop rows)))
             (pcase-let* ((`(,r ,open ,close ,name) loop)
                          (`(,value . ,origin) (office-reader-org-template--section-value scope name ctx missing))
-                         (frames (office-reader-org-template--frames value name origin))
+                         (frames (office-reader-org-template--frames value origin))
                          (cells (nth r rows)))
               (if (null frames)
                   (office-reader-org-template--d-exec d "table.deleteRow" :row r :id id)
@@ -1335,7 +1335,7 @@ A loop is a row whose cells hold `{{#name}}' and, in this or a later cell, `{{/n
                  (office-reader-org-template--d-replace d index raw ""))))
         ('section
          (pcase-let ((`(,value . ,origin) (office-reader-org-template--section-value scope (nth 2 marker) ctx missing)))
-           (setq frames (office-reader-org-template--frames value (nth 2 marker) origin))
+           (setq frames (office-reader-org-template--frames value origin))
            (dolist (raw (list (nth 1 marker) (nth 4 marker)))
              (office-reader-org-template--d-replace d index raw ""))))))
     (cond
@@ -1459,7 +1459,7 @@ Return (KIND NAME OPEN-RAW CLOSE-RAW) with KIND `section', `if' or `unless'."
               (pcase-let* ((`(,kind ,name ,open ,close) structure)
                            (value-origin (office-reader-org-template--section-value scope name ctx missing))
                            (frames (if (eq kind 'section)
-                                       (office-reader-org-template--frames (car value-origin) name (cdr value-origin))
+                                       (office-reader-org-template--frames (car value-origin) (cdr value-origin))
                                      (and (eq (office-reader-org-template--truthy (car value-origin))
                                               (not (eq kind 'unless)))
                                           (list nil)))))
