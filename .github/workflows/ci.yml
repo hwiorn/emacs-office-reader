@@ -57,7 +57,7 @@ jobs:
           # sometimes fail to sign or answer 403; only Ubuntu's archive is needed.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* /etc/apt/sources.list.d/azure-cli.*
           sudo apt-get update
-          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk fonts-noto-core emacs-nox
+          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev fonts-noto-cjk fonts-noto-core emacs-nox hunspell-en-us wamerican
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -66,6 +66,13 @@ jobs:
       - name: Emacs (macOS)
         if: runner.os == 'macOS'
         run: brew install emacs
+      - name: Spelling dictionary (macOS has the word list but no Hunspell en_US)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Spelling
+          base=https://raw.githubusercontent.com/LibreOffice/dictionaries/libreoffice-25.2.0.1/en
+          curl -fsSL -o ~/Library/Spelling/en_US.aff "$base/en_US.aff"
+          curl -fsSL -o ~/Library/Spelling/en_US.dic "$base/en_US.dic"
       - name: Build module
         run: make module-${{ matrix.format }}
       - name: Rust tests
@@ -76,6 +83,7 @@ jobs:
         env:
           OFFICE_READER_REQUIRE_MODULES: ${{ matrix.format }}
           OFFICE_READER_REQUIRE_SCRIPT_FONTS: "1"
+          OFFICE_READER_REQUIRE_DICTIONARIES: "1"
       - name: Release build with split symbols (checked on every push for the smallest module)
         if: matrix.format == 'epub'
         run: |

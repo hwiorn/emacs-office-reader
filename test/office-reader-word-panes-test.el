@@ -4,6 +4,7 @@
 ;; Word document: what each lists, what its keys do to the document through the
 ;; engine, and that it follows the document and the selection.
 
+(require 'office-reader-dict-util)
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-word-util)
@@ -50,6 +51,7 @@
 
 (ert-deftest orwp-issues-pane-applies-a-suggestion ()
   (orw-test--require-module)
+  (office-reader-test-require-dictionary 'hunspell)
   (orw-test--visiting (orw-test--copy "sample.docx")
     (office-reader-toggle-read-only)
     (let ((pane (orwp-test--pane 'issues)))

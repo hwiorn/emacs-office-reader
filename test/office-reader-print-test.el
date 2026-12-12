@@ -98,11 +98,11 @@
 
 (ert-deftest orpt-prints-unsaved-edits ()
   (orv-require 'word)
+  (orv-require 'pdf)
   (orpt--with-printer
     (orv-visiting (orv-copy 'word)
       (office-reader-word-dyn-insert-text office-reader--doc "ZEBRAMARKER ")
       (office-reader-print "1" 1 nil)
-      (orv-require 'pdf)
       (should (string-match-p
                "ZEBRAMARKER"
                (office-reader-pdf-dyn-text
@@ -119,7 +119,8 @@
   (orv-require 'epub)
   (orpt--with-printer
     (orv-visiting (orv-copy 'epub)
-      (office-reader-print "" 2 nil)
+      ;; Without `lpr-add-switches' (on by default on GNU/Linux) only the copies go.
+      (let ((lpr-add-switches nil)) (office-reader-print "" 2 nil))
       (should (> (file-attribute-size (file-attributes (expand-file-name "job.txt" orpt--dir))) 20))
       (should (equal (orpt--args) '("-#" "2")))
       (should-error (office-reader-print "1-2" 1 nil) :type 'user-error))))

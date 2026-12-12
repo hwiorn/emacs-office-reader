@@ -4,6 +4,7 @@
 ;; notes, comments, tracked changes, misspellings) and the page gestures that
 ;; select and move objects, resize tables and crop pictures.
 
+(require 'office-reader-dict-util)
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-word-util)
@@ -62,6 +63,7 @@
 
 (ert-deftest orwo-targets-include-revisions-misspellings-and-notes ()
   (orw-test--require-module)
+  (office-reader-test-require-dictionary 'hunspell)
   (orw-test--visiting (orw-test--copy "sample.docx")
     (office-reader-toggle-read-only)
     (orwo-test--sel 3 3 3)

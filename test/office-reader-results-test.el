@@ -8,6 +8,7 @@
 
 ;;; Code:
 
+(require 'office-reader-dict-util)
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-grid)
@@ -133,6 +134,7 @@
     (should (buffer-modified-p))))
 
 (ert-deftest orr-spelling-issues-list-jumps-to-the-cell ()
+  (office-reader-test-require-dictionary 'word-list)
   (orr-test--visiting grid "ext.xlsx"
     (office-reader-run-engine-command 'grid "review.spelling")
     (let ((list-buffer (get-buffer "*Office Reader: Issues (review.spelling)*")))
@@ -189,6 +191,7 @@
                              :size)))))
 
 (ert-deftest orr-deck-spelling-issues-jump-to-the-slide ()
+  (office-reader-test-require-dictionary 'hunspell)
   (orr-test--visiting deck "sample.pptx"
     (office-reader-run-engine-command 'deck "review.spelling")
     (let ((list-buffer (get-buffer "*Office Reader: Issues (review.spelling)*")))
