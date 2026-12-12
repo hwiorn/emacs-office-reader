@@ -127,5 +127,68 @@
       (office-reader-pdf-comments-delete)
       (should (= 2 (length (funcall tabulated-list-entries)))))))
 
+;;;; Page organizer
+
+(defun orpp--markers ()
+  "Content marker of every page of the current document, in page order."
+  (let ((items (plist-get (office-reader-pdf--call office-reader--doc "content_list" nil) :items)))
+    (cl-loop for page from 1 to (office-reader-page-count)
+             collect (or (cl-loop for item in items
+                                  when (= page (plist-get item :page)) return (plist-get item :text))
+                         "-"))))
+
+(defun orpp--mark-pages ()
+  "Stamp page N of the current document with the text MN."
+  (dotimes (i (office-reader-page-count))
+    (office-reader-execute "page_add_text" (list :page (1+ i) :text (format "M%d" (1+ i))
+                                                 :at [50 50]))))
+
+(ert-deftest orpp-page-organizer-marks-moves-rotates-extracts-inserts-and-deletes ()
+  (orp-test--require-module)
+  (orp-test--visiting (orp-test--copy "four-pages.pdf")
+    (office-reader-toggle-read-only)
+    (orpp--mark-pages)
+    (let ((extract (make-temp-file "orpp" nil ".pdf")))
+      (cl-letf (((symbol-function 'office-reader--can-display-images-p) #'ignore))
+       (orpp--with-panel #'office-reader-pdf-page-organizer
+        (should (eq major-mode 'office-reader-pdf-organizer-mode))
+        (should (= 4 (length (cl-remove-duplicates
+                              (cl-loop for pos from (point-min) below (point-max)
+                                       for page = (get-text-property pos 'office-reader-page)
+                                       when page collect page)))))
+        (office-reader-pdf-organizer--goto-page 1)
+        (office-reader-pdf-organizer-move-right)
+        (should (equal '("M1" "M3" "M2" "M4") (with-current-buffer office-reader-pdf-panel--source (orpp--markers))))
+        (should (= 2 (office-reader-pdf-organizer--page-at)))
+        (office-reader-pdf-organizer-move-left)
+        (should (equal '("M1" "M2" "M3" "M4") (with-current-buffer office-reader-pdf-panel--source (orpp--markers))))
+        (office-reader-pdf-organizer--goto-page 0)
+        (office-reader-pdf-organizer-mark)
+        (office-reader-pdf-organizer-mark)
+        (should (equal '(0 1) (sort (copy-sequence office-reader-pdf-organizer--marked) #'<)))
+        (office-reader-pdf-organizer-extract extract)
+        (should (> (file-attribute-size (file-attributes extract)) 100))
+        (office-reader-pdf-organizer-rotate 90)
+        (should (null office-reader-pdf-organizer--marked))
+        (should (equal '(90 90 0 0)
+                       (with-current-buffer office-reader-pdf-panel--source
+                         (mapcar (lambda (p) (plist-get p :rotation))
+                                 (plist-get (office-reader-pdf--call office-reader--doc "doc_info" nil)
+                                            :pages)))))
+        (office-reader-pdf-organizer--goto-page 3)
+        (office-reader-pdf-organizer-insert-blank)
+        (should (= 5 (with-current-buffer office-reader-pdf-panel--source (office-reader-page-count))))
+        (office-reader-pdf-organizer--goto-page 4)
+        (office-reader-pdf-organizer-delete)
+        (office-reader-pdf-organizer--goto-page 2)
+        (let ((start (list (selected-window) (point) (cons 0 0) 0))
+              (end (list (selected-window) (text-property-any (point-min) (point-max)
+                                                              'office-reader-page 0)
+                         (cons 0 0) 0)))
+          (office-reader-pdf-organizer-drag (list 'drag-mouse-1 start end)))
+        (should (equal '("M3" "M1" "M2" "M4")
+                       (with-current-buffer office-reader-pdf-panel--source (orpp--markers))))))
+      (delete-file extract))))
+
 (provide 'office-reader-pdf-parity-test)
 ;;; office-reader-pdf-parity-test.el ends here

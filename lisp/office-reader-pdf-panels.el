@@ -448,5 +448,231 @@ an empty VALUE lifts that limit."
    [("Page" 5 nil) ("Author" 14 t) ("Status" 10 t) ("Type" 11 t) ("Lock" 5 nil) ("Comment" 0 nil)]
    #'office-reader-pdf-comments--entries))
 
+;;;; Page organizer
+
+(defcustom office-reader-pdf-organizer-scale 0.25
+  "Scale of the page thumbnails in the page organizer (1.0: 72 dpi)."
+  :type 'number :group 'office-reader)
+
+(defvar-local office-reader-pdf-organizer--marked nil
+  "0-based pages marked in the page organizer.")
+
+(defun office-reader-pdf-organizer--insert-cell (page images)
+  "Insert the cell of 0-based PAGE: its thumbnail when IMAGES, then its number."
+  (let* ((marked (memq page office-reader-pdf-organizer--marked))
+         (start (point)))
+    (if images
+        (let ((data (office-reader-pdf-panel--in-source
+                      (office-reader--render-data page office-reader-pdf-organizer-scale 0
+                                                  office-reader--dark-p 1.0))))
+          (insert (propertize " " 'display
+                              (apply #'create-image (cdr data) (car data) t :margin 3
+                                     (and marked '(:background "orange"))))))
+      (insert (format "[%s]" (if marked "*" " "))))
+    (insert (propertize (number-to-string (1+ page)) 'face (if marked 'bold 'shadow)) " ")
+    (add-text-properties start (point)
+                         (list 'office-reader-page page 'mouse-face 'highlight
+                               'help-echo (format "Page %d" (1+ page))))))
+
+(defun office-reader-pdf-organizer--page-at (&optional position)
+  "0-based page of the cell at POSITION (default point)."
+  (or (get-text-property (or position (point)) 'office-reader-page)
+      (and (> (or position (point)) (point-min))
+           (get-text-property (1- (or position (point))) 'office-reader-page))
+      (user-error "No page here")))
+
+(defun office-reader-pdf-organizer--goto-page (page)
+  "Put point on the cell of 0-based PAGE."
+  (goto-char (or (text-property-any (point-min) (point-max) 'office-reader-page page)
+                 (point-min))))
+
+(defun office-reader-pdf-organizer--draw ()
+  "Draw the thumbnails of the document's pages."
+  (let ((inhibit-read-only t)
+        (here (get-text-property (point) 'office-reader-page))
+        (images (office-reader--can-display-images-p))
+        (count (office-reader-pdf-panel--in-source office-reader--page-count)))
+    (setq office-reader-pdf-organizer--marked
+          (cl-remove-if (lambda (p) (>= p count)) office-reader-pdf-organizer--marked))
+    (erase-buffer)
+    (dotimes (page count)
+      (office-reader-pdf-organizer--insert-cell page images))
+    (office-reader-pdf-organizer--goto-page (min (or here 0) (1- count)))))
+
+(defun office-reader-pdf-organizer--targets ()
+  "1-based pages the next command acts on: the marked ones, else the one at point."
+  (vconcat (mapcar #'1+ (sort (copy-sequence (or office-reader-pdf-organizer--marked
+                                                 (list (office-reader-pdf-organizer--page-at))))
+                              #'<))))
+
+(defun office-reader-pdf-organizer--change (tool params &optional page)
+  "Run TOOL with PARAMS, clear the marks and put point on 0-based PAGE."
+  (setq office-reader-pdf-organizer--marked nil)
+  (office-reader-pdf-panel--run tool params)
+  (when page (office-reader-pdf-organizer--goto-page page)))
+
+(defun office-reader-pdf-organizer-visit ()
+  "Show the page at point."
+  (interactive)
+  (office-reader-pdf-panel--show-page (1+ (office-reader-pdf-organizer--page-at))))
+
+(defun office-reader-pdf-organizer-mark ()
+  "Mark the page at point, or unmark it, and go to the next page."
+  (interactive)
+  (let ((page (office-reader-pdf-organizer--page-at)))
+    (setq office-reader-pdf-organizer--marked
+          (if (memq page office-reader-pdf-organizer--marked)
+              (delq page office-reader-pdf-organizer--marked)
+            (cons page office-reader-pdf-organizer--marked)))
+    (office-reader-pdf-organizer--draw)
+    (office-reader-pdf-organizer--goto-page (min (1+ page) (1- (office-reader-pdf-panel--in-source
+                                                                  office-reader--page-count))))))
+
+(defun office-reader-pdf-organizer-unmark-all ()
+  "Unmark every page."
+  (interactive)
+  (setq office-reader-pdf-organizer--marked nil)
+  (office-reader-pdf-organizer--draw))
+
+(defun office-reader-pdf-organizer-next ()
+  "Go to the next page cell."
+  (interactive)
+  (office-reader-pdf-organizer--goto-page
+   (min (1+ (office-reader-pdf-organizer--page-at))
+        (1- (office-reader-pdf-panel--in-source office-reader--page-count)))))
+
+(defun office-reader-pdf-organizer-previous ()
+  "Go to the previous page cell."
+  (interactive)
+  (office-reader-pdf-organizer--goto-page (max 0 (1- (office-reader-pdf-organizer--page-at)))))
+
+(defun office-reader-pdf-organizer-delete ()
+  "Delete the marked pages, or the page at point."
+  (interactive)
+  (let ((page (office-reader-pdf-organizer--page-at)))
+    (office-reader-pdf-organizer--change "page_delete" (list :pages (office-reader-pdf-organizer--targets))
+                                         page)))
+
+(defun office-reader-pdf-organizer-rotate (degrees)
+  "Rotate the marked pages, or the page at point, by DEGREES (90: clockwise)."
+  (interactive "p")
+  (let ((page (office-reader-pdf-organizer--page-at)))
+    (office-reader-pdf-organizer--change
+     "page_rotate" (list :pages (office-reader-pdf-organizer--targets)
+                         :degrees (if (memq degrees '(90 -90 180)) degrees 90))
+     page)))
+
+(defun office-reader-pdf-organizer-rotate-back ()
+  "Rotate the marked pages, or the page at point, a quarter turn counter-clockwise."
+  (interactive)
+  (office-reader-pdf-organizer-rotate -90))
+
+(defun office-reader-pdf-organizer-extract (file)
+  "Copy the marked pages, or the page at point, into the new PDF FILE."
+  (interactive (list (expand-file-name (read-file-name "Extract pages to: " nil nil nil nil))))
+  (office-reader-pdf-panel--in-source
+    (office-reader--require-editing))
+  (office-reader-pdf-panel--read "page_extract"
+                                 (list :pages (office-reader-pdf-organizer--targets) :out file))
+  (message "Extracted to %s" file))
+
+(defun office-reader-pdf-organizer-insert-blank ()
+  "Insert a blank page after the page at point."
+  (interactive)
+  (let ((page (1+ (office-reader-pdf-organizer--page-at))))
+    (office-reader-pdf-organizer--change "page_insert_blank" (list :at (1+ page)) page)))
+
+(defun office-reader-pdf-organizer-insert-file (file)
+  "Insert the pages of the PDF FILE after the page at point."
+  (interactive (list (expand-file-name (read-file-name "Insert pages from PDF: "))))
+  (let ((page (1+ (office-reader-pdf-organizer--page-at))))
+    (office-reader-pdf-organizer--change "page_insert_file" (list :path file :at (1+ page)) page)))
+
+(defun office-reader-pdf-organizer--move-to (to)
+  "Move the marked pages, or the page at point, so the first lands on 0-based TO."
+  (let* ((count (office-reader-pdf-panel--in-source office-reader--page-count))
+         (target (max 0 (min (1- count) to))))
+    (office-reader-pdf-organizer--change
+     "page_move" (list :pages (office-reader-pdf-organizer--targets) :to (1+ target)) target)))
+
+(defun office-reader-pdf-organizer-move-left ()
+  "Move the marked pages, or the page at point, one place earlier."
+  (interactive)
+  (office-reader-pdf-organizer--move-to
+   (1- (1- (aref (office-reader-pdf-organizer--targets) 0)))))
+
+(defun office-reader-pdf-organizer-move-right ()
+  "Move the marked pages, or the page at point, one place later."
+  (interactive)
+  (office-reader-pdf-organizer--move-to (aref (office-reader-pdf-organizer--targets) 0)))
+
+(defun office-reader-pdf-organizer-drag (event)
+  "Move the page where the drag EVENT started to where it ended."
+  (interactive "e")
+  (let* ((start (posn-point (event-start event)))
+         (end (posn-point (event-end event))))
+    (unless (and (numberp start) (numberp end)) (user-error "Drag from one page to another"))
+    (let ((from (office-reader-pdf-organizer--page-at start))
+          (to (office-reader-pdf-organizer--page-at end)))
+      (when (/= from to)
+        (setq office-reader-pdf-organizer--marked (list from))
+        (office-reader-pdf-organizer--move-to to)))))
+
+(defun office-reader-pdf-organizer-click (event)
+  "Put point on the page clicked in EVENT."
+  (interactive "e")
+  (mouse-set-point event))
+
+(defvar-keymap office-reader-pdf-organizer-mode-map
+  :doc "Keys of the page organizer."
+  :parent special-mode-map
+  "RET" #'office-reader-pdf-organizer-visit
+  "<double-mouse-1>" #'office-reader-pdf-organizer-visit
+  "<mouse-1>" #'office-reader-pdf-organizer-click
+  "<drag-mouse-1>" #'office-reader-pdf-organizer-drag
+  "m" #'office-reader-pdf-organizer-mark
+  "SPC" #'office-reader-pdf-organizer-mark
+  "U" #'office-reader-pdf-organizer-unmark-all
+  "d" #'office-reader-pdf-organizer-delete
+  "r" #'office-reader-pdf-organizer-rotate
+  "R" #'office-reader-pdf-organizer-rotate-back
+  "e" #'office-reader-pdf-organizer-extract
+  "i" #'office-reader-pdf-organizer-insert-blank
+  "I" #'office-reader-pdf-organizer-insert-file
+  "M-<left>" #'office-reader-pdf-organizer-move-left
+  "M-<right>" #'office-reader-pdf-organizer-move-right
+  "n" #'office-reader-pdf-organizer-next
+  "p" #'office-reader-pdf-organizer-previous
+  "<right>" #'office-reader-pdf-organizer-next
+  "<left>" #'office-reader-pdf-organizer-previous
+  "g" #'office-reader-pdf-panel--redraw)
+
+(define-derived-mode office-reader-pdf-organizer-mode special-mode "PDF-Pages"
+  "Page thumbnails of a PDF: mark, move by keys or drag, delete, rotate, extract, insert."
+  (setq truncate-lines nil
+        header-line-format
+        '(:eval (format " Page %s of %d%s"
+                        (condition-case nil (1+ (office-reader-pdf-organizer--page-at)) (error "-"))
+                        (office-reader-pdf-panel--in-source office-reader--page-count)
+                        (if office-reader-pdf-organizer--marked
+                            (format "   %d marked" (length office-reader-pdf-organizer--marked))
+                          "")))))
+
+(defun office-reader-pdf-page-organizer ()
+  "Show the pages as a grid of thumbnails to mark, move, delete, rotate, extract and insert."
+  (interactive)
+  (office-reader--require-doc)
+  (let ((source (current-buffer))
+        (buffer (get-buffer-create (format "*Pages of %s*" (buffer-name))))
+        (page (office-reader-current-page)))
+    (with-current-buffer buffer
+      (office-reader-pdf-organizer-mode)
+      (setq office-reader-pdf-panel--source source
+            office-reader-pdf-panel--redraw #'office-reader-pdf-organizer--draw)
+      (office-reader-pdf-organizer--draw)
+      (office-reader-pdf-organizer--goto-page page))
+    (pop-to-buffer buffer)
+    buffer))
+
 (provide 'office-reader-pdf-panels)
 ;;; office-reader-pdf-panels.el ends here

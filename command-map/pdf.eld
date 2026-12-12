@@ -77,6 +77,8 @@
   :keys (:emacs "O") :context (outline-entry bookmark) :embark (office-bookmark) :mode both)
  (:id "ui.comments-panel" :ko "주석 패널" :en "Comments panel" :menu ("Comment")
   :keys (:emacs "C") :context (comment annotation) :mode both)
+ (:id "ui.page-organizer" :ko "페이지 썸네일 구성" :en "Page thumbnails" :menu ("View" "Navigation Panes")
+  :keys (:emacs "T") :context (page-thumbnail) :mode both)
  (:id "ui.invert-pages" :ko "어두운 페이지(색 반전)" :en "Dark pages (invert colours)" :menu ("View")
   :keys (:emacs "d") :mode view)
  (:id "ui.copy-page-text" :ko "페이지 텍스트 복사" :en "Copy page text" :menu ("Edit")
