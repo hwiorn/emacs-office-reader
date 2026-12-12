@@ -225,5 +225,18 @@ under it (the last one of the corner cell) is invisible."
               (should-not low)))))
      t)))
 
+;; The sheet tabs name tab-line faces that exist only once tab-line.el is
+;; loaded; in a fresh Emacs the GUI logs "Invalid face reference:
+;; tab-line-tab-current" on every redraw and the tabs are unstyled.
+(ert-deftest orv-dark/grid/sheet-tab-faces-should-exist-without-loading-tab-line-first ()
+  :expected-result :failed
+  (let ((out (shell-command-to-string
+              (format "%s --batch -Q -L %s --eval %s 2>&1"
+                      (shell-quote-argument (expand-file-name invocation-name invocation-directory))
+                      (shell-quote-argument (expand-file-name "../lisp" (file-name-directory (or load-file-name buffer-file-name))))
+                      (shell-quote-argument
+                       "(progn (require 'office-reader-grid) (princ (mapcar #'facep '(tab-line-tab-current tab-line-tab tab-line-highlight tab-line))))")))))
+    (should (string-match-p "(t t t t)" out))))
+
 (provide 'office-reader-verify-dark-test)
 ;;; office-reader-verify-dark-test.el ends here

@@ -646,5 +646,27 @@
         (should (keymapp (office-reader-commands-embark-keymap ',(car spec) ',(caddr spec))))))
    t))
 
+;;;; README claims
+
+;; README.org, "Paged documents (HWP, DOCX, PDF)", lists these view keys for all
+;; three formats.
+(defconst orv-readme-view-keys
+  '("n" "p" "SPC" "DEL" "<" ">" "G" "j" "k" "h" "l" "=" "-" "0" "W" "H" "r" "R"
+    "t" "d" "P" "o" "T" "s" "M-n" "M-p" "i" "g" "q"))
+
+(dolist (format '(hwp pdf word))
+  (eval
+   `(ert-deftest ,(intern (format "orv-feature/%s/readme/should-bind-every-view-key-the-readme-lists" format)) ()
+      ,@(unless (eq format 'hwp) '(:expected-result :failed))
+      (orv-require ',format)
+      (orv-visiting (orv-copy ',format)
+        (let ((missing (cl-remove-if
+                        (lambda (k)
+                          (let ((b (key-binding (kbd k))))
+                            (and b (not (string-match-p "self-insert\\|undefined" (symbol-name b))))))
+                        orv-readme-view-keys)))
+          (should-not missing))))
+   t))
+
 (provide 'office-reader-verify-features-test)
 ;;; office-reader-verify-features-test.el ends here
