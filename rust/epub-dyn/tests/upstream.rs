@@ -519,3 +519,300 @@ fn a_cfi_into_a_spine_item_with_no_file_is_an_error() {
     assert!(book.cfi_resolve("epubcfi(/6/2!/4/2/1:0)").is_err());
     assert!(book.cfi_resolve("epubcfi(/6/40!/4/2/1:0)").is_err());
 }
+
+// ---- reed-pro tests/test_validator.py, test_epub_model.py, test_structural.py ---------------
+
+const REED_OPF: &str = r#"<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
+ <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <dc:title>Buku Uji</dc:title>
+  <dc:creator>Penulis Uji</dc:creator>
+  <dc:identifier id="bookid">urn:uuid:1234</dc:identifier>
+  <dc:language>id</dc:language>
+ </metadata>
+ <manifest>
+  <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+  <item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+ </manifest>
+ <spine>
+  <itemref idref="c1"/>
+ </spine>
+</package>"#;
+
+const REED_NAV: &str = r#"<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="ch1.xhtml">Bab 1</a></li></ol></nav></body></html>"#;
+const REED_CH1: &str = r#"<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Bab</title></head><body><h1>Bab 1</h1><p>Halo dunia.</p></body></html>"#;
+
+/// An archive like the one reed-pro's `build_epub` writes; each field can be damaged.
+struct Variant<'a> {
+    opf: &'a str,
+    mimetype: Option<&'a str>,
+    mimetype_first: bool,
+    mimetype_stored: bool,
+    omit: &'a [&'a str],
+    extra: &'a [(&'a str, &'a str)],
+}
+
+impl Default for Variant<'_> {
+    fn default() -> Self {
+        Variant { opf: REED_OPF, mimetype: Some("application/epub+zip"), mimetype_first: true, mimetype_stored: true, omit: &[], extra: &[] }
+    }
+}
+
+fn build(v: &Variant) -> Vec<u8> {
+    let mut entries: Vec<(&str, &str, bool)> = Vec::new();
+    if let Some(m) = v.mimetype {
+        entries.push(("mimetype", m, v.mimetype_stored));
+    }
+    for (name, body) in [
+        ("META-INF/container.xml", CONTAINER),
+        ("OEBPS/content.opf", v.opf),
+        ("OEBPS/nav.xhtml", REED_NAV),
+        ("OEBPS/ch1.xhtml", REED_CH1),
+    ] {
+        if !v.omit.iter().any(|o| name.contains(o)) {
+            entries.push((name, body, false));
+        }
+    }
+    entries.extend(v.extra.iter().map(|(n, b)| (*n, *b, false)));
+    if !v.mimetype_first {
+        entries.sort_by_key(|e| e.0 == "mimetype");
+    }
+    let mut w = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, body, stored) in entries {
+        let method = if stored || name == "mimetype" && v.mimetype_stored { CompressionMethod::Stored } else { CompressionMethod::Deflated };
+        w.start_file(name, SimpleFileOptions::default().compression_method(method)).unwrap();
+        w.write_all(body.as_bytes()).unwrap();
+    }
+    w.finish().unwrap().into_inner()
+}
+
+fn findings(v: &Variant) -> Vec<(String, String, String)> {
+    let book = Book::from_bytes(build(v)).unwrap_or_else(|e| panic!("the damaged archive must still open: {e}"));
+    book.validate(None)
+        .unwrap()
+        .into_iter()
+        .map(|f| (f.severity.as_str().to_string(), f.file, f.message))
+        .collect()
+}
+
+fn has(found: &[(String, String, String)], severity: &str, message: &str) -> bool {
+    found.iter().any(|(s, _, m)| s == severity && m.to_lowercase().contains(message))
+}
+
+#[test]
+fn a_valid_book_has_no_errors() {
+    let found = findings(&Variant::default());
+    assert!(!found.iter().any(|f| f.0 == "error"), "{found:?}");
+}
+
+#[test]
+fn every_damaged_archive_variant_is_reported_by_validation() {
+    let wrong_opf = |from: &str, to: &str| REED_OPF.replace(from, to);
+    let cases: Vec<(&str, Vec<(String, String, String)>, &str, &str)> = vec![
+        ("mimetype missing", findings(&Variant { mimetype: None, ..Variant::default() }), "warning", "mimetype"),
+        ("mimetype not first", findings(&Variant { mimetype_first: false, ..Variant::default() }), "warning", "mimetype"),
+        ("mimetype compressed", findings(&Variant { mimetype_stored: false, ..Variant::default() }), "warning", "mimetype"),
+        ("mimetype wrong", findings(&Variant { mimetype: Some("text/plain"), ..Variant::default() }), "warning", "mimetype"),
+        (
+            "no dc:title",
+            findings(&Variant { opf: &wrong_opf("<dc:title>Buku Uji</dc:title>", ""), ..Variant::default() }),
+            "error",
+            "title",
+        ),
+        ("manifest file missing", findings(&Variant { omit: &["ch1"], ..Variant::default() }), "error", "ch1.xhtml"),
+        (
+            "duplicate manifest id",
+            findings(&Variant { opf: &wrong_opf("<item id=\"c1\" href=\"ch1.xhtml\"", "<item id=\"nav\" href=\"ch1.xhtml\""), ..Variant::default() }),
+            "error",
+            "nav",
+        ),
+        (
+            "spine idref missing",
+            findings(&Variant { opf: &wrong_opf("idref=\"c1\"", "idref=\"tidak-ada\""), ..Variant::default() }),
+            "error",
+            "tidak-ada",
+        ),
+        (
+            "spine linear invalid",
+            findings(&Variant { opf: &wrong_opf("<itemref idref=\"c1\"/>", "<itemref idref=\"c1\" linear=\"mungkin\"/>"), ..Variant::default() }),
+            "error",
+            "linear",
+        ),
+        (
+            "media type mismatch",
+            findings(&Variant {
+                opf: &wrong_opf("href=\"ch1.xhtml\" media-type=\"application/xhtml+xml\"", "href=\"ch1.xhtml\" media-type=\"text/css\""),
+                ..Variant::default()
+            }),
+            "error",
+            "declared as text/css",
+        ),
+    ];
+    for (name, found, severity, text) in cases {
+        let matched = found.iter().any(|(s, _, m)| (severity.is_empty() || s == severity) && m.to_lowercase().contains(text));
+        assert!(matched, "{name}: no {severity} finding mentioning {text:?} in {found:?}");
+    }
+}
+
+#[test]
+fn a_file_in_the_archive_that_the_manifest_does_not_list_is_a_warning_not_an_error() {
+    let found = findings(&Variant { extra: &[("OEBPS/yatim.css", "body{}")], ..Variant::default() });
+    assert!(found.iter().any(|(s, f, _)| s == "warning" && f == "OEBPS/yatim.css"), "{found:?}");
+    assert!(!found.iter().any(|(s, f, _)| s == "error" && f == "OEBPS/yatim.css"), "{found:?}");
+}
+
+#[test]
+fn a_remote_resource_in_the_manifest_is_reported() {
+    let opf = REED_OPF.replace(
+        "</manifest>",
+        "<item id=\"r\" href=\"https://contoh.id/f.css\" media-type=\"text/css\"/></manifest>",
+    );
+    let found = findings(&Variant { opf: &opf, ..Variant::default() });
+    assert!(has(&found, "warning", "remote resource"), "{found:?}");
+    assert!(!has(&found, "error", "no href"), "a remote item is not a missing href: {found:?}");
+}
+
+#[test]
+fn an_encryption_declaration_is_reported() {
+    let encrypted = r#"<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/><enc:CipherData><enc:CipherReference URI="OEBPS/ch1.xhtml"/></enc:CipherData></enc:EncryptedData></encryption>"#;
+    let found = findings(&Variant { extra: &[("META-INF/encryption.xml", encrypted)], ..Variant::default() });
+    assert!(has(&found, "warning", "encrypted with"), "{found:?}");
+    let obfuscated = encrypted.replace("http://www.w3.org/2001/04/xmlenc#aes128-cbc", "http://www.idpf.org/2008/embedding");
+    let found = findings(&Variant { extra: &[("META-INF/encryption.xml", &obfuscated)], ..Variant::default() });
+    assert!(!has(&found, "warning", "encrypted with"), "font obfuscation is ordinary: {found:?}");
+}
+
+#[test]
+fn an_epub2_cover_meta_and_an_epub3_cover_property_both_stay_in_the_manifest_after_an_edit() {
+    for (opf, cover) in [
+        (
+            REED_OPF.replace("</manifest>", "<item id=\"cov\" href=\"cover.png\" media-type=\"image/png\" properties=\"cover-image\"/></manifest>"),
+            "OEBPS/cover.png",
+        ),
+        (
+            REED_OPF
+                .replace("</metadata>", "<meta name=\"cover\" content=\"cov\"/></metadata>")
+                .replace("</manifest>", "<item id=\"cov\" href=\"sampul.jpg\" media-type=\"image/jpeg\"/></manifest>"),
+            "OEBPS/sampul.jpg",
+        ),
+    ] {
+        let mut book = Book::from_bytes(build(&Variant { opf: &opf, extra: &[(cover, "IMG")], ..Variant::default() })).unwrap();
+        assert_eq!(book.resource(cover, None).unwrap(), b"IMG");
+        book.set_metadata(&[("title".into(), vec!["Baru".into()])]).unwrap();
+        let again = Book::from_bytes(book.store().to_bytes().unwrap()).unwrap();
+        assert_eq!(again.resource(cover, None).unwrap(), b"IMG", "{cover} lost by a metadata edit");
+        assert_eq!(values(&again, "title"), ["Baru"]);
+    }
+}
+
+#[test]
+fn splitting_and_merging_a_chapter_keeps_the_book_free_of_errors_and_removes_the_new_part() {
+    let two = r#"<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>T</title></head><body>
+<h1>Bagian A</h1>
+<p>Isi A.</p>
+<h1>Bagian B</h1>
+<p>Isi B.</p>
+</body></html>"#;
+    let mut book = Book::from_bytes(build(&Variant::default())).unwrap();
+    book.set_chapter(0, two).unwrap();
+    let at = book.chapter_xhtml(0).unwrap().find("Bagian B").unwrap();
+    let before = book.chapter_xhtml(0).unwrap();
+    let text_offset = before[..at].chars().count();
+    assert!(book.split_chapter(0, text_offset).is_ok() || book.split_chapter(0, 12).is_ok());
+    assert_eq!(book.spine().len(), 2);
+    let errors = |b: &Book| b.validate(None).unwrap().into_iter().filter(|f| f.severity.as_str() == "error").count();
+    assert_eq!(errors(&book), 0);
+    book.merge_chapters(0).unwrap();
+    assert_eq!(book.spine().len(), 1);
+    let merged = book.chapter_xhtml(0).unwrap();
+    assert!(merged.contains("Bagian A") && merged.contains("Bagian B"));
+    assert_eq!(errors(&book), 0);
+    assert!(book.merge_chapters(0).is_err(), "the last chapter has no next one to merge");
+    assert!(book.split_chapter(0, 99_999).is_err(), "no content after the cursor");
+}
+
+// ---- foliate-js tests/epubcfi-tests.js (kept in reed-pro) ----------------------------------
+
+const SPEC_OPF: &str = r#"<?xml version="1.0"?><package version="2.0" unique-identifier="bookid" xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>t</dc:title><dc:identifier id="bookid">i</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="titlepage" href="titlepage.xhtml" media-type="application/xhtml+xml"/><item id="chapter01" href="chapter01.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref id="titleref" idref="titlepage"/><itemref id="chap01ref" idref="chapter01"/></spine></package>"#;
+
+/// The EPUB CFI specification's example page, and the same page with some text nodes removed,
+/// CDATA and comments added and characters written as entities.
+const SPEC_PAGE: &str = r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body id="body01"><p>x</p><p>x</p><p>x</p><p>x</p><p id="para05">xxx<em>yyy</em>0123456789</p><p>x</p><p>x</p><img id="svgimg" src="foo.svg" alt="x"/><p>x</p><p>x</p></body></html>"#;
+const SPEC_PAGE_ENTITIES: &str = r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body id="body01"><p>x</p><p>x</p><p>x</p><p>x</p><p id="para05">xxx<em>yyy</em><![CDATA[]]><!--comment1--><![CDATA[0123]]>4<!--comment2-->5<![CDATA[67]]>&#56;&#57;</p><p>x</p><p>x</p><img id="svgimg" src="foo.svg" alt="x"/><p>x</p><p>x</p></body></html>"#;
+
+fn spec_book(page: &str) -> Book {
+    let page = format!("<?xml version=\"1.0\"?>{page}");
+    Book::from_bytes(zip_of(&[
+        ("mimetype", "application/epub+zip"),
+        ("META-INF/container.xml", CONTAINER),
+        ("OEBPS/content.opf", SPEC_OPF),
+        ("OEBPS/titlepage.xhtml", "<?xml version=\"1.0\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>t</title></head><body><p>title</p></body></html>"),
+        ("OEBPS/chapter01.xhtml", &page),
+    ]))
+    .unwrap()
+}
+
+#[test]
+fn spec_positions_resolve_to_the_same_text_offset_with_or_without_cdata_comments_and_entities() {
+    for page in [SPEC_PAGE, SPEC_PAGE_ENTITIES] {
+        let book = spec_book(page);
+        // Four one-character paragraphs and "xxxyyy" come first.
+        let before_digits = 4 + 6;
+        for (cfi, offset) in [
+            ("epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)", before_digits + 10),
+            ("epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/1:0)", 4),
+            ("epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/2/1:0)", 7),
+            ("epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/2/1:3)", 10),
+            ("epubcfi(/6/4!/4/10/3:4)", before_digits + 4),
+        ] {
+            assert_eq!(book.cfi_resolve(cfi).unwrap(), (1, offset), "{cfi}");
+        }
+        for i in 0..10 {
+            let range = format!("epubcfi(/6/4[chap01ref]!/4/10,/3:{i},/3:{})", i + 1);
+            assert_eq!(book.cfi_resolve(&range).unwrap(), (1, before_digits + i), "a range resolves to its start: {range}");
+        }
+        assert!(book.cfi_resolve("epubcfi(/6/4[chap01ref]!/4[body01]/16[svgimg])").is_ok(), "an element target resolves");
+    }
+}
+
+#[test]
+fn spec_positions_are_written_back_as_the_same_cfi() {
+    for page in [SPEC_PAGE, SPEC_PAGE_ENTITIES] {
+        let book = spec_book(page);
+        for (path, local, expected) in [
+            ("/4[body01]/10[para05]/3", 10, "epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"),
+            ("/4[body01]/10[para05]/1", 0, "epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/1:0)"),
+            ("/4[body01]/10[para05]/2/1", 3, "epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/2/1:3)"),
+        ] {
+            assert_eq!(book.cfi_make(1, path, local).unwrap(), expected, "{path}:{local}");
+        }
+    }
+}
+
+#[test]
+fn special_characters_in_id_assertions_are_escaped_and_unescaped() {
+    let c = Cfi::parse("epubcfi(/6/4[chap0^]!/1ref^^]!/4[body0^]!/1^^]/10[para^]/0^,/5]/3:10)").unwrap();
+    assert_eq!(c.package[1].id.as_deref(), Some("chap0]!/1ref^"));
+    assert_eq!(c.document[0].id.as_deref(), Some("body0]!/1^"));
+    assert_eq!(c.document[1].id.as_deref(), Some("para]/0,/5"));
+    assert_eq!(c.offset, Some(10));
+    let r = Cfi::parse("epubcfi(/6/4!/4[body0^]!/1^^]/10[para^]/0^,^/5],/3:2,/3:3)").unwrap();
+    assert_eq!(r.document[1].id.as_deref(), Some("para]/0,/5"));
+    assert_eq!(r.offset, Some(2));
+}
+
+#[test]
+fn an_id_assertion_with_special_characters_finds_its_spine_item() {
+    let opf = SPEC_OPF.replace("id=\"chap01ref\"", "id=\"chap0]!/1ref^\"");
+    let page = format!("<?xml version=\"1.0\"?>{SPEC_PAGE}");
+    let book = Book::from_bytes(zip_of(&[
+        ("mimetype", "application/epub+zip"),
+        ("META-INF/container.xml", CONTAINER),
+        ("OEBPS/content.opf", &opf),
+        ("OEBPS/titlepage.xhtml", "<?xml version=\"1.0\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>t</title></head><body><p>title</p></body></html>"),
+        ("OEBPS/chapter01.xhtml", &page),
+    ]))
+    .unwrap();
+    assert_eq!(book.cfi_resolve("epubcfi(/6/4[chap0^]!/1ref^^]!/4/10/3:0)").unwrap(), (1, 10));
+    assert_eq!(book.cfi_resolve("epubcfi(/6/2[chap0^]!/1ref^^]!/4/10/3:0)").unwrap(), (1, 10), "the assertion wins over a stale step");
+}

@@ -29,7 +29,7 @@ pub const DUBLIN_CORE: [&str; 15] = [
     "contributor", "coverage", "creator", "date", "description", "format", "identifier", "language",
     "publisher", "relation", "rights", "source", "subject", "title", "type",
 ];
-const REQUIRED: [&str; 3] = ["identifier", "title", "language"];
+pub const REQUIRED: [&str; 3] = ["identifier", "title", "language"];
 const DC_NS: &str = "http://purl.org/dc/elements/1.1/";
 
 #[derive(Debug, Clone, PartialEq)]
