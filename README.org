@@ -162,6 +162,35 @@ and bookmarks are kept; =office-reader-epub-read-aloud= reads with =say=
 preview; text typed in the preview is written to the source.  Saving
 rewrites only changed archive entries.
 
+** Org export
+
+Org documents export to office files through the same engines (no pandoc,
+no LibreOffice): DOCX, PDF, PPTX, XLSX, EPUB, HWPX and HWP
+([[file:docs/specs/2026-12-12-org-export-design.md][design, element mapping and keywords]]).
+
+#+begin_src elisp
+(with-eval-after-load 'ox (require 'office-reader-org-export))
+;; C-c C-e O d  DOCX   p PDF   s PPTX   x XLSX   e EPUB   h HWPX   w HWP
+;; (the capital letter exports and opens the file)
+#+end_src
+
+Headings, emphasis, lists, tables (spans, widths, alignment, captions),
+pictures, footnotes, links, code, quotes and LaTeX equations carry over;
+=#+TOC:=, =#+PAGEBREAK:=, =#+DOCX_TEMPLATE:=, =#+PPTX_TEMPLATE:=,
+=#+HWP_TEMPLATE:=, =#+PPTX_SLIDE_LEVEL:=, =#+ATTR_DOCX:= and
+=#+ATTR_XLSX: :chart= steer the result.  Level-one headings are slides,
+Org tables are sheets (with =#+TBLFM:= translated to formulas), top-level
+headings are EPUB chapters.  What an element cannot become is an error
+naming it, not a silent loss.
+
+From a shell, like orgmk, rebuilding only what is stale:
+
+#+begin_src sh
+emacs --batch -l office-reader-org-export report.org -f office-reader-org-export-batch docx pdf
+tools/org2office -r docs/            # formats from each file's #+EXPORT_FORMAT:
+make -f tools/org2office.mk report.docx slides.pptx
+#+end_src
+
 ** Saving, exporting and printing
 
 =M-x office-reader-save-as= lists every document format the engine of the
