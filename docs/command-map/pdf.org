@@ -1,7 +1,7 @@
 #+TITLE: Command map — pdf
 #+SUBTITLE: engine storytold/pdfcraft @ d1a2e37bac8975d52501f4c6611a8eb396df5776
 
-Summary: visible 281, hidden 28, tool strip 18, with context menu 93
+Summary: visible 282, hidden 28, tool strip 18, with context menu 93
 
 * Commands
 ** (no menu)
@@ -150,6 +150,7 @@ Summary: visible 281, hidden 28, tool strip 18, with context menu 93
 ** File
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 문서 정보 | Document Info | | | | =i= | | | motion: =g i= | | | =ui.document-info= |
 | 문서 속성 편집 | Edit document properties | | | | | | | | | | =ui.document-properties= |
 | 저장된 개정본 열기 | Open a saved revision | | | | | | | | | | =ui.revisions= |
 | 인쇄 준비 점검 | Print readiness | | | | | | | | | | =ui.print-readiness= |

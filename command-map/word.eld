@@ -1893,13 +1893,13 @@
 (:id "ui.scroll-down" :ko "아래로 스크롤"
  :en "Scroll Down"
  :menu ("View" "Navigate")
- :keys (:emacs "SPC")
+ :keys (:emacs "SPC" :view "j")
  :evil (:motion "j")
  :mode view)
 (:id "ui.scroll-up" :ko "위로 스크롤"
  :en "Scroll Up"
  :menu ("View" "Navigate")
- :keys (:emacs "S-SPC")
+ :keys (:emacs "S-SPC" :view ("k" "DEL"))
  :evil (:motion "k")
  :mode view)
 (:id "ui.page-next" :ko "다음 페이지"
@@ -1929,7 +1929,7 @@
 (:id "ui.page-goto" :ko "페이지로 이동"
  :en "Go to Page"
  :menu ("View" "Navigate")
- :keys (:emacs "M-g M-g")
+ :keys (:emacs "M-g M-g" :view "G")
  :evil (:motion "g p")
  :context (page-thumbnail)
  :embark (office-page)
@@ -1959,7 +1959,7 @@
 (:id "ui.zoom-reset" :ko "100%"
  :en "Zoom 100%"
  :menu ("View" "Zoom")
- :keys (:emacs "C-x C-0")
+ :keys (:emacs "C-x C-0" :view "0")
  :evil (:motion "=")
  :mode both)
 (:id "ui.zoom-fit-width" :ko "페이지 너비"
@@ -1977,7 +1977,7 @@
 (:id "ui.toggle-text-view" :ko "이미지/텍스트 보기 전환"
  :en "Toggle Image/Text View"
  :menu ("View" "Views")
- :keys (:emacs "C-c C-t")
+ :keys (:emacs "C-c C-t" :view "t")
  :evil (:motion "z v")
  :mode both)
 (:id "ui.toggle-read-only" :ko "읽기 전용/편집 전환"
@@ -1988,7 +1988,7 @@
 (:id "ui.outline" :ko "탐색 창"
  :en "Navigation Pane"
  :menu ("View" "Show")
- :keys (:emacs "C-c C-o")
+ :keys (:emacs "C-c C-o" :view "o")
  :evil (:motion "o")
  :mode both)
 (:id "ui.bookmark-set" :ko "책갈피 설정(Emacs)"
@@ -2060,4 +2060,24 @@
  :context (header-footer)
  :embark (office-text-range)
  :mode edit)
+;; View keys shared with the other paged formats (HWP, PDF).
+(:id "ui.ribbon-view-key" :ko "리본 메뉴" :en "Ribbon Menu" :mode view :keys (:emacs "?"))
+(:id "ui.scroll-left" :ko "왼쪽으로 스크롤" :en "Scroll Left" :mode view :keys (:emacs "h"))
+(:id "ui.scroll-right" :ko "오른쪽으로 스크롤" :en "Scroll Right" :mode view :keys (:emacs "l"))
+(:id "ui.page-thumbnails" :ko "쪽 모양 보기" :en "Page Thumbnails" :mode view :menu ("View") :keys (:emacs "T") :context (page-thumbnail))
+(:id "ui.zoom-in-quick" :ko "확대" :en "Zoom In" :mode view :keys (:emacs "=" :office "+"))
+(:id "ui.zoom-out-quick" :ko "축소" :en "Zoom Out" :mode view :keys (:emacs "-"))
+(:id "ui.fit-width" :ko "폭 맞춤" :en "Fit Width" :mode view :keys (:emacs "W"))
+(:id "ui.fit-height" :ko "쪽 높이 맞춤" :en "Fit Height" :mode view :keys (:emacs "H"))
+(:id "ui.rotate-cw" :ko "오른쪽으로 회전" :en "Rotate Clockwise" :mode view :menu ("View") :keys (:emacs "r"))
+(:id "ui.rotate-ccw" :ko "왼쪽으로 회전" :en "Rotate Counter-Clockwise" :mode view :menu ("View") :keys (:emacs "R"))
+(:id "ui.text-view-scope" :ko "텍스트 보기 범위 전환" :en "Toggle Text View Scope" :mode view :menu ("View") :keys (:emacs "m"))
+(:id "ui.presentation" :ko "프레젠테이션 보기" :en "Presentation Mode" :mode view :menu ("View") :keys (:emacs "P"))
+(:id "ui.copy-page-text" :ko "쪽 텍스트 복사" :en "Copy Page Text" :mode view :keys (:emacs "w") :embark (office-page))
+(:id "ui.occur" :ko "전체 찾기" :en "Find All (Occur)" :mode view :menu ("Edit") :keys (:emacs "s"))
+(:id "ui.document-info" :ko "문서 정보" :en "Document Info" :mode view :menu ("File") :keys (:emacs "i"))
+(:id "ui.revert" :ko "다시 불러오기" :en "Reload from Disk" :mode view :menu ("File") :keys (:emacs "g"))
+(:id "ui.quit" :ko "창 닫기" :en "Quit Window" :mode view :keys (:emacs "q"))
+(:id "ui.search-next" :ko "다음 찾기" :en "Next Match" :mode view :keys (:emacs "M-n"))
+(:id "ui.search-previous" :ko "이전 찾기" :en "Previous Match" :mode view :keys (:emacs "M-p"))
 )

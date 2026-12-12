@@ -25,9 +25,11 @@
 
 (defconst office-reader-command-map--key-layers
   '((:emacs . main) (:mac . main) (:office . main) (:cua . cua) (:hancom . hancom)
-    (:show . show))
+    (:show . show) (:view . view-only))
   "Map from a row's `:keys' property to the keymap layer it binds in.
-`show' is the slide-show keymap, active only while a deck is presented.")
+`show' is the slide-show keymap, active only while a deck is presented.
+`view-only' keys bind in the view keymap only, so a row that also works
+while editing can have one-letter keys for reading.")
 
 (defconst office-reader-command-map--format-only-layers
   '((:hancom . hwp) (:show . deck))
@@ -174,11 +176,14 @@ car names the kind of problem."
              ((not (key-valid-p key)) (push (list 'bad-key kid key) problems))
              ((string-match-p office-reader-command-map--shift-super-letter key)
               (push (list 'shift-super-letter kid key) problems))
-             (t (when (and (eq layer 'main)
+             (t (when (and (memq layer '(main view-only))
                            (string-match-p office-reader-command-map--user-reserved-key key))
                   (push (list 'reserved-key kid key) problems))
-                (dolist (keymap (office-reader-command-map--keymaps row engine-cmd))
-                  (cl-pushnew kid (gethash (list layer key keymap) bindings)
+                (dolist (keymap (if (eq layer 'view-only) '(view)
+                                  (office-reader-command-map--keymaps row engine-cmd)))
+                  ;; A view-only key shares the main layer of the view keymap.
+                  (cl-pushnew kid (gethash (list (if (eq layer 'view-only) 'main layer) key keymap)
+                                           bindings)
                               :test #'equal))))))))
     (dolist (cmd engine-cmds)
       (unless (gethash (alist-get 'id cmd) seen)

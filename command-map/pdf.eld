@@ -20,7 +20,7 @@
  (:id "ui.last-page" :ko "마지막 페이지" :en "Last page" :menu ("View" "Page Navigation")
   :keys (:emacs ">" :office "<end>") :mode view)
  (:id "ui.goto-page" :ko "페이지로 이동" :en "Go to page…" :menu ("View" "Page Navigation")
-  :keys (:emacs "M-g g" :mac "s-N" :cua "C-S-n") :evil (:motion "G") :context (page-thumbnail) :mode both)
+  :keys (:emacs "M-g g" :mac "s-N" :cua "C-S-n" :view "G") :evil (:motion "G") :context (page-thumbnail) :mode both)
  (:id "ui.scroll-line-down" :ko "아래로 스크롤" :en "Scroll down" :keys (:emacs "j") :evil (:motion "j") :mode view)
  (:id "ui.scroll-line-up" :ko "위로 스크롤" :en "Scroll up" :keys (:emacs "k") :evil (:motion "k") :mode view)
  (:id "ui.scroll-left" :ko "왼쪽으로 스크롤" :en "Scroll left" :keys (:emacs "h") :evil (:motion "h") :mode view)
@@ -36,8 +36,9 @@
   :keys (:mac "s-]" :cua "M-<right>") :mode both)
 
  ;; ---------------------------------------------------------------- Zoom and page display
+ (:id "ui.document-info" :ko "문서 정보" :en "Document Info" :mode view :menu ("File") :keys (:emacs "i") :evil (:motion "g i"))
  (:id "ui.zoom-in" :ko "확대" :en "Zoom in" :menu ("View" "Zoom")
-  :keys (:emacs "+" :mac "s-=" :cua "C-=") :evil (:motion "+") :context (page) :mode both)
+  :keys (:emacs "+" :mac "s-=" :cua "C-=" :view "=") :evil (:motion "+") :context (page) :mode both)
  (:id "ui.zoom-out" :ko "축소" :en "Zoom out" :menu ("View" "Zoom")
   :keys (:emacs "-" :mac "s--" :cua "C--") :evil (:motion "-") :context (page) :mode both)
  (:id "ui.zoom-reset" :ko "실제 크기" :en "Actual size" :menu ("View" "Zoom")
@@ -198,7 +199,7 @@
   :keys (:emacs "C-x C-w" :mac "s-S" :cua "C-S-s") :mode both)
  (:id "file.close" :ko "닫기" :keys (:emacs "C-x k" :mac "s-w" :cua "C-w") :mode both)
  (:id "file.close_all" :ko "모두 닫기" :keys (:mac "s-W" :cua "C-S-w") :mode both)
- (:id "file.revert" :ko "되돌리기" :keys (:emacs "C-x x g") :evil (:motion "g r") :mode both)
+ (:id "file.revert" :ko "되돌리기" :keys (:emacs "C-x x g" :view "g") :evil (:motion "g r") :mode both)
  (:id "print.dialog" :ko "인쇄" :en "Print…" :keys (:mac "s-p" :cua "C-p") :context (page page-thumbnail) :mode both)
  (:id "file.properties" :ko "문서 속성" :en "Document properties…"
   :keys (:mac "s-d" :cua "C-d") :context (page) :mode both)
