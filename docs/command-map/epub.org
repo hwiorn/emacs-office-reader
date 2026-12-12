@@ -1,7 +1,7 @@
 #+TITLE: Command map — epub
 #+SUBTITLE: engine rbook 0.7.13 (no command catalog; ui.* rows only) @ 0.7.13
 
-Summary: visible 54, hidden 0, tool strip 7, with context menu 20
+Summary: visible 61, hidden 0, tool strip 7, with context menu 23
 
 * Commands
 ** (no menu)
@@ -14,6 +14,13 @@ Summary: visible 54, hidden 0, tool strip 7, with context menu 20
 | 각주 보기 | Show footnote | | | | =C-c C-n= | | | motion: =g f= | footnote-ref | | =ui.footnote-popup= |
 | 리본 메뉴 | Ribbon menu | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
 | 상황에 맞는 메뉴 | Context menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
+
+** Comment
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 선택 영역 형광펜 | Highlight selection | | | | =C-c C-w h= | | | | selection | | =ui.annotate-highlight= |
+| 메모 달기 | Add note | | | | =C-c C-w n= | | | | selection, text | | =ui.annotate-note= |
+| 형광펜·메모 목록 | Highlights and notes | | | | =C-c C-w l= | | | | | | =ui.annotations-list= |
 
 ** Edit
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -53,6 +60,7 @@ Summary: visible 54, hidden 0, tool strip 7, with context menu 20
 ** Tools
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 사전에서 찾기 | Look up in dictionary | | | | =C-c C-d= | | | | text, selection | | =ui.lookup-word= |
 | 유효성 검사(epubcheck) | Validate (epubcheck) | | | | =C-c != | | | | | ✓ | =ui.validate= |
 | 다음 검사 결과 | Next finding | | | | =M-g n= | | | normal: =] e= | | | =ui.next-finding= |
 | 이전 검사 결과 | Previous finding | | | | =M-g p= | | | normal: =[ e= | | | =ui.previous-finding= |
@@ -71,6 +79,8 @@ Summary: visible 54, hidden 0, tool strip 7, with context menu 20
 | 글꼴 크기 작게 | Decrease font size | =s--= | =C--= | | =-= | | | motion: =-= | | | =ui.font-size-decrease= |
 | 글꼴 크기 원래대로 | Reset font size | =s-0= | =C-0= | | =0= | | | motion: === | | | =ui.font-size-reset= |
 | 글꼴 선택 | Font family… | | | | =C-c C-f= | | | | | | =ui.font-family= |
+| 여백 너비 | Margins… | | | | | | | | | | =ui.margin= |
+| 두 쪽 펼침 보기 | Two-page spread | | | | | | | | | | =ui.toggle-spread= |
 | 줄 간격 | Line spacing… | | | | =C-c == | | | | | | =ui.line-spacing= |
 
 ** View › Bookmarks
@@ -97,6 +107,7 @@ Summary: visible 54, hidden 0, tool strip 7, with context menu 20
 | 목차 항목으로 이동 | Go to TOC entry… | | | | =M-g t= | | | motion: =g o= | toc-entry | | =ui.goto-toc-entry= |
 | 뒤로 | Back | =s-[= | | | =l= | | | motion: =C-o= | text, link | | =ui.history-back= |
 | 앞으로 | Forward | =s-]= | | | =r= | | | | | | =ui.history-forward= |
+| 퍼센트로 이동 | Go to percent… | | | | =M-g %= | | | | | | =ui.goto-percent= |
 
 ** View › Read Aloud
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |

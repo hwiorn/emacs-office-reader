@@ -1,7 +1,7 @@
 #+TITLE: Command map — pdf
 #+SUBTITLE: engine storytold/pdfcraft @ d1a2e37bac8975d52501f4c6611a8eb396df5776
 
-Summary: visible 245, hidden 28, tool strip 18, with context menu 83
+Summary: visible 281, hidden 28, tool strip 18, with context menu 93
 
 * Commands
 ** (no menu)
@@ -15,9 +15,18 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 | 리본 메뉴 | Ribbon menu | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
 | 상황에 맞는 메뉴 | Context menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
 
+** Accessibility
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 태그 없는 내용 찾기 | Find untagged content | | | | | | | | | | =ui.accessibility-find-untagged= |
+| 자동 태그 적용 | Auto-tag document | | | | | | | | | | =ui.accessibility-autotag= |
+| 접근성 자동 수정 | Accessibility fix | | | | | | | | | | =ui.accessibility-fix= |
+| 그림 대체 텍스트 | Set figure alternate text | | | | | | | | | | =ui.accessibility-set-alt= |
+
 ** Comment
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 주석 패널 | Comments panel | | | | =C= | | | | comment, annotation | | =ui.comments-panel= |
 | 스티커 메모 추가 | Add a sticky note | | | | =C-c C-t n= | | | | page, selection | ✓ | =comment.note= |
 | 텍스트 상자 추가 | Add a text box | | | | =C-c C-t x= | | | | page | ✓ | =comment.freetext= |
 | 텍스트 강조 표시 | Highlight text | | | | =C-c C-t m= | | | visual: =g h= | selection | ✓ | =comment.highlight= |
@@ -49,10 +58,21 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 | 연결된 선 그리기 | Draw connected lines | | | | | | | | | | =comment.polyline= |
 | 구름 그리기 | Draw a cloud | | | | | | | | | | =comment.cloud= |
 
+** Comment › Measure
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 각도 측정 | Measure angle | | | | | | | | | | =ui.measure-angle= |
+| 반지름 측정 | Measure radius | | | | | | | | | | =ui.measure-radius= |
+| 지름 측정 | Measure diameter | | | | | | | | | | =ui.measure-diameter= |
+| 측정 목록 | List measurements | | | | | | | | | | =ui.measure-list= |
+
 ** Edit
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 읽기 전용/편집 전환 | Toggle read-only/edit | | | | =C-x C-q= | | | | | ✓ | =ui.toggle-read-only= |
+| 링크 편집 | Edit link | | | | | | | | link | | =ui.link-edit= |
+| 링크 삭제 | Delete link | | | | | | | | link | | =ui.link-delete= |
+| OCR 단어 목록 | OCR words of this page | | | | | | | | | | =ui.ocr-words= |
 | 페이지 텍스트 복사 | Copy page text | | | | =w= | | | motion: =y= | page | | =ui.copy-page-text= |
 | 찾기 | Find | =s-f= | =C-f= | | =C-s= | | | motion: =/= | page, text | | =ui.isearch-forward= |
 | 뒤로 찾기 | Find backward | | | | =C-r= | | | | | | =ui.isearch-backward= |
@@ -72,6 +92,16 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 | 주석 복사 | Copy comments | | | | | | | | annotation, comment, highlight | | =comment.copy= |
 | 주석 붙여넣기 | Paste comments | | | | | | | | page | | =comment.paste= |
 | 양식 지우기 | Clear form | | | | | | | | form-field | | =form.clear= |
+
+** Edit › Added content
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 추가한 텍스트/이미지 삭제 | Delete added text or image | | | | | | | | | | =ui.content-delete= |
+| 추가한 텍스트/이미지 이동 | Move added text or image | | | | | | | | | | =ui.content-move= |
+| 추가한 텍스트 수정 | Retype added text | | | | | | | | | | =ui.content-retype= |
+| 추가한 텍스트 서식 | Style added text | | | | | | | | | | =ui.content-style= |
+| 추가한 이미지 회전 | Rotate added image | | | | | | | | | | =ui.content-rotate= |
+| 추가한 텍스트/이미지 복제 | Duplicate added text or image | | | | | | | | | | =ui.content-duplicate= |
 
 ** Edit › Background
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -120,6 +150,9 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 ** File
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 문서 속성 편집 | Edit document properties | | | | | | | | | | =ui.document-properties= |
+| 저장된 개정본 열기 | Open a saved revision | | | | | | | | | | =ui.revisions= |
+| 인쇄 준비 점검 | Print readiness | | | | | | | | | | =ui.print-readiness= |
 | 열기 | Open… | =s-o= | =C-o= | | | | | | | | =file.open= |
 | 파일 결합 | Combine files… | | | | | | | | | | =page.combine= |
 | 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =file.save= |
@@ -163,6 +196,14 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 |-
 | 권한 암호 입력 | Enter permissions password… | | | | | | | | | | =protect.unlock= |
 
+** Form
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 양식 필드 삭제 | Delete form field | | | | | | | | form-field | | =ui.form-field-delete= |
+| 양식 필드 복제 | Duplicate form field | | | | | | | | form-field | | =ui.form-field-duplicate= |
+| 양식 필드에 이미지 넣기 | Set form field image | | | | | | | | form-field | | =ui.form-field-image= |
+| XFA 양식을 일반 양식으로 | XFA form to static form | | | | | | | | | | =ui.xfa-to-static= |
+
 ** Forms
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
@@ -202,6 +243,12 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 | 바로 가기 키 | Keyboard shortcuts | | | | | | | | | | =help.shortcuts= |
 | PdfCraft 정보 | About PdfCraft | | | | | | | | | | =help.about= |
 
+** Organize
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 페이지 템플릿 | Page templates | | | | | | | | | | =ui.page-templates= |
+| 페이지 전환 효과 | Page transition | | | | | | | | | | =ui.page-transition= |
+
 ** Pages
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
@@ -231,6 +278,9 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 ** Protect
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 숨은 정보 보기 | Hidden information | | | | | | | | | | =ui.hidden-info= |
+| 가짜 교정(가림) 점검 | Audit redactions | | | | | | | | | | =ui.audit-redactions= |
+| 문서 평탄화 | Flatten document | | | | | | | | | | =ui.flatten= |
 | 숨겨진 정보 제거 | Remove hidden information… | | | | | | | | | | =protect.remove_hidden= |
 | 문서 삭제 | Sanitize document… | | | | | | | | | | =redact.sanitize= |
 
@@ -243,6 +293,11 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 | 교정 속성 | Redaction properties… | | | | | | | | redaction | | =redact.properties= |
 | 교정 적용 | Apply redactions… | | | | | | | | redaction, page | ✓ | =redact.apply= |
 | 교정 표시 지우기 | Clear redaction marks | | | | | | | | redaction | | =redact.clear= |
+
+** Sign
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 서명 패널 | Signatures panel | | | | | | | | signature-field | | =ui.signatures= |
 
 ** Sign › Certificates
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -332,6 +387,7 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 |-
 | 영역 확대/축소 | Marquee zoom | | | | | | | | page | | =view.marquee_zoom= |
 | 이미지/텍스트 보기 전환 | Toggle image/text view | | | | =t= | | | motion: =t= | | | =ui.toggle-text-view= |
+| 링크 목록 | Links on this page | | | | | | | | | | =ui.links= |
 | 어두운 페이지(색 반전) | Dark pages (invert colours) | | | | =d= | | | | | | =ui.invert-pages= |
 | 전체 화면 모드 | Full screen mode | =s-l= | =C-l= | | =P= | | | | | | =view.full_screen= |
 | 메뉴 막대가 있는 전체 화면 모드 | Full screen mode with menu bar | | | =<f11>= | | | | | | | =view.full_screen_with_menu_bar= |
@@ -356,6 +412,10 @@ Summary: visible 245, hidden 28, tool strip 18, with context menu 83
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 문서 개요 | Outline | | | | =o= | | | motion: =o= | outline-entry | | =ui.outline= |
+| 개요(책갈피) 편집 | Edit outline | | | | =O= | | | | outline-entry, bookmark | | =ui.outline-edit= |
+| 페이지 썸네일 구성 | Page thumbnails | | | | =T= | | | | page-thumbnail | | =ui.page-organizer= |
+| 첨부 파일 패널 | Attachments panel | | | | | | | | attachment | | =ui.attachments= |
+| 레이어 패널 | Layers panel | | | | | | | | | | =ui.layers= |
 
 ** View › Page Display
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
