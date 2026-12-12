@@ -47,7 +47,7 @@ pub use insert::ObjectRef;
 use ops::CellBlock;
 
 const HISTORY_CAPACITY: usize = 40;
-const MAX_EPOCHS: usize = 8;
+const MAX_EPOCHS: usize = 16;
 const TYPING_PAUSE: Duration = Duration::from_secs(1);
 const MAX_FRAME_PIXELS: f64 = 16.0 * 1024.0 * 1024.0;
 

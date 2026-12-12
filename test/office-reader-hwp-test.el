@@ -496,5 +496,83 @@
     (should-not broken)
     (should (> ran 100))))
 
+;;; Context targets and two-column Home/End
+
+(defun orh-test--target ()
+  "Context target at the caret, as the context menu computes it."
+  (office-reader-hwp--context-target))
+
+(ert-deftest orh-context-target-follows-the-object-at-the-caret ()
+  (orh-test--require-module)
+  (orh-test--visiting (orh-test--copy "blank2010.hwp")
+    (should (eq (orh-test--target) 'page))
+    (office-reader-toggle-read-only)
+    (office-reader-insert-text "본문 글자")
+    (should (eq (orh-test--target) 'text))
+    (office-reader-edit-command "home" :extendSelection t)
+    (should (eq (orh-test--target) 'selection))
+    (office-reader-edit-command "end")
+    (office-reader-newline)
+    (office-reader-execute "table:create" '(:rows 2 :columns 2))
+    (should (eq (orh-test--target) 'table-cell))
+    (office-reader-cell-block)
+    (should (eq (orh-test--target) 'cell-block))
+    (office-reader-cell-block)
+    (should (eq (orh-test--target) 'table))
+    (office-reader-edit-command "documentStart")
+    (office-reader-edit-command "end" :extendSelection t)
+    (office-reader-execute "insert:hyperlink" '(:uri "https://example.org/"))
+    (office-reader-edit-command "documentStart")
+    (office-reader-edit-command "moveRight")
+    (should (eq (orh-test--target) 'hyperlink))
+    (should (cl-find "table:cell-merge" (office-reader-commands-context-entries 'hwp 'cell-block)
+                     :key (lambda (e) (plist-get e :id)) :test #'equal))
+    (should (cl-find "table:cell-props" (office-reader-commands-context-entries 'hwp 'table-cell)
+                     :key (lambda (e) (plist-get e :id)) :test #'equal))))
+
+(ert-deftest orh-context-target-finds-a-picture-under-the-mouse ()
+  (orh-test--require-module)
+  (orh-test--visiting (orh-test--copy "blank2010.hwp")
+    (office-reader-toggle-read-only)
+    (office-reader-insert-text "그림 앞")
+    (office-reader-newline)
+    (office-reader-execute "insert:image" (list :path (orh-test--png)))
+    (let ((kinds (cl-loop for column from 1 below 20
+                          append (cl-loop for row from 1 below 20
+                                          collect (plist-get
+                                                   (office-reader--parse-json
+                                                    (office-reader-hwp-dyn-object-at
+                                                     office-reader--doc 0 (* 30.0 column) (* 40.0 row)))
+                                                   :kind)))))
+      (should (member "picture" kinds)))
+    (should (cl-find "insert:picture-props"
+                     (office-reader-commands-context-entries 'hwp 'picture)
+                     :key (lambda (e) (plist-get e :id)) :test #'equal))))
+
+(ert-deftest orh-home-and-end-keep-the-caret-in-its-column ()
+  (orh-test--require-module)
+  (orh-test--visiting (orh-test--copy "two-column.hwpx")
+    (office-reader-toggle-read-only)
+    (let* ((size (office-reader-hwp-dyn-page-size office-reader--doc 0))
+           (width (float (car size)))
+           (found nil))
+      (cl-loop for step from 1 below 20
+               until found
+               do (office-reader-backend-hit-test 'hwp office-reader--doc 0 (* width 0.75)
+                                                  (* (cdr size) (/ step 21.0)) nil)
+               (let ((caret (plist-get (office-reader--parse-json
+                                        (office-reader-hwp-dyn-state office-reader--doc))
+                                       :caret)))
+                 (when (> (plist-get caret :x) (* width 0.5))
+                   (setq found caret))))
+      (should found)
+      (office-reader-edit-command "lineStart")
+      (let ((start (plist-get office-reader--edit-state :caret)))
+        (should (> (plist-get start :x) (* width 0.45)))
+        (should (< (abs (- (plist-get start :y) (plist-get found :y))) 1.0)))
+      (office-reader-edit-command "lineEnd")
+      (let ((end (plist-get office-reader--edit-state :caret)))
+        (should (> (plist-get end :x) (* width 0.5)))))))
+
 (provide 'office-reader-hwp-test)
 ;;; office-reader-hwp-test.el ends here

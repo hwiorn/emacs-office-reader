@@ -233,9 +233,19 @@ fn picture_insert_and_object_at() {
     run(&mut s, "insert:image", json!({"path": page}));
     let pictures: Vec<Value> = s.query("objects").unwrap().as_array().unwrap().iter().filter(|o| o["kind"] == "picture").cloned().collect();
     assert_eq!(pictures.len(), 1);
-    let caret = s.caret_rect().unwrap().expect("caret");
-    let hit = s.object_at(caret.page, caret.x + 5.0, caret.y - 5.0).unwrap();
-    assert!(["picture", "text"].contains(&hit["kind"].as_str().unwrap()), "{hit}");
+    let (width, height) = s.page_size(0).unwrap();
+    let mut picture_hits = 0;
+    for column in 1..40 {
+        for row in 1..40 {
+            let hit = s.object_at(0, width * column as f64 / 40.0, height * row as f64 / 40.0).unwrap();
+            if hit["kind"] == "picture" {
+                picture_hits += 1;
+                assert_eq!(hit["object"]["control"], pictures[0]["control"]);
+            }
+        }
+    }
+    assert!(picture_hits > 0, "a click on the picture finds it");
+    assert_eq!(s.query("selected-object").unwrap()["control"], pictures[0]["control"]);
     run(&mut s, "insert:textbox", json!({}));
     run(&mut s, "insert:equation", json!({"script": "a over b"}));
     let objects = s.query("objects").unwrap();

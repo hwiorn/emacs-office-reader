@@ -166,7 +166,7 @@
   "Caret position for bookmarks and remembered places, as a plist."
   (when office-reader--doc
     (let ((caret (office-reader-hwp--query "caret")))
-      (plist-put caret :cellPath (apply #'vector (plist-get caret :cellPath))))))
+      (plist-put caret :cellPath (vconcat (plist-get caret :cellPath))))))
 
 (defun office-reader-hwp--restore-position (position)
   "Put the caret back at POSITION (see `office-reader-hwp--position')."
@@ -174,7 +174,7 @@
       (office-reader-backend-edit-command 'hwp office-reader--doc
                                           (list :command "setCaret"
                                                 :position (plist-put (copy-sequence position) :cellPath
-                                                                     (apply #'vector (plist-get position :cellPath)))))
+                                                                     (vconcat (plist-get position :cellPath)))))
     (rust-error
      (message "office-reader: the remembered caret position no longer exists (%s)"
               (error-message-string err)))))
@@ -260,7 +260,8 @@ one of those words."
     (message "Object selected; object commands act on it")))
 
 (defun office-reader-hwp--with-object (&optional kinds extra)
-  "Params of an object command: the object (see `office-reader-hwp--object-param') and EXTRA."
+  "Params of an object command: the object and EXTRA.
+The object comes from `office-reader-hwp--object-param' (KINDS limits it)."
   (append (office-reader-hwp--object-param kinds) extra))
 
 (defconst office-reader-hwp--bullets '("●" "○" "■" "□" "◆" "◇" "★" "☆" "▶" "▷" "※" "-")
@@ -687,6 +688,7 @@ one of those words."
       (cond ((member kind '("picture" "shape" "equation" "chart" "table" "table-cell"
                             "cell-block" "field" "hyperlink"))
              (intern kind))
+            ((equal kind "page") 'page)
             ((not (plist-get office-reader--edit-state :collapsed)) 'selection)
             (t 'text)))))
 

@@ -8,6 +8,7 @@
 use std::fs;
 use std::path::Path;
 
+use rhwp::document_core::native_interaction::NativeInteractionError;
 use rhwp::native_host::NativeDocumentSession;
 use rhwp::wasm_api::HwpDocument;
 use rhwp::DocumentCore;
@@ -258,7 +259,12 @@ impl HwpSession {
             self.object = Some(object);
             return Ok(json!({ "kind": "picture", "object": object }));
         }
-        let hit = self.core().native_hit_test(page, x, y).map_err(|err| err.to_string())?;
+        // A point outside every text area (the margin, blank page space) is the page.
+        let hit = match self.core().native_hit_test(page, x, y) {
+            Ok(hit) => hit,
+            Err(NativeInteractionError::InvalidPosition(_)) => return Ok(json!({ "kind": "page" })),
+            Err(err) => return Err(err.to_string()),
+        };
         let position = hit.position;
         if position.cell_path.is_empty() {
             let paragraph = paragraph_at(self.core(), &position);
