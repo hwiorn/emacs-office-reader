@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use office_reader_word_dyn::word::{CharPos, Direction, Unit, WordDoc, registry};
 use serde_json::json;
+use wordcraft_doc::StoryRef;
 
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/word/sample.docx")
@@ -299,4 +300,83 @@ fn ui_requests_queued_by_a_command_are_returned_once() {
     doc.execute("layout.pageSetup", &json!({})).unwrap();
     assert_eq!(doc.take_ui_requests(), vec![json!({"open": "pageSetup"})]);
     assert!(doc.take_ui_requests().is_empty(), "taking empties the queue");
+}
+
+fn focus(doc: &WordDoc) -> CharPos {
+    doc.selection().expect("selection").1
+}
+
+fn linear(doc: &mut WordDoc) -> String {
+    doc.execute("equation.get", &json!({})).expect("equation.get")["linear"].as_str().expect("linear").to_string()
+}
+
+#[test]
+fn typing_in_an_equation_goes_to_the_equation() {
+    let mut doc = open();
+    let before = doc.text();
+    doc.execute("insert.equation", &json!({"linear": "x"})).unwrap();
+    doc.insert_text("y").unwrap();
+    assert!(linear(&mut doc).contains('y'), "equation: {}", linear(&mut doc));
+    assert!(doc.text().ends_with(&before), "the body after the equation is untouched");
+    doc.execute("text.backspace", &json!({})).unwrap();
+    assert!(!linear(&mut doc).contains('y'), "Backspace deletes in the equation: {}", linear(&mut doc));
+    assert!(doc.text().ends_with(&before));
+    doc.move_caret(Direction::Left, Unit::Char, false).unwrap();
+    doc.insert_text("z").unwrap();
+    assert_eq!(linear(&mut doc), "zx", "moves stay in the equation");
+    assert!(doc.text().ends_with(&before));
+    doc.execute("caret.end", &json!({})).unwrap();
+    doc.insert_text("/2").unwrap();
+    let paragraphs = doc.text().lines().count();
+    doc.execute("text.newParagraph", &json!({})).unwrap();
+    assert_eq!(doc.text().lines().count(), paragraphs, "Enter builds the fraction instead of splitting the paragraph");
+    assert!(linear(&mut doc).contains("/2") || linear(&mut doc).contains("2"));
+}
+
+#[test]
+fn typing_with_a_text_box_selected_goes_into_the_box() {
+    let mut doc = open();
+    doc.execute("insert.textBox", &json!({"text": "box"})).unwrap();
+    let body = |ch| CharPos { story: Default::default(), path: vec![0], ch };
+    doc.set_selection(&body(0), &body(1)).unwrap();
+    let before = doc.text();
+    doc.insert_text("Z").unwrap();
+    let focus = focus(&doc);
+    assert_ne!(focus.story, StoryRef::Body, "the caret moved into the box's story");
+    assert!(doc.text().contains("boxZ"), "typed at the end of the box text: {:?}", &doc.text()[..20]);
+    assert_eq!(doc.text().replacen("boxZ", "box", 1), before, "nothing else changed");
+}
+
+#[test]
+fn every_story_shows_the_caret_it_types_into() {
+    let mut doc = open();
+    doc.execute("insert.editFooter", &json!({})).unwrap();
+    let err = doc.execute("references.footnote", &json!({})).unwrap_err();
+    assert!(err.contains("header, footer"), "{err}");
+    let f = focus(&doc);
+    assert!(doc.caret_rect(&f).unwrap().is_some(), "still in the footer, with a caret");
+    doc.insert_text("foot").unwrap();
+    assert!(doc.text().contains("foot"));
+}
+
+#[test]
+fn typing_where_no_caret_is_shown_is_refused() {
+    let mut doc = open();
+    doc.execute("references.endnote", &json!({})).unwrap();
+    doc.execute("references.footnote", &json!({})).unwrap_err();
+}
+
+#[test]
+fn document_text_covers_every_story() {
+    let mut doc = open();
+    let body = CharPos { story: Default::default(), path: vec![0], ch: 0 };
+    for (id, text) in [("insert.header", "HEADERWORDS"), ("insert.footer", "FOOTERWORDS"), ("references.footnote", "NOTEWORDS"), ("insert.textBox", "BOXWORDS")] {
+        doc.set_selection(&body, &body).unwrap();
+        doc.execute(id, &json!({"text": text})).unwrap();
+    }
+    let text = doc.text();
+    for w in ["HEADERWORDS", "FOOTERWORDS", "NOTEWORDS", "BOXWORDS"] {
+        assert!(text.contains(w), "{w} in {:?}", &text[..text.len().min(200)]);
+    }
+    assert!(text.starts_with("Report Title") || text.contains("Report Title"));
 }

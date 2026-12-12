@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use office_common::text::{byte_to_char, char_to_byte};
 use serde_json::{Value, json};
-use wordcraft_doc::{Document, Path, Pos, StoryRef};
+use wordcraft_doc::{Document, InlineObject, Path, PartKind, Pos, StoryRef};
 use wordcraft_engine::{Registry, Selection, Session};
 use wordcraft_layout::{DocLayout, Page, ParaLayout, Placed};
 use wordcraft_render::RenderOptions;
@@ -119,6 +119,28 @@ pub fn caret_command(dir: Direction, unit: Unit) -> Result<&'static str> {
     })
 }
 
+/// The equation command that does what command `id` does in the body, with its parameters, for
+/// the keys the equation takes over: text, deletion, Enter, Tab and the character and line
+/// moves. Word, paragraph, page and document moves stay with the body.
+fn equation_route(id: &str, params: &Value) -> Option<(&'static str, Value)> {
+    let step = |dir: &str| Some(("equation.move", json!({ "dir": dir })));
+    match id {
+        "text.insert" => Some(("equation.type", params.clone())),
+        "text.backspace" => Some(("equation.backspace", json!({}))),
+        "text.delete" => Some(("equation.delete", json!({}))),
+        "text.newParagraph" => Some(("equation.enter", json!({}))),
+        "text.tab" => step("next"),
+        "text.backTab" => step("prev"),
+        "caret.left" => step("left"),
+        "caret.right" => step("right"),
+        "caret.up" => step("up"),
+        "caret.down" => step("down"),
+        "caret.home" => step("home"),
+        "caret.end" => step("end"),
+        _ => None,
+    }
+}
+
 /// Every engine command, shared by all documents.
 pub fn registry() -> &'static Registry {
     static REGISTRY: OnceLock<Registry> = OnceLock::new();
@@ -194,8 +216,16 @@ impl WordDoc {
         opts
     }
 
+    /// The text of every story: the body, then each header, footer, note, comment and text box
+    /// in part order, a line per paragraph.
     pub fn text(&self) -> String {
-        self.session.doc.plain_text(StoryRef::Body)
+        let doc = &self.session.doc;
+        let mut text = doc.plain_text(StoryRef::Body);
+        for id in doc.parts.keys() {
+            text.push('\n');
+            text.push_str(&doc.plain_text(StoryRef::Part(*id)));
+        }
+        text
     }
 
     pub fn outline(&mut self) -> Vec<Heading> {
@@ -261,7 +291,7 @@ impl WordDoc {
 
     /// Move the caret (or the selection's focus with `extend`) and return where it went.
     pub fn move_caret(&mut self, dir: Direction, unit: Unit, extend: bool) -> Result<CharPos> {
-        if matches!(unit, Unit::Char | Unit::Line) && matches!(dir, Direction::Up | Direction::Down) {
+        if self.session.math.is_none() && matches!(unit, Unit::Char | Unit::Line) && matches!(dir, Direction::Up | Direction::Down) {
             let l = self.session.layout();
             let focus = self.session.sel.focus.clone();
             if let Some((to, gx, page)) = column_flow(&l, &focus, self.session.goal_x, self.session.page_hint, dir == Direction::Down) {
@@ -293,6 +323,17 @@ impl WordDoc {
     /// closes it too. The engine itself starts a new step for every other edit (Enter, paste,
     /// formatting) and on its caret commands.
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
+        if let Some(refusal) = self.refuse_note(id) {
+            return Err(refusal);
+        }
+        if self.session.math.is_some()
+            && let Some((id, params)) = equation_route(id, params)
+        {
+            return self.session.run(id, &params).map_err(|e| e.to_string());
+        }
+        if id == "text.newParagraph" && self.enter_text_box() {
+            return Ok(json!({}));
+        }
         let mut params = params.clone();
         self.convert_positions(&mut params, Units::CharToByte);
         let typing = id == "text.insert";
@@ -317,9 +358,51 @@ impl WordDoc {
     }
 
     /// Type `text` at the caret, replacing the selection.
+    ///
+    /// Typing inside an equation goes to the equation; typing with a text box or shape selected
+    /// goes to the end of its text. Typing into a story nothing lays out is refused: it would
+    /// change the document where no caret shows.
     pub fn insert_text(&mut self, text: &str) -> Result<CharPos> {
+        if self.session.math.is_none() {
+            self.enter_text_box();
+            let focus = self.session.sel.focus.clone();
+            if focus.story != StoryRef::Body && self.session.layout().caret_on(&focus, self.session.page_hint).is_none() {
+                return Err("nothing shows the caret in this story; click into the body to continue".into());
+            }
+        }
         self.execute("text.insert", &json!({ "text": text }))?;
         self.to_char(&self.session.sel.focus)
+    }
+
+    /// With a text box or a shape that holds text selected, put the caret at the end of its text,
+    /// where typing goes (a box linked from another shows the first box's story). True when the
+    /// caret moved there.
+    fn enter_text_box(&mut self) -> bool {
+        let session = &self.session;
+        let story = match wordcraft_engine::cmd::canvas::selected_member(session) {
+            Some((_, _, InlineObject::Shape { story: Some(id), .. })) => Some(*id),
+            _ => match wordcraft_engine::cmd::objects::object_selection(session) {
+                Some((_, InlineObject::Shape { story: Some(id), .. })) => Some(*id),
+                _ => None,
+            },
+        };
+        let Some(id) = story.filter(|id| session.doc.parts.get(id).is_some_and(|p| p.kind == PartKind::TextBox)) else {
+            return false;
+        };
+        let id = session.doc.text_box_chain(id).and_then(|c| c.first().copied()).unwrap_or(id);
+        let end = session.doc.end_of(StoryRef::Part(id));
+        self.session.run("caret.set", &json!({ "pos": end })).is_ok()
+    }
+
+    /// Why a footnote or endnote cannot be inserted at the caret, if it cannot: notes belong to
+    /// the body (and text boxes); the engine would put one where nothing lays it out.
+    fn refuse_note(&self, id: &str) -> Option<String> {
+        if !matches!(id, "references.footnote" | "references.endnote") {
+            return None;
+        }
+        let StoryRef::Part(part) = self.session.sel.focus.story else { return None };
+        let kind = self.session.doc.parts.get(&part)?.kind;
+        (kind != PartKind::TextBox).then(|| "a footnote or endnote cannot be inserted in a header, footer, note or comment".to_string())
     }
 
     /// End the open typing undo step: the next typed text starts a new one.
