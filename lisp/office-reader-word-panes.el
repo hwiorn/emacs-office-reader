@@ -148,19 +148,23 @@ The caret goes to FROM alone when TO is nil."
   "Redraw the current pane when the document changed since, or when FORCE."
   (interactive '(t))
   (when (buffer-live-p office-reader-word-pane--source)
-    (let ((revision (with-current-buffer office-reader-word-pane--source
-                      (office-reader-word-pane--revision office-reader-word-pane--kind))))
+    (let* ((kind office-reader-word-pane--kind)
+           (revision (with-current-buffer office-reader-word-pane--source
+                       (office-reader-word-pane--revision kind))))
       (when (or force (not (equal revision office-reader-word-pane--revision)))
         (setq office-reader-word-pane--revision revision)
-        (let ((inhibit-read-only t)
-              (kind office-reader-word-pane--kind))
+        (let ((inhibit-read-only t))
           (pcase-let ((`(,format ,rows ,data)
                        (let ((pane (current-buffer)))
                          (with-current-buffer office-reader-word-pane--source
                            (funcall (intern (format "office-reader-word-pane--%s-rows" kind)) pane)))))
             (setq tabulated-list-format format
                   tabulated-list-entries rows
-                  office-reader-word-pane--rows data)
+                  office-reader-word-pane--rows data
+                  ;; The queries that built the rows count too: they changed nothing.
+                  office-reader-word-pane--revision
+                  (with-current-buffer office-reader-word-pane--source
+                    (office-reader-word-pane--revision kind)))
             (tabulated-list-init-header)
             (tabulated-list-print t)))))))
 

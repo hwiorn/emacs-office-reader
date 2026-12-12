@@ -483,9 +483,18 @@ fn content_revision_ignores_moves_selection_and_view_commands() {
     doc.execute("caret.right", &json!({})).unwrap();
     doc.execute("select.word", &json!({})).unwrap();
     doc.execute("view.marks", &json!({})).unwrap();
+    for query in ["edit.undoHistory", "format.state", "review.comments", "document.inspect", "layout.section", "file.properties"] {
+        doc.execute(query, &json!({})).unwrap();
+    }
     let here = focus(&doc);
     doc.set_selection(&here, &here).unwrap();
     assert_eq!(doc.content_revision(), c0);
+    doc.execute("file.properties", &json!({"title": "T"})).unwrap();
+    assert!(doc.content_revision() > c0, "file.properties with settings changes the document");
+    let c1 = doc.content_revision();
+    doc.execute("review.newComment", &json!({"text": "x"})).unwrap();
+    assert!(doc.content_revision() > c1);
+    let c0 = doc.content_revision();
     doc.insert_text("x").unwrap();
     assert!(doc.content_revision() > c0);
 }
@@ -527,4 +536,33 @@ fn a_press_on_a_table_border_or_selection_area_is_classified() {
     let start = para_starting(&mut doc, "Summary");
     let text = doc.caret_rect(&start).unwrap().expect("caret");
     assert!(doc.press_target(text.page, text.x + 30.0, text.y + 3.0, 4.0).unwrap().is_none(), "plain text is no target");
+}
+
+#[test]
+fn links_lists_every_linked_run_with_its_range() {
+    let mut doc = open();
+    let start = para_starting(&mut doc, "Summarise");
+    doc.set_selection(&start, &CharPos { ch: 4, ..start.clone() }).unwrap();
+    doc.execute("insert.link", &json!({"url": "https://example.org/a"})).unwrap();
+    doc.execute("edit.find", &json!({"text": "A1 cell"})).unwrap();
+    doc.execute("insert.link", &json!({"url": "https://example.org/cell"})).unwrap();
+    let links = doc.links();
+    assert_eq!(links.len(), 2, "{links:?}");
+    assert_eq!((links[0].url.as_str(), links[0].start.ch, links[0].end.ch), ("https://example.org/a", 0, 4));
+    assert_eq!(links[0].start.path, start.path);
+    assert_eq!(links[1].url, "https://example.org/cell");
+    assert_eq!(links[1].start.path.len(), 4, "a link inside a table cell: {:?}", links[1].start);
+}
+
+#[test]
+fn the_picture_before_the_caret_is_the_selected_object() {
+    let mut doc = open();
+    assert!(doc.selected_object().unwrap().is_none());
+    let path = fixture().with_file_name("gradient.png");
+    doc.execute("insert.picture", &json!({"path": path.to_string_lossy()})).unwrap();
+    let picture = doc.selected_object().unwrap().expect("the picture just inserted");
+    assert_eq!(picture.kind, "picture");
+    assert!((picture.w - 90.0).abs() < 0.5 && (picture.h - 45.0).abs() < 0.5, "{picture:?}");
+    let hit = doc.object_at(picture.page, picture.x + 10.0, picture.y + 10.0).unwrap().expect("under the pointer");
+    assert_eq!(hit.pos, picture.pos);
 }

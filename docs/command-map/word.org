@@ -1,7 +1,7 @@
 #+TITLE: Command map — word
 #+SUBTITLE: engine storytold/wordcraft @ 56d7f3a0947cefc53e4d79c080929b76865f1523
 
-Summary: visible 635, hidden 77, tool strip 30, with context menu 187
+Summary: visible 636, hidden 77, tool strip 30, with context menu 188
 
 * Commands
 ** Chart Design › Chart Layouts › Add Chart Element
@@ -816,6 +816,7 @@ Summary: visible 635, hidden 77, tool strip 30, with context menu 187
 |-
 | 그림 크기 | Size | | | | | | | | picture | | =picture.size= |
 | 자르기 | Crop | | | | | | | | picture | | =picture.crop= |
+| 그림 자르기 모드 | Crop Picture Mode | | | | | | | | picture | | =ui.crop-picture= |
 
 ** Quick Access Toolbar
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |

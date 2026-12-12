@@ -229,6 +229,17 @@ fn press_target<'e>(env: &'e Env, doc: &Doc, page: Value<'e>, x: f64, y: f64, re
     plist(env, items)
 }
 
+/// The hyperlinks of DOC's body as a list of (START END URL), the positions as in `selection`.
+#[defun]
+fn links<'e>(env: &'e Env, doc: &Doc) -> Result<Value<'e>> {
+    let spans = with_ref(doc, |d| Ok(d.links()))?;
+    let items = spans
+        .iter()
+        .map(|l| env.list((pos_to_lisp(env, &l.start)?, pos_to_lisp(env, &l.end)?, l.url.as_str())))
+        .collect::<Result<Vec<_>>>()?;
+    env.call("list", &items)
+}
+
 /// A number that changes whenever DOC's text, formatting or selection may have: panes compare it
 /// to know when to refresh.
 #[defun]

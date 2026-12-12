@@ -91,6 +91,14 @@ pub struct Press {
     pub object: Option<ObjectInfo>,
 }
 
+/// A run of text that is a hyperlink: its first character, the place after its last, and its target.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LinkSpan {
+    pub start: CharPos,
+    pub end: CharPos,
+    pub url: String,
+}
+
 /// A heading of the body for the outline: `level` 1 is Heading 1.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Heading {
@@ -166,6 +174,20 @@ pub fn caret_command(dir: Direction, unit: Unit) -> Result<&'static str> {
         (Unit::Page, d) => if d.backward() { "caret.pageUp" } else { "caret.pageDown" },
         (Unit::Document, d) => if d.backward() { "caret.docStart" } else { "caret.docEnd" },
     })
+}
+
+/// Whether running command `id` with `params` cannot change the document: moving the caret,
+/// selecting, view commands and the queries the adapter makes after each edit.
+fn leaves_content(id: &str, params: &Value) -> bool {
+    const QUERIES: [&str; 12] = [
+        "edit.undoHistory", "format.state", "review.comments", "review.changes", "review.issues", "review.wordCount",
+        "styles.manage", "styles.list", "styles.inspect", "link.targets", "outline.state", "equation.get",
+    ];
+    const READS_WITHOUT_PARAMS: [&str; 4] = ["layout.section", "table.properties", "file.properties", "file.info"];
+    let empty = params.is_null() || params.as_object().is_some_and(|o| o.is_empty());
+    ["caret.", "select.", "view.", "document."].iter().any(|prefix| id.starts_with(prefix))
+        || QUERIES.contains(&id)
+        || (empty && READS_WITHOUT_PARAMS.contains(&id))
 }
 
 /// The equation command that does what command `id` does in the body, with its parameters, for
@@ -386,9 +408,10 @@ impl WordDoc {
         l.object_at(page, x, y, OBJECT_EDGE).map(|hit| self.object_info(&hit)).transpose()
     }
 
-    /// The picture, shape or text box that is the selection, if one is.
+    /// The picture, shape or text box the object commands act on: the selected one, or the one
+    /// just before a collapsed caret.
     pub fn selected_object(&mut self) -> Result<Option<ObjectInfo>> {
-        let Some((pos, _)) = wordcraft_engine::cmd::objects::object_selection(&self.session) else { return Ok(None) };
+        let Some((pos, _)) = wordcraft_engine::cmd::objects::selected(&self.session) else { return Ok(None) };
         let l = self.session.layout();
         l.object(&pos, self.session.page_hint).map(|hit| self.object_info(&hit)).transpose()
     }
@@ -445,6 +468,39 @@ impl WordDoc {
             };
             Press { kind: "spot", detail: detail.to_string(), object: None }
         }))
+    }
+
+    /// Every hyperlink of the body (table cells included), in document order. A link that runs on
+    /// across several runs is one span.
+    pub fn links(&self) -> Vec<LinkSpan> {
+        let doc = &self.session.doc;
+        let mut spans = Vec::new();
+        for path in doc.para_paths(StoryRef::Body) {
+            let Some(para) = doc.para(StoryRef::Body, &path) else { continue };
+            let mut at = 0;
+            let mut open: Option<(usize, String)> = None;
+            let mut close = |open: &mut Option<(usize, String)>, end: usize, spans: &mut Vec<LinkSpan>| {
+                if let Some((from, url)) = open.take() {
+                    let pos = |off| self.to_char(&Pos { story: StoryRef::Body, path: path.clone(), off });
+                    if let (Ok(start), Ok(end)) = (pos(from), pos(end)) {
+                        spans.push(LinkSpan { start, end, url });
+                    }
+                }
+            };
+            for run in &para.runs {
+                match (&run.props.link, &open) {
+                    (Some(url), Some((_, current))) if url == current => {}
+                    (Some(url), _) => {
+                        close(&mut open, at, &mut spans);
+                        open = Some((at, url.clone()));
+                    }
+                    (None, _) => close(&mut open, at, &mut spans),
+                }
+                at += run.len;
+            }
+            close(&mut open, at, &mut spans);
+        }
+        spans
     }
 
     /// What a selection from `a` to `b` shades, table rows and cells included.
@@ -508,7 +564,7 @@ impl WordDoc {
     /// formatting) and on its caret commands.
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
         self.revision += 1;
-        if !["caret.", "select.", "view."].iter().any(|prefix| id.starts_with(prefix)) {
+        if !leaves_content(id, params) {
             self.content_revision += 1;
         }
         if let Some(refusal) = self.refuse_note(id) {

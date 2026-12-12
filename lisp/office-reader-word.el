@@ -21,6 +21,8 @@
 (require 'office-reader-commands)
 (require 'office-reader-word-dialogs)
 (require 'office-reader-word-panes)
+(require 'office-reader-word-markup)
+(require 'office-reader-word-objects)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
@@ -461,27 +463,36 @@ In edit mode the match is selected."
                             targets)))
     (when (plist-get (plist-get (office-reader-word--paragraph doc pos) :resolved) :numbering)
       (push 'list-item targets))
-    (append (nreverse targets) '(text paragraph))))
+    (delete-dups (append (office-reader-word-objects-targets doc pos)
+                         (nreverse targets) '(text paragraph)))))
 
 (defun office-reader-word-context-targets (page x y)
   "Context targets at X Y of PAGE, nearest first.
-In edit mode a click outside the selection moves the caret there first."
+In edit mode a click outside the selection moves the caret there first, or
+selects the picture, shape or text box it is on."
   (let* ((doc office-reader--doc)
+         (object (office-reader-word-dyn-object-at doc page (float x) (float y)))
          (pos (office-reader-word-dyn-hit doc page (float x) (float y)
                                           (round (car (office-reader-word-dyn-page-size doc page)))))
-         (inside (and (office-reader-editing-p)
+         (inside (and (not object) (office-reader-editing-p)
                       (not (plist-get (office-reader-word--state doc) :collapsed))
                       (cl-some (lambda (r) (and (= (nth 0 r) page)
                                                 (<= (nth 1 r) x (+ (nth 1 r) (nth 3 r)))
                                                 (<= (nth 2 r) y (+ (nth 2 r) (nth 4 r)))))
                                (let ((sel (office-reader-word-dyn-selection doc)))
                                  (office-reader-word-dyn-selection-rects doc (car sel) (cdr sel)))))))
-    (when (and pos (office-reader-editing-p) (not inside))
-      (office-reader-word-dyn-set-selection doc pos pos)
-      (office-reader--apply-result (office-reader-word--state doc)))
-    (append (and inside '(selection))
-            (and pos (office-reader-word--targets-at doc (if inside (cdr (office-reader-word-dyn-selection doc))
-                                                           pos))))))
+    (cond
+     (object
+      (when (office-reader-editing-p) (office-reader-word-objects-select object))
+      (append (office-reader-word-objects-object-targets object)
+              (office-reader-word--targets-at doc (plist-get object :pos))))
+     (t
+      (when (and pos (office-reader-editing-p) (not inside))
+        (office-reader-word-dyn-set-selection doc pos pos)
+        (office-reader--apply-result (office-reader-word--state doc)))
+      (append (and inside '(selection))
+              (and pos (office-reader-word--targets-at
+                        doc (if inside (cdr (office-reader-word-dyn-selection doc)) pos))))))))
 
 (defun office-reader-word-context-entries (targets)
   "Command entries offered for TARGETS in this buffer state, without duplicates."
@@ -659,7 +670,8 @@ to the next note reference.  In view mode, list the notes."
 (defvar-keymap office-reader-word-edit-map
   :doc "User bindings for Word edit mode; they take precedence over generated keys."
   :parent office-reader-word-mode-map
-  "<remap> <yank>" #'office-reader-word-yank)
+  "<remap> <yank>" #'office-reader-word-yank
+  "<down-mouse-1>" #'office-reader-word-mouse-down)
 
 ;;;###autoload
 (define-derived-mode office-reader-word-mode office-reader-mode "Word"
@@ -676,6 +688,8 @@ come from command-map/word.eld; `office-reader-word-mode-map' and
                          (make-composed-keymap office-reader-word-mode-map view)
                          (make-composed-keymap office-reader-word-edit-map edit)))
   (office-reader-setup-input-method)
+  (add-hook 'office-reader-page-decoration-functions #'office-reader-word-markup-decorations nil t)
+  (add-hook 'office-reader-page-decoration-functions #'office-reader-word-objects-decorations nil t)
   (setq-local office-reader-position-function #'office-reader-word--position
               office-reader-restore-position-function #'office-reader-word--restore-position))
 

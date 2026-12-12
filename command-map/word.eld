@@ -1939,6 +1939,11 @@
  :menu ("View" "Show")
  :keys (:emacs "C-c C-e")
  :mode both)
+(:id "ui.crop-picture" :ko "그림 자르기 모드"
+ :en "Crop Picture Mode"
+ :menu ("Picture Format" "Size")
+ :context (picture)
+ :mode edit)
 (:id "ui.zoom-in" :ko "확대"
  :en "Zoom In"
  :menu ("View" "Zoom")
