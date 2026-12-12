@@ -260,9 +260,11 @@ Return the list of files written.  Run in the document's buffer."
         (user-error "No folder %s" dir)))
     (let ((files (funcall (office-reader-save-format-writer entry)
                           (expand-file-name file) merged)))
-      (when (and (not (eq (office-reader-save-format-output entry) 'numbered))
-                 (not (file-exists-p (expand-file-name file))))
+      (unless files
         (error "office-reader: %s wrote no file" (office-reader-save-format-id entry)))
+      (dolist (f files)
+        (unless (file-exists-p f)
+          (error "office-reader: %s did not write %s" (office-reader-save-format-id entry) f)))
       files)))
 
 (defun office-reader-formats--with-extension (entry file)
