@@ -478,6 +478,117 @@ Lists become vectors and nil flags the JSON false."
                              (window-parameters (no-delete-other-windows . t)))))
     buffer))
 
+;;;; PivotTable field list
+
+(defvar-local office-reader-grid-pivot--id nil "Id of the PivotTable a field pane shows.")
+
+(defvar-keymap office-reader-grid-pivot-mode-map
+  :doc "Keys of the PivotTable field list."
+  :parent office-reader-grid-list-mode-map
+  "a" #'office-reader-grid-pivot-add-field
+  "d" #'office-reader-grid-pivot-remove-field
+  "m" #'office-reader-grid-pivot-move-field
+  "RET" #'office-reader-grid-pivot-add-field)
+
+(define-derived-mode office-reader-grid-pivot-mode office-reader-grid-list-mode "Pivot-Fields"
+  "The source fields of a PivotTable and the areas they are in.
+a adds the field at point to an area, d removes it, m moves it.")
+
+(defconst office-reader-grid-pivot--areas '("rows" "columns" "values" "filters")
+  "The areas of a PivotTable layout.")
+
+(defun office-reader-grid-pivot--entries (fields)
+  "Tabulated entries for the pivot FIELDS plists."
+  (mapcar (lambda (f)
+            (list (plist-get f :name)
+                  (vector (plist-get f :name)
+                          (string-join (plist-get f :areas) ", ")
+                          (cond ((eq (plist-get f :date) t) "date")
+                                ((eq (plist-get f :numeric) t) "number")
+                                (t "text"))
+                          (string-join (seq-take (mapcar (lambda (x) (format "%s" x))
+                                                         (plist-get f :samples))
+                                                 3)
+                                       ", "))))
+          fields))
+
+(defun office-reader-grid-pivot--layout-line (info)
+  "One line listing the rows, columns, values and filters of pivot INFO."
+  (mapconcat
+   (lambda (area)
+     (format "%s: %s" (capitalize area)
+             (string-join (mapcar (lambda (item)
+                                    (if (equal area "values")
+                                        (or (plist-get item :name) (plist-get item :field))
+                                      (plist-get item :field)))
+                                  (mapcar (lambda (x) (if (stringp x) (list :field x) x))
+                                          (plist-get info (intern (concat ":" area)))))
+                          ", ")))
+   office-reader-grid-pivot--areas "  "))
+
+(defun office-reader-grid-pivot--refresh (buffer)
+  "Reload the field list in pane BUFFER from the engine."
+  (let* ((grid (buffer-local-value 'office-reader-grid-pane--source buffer))
+         (id (buffer-local-value 'office-reader-grid-pivot--id buffer))
+         (info (with-current-buffer grid (office-reader-grid--call "pivot.fields" (list :pivot id)))))
+    (with-current-buffer buffer
+      (setq tabulated-list-entries (office-reader-grid-pivot--entries (plist-get info :fields))
+            header-line-format (format " %s  %s" (plist-get info :name)
+                                       (office-reader-grid-pivot--layout-line info)))
+      (tabulated-list-print t))))
+
+(defun office-reader-grid-panes-show-pivot-fields (info)
+  "Show the field list of the PivotTable described by INFO in a side pane."
+  (let ((grid (current-buffer))
+        (buffer (get-buffer-create (format "*Grid Pivot Fields: %s*" (buffer-name)))))
+    (with-current-buffer buffer
+      (office-reader-grid-pivot-mode)
+      (setq office-reader-grid-pane--source grid
+            office-reader-grid-pivot--id (plist-get info :id)
+            tabulated-list-format [("Field" 16 t) ("Areas" 14 t) ("Type" 7 t) ("Samples" 0 nil)])
+      (tabulated-list-init-header))
+    (office-reader-grid-pivot--refresh buffer)
+    (display-buffer-in-side-window
+     buffer `((side . right) (slot . 0) (window-width . ,office-reader-grid-pane-width)
+              (window-parameters (no-delete-other-windows . t))))
+    buffer))
+
+(defun office-reader-grid-pivot--field ()
+  "The field name of the entry at point."
+  (or (tabulated-list-get-id) (user-error "No field here")))
+
+(defun office-reader-grid-pivot--run (id params)
+  "Run pivot command ID with PARAMS in the grid and reload the field list."
+  (let ((pane (current-buffer))
+        (grid office-reader-grid-pane--source)
+        (pivot office-reader-grid-pivot--id))
+    (with-current-buffer grid
+      (office-reader-execute id (append (list :pivot pivot) params)))
+    (office-reader-grid-pivot--refresh pane)))
+
+(defun office-reader-grid-pivot-add-field ()
+  "Add the field at point to an area of the PivotTable."
+  (interactive)
+  (let ((field (office-reader-grid-pivot--field))
+        (area (completing-read "Area: " office-reader-grid-pivot--areas nil t)))
+    (office-reader-grid-pivot--run "pivot.addField" (list :field field :area area))))
+
+(defun office-reader-grid-pivot-remove-field ()
+  "Remove the field at point from the PivotTable."
+  (interactive)
+  (office-reader-grid-pivot--run "pivot.removeField"
+                                 (list :field (office-reader-grid-pivot--field))))
+
+(defun office-reader-grid-pivot-move-field ()
+  "Move the field at point between areas."
+  (interactive)
+  (let ((field (office-reader-grid-pivot--field)))
+    (office-reader-grid-pivot--run
+     "pivot.moveField"
+     (list :field field
+           :from (completing-read "From: " office-reader-grid-pivot--areas nil t)
+           :to (completing-read "To: " office-reader-grid-pivot--areas nil t)))))
+
 ;;;; Hook: results of engine commands
 
 (defun office-reader-grid-panes--on-execute (id params result _requests)
@@ -497,6 +608,8 @@ Lists become vectors and nil flags the JSON false."
         (or (plist-get params :cell) (office-reader-grid-active-ref))
         result)
        (office-reader-grid--selection-changed))
+      ((or "pivot.fieldList" "pivot.fields")
+       (office-reader-grid-panes-show-pivot-fields result))
       ("formulas.removeArrows"
        (office-reader-grid-panes-clear-trace)
        (office-reader-grid--selection-changed)))))

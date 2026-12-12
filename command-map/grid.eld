@@ -64,7 +64,7 @@
  (:id "data.validationList" :hidden "query behind the drop-down picker (ui.cell-dropdown)")
  (:id "formulas.functions" :hidden "query behind function-name completion (C-M-i) and the argument hint in the formula bar, and the Insert Function chooser (S-<f3>)")
  (:id "formulas.evaluate" :hidden "query behind the Evaluate Formula dialog")
- (:id "pivot.fields" :hidden "query behind the PivotTable Fields pane")
+ (:id "pivot.fields" :hidden "same query as pivot.fieldList, which opens the PivotTable Fields pane (a add, d remove, m move)")
  (:id "pivot.list" :hidden "read-only engine query used by the adapter")
  (:id "macro.list" :hidden "query behind the Macros dialog")
  (:id "macro.get" :hidden "query behind the Macros dialog")

@@ -919,3 +919,28 @@
                                                   office-reader-grid--layout r 0)))
                                 '(1 2 3 4))))
         (should (equal hidden '(2 4)))))))
+
+;;;; PivotTable field list
+
+(ert-deftest orgrid-pivot-field-list-pane-lists-fields-and-edits-the-layout ()
+  (orgrid-test--require-module)
+  (let ((file (orgrid-test--built
+               '(("A1" "Region") ("B1" "Item") ("C1" "Sales") ("A2" "East") ("B2" "Pen")
+                 ("C2" "10") ("A3" "West") ("B3" "Pen") ("C3" "20"))
+               '("insert.pivotTable" :source "Sheet1!$A$1:$C$3" :destination "Sheet1!E2"))))
+    (orgrid-test--visiting file
+      (orgrid-test--keys "C-x C-q")
+      (office-reader-grid--call "selection.set" (list :range "E2"))
+      (office-reader-grid--selection-changed)
+      (office-reader-execute "pivot.fieldList")
+      (let ((pane (get-buffer (format "*Grid Pivot Fields: %s*" (buffer-name)))))
+        (should pane)
+        (with-current-buffer pane
+          (should (equal (mapcar #'car tabulated-list-entries) '("Region" "Item" "Sales")))
+          (goto-char (point-min))
+          (cl-letf (((symbol-function 'completing-read) (lambda (&rest _) "rows")))
+            (office-reader-grid-pivot-add-field))
+          (should (equal (aref (cadr (assoc "Region" tabulated-list-entries)) 1) "rows"))
+          (should (string-match-p "Rows: Region" header-line-format))
+          (office-reader-grid-pivot-remove-field)
+          (should (equal (aref (cadr (assoc "Region" tabulated-list-entries)) 1) "")))))))
