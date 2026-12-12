@@ -380,3 +380,38 @@ fn document_text_covers_every_story() {
     }
     assert!(text.starts_with("Report Title") || text.contains("Report Title"));
 }
+
+#[test]
+fn preedit_metrics_measure_the_composition_in_the_text_face() {
+    let mut doc = open();
+    let narrow = doc.preedit("ii").unwrap().expect("metrics in a horizontal body paragraph");
+    let wide = doc.preedit("WW").unwrap().expect("metrics");
+    assert_eq!(narrow.advances.len(), 3, "an advance before each character and after the last");
+    assert_eq!(narrow.advances[0], 0.0);
+    assert!(narrow.advances.windows(2).all(|w| w[1] > w[0]), "{:?}", narrow.advances);
+    assert!(wide.advances[2] > narrow.advances[2] * 1.5, "W is wider than i: {:?} vs {:?}", wide.advances, narrow.advances);
+    let cjk = doc.preedit("가나").unwrap().expect("metrics");
+    assert!(cjk.advances[2] > narrow.advances[2], "{:?}", cjk.advances);
+    let caret = doc.caret_rect(&focus(&doc)).unwrap().expect("caret");
+    assert_eq!(narrow.page, caret.page);
+    assert!((narrow.x - caret.x).abs() < 0.01, "the composition starts at the caret");
+    assert!(narrow.baseline > caret.y && narrow.baseline < caret.y + caret.h, "baseline {} within the caret bar", narrow.baseline);
+    assert!(narrow.size > 4.0 && !narrow.family.is_empty());
+    assert!(doc.preedit("").unwrap().is_none(), "no composition, no metrics");
+}
+
+#[test]
+fn preedit_metrics_follow_the_story_the_caret_is_in() {
+    let mut doc = open();
+    doc.execute("insert.editFooter", &json!({})).unwrap();
+    let m = doc.preedit("ab").unwrap().expect("a footer has metrics");
+    let caret = doc.caret_rect(&focus(&doc)).unwrap().expect("caret");
+    assert!((m.x - caret.x).abs() < 0.01 && (m.baseline - caret.y) < caret.h && m.baseline > caret.y);
+}
+
+#[test]
+fn no_preedit_metrics_in_an_equation() {
+    let mut doc = open();
+    doc.execute("insert.equation", &json!({"linear": "x"})).unwrap();
+    assert!(doc.preedit("ab").unwrap().is_none());
+}

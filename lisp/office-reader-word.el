@@ -27,6 +27,7 @@
 (declare-function office-reader-word-dyn-render-page-view "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-text "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-outline "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-preedit "office-reader-word-dyn" (doc text))
 (declare-function office-reader-word-dyn-hit "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-caret-rect "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-selection-rects "office-reader-word-dyn")
@@ -213,6 +214,15 @@ It holds the changed pages, the page count and the edit state."
   (string-match-p "\\.docx\\'" (downcase (or buffer-file-name ""))))
 (cl-defmethod office-reader-backend-state ((_ (eql word)) doc)
   (office-reader-word--state doc))
+
+(cl-defmethod office-reader-backend-preedit-layout ((_ (eql word)) doc text)
+  (when-let* ((json (office-reader-word-dyn-preedit doc text)))
+    (let ((layout (json-parse-string json :object-type 'plist :array-type 'array)))
+      (list :page (plist-get layout :page) :x (plist-get layout :x)
+            :baseline (plist-get layout :baseline) :size (plist-get layout :size)
+            :family (plist-get layout :family) :weight (plist-get layout :weight)
+            :italic (eq (plist-get layout :italic) t)
+            :advances (plist-get layout :advances)))))
 
 (cl-defmethod office-reader-backend-hit-test ((_ (eql word)) doc page x y extend)
   (when-let* ((pos (office-reader-word-dyn-hit doc page (float x) (float y)
@@ -652,6 +662,7 @@ come from command-map/word.eld; `office-reader-word-mode-map' and
     (office-reader-setup 'word
                          (make-composed-keymap office-reader-word-mode-map view)
                          (make-composed-keymap office-reader-word-edit-map edit)))
+  (office-reader-setup-input-method)
   (setq-local office-reader-position-function #'office-reader-word--position
               office-reader-restore-position-function #'office-reader-word--restore-position))
 

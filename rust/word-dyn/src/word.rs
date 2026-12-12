@@ -14,10 +14,13 @@ use std::time::{Duration, Instant};
 
 use office_common::text::{byte_to_char, char_to_byte};
 use serde_json::{Value, json};
-use wordcraft_doc::{Document, InlineObject, Path, PartKind, Pos, StoryRef};
+use wordcraft_doc::{Document, InlineObject, Paragraph, Path, PartKind, Pos, StoryRef, para_block};
 use wordcraft_engine::{Registry, Selection, Session};
 use wordcraft_layout::{DocLayout, Page, ParaLayout, Placed};
 use wordcraft_render::RenderOptions;
+
+/// The page width the composition is measured on, wide enough that its text never wraps.
+const SCRATCH_PAGE_WIDTH: f32 = 20_000.0;
 
 pub type Result<T> = std::result::Result<T, String>;
 
@@ -40,6 +43,21 @@ pub struct PageRect {
     pub y: f32,
     pub w: f32,
     pub h: f32,
+}
+
+/// An input method's composition laid out where the caret is: the face and size of the text typed
+/// there, the baseline (page points) and the distance from the composition's start to the left
+/// of each character and past the last, `advances.len() == chars + 1`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Preedit {
+    pub page: usize,
+    pub x: f32,
+    pub baseline: f32,
+    pub size: f32,
+    pub family: String,
+    pub weight: f32,
+    pub italic: bool,
+    pub advances: Vec<f32>,
 }
 
 /// A heading of the body for the outline: `level` 1 is Heading 1.
@@ -263,6 +281,49 @@ impl WordDoc {
         let pos = self.to_byte(pos)?;
         let l = self.session.layout();
         Ok(l.caret_on(&pos, self.session.page_hint).map(|c| PageRect { page: c.page, x: c.x, y: c.top, w: c.width, h: c.height }))
+    }
+
+    /// Lay `text` out as the composition at the caret. `None` when there is none to draw: no text,
+    /// an equation being edited, turned text, or no caret in view.
+    pub fn preedit(&mut self, text: &str) -> Result<Option<Preedit>> {
+        if text.is_empty() || self.session.math.is_some() {
+            return Ok(None);
+        }
+        let focus = self.session.sel.focus.clone();
+        let hint = self.session.page_hint;
+        let l = self.session.layout();
+        let (Some(caret), Some((run, baseline))) = (l.caret_on(&focus, hint), l.typing_style(&focus, hint)) else {
+            return Ok(None);
+        };
+        let mut scratch = self.session.doc.clone();
+        let mut para = Paragraph::with_text(text, self.session.typing_props());
+        if let Some(style) = self.session.doc.para_at(&focus).and_then(|p| p.props.style.clone()) {
+            para.props.style = Some(style);
+        }
+        scratch.body = vec![para_block(para)];
+        scratch.parts.clear();
+        scratch.last_section.page_w = SCRATCH_PAGE_WIDTH;
+        scratch.last_section.margin_left = 0.0;
+        scratch.last_section.margin_right = 0.0;
+        let placed = wordcraft_layout::layout(&scratch, &mut wordcraft_layout::LayoutCache::default(), &wordcraft_layout::LayoutOptions::default());
+        let mut advances = Vec::new();
+        let mut off = 0;
+        for c in text.chars().map(Some).chain([None]) {
+            let at = placed.caret_on(&Pos::body(0, off), 0).ok_or("the composition has no caret")?;
+            advances.push(at.x - placed.caret_on(&Pos::body(0, 0), 0).map_or(0.0, |c| c.x));
+            off += c.map_or(0, char::len_utf8);
+        }
+        let face = run.requested_face.get();
+        Ok(Some(Preedit {
+            page: caret.page,
+            x: caret.x,
+            baseline,
+            size: run.size,
+            family: face.family.clone(),
+            weight: face.weight,
+            italic: face.italic,
+            advances,
+        }))
     }
 
     /// What a selection from `a` to `b` shades, table rows and cells included.

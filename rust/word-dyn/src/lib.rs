@@ -13,6 +13,7 @@ use std::path::Path as FsPath;
 
 use emacs::{Env, IntoLisp, Result, Value, Vector, defun};
 use office_common::{guard, with_mut, with_ref};
+use serde_json::json;
 use wordcraft_doc::StoryRef;
 
 use crate::word::{CharPos, Direction, PageRect, Unit, WordDoc};
@@ -163,6 +164,19 @@ fn caret_rect<'e>(env: &'e Env, doc: &Doc, pos: Value<'e>) -> Result<Value<'e>> 
         Some(r) => rect_to_lisp(env, &r),
         None => ().into_lisp(env),
     }
+}
+
+/// TEXT laid out as an input method's composition at the caret of DOC, as a JSON object with
+/// `page`, `x` and `baseline` (page points), `size`, `family`, `weight`, `italic` and `advances`
+/// (points from the composition's start to the left of each character and past the last); nil
+/// when there is nothing to draw (empty TEXT, an equation, turned text).
+#[defun]
+fn preedit(doc: &Doc, text: String) -> Result<Option<String>> {
+    Ok(with_mut(doc, |d| d.preedit(&text))?.map(|p| {
+        json!({"page": p.page, "x": p.x, "baseline": p.baseline, "size": p.size, "family": p.family,
+               "weight": p.weight, "italic": p.italic, "advances": p.advances})
+        .to_string()
+    }))
 }
 
 /// What a selection from A to B shades in DOC: a list of (PAGE X Y W H) in points.

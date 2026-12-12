@@ -133,6 +133,30 @@
                                                                            '(:page 0 :x 1 :y 1 :height 1)
                                                                            nil nil)))))
 
+(ert-deftest orc-edit-svg-draws-preedit-with-the-engines-metrics ()
+  (let* ((layout '(:page 0 :x 10.0 :baseline 28.0 :size 12.0 :family "Source Serif 4"
+                   :weight 700.0 :italic t :advances [0.0 5.0 11.0 14.0]))
+         (svg (office-reader-edit-svg '(png . "x") 200 100 2.0 0
+                                      '(:page 0 :x 10.0 :y 20.0 :height 10.0) nil "abc"
+                                      nil nil layout 1)))
+    (should (string-match-p "font-family=\"Source Serif 4\"" svg))
+    (should (string-match-p "font-size=\"24.0\"" svg))
+    (should (string-match-p "font-weight=\"700\"" svg))
+    (should (string-match-p "font-style=\"italic\"" svg))
+    (should (string-match-p "x=\"20.0\" y=\"56.0\"" svg))
+    (should (string-match-p "textLength=\"28.0\"" svg))
+    ;; The caret stands where the input method's cursor is: after character 1.
+    (should (string-match-p "class=\"caret\" x=\"30.0\"" svg))))
+
+(ert-deftest orc-preedit-cursor-defaults-to-the-end ()
+  (let ((svg (office-reader-edit-svg '(png . "x") 200 100 2.0 0
+                                     '(:page 0 :x 10.0 :y 20.0 :height 10.0) nil "abc"
+                                     nil nil
+                                     '(:page 0 :x 10.0 :baseline 28.0 :size 12.0 :family "F"
+                                       :weight 400.0 :italic nil :advances [0.0 5.0 11.0 14.0]))))
+    (should (string-match-p "class=\"caret\" x=\"48.0\"" svg))
+    (should-not (string-match-p "font-style" svg))))
+
 (ert-deftest orc-edit-svg-draws-search-highlights-of-the-page ()
   (let ((svg (office-reader-edit-svg '(png . "x") 100 100 2.0 1 nil nil nil
                                      '((:page 1 :bounds (:x 5.0 :y 6.0 :width 7.0 :height 8.0))
