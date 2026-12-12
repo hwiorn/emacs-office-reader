@@ -985,6 +985,7 @@ refuse with a user-error that asks for something the page lacks."
 (provide 'office-reader-pdf-test)
 (ert-deftest orp-copy-page-text-puts-the-page-text-on-the-kill-ring ()
   "The page HTML is read in the document buffer, not in a temporary one."
+  (orp-test--require-module)
   (orp-test--visiting (orp-test--copy "korean-chrome.pdf")
     (let ((kill-ring nil))
       (office-reader-copy-page-text)
