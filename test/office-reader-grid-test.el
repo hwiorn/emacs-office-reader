@@ -1030,3 +1030,23 @@
       (orgrid-test--keys "C-n")
       (should-not (office-reader-grid-chart-selected))
       (should (string-match-p "\\`Cell" (with-current-buffer pane (buffer-string)))))))
+
+;;;; Sheet tabs
+
+(ert-deftest orgrid-tab-colour-is-drawn-and-tabs-drag-to-move-or-copy ()
+  (orgrid-test--require-module)
+  (orgrid-test--visiting (orgrid-test--copy "multisheet.xlsx")
+    (orgrid-test--keys "C-x C-q")
+    (should (eq (get-text-property 1 'face (office-reader-grid--tab-line))
+                'tab-line-tab-current))
+    (office-reader-execute "sheet.tabColor" (list :sheet 0 :color "FF0000"))
+    (let ((face (get-text-property 1 'face (office-reader-grid--tab-line))))
+      (should (equal (plist-get face :background) "#FF0000"))
+      (should (equal (plist-get face :foreground) "#ffffff")))
+    (let* ((names (lambda () (mapcar (lambda (s) (aref s 0))
+                                     (office-reader-grid-dyn-sheets office-reader--doc))))
+           (before (funcall names)))
+      (office-reader-grid-move-sheet 0 1 nil)
+      (should (equal (funcall names) (list (nth 1 before) (nth 0 before)))))
+    (office-reader-grid-move-sheet 0 1 t)
+    (should (= (length (office-reader-grid-dyn-sheets office-reader--doc)) 3))))

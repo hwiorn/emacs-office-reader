@@ -453,6 +453,6 @@ fn chart_detail_lists_series_ranges_and_settings() {
     assert_eq!(detail["kind"], "ColumnClustered");
     let series = detail["series"].as_array().unwrap();
     assert_eq!(series.len(), 1);
-    assert!(series[0]["values"].as_str().unwrap().contains("D2:D4"), "{series:?}");
+    assert!(series[0]["values"].as_str().unwrap().contains("$B$2:$B$4"), "{series:?}");
     assert!(doc.chart_detail(0, 5).is_err());
 }

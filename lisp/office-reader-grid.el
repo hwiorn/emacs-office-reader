@@ -550,6 +550,18 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
         (setq pos next)))
     strip))
 
+(defun office-reader-grid--tab-face (current color)
+  "Face of a sheet tab; CURRENT marks the active sheet, COLOR is its #RRGGBB tab colour or nil."
+  (let ((base (if current 'tab-line-tab-current 'tab-line-tab)))
+    (if (null color)
+        base
+      (list :inherit base :background color
+            :foreground (if (> (apply #'+ (mapcar (lambda (v) (/ v 257)) (color-values color)))
+                               380)
+                            "#000000"
+                          "#ffffff")
+            :weight (if current 'bold 'normal)))))
+
 (defun office-reader-grid--tab-line ()
   "Tab line: clickable sheet tabs, a new-sheet button and the tool strip."
   (if (not office-reader--doc)
@@ -558,10 +570,11 @@ Office cut/copy under CUA (C-x, C-c) act only then; see
       (dolist (s (office-reader-grid-dyn-sheets office-reader--doc))
         (when (eq (aref s 1) 'visible)
           (push (propertize (format " %s " (aref s 0))
-                            'face (if (= i office-reader-grid--sheet) 'tab-line-tab-current 'tab-line-tab)
+                            'face (office-reader-grid--tab-face (= i office-reader-grid--sheet)
+                                                                (aref s 3))
                             'office-reader-grid-sheet i
                             'mouse-face 'tab-line-highlight
-                            'help-echo "mouse-1: activate, mouse-3: sheet menu")
+                            'help-echo "mouse-1: activate, drag: move (with Ctrl: copy), mouse-3: sheet menu")
                 tabs)
           (push (propertize "│" 'face 'tab-line) tabs))
         (setq i (1+ i)))
@@ -1917,6 +1930,27 @@ The drag starts inside the selection; the selection follows its cells."
            (office-reader-grid-activate-sheet
             (office-reader-grid--event-prop event 'office-reader-grid-sheet))))))
 
+(defun office-reader-grid--tab-at (posn)
+  "Sheet index of the tab under POSN, a tab-line position, or nil."
+  (when-let* ((str (posn-string posn)))
+    (get-text-property (cdr str) 'office-reader-grid-sheet (car str))))
+
+(defun office-reader-grid-move-sheet (from to copy)
+  "Move the sheet FROM (an index) to index TO, or put a copy there when COPY."
+  (office-reader-grid--in-grid
+    (office-reader--require-editing)
+    (office-reader-grid--mutate "sheet.move" (list :sheet from :to to :copy (if copy t :false)))))
+
+(defun office-reader-grid-tab-drag (event)
+  "Drag of a sheet tab at EVENT: dropped on another tab it moves there (Ctrl copies)."
+  (interactive "e")
+  (with-current-buffer (window-buffer (posn-window (event-start event)))
+    (let ((from (office-reader-grid--tab-at (event-start event)))
+          (to (office-reader-grid--tab-at (event-end event))))
+      (cond ((or (null from) (null to)) nil)
+            ((= from to) (office-reader-grid-activate-sheet from))
+            (t (office-reader-grid-move-sheet from to (memq 'control (event-modifiers event))))))))
+
 (defun office-reader-grid-tab-wheel (event)
   "Wheel over the sheet tabs at EVENT: next or previous sheet."
   (interactive "e")
@@ -2067,6 +2101,8 @@ The drag starts inside the selection; the selection follows its cells."
   "<header-line> <wheel-down>" #'office-reader-grid-mouse-wheel
   "<header-line> <wheel-up>" #'office-reader-grid-mouse-wheel
   "<tab-line> <mouse-1>" #'office-reader-grid-tab-mouse
+  "<tab-line> <drag-mouse-1>" #'office-reader-grid-tab-drag
+  "<tab-line> <C-drag-mouse-1>" #'office-reader-grid-tab-drag
   "<tab-line> <down-mouse-3>" #'office-reader-grid-context-menu
   "<tab-line> <mouse-3>" #'ignore
   "<tab-line> <wheel-down>" #'office-reader-grid-tab-wheel
