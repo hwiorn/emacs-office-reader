@@ -890,7 +890,7 @@ RAW-OPEN names the opening marker in errors."
 (defun office-reader-org-template--w-picture-width (file)
   "Width in points of the picture FILE: its size, at most the text width."
   (min office-reader-org-export-text-width
-       (* 0.75 (car (office-reader-org-export--image-size file)))))
+       (* 0.75 (car (office-reader-org-export-image-size file)))))
 
 (defun office-reader-org-template--w-var (w node scope)
   "Fill the variable placeholder NODE of W in SCOPE."
@@ -1221,7 +1221,7 @@ The merged document replaces W's document."
     (unless file
       (office-reader-org-template--error "no picture for {{img:%s}}" name))
     (pcase-let* ((`(,x ,y ,w ,h) (append (plist-get container :box) nil))
-                 (`(,pw . ,ph) (office-reader-org-export--image-size file))
+                 (`(,pw . ,ph) (office-reader-org-export-image-size file))
                  (scale (min (/ w (float pw)) (/ h (float ph))))
                  (iw (* pw scale)) (ih (* ph scale)))
       (office-reader-org-template--d-exec
@@ -1505,7 +1505,7 @@ Return (KIND NAME OPEN-RAW CLOSE-RAW) with KIND `section', `if' or `unless'."
   "Replace the cell at COLUMN and ROW of G by the picture {{img:NAME}}."
   (let ((file (office-reader-org-template--image-file scope name (office-reader-org-template--g-ctx g))))
     (unless file (office-reader-org-template--error "no picture for {{img:%s}}" name))
-    (pcase-let* ((`(,pw . ,ph) (office-reader-org-export--image-size file))
+    (pcase-let* ((`(,pw . ,ph) (office-reader-org-export-image-size file))
                  (scale (min 1.0 (/ 200.0 pw))))
       (office-reader-org-template--g-write-row g column row (list ""))
       (office-reader-org-template--g-exec

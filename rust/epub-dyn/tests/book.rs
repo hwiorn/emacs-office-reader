@@ -347,6 +347,7 @@ fn new_book_has_chapters_navigation_and_validates() {
         )
     };
     let seed = office_reader_epub_dyn::seed::Seed {
+        version: "3.0".into(),
         title: "제목 Title".into(),
         language: "ko".into(),
         identifier: "urn:uuid:1".into(),
@@ -367,8 +368,44 @@ fn new_book_has_chapters_navigation_and_validates() {
 }
 
 #[test]
+fn new_epub2_book_has_an_ncx_and_no_navigation_document() {
+    let page = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>t</title></head><body><h1 id=\"a\">One</h1></body></html>";
+    let seed = office_reader_epub_dyn::seed::Seed {
+        version: "2.0".into(),
+        title: "Title".into(),
+        language: "en".into(),
+        identifier: "urn:uuid:2".into(),
+        creators: vec![],
+        chapters: vec![page.into()],
+        nav_list: "<navPoint id=\"n1\" playOrder=\"1\"><navLabel><text>One</text></navLabel><content src=\"text/chapter-1.xhtml#a\"/></navPoint>".into(),
+        stylesheet: String::new(),
+    };
+    let book = Book::from_bytes(office_reader_epub_dyn::seed::build(&seed).unwrap()).unwrap();
+    assert_eq!(book.metadata().version, "2.0");
+    assert_eq!(book.toc().iter().map(|n| n.label.as_str()).collect::<Vec<_>>(), ["One"]);
+    let errors: Vec<_> = book.validate(None).unwrap().into_iter().filter(|f| f.severity == Severity::Error).collect();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+#[test]
+fn new_book_with_an_unknown_version_is_an_error() {
+    let seed = office_reader_epub_dyn::seed::Seed {
+        version: "4.0".into(),
+        title: "t".into(),
+        language: "en".into(),
+        identifier: "i".into(),
+        creators: vec![],
+        chapters: vec!["x".into()],
+        nav_list: String::new(),
+        stylesheet: String::new(),
+    };
+    assert!(office_reader_epub_dyn::seed::build(&seed).unwrap_err().contains("is not 2.0 or 3.0"));
+}
+
+#[test]
 fn new_book_without_chapters_is_an_error() {
     let seed = office_reader_epub_dyn::seed::Seed {
+        version: "3.0".into(),
         title: "t".into(),
         language: "en".into(),
         identifier: "i".into(),

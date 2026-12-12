@@ -5,8 +5,13 @@
 # orgmk does for HTML and PDF: an output newer than its Org file is left
 # alone, so only stale files are rebuilt.
 #
-#   FORMAT   docx pdf pptx xlsx epub hwpx hwp (none: the #+EXPORT_FORMAT:
-#            keyword of each file)
+#   FORMAT   a target of office-reader-org-export-targets: docx docm dotx dotm
+#            odt ott fodt rtf html md txt tex xml wordml2003 pdf png pptx ppsx
+#            potx slides-pdf notes-pdf handouts-pdf slides-png slides-jpg
+#            slides-gif outline-md outline-rtf outline-txt xlsx xlsm xltx xltm
+#            csv tsv xlsx-json xlsx-html xlsx-pdf epub epub2 epub3 hwpx hwp
+#            hwp-pdf hwp-html hwp-txt (none: the #+EXPORT_FORMAT: keyword of
+#            each file)
 #   PATH     an Org file, or with -r a directory searched for *.org files
 #   -r       recurse into directories
 #   -f       rebuild even when the output is up to date
@@ -18,10 +23,13 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 lisp="$here/../lisp"
 emacs=${EMACS:-emacs}
-formats="docx pdf pptx xlsx epub hwpx hwp"
+formats="docx docm dotx dotm odt ott fodt rtf html md txt tex xml wordml2003 pdf png
+ pptx ppsx potx slides-pdf notes-pdf handouts-pdf slides-png slides-jpg slides-gif
+ outline-md outline-rtf outline-txt xlsx xlsm xltx xltm csv tsv xlsx-json xlsx-html
+ xlsx-pdf epub epub2 epub3 hwpx hwp hwp-pdf hwp-html hwp-txt"
 recursive=0 force=0 dry=0 wanted="" paths=""
 
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 for arg in "$@"; do
   case "$arg" in
@@ -41,9 +49,42 @@ done
 [ -n "$paths" ] || usage
 
 status=0
+# The extension a target writes, and for the targets that write one file per page,
+# slide or table the glob that finds them.
+extension() {
+  case "$1" in
+    slides-pdf|notes-pdf|handouts-pdf|xlsx-pdf|hwp-pdf) echo pdf ;;
+    slides-png) echo png ;;
+    slides-jpg) echo jpg ;;
+    slides-gif) echo gif ;;
+    outline-md) echo md ;;
+    outline-rtf) echo rtf ;;
+    outline-txt) echo txt ;;
+    xlsx-json) echo json ;;
+    xlsx-html|hwp-html) echo html ;;
+    hwp-txt) echo txt ;;
+    epub2|epub3) echo epub ;;
+    wordml2003) echo xml ;;
+    *) echo "$1" ;;
+  esac
+}
+
+output_of() { # FILE FORMAT: the file whose age says whether the target is current
+  base=${1%.org}
+  ext=$(extension "$2")
+  case "$2" in
+    png|slides-png|slides-jpg|csv|tsv)
+      for candidate in "$base"-*."$ext"; do
+        [ -e "$candidate" ] && { echo "$candidate"; return; }
+      done
+      echo "$base-1.$ext" ;;
+    *) echo "$base.$ext" ;;
+  esac
+}
+
 build() { # FILE FORMAT
   file=$1 format=$2
-  out="${file%.org}.$format"
+  out=$(output_of "$file" "$format")
   if [ "$force" = 0 ] && [ -e "$out" ] && [ ! "$file" -nt "$out" ]; then
     echo "$out is up to date"
     return

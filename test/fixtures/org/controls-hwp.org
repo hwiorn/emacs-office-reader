@@ -1,0 +1,10 @@
+#+TITLE: HWP controls
+#+HWP_PAGE_SIZE: A5
+#+HWP_ORIENTATION: landscape
+#+HWP_MARGINS: 2cm
+#+HWP_FONT: Noto Serif KR
+#+HWP_FONT_SIZE: 14
+
+* First
+#+ATTR_HWP: :align right
+Right aligned.

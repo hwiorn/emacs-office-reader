@@ -53,3 +53,10 @@ Test material from the engines (EPUB and PDF)
   its automation, cos, sign, annot and render test suites.
 - Origin and licence per file: test/fixtures/epub/SOURCES.md, test/fixtures/pdf/SOURCES.md.
   Inventory of the upstream cases: docs/plans/2026-12-12-upstream-test-port.md.
+
+Syntax reference
+----------------
+- org-mode-ox-odt (https://github.com/kjambunathan/org-mode-ox-odt) -- GPL-3.0-or-later.
+  The `#+ODT_*` keywords and `#+ATTR_ODT:` attributes the Org export accepts follow
+  its manual.  No code or sample file was copied; test/fixtures/org/SOURCES.md
+  records the origin of the fixtures.

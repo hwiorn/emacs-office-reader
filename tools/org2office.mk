@@ -20,3 +20,29 @@ ORG2OFFICE ?= $(dir $(lastword $(MAKEFILE_LIST)))org2office
 	$(ORG2OFFICE) -f hwpx $<
 %.hwp: %.org
 	$(ORG2OFFICE) -f hwp $<
+%.docm: %.org
+	$(ORG2OFFICE) -f docm $<
+%.dotx: %.org
+	$(ORG2OFFICE) -f dotx $<
+%.odt: %.org
+	$(ORG2OFFICE) -f odt $<
+%.rtf: %.org
+	$(ORG2OFFICE) -f rtf $<
+%.html: %.org
+	$(ORG2OFFICE) -f html $<
+%.md: %.org
+	$(ORG2OFFICE) -f md $<
+%.txt: %.org
+	$(ORG2OFFICE) -f txt $<
+%.tex: %.org
+	$(ORG2OFFICE) -f tex $<
+%.ppsx: %.org
+	$(ORG2OFFICE) -f ppsx $<
+%.xlsm: %.org
+	$(ORG2OFFICE) -f xlsm $<
+%.csv: %.org
+	$(ORG2OFFICE) -f csv $<
+%.tsv: %.org
+	$(ORG2OFFICE) -f tsv $<
+
+# Targets that share an extension are built by name: org2office -f slides-pdf FILE.org
