@@ -32,6 +32,7 @@
 (declare-function office-reader-word-dyn-text "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-outline "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-preedit "office-reader-word-dyn" (doc text))
+(declare-function office-reader-word-dyn-take-ui-requests "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-revision "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-content-revision "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-object-at "office-reader-word-dyn")
