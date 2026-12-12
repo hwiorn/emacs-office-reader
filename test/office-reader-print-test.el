@@ -85,6 +85,8 @@
       (should-error (office-reader-print "9" 1 nil) :type 'user-error))))
 
 (ert-deftest orpt-every-pdf-format-prints ()
+  ;; The job's pages are counted with the PDF module.
+  (orv-require 'pdf)
   (dolist (spec '((hwp "hwp/multipage3.hwpx" "2" 1) (word "word/sample.docx" "1-2" 2)
                   (grid "grid/multisheet.xlsx" "" 1) (deck "deck/sample.pptx" "1-3" 3)))
     (pcase-let ((`(,format ,fixture ,range ,want) spec))

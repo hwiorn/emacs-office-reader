@@ -52,6 +52,7 @@
       (should (string-match-p "인용문입니다" (office-reader-word-dyn-text doc))))))
 
 (ert-deftest ore-docx-lists-tables-and-math ()
+  (ore-test--module 'word)
   (let* ((doc (office-reader-word-dyn-open (ore-test--docx)))
          (lines (ore-test--lines (office-reader-word-dyn-text doc))))
     (should (member "사과 apple" lines))
