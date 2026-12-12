@@ -416,3 +416,28 @@ fn new_book_without_chapters_is_an_error() {
     };
     assert!(office_reader_epub_dyn::seed::build(&seed).unwrap_err().contains("at least one chapter"));
 }
+
+#[test]
+fn spine_item_and_cover_edits_are_undoable_steps() {
+    let mut book = open("epub3-ko.epub");
+    let before = book.spine()[0].clone();
+    assert!(before.linear);
+    book.set_spine_item(0, false, &["page-spread-right".into()]).unwrap();
+    let after = book.spine()[0].clone();
+    assert!(!after.linear);
+    assert_eq!(after.properties, ["page-spread-right"]);
+    assert_eq!(book.undo_labels()[0], "Edit chapter properties");
+    book.undo().unwrap();
+    assert_eq!(book.spine()[0].linear, before.linear);
+    assert_eq!(book.spine()[0].properties, before.properties);
+    assert!(book.set_spine_item(99, true, &[]).is_err());
+
+    assert_eq!(book.cover().unwrap(), None);
+    let image = "EPUB/media/file0.png".to_string();
+    book.set_cover(Some(&image)).unwrap();
+    assert_eq!(book.cover().unwrap(), Some(image));
+    assert_eq!(book.undo_labels()[0], "Set cover");
+    book.undo().unwrap();
+    assert_eq!(book.cover().unwrap(), None);
+    assert!(book.set_cover(Some("nowhere.png")).is_err());
+}

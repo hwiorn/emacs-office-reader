@@ -321,6 +321,28 @@ fn set_metadata(env: &Env, doc: Value<'_>, plist: Value<'_>) -> Result<()> {
     with_mut(handle(doc)?, |b| b.set_metadata(&changes))
 }
 
+/// Set whether spine item INDEX of DOC is linear, and its spine properties
+/// (a list of strings such as "page-spread-left").
+#[defun]
+fn set_spine_item(env: &Env, doc: Value<'_>, index: usize, linear: Value<'_>, properties: Value<'_>) -> Result<()> {
+    let properties = string_list(env, properties)?;
+    with_mut(handle(doc)?, |b| b.set_spine_item(index, linear.is_not_nil(), &properties))
+}
+
+/// Archive path of the cover image of DOC, or nil.
+#[defun]
+fn cover<'e>(env: &'e Env, doc: Value<'_>) -> Result<Value<'e>> {
+    let cover = with_ref(handle(doc)?, |b| b.cover())?;
+    opt_string(env, cover.as_deref())
+}
+
+/// Make the image at archive path PATH the cover of DOC; nil removes the cover.
+#[defun]
+fn set_cover(env: &Env, doc: Value<'_>, path: Value<'_>) -> Result<()> {
+    let path: Option<String> = if path.is_not_nil() { Some(path.into_rust()?) } else { None };
+    with_mut(handle(doc)?, |b| b.set_cover(path.as_deref()))
+}
+
 /// Split spine item INDEX of DOC at byte OFFSET of its XHTML (UTF-8, as
 /// returned by `chapter-xhtml'); return the spine index of the second part.
 /// Spine, manifest, nav, NCX and links are updated.

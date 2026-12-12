@@ -426,6 +426,90 @@ impl Book {
         })
     }
 
+    /// Set whether spine item `index` is read in sequence and its spine
+    /// `properties` (`page-spread-left`, ...).
+    pub fn set_spine_item(&mut self, index: usize, linear: bool, properties: &[String]) -> Result<(), String> {
+        self.chapter_path(index)?;
+        self.edit(Some("Edit chapter properties"), |book| {
+            let mut opf = book.opf()?;
+            let itemref = *itemrefs(&opf).get(index).ok_or("spine and package disagree")?;
+            if linear {
+                opf.remove_attr(itemref, "linear");
+            } else {
+                opf.set_attr(itemref, "linear", "no");
+            }
+            if properties.is_empty() {
+                opf.remove_attr(itemref, "properties");
+            } else {
+                opf.set_attr(itemref, "properties", &properties.join(" "));
+            }
+            book.put_opf(&opf);
+            Ok(())
+        })
+    }
+
+    /// Archive path of the cover image: the manifest item with the
+    /// `cover-image` property, else the item the EPUB 2 `cover` meta names.
+    pub fn cover(&self) -> Result<Option<String>, String> {
+        let opf = self.opf()?;
+        let items = package_items(&opf, &self.opf_path);
+        if let Some(item) = items.iter().find(|i| i.properties.split_whitespace().any(|p| p == "cover-image")) {
+            return Ok(Some(item.path.clone()));
+        }
+        let named = opf.child_by_local(opf.root, "metadata").and_then(|metadata| {
+            opf.element_children(metadata)
+                .into_iter()
+                .find(|&m| opf.local(m) == "meta" && opf.attr(m, "name").as_deref() == Some("cover"))
+                .and_then(|m| opf.attr(m, "content"))
+        });
+        Ok(named.and_then(|id| items.iter().find(|i| i.id == id).map(|i| i.path.clone())))
+    }
+
+    /// Make the manifest image at `path` the cover (or, with `None`, none),
+    /// as the `cover-image` property and the EPUB 2 `cover` meta.
+    pub fn set_cover(&mut self, path: Option<&str>) -> Result<(), String> {
+        self.edit(Some("Set cover"), |book| {
+            let mut opf = book.opf()?;
+            let items = package_items(&opf, &book.opf_path);
+            let chosen = match path {
+                Some(path) => Some(
+                    items
+                        .iter()
+                        .find(|i| i.path == path && i.media_type.starts_with("image/"))
+                        .ok_or_else(|| format!("{path} is not an image in the manifest"))?,
+                ),
+                None => None,
+            };
+            for item in &items {
+                let mut kept: Vec<&str> = item.properties.split_whitespace().filter(|p| *p != "cover-image").collect();
+                if chosen.is_some_and(|c| c.node == item.node) {
+                    kept.push("cover-image");
+                }
+                if kept.is_empty() {
+                    opf.remove_attr(item.node, "properties");
+                } else {
+                    opf.set_attr(item.node, "properties", &kept.join(" "));
+                }
+            }
+            let metadata = opf.child_by_local(opf.root, "metadata").ok_or("package has no <metadata>")?;
+            let meta = opf
+                .element_children(metadata)
+                .into_iter()
+                .find(|&m| opf.local(m) == "meta" && opf.attr(m, "name").as_deref() == Some("cover"));
+            match (meta, chosen) {
+                (Some(meta), Some(item)) => opf.set_attr(meta, "content", &item.id),
+                (Some(meta), None) => opf.remove_with_indent(meta),
+                (None, Some(item)) if opf.attr(opf.root, "version").is_some_and(|v| v.starts_with('2')) => {
+                    let meta = opf.new_element("meta", &[("name", "cover"), ("content", &item.id)]);
+                    opf.append_indented(metadata, meta);
+                }
+                (None, _) => {}
+            }
+            book.put_opf(&opf);
+            Ok(())
+        })
+    }
+
     fn unused_sibling(&self, path: &str) -> String {
         let (dir, file) = path.rsplit_once('/').map_or(("", path), |(d, f)| (d, f));
         let (stem, ext) = file.rsplit_once('.').map_or((file, ""), |(s, e)| (s, e));
