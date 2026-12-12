@@ -300,5 +300,29 @@
       (should (equal (plist-get (office-reader-dialog-params form) :tool) "anovaSingle"))
       (office-reader-dialog-cancel form))))
 
+(ert-deftest orr-deck-theme-fonts-dialog-edits-the-faces ()
+  (orr-test--visiting deck "sample.pptx"
+    (office-reader-run-engine-command 'deck "design.fonts")
+    (let ((form (orr-test--form)))
+      (should form)
+      (should (plist-get (office-reader-dialog-params form) :major))
+      (office-reader-dialog-set form "name" "Mine")
+      (office-reader-dialog-set form "major" "Georgia")
+      (office-reader-dialog-set form "minor" "Verdana")
+      (office-reader-dialog-ok form))
+    (should (buffer-modified-p))))
+
+(ert-deftest orr-deck-theme-colors-dialog-is-seeded-with-the-theme ()
+  (orr-test--visiting deck "sample.pptx"
+    (office-reader-run-engine-command 'deck "design.colors")
+    (let ((form (orr-test--form)))
+      (should form)
+      (should (string-match-p "\\`#[0-9A-Fa-f]\\{6\\}\\'"
+                              (plist-get (office-reader-dialog-params form) :accent1)))
+      (office-reader-dialog-set form "name" "Mine")
+      (office-reader-dialog-set form "accent1" "#FF0000")
+      (office-reader-dialog-ok form))
+    (should (buffer-modified-p))))
+
 (provide 'office-reader-results-test)
 ;;; office-reader-results-test.el ends here

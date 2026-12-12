@@ -32,6 +32,7 @@
 (require 'office-reader)
 (require 'office-reader-core)
 (require 'office-reader-commands)
+(require 'office-reader-deck-dialogs)
 
 (declare-function office-reader-deck-dyn-open "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-new "office-reader-deck-dyn")
