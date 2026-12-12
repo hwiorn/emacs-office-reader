@@ -47,9 +47,10 @@ VALUES lists the parsed values of the keyword in buffer order.")
 
 (defun office-reader-org-export--control-error (key format &rest args)
   "Signal a user error about the keyword KEY: FORMAT with ARGS says what is wrong."
-  (office-reader-org-export--error (if office-reader-org-export--property-context "%s: %s" "#+%s: %s")
-                                   (if office-reader-org-export--property-context (format ":%s:" key) key)
-                                   (apply #'format format args)))
+  (pcase office-reader-org-export--property-context
+    ('attribute (office-reader-org-export--error "attribute %s: %s" key (apply #'format format args)))
+    ('nil (office-reader-org-export--error "#+%s: %s" key (apply #'format format args)))
+    (_ (office-reader-org-export--error ":%s: %s" key (apply #'format format args)))))
 
 (defconst office-reader-org-export--paper-sizes
   '(("A3" 841.89 . 1190.55) ("A4" 595.28 . 841.89) ("A5" 419.53 . 595.28)
@@ -619,6 +620,90 @@ FONT keywords."
              (append (and footer (list :footer t :footerText footer))
                      (and numbers (list :slideNumber t)))))))
 
+;;;; Workbook
+
+(defun office-reader-org-export--inherited-properties (element)
+  "Control properties of the headlines around ELEMENT, the innermost headline's winning."
+  (let (result)
+    (dolist (headline (let (headlines (node (org-element-parent element)))
+                        (while node
+                          (when (eq (org-element-type node) 'headline) (push node headlines))
+                          (setq node (org-element-parent node)))
+                        headlines))
+      (dolist (entry (office-reader-org-export--headline-properties headline))
+        (setq result (cons entry (assoc-delete-all (car entry) result)))))
+    result))
+
+(defun office-reader-org-export--table-control (table attr-key property keyword parser)
+  "The setting of TABLE for ATTR-KEY, headline PROPERTY or document KEYWORD, in that order.
+PARSER is the control kind of the attribute's text."
+  (let ((attribute (plist-get (plist-get table :attrs) attr-key)))
+    (cond
+     (attribute
+      (let ((office-reader-org-export--property-context 'attribute))
+        (office-reader-org-export--parse-control
+         (list (substring (symbol-name attr-key) 1) nil parser) (org-strip-quotes (format "%s" attribute)))))
+     ((assoc property (plist-get table :props)) (cdr (assoc property (plist-get table :props))))
+     (t (office-reader-org-export--control keyword 'grid)))))
+
+(defun office-reader-org-export--xlsx-table-controls (doc table sheet)
+  "Apply freeze, column widths, number formats and cell styling to the sheet of TABLE in DOC."
+  (let* ((attrs (plist-get table :attrs))
+         (rows (plist-get table :rows))
+         (columns (apply #'max 1 (mapcar #'length rows)))
+         (last-row (length rows))
+         (first-data (1+ (or (and (plist-get table :header) (plist-get table :first-rule)) 0)))
+         (freeze (office-reader-org-export--table-control table :freeze "XLSX_FREEZE" "FREEZE" 'freeze))
+         (widths (office-reader-org-export--table-control table :colwidths "XLSX_COLUMN_WIDTHS"
+                                                          "COLUMN_WIDTHS" 'column-widths))
+         (formats (office-reader-org-export--table-control table :number-format "XLSX_NUMBER_FORMATS"
+                                                           "NUMBER_FORMATS" 'number-formats))
+         (whole (format "A1:%s%d" (office-reader-org-export--xlsx-column columns) last-row)))
+    (cl-flet ((grid (id &rest params) (apply #'office-reader-org-export--grid doc id params)))
+      (when (or freeze widths formats (cl-some (lambda (k) (plist-member attrs k))
+                                               '(:font :size :color :bold :background :align :valign :wrap)))
+        (grid "sheet.activate" :sheet sheet))
+      (pcase freeze
+        ('nil nil) ('none nil)
+        ('row (grid "view.freezeTopRow" :sheet sheet))
+        ('column (grid "view.freezeFirstColumn" :sheet sheet))
+        (cell (grid "view.freezePanes" :sheet sheet :cell cell)))
+      (dolist (width widths)
+        (grid "home.columnWidth" :sheet sheet
+              :cols (if (string-search ":" (car width)) (car width) (concat (car width) ":" (car width)))
+              :chars (cdr width)))
+      (dolist (format formats)
+        (let ((range (format "%s%d:%s%d" (car format) first-data (car format) (max first-data last-row))))
+          (if (member (cdr format) office-reader-org-export--number-format-names)
+              (grid "home.numberFormat" :range range :format (cdr format))
+            (grid "home.numberFormat" :range range :code (cdr format)))))
+      (when-let* ((font (plist-get attrs :font)))
+        (grid "home.fontName" :range whole :name (org-strip-quotes (format "%s" font))))
+      (when-let* ((size (plist-get attrs :size)))
+        (grid "home.fontSize" :range whole :size (office-reader-org-export--attr-size :size size)))
+      (when-let* ((color (plist-get attrs :color)))
+        (grid "home.fontColor" :range whole :color (concat "#" (office-reader-org-export--hex-color :color color))))
+      (when (and (plist-get attrs :bold) (not (equal (plist-get attrs :bold) "nil")))
+        (grid "home.bold" :range whole :on t))
+      (when-let* ((background (plist-get attrs :background)))
+        (grid "home.fillColor" :range whole
+              :color (concat "#" (office-reader-org-export--hex-color :background background))))
+      (when-let* ((align (plist-get attrs :align)))
+        (grid (pcase (org-strip-quotes (format "%s" align))
+                ("left" "home.alignLeft") ("center" "home.alignCenter") ("right" "home.alignRight")
+                (other (office-reader-org-export--error "table :align %s is not left, center or right" other)))
+              :range whole))
+      (when-let* ((valign (plist-get attrs :valign)))
+        (grid (pcase (org-strip-quotes (format "%s" valign))
+                ("top" "home.alignTop") ("middle" "home.alignMiddle") ("bottom" "home.alignBottom")
+                (other (office-reader-org-export--error "table :valign %s is not top, middle or bottom" other)))
+              :range whole))
+      (when (and (plist-get attrs :wrap) (not (equal (plist-get attrs :wrap) "nil")))
+        (grid "home.wrapText" :range whole :on t)))))
+
+(declare-function office-reader-org-export--grid "office-reader-org-export")
+(declare-function office-reader-org-export--xlsx-column "office-reader-org-export")
+
 ;;;; PDF
 
 (declare-function office-reader-pdf-dyn-open "office-reader-pdf-dyn")
@@ -801,12 +886,19 @@ the rest."
       (office-reader-org-export--length-points (org-strip-quotes (format "%s" value)) nil)
     (user-error (office-reader-org-export--error "attribute %s: bad length `%s'" key value))))
 
+(defun office-reader-org-export--attr-size (key value)
+  "Points of the font size VALUE of the attribute KEY: a bare number is points."
+  (let ((text (org-strip-quotes (format "%s" value))))
+    (if (string-match-p "\\`[0-9.]+\\'" text)
+        (string-to-number text)
+      (office-reader-org-export--attr-points key text))))
+
 (defun office-reader-org-export--text-css (attrs)
   "CSS declarations for the text attributes in ATTRS."
   (append
    (and (plist-get attrs :font) (list (format "font-family: %s" (org-strip-quotes (format "%s" (plist-get attrs :font))))))
    (and (plist-get attrs :size)
-        (list (format "font-size: %.1fpt" (office-reader-org-export--attr-points :size (plist-get attrs :size)))))
+        (list (format "font-size: %.1fpt" (office-reader-org-export--attr-size :size (plist-get attrs :size)))))
    (and (plist-get attrs :color)
         (list (format "color: #%s" (office-reader-org-export--hex-color :color (plist-get attrs :color)))))
    (and (plist-get attrs :bold) (not (equal (plist-get attrs :bold) "nil")) (list "font-weight: bold"))
@@ -891,7 +983,7 @@ the rest."
     (when-let* ((font (plist-get props :font)))
       (word "format.font" :name (org-strip-quotes (format "%s" font))))
     (when-let* ((size (plist-get props :size)))
-      (word "format.size" :size (office-reader-org-export--attr-points :size size)))
+      (word "format.size" :size (office-reader-org-export--attr-size :size size)))
     (when-let* ((color (plist-get props :color)))
       (word "format.color" :color (office-reader-org-export--hex-color :color color)))
     (when (and (plist-get props :bold) (not (equal (plist-get props :bold) "nil")))
@@ -937,7 +1029,7 @@ the rest."
       (when-let* ((font (plist-get props :font)))
         (word "format.font" :name (org-strip-quotes (format "%s" font))))
       (when-let* ((size (plist-get props :size)))
-        (word "format.size" :size (office-reader-org-export--attr-points :size size)))
+        (word "format.size" :size (office-reader-org-export--attr-size :size size)))
       (when-let* ((color (plist-get props :color)))
         (word "format.color" :color (office-reader-org-export--hex-color :color color)))
       (when (and (plist-get props :bold) (not (equal (plist-get props :bold) "nil")))

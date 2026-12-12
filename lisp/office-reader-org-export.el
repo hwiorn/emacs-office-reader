@@ -1000,6 +1000,7 @@ The blanks after an object belong to it, not to the text that follows."
           :name (org-element-property :name table)
           :tblfm (org-element-property :tblfm table)
           :caption (and caption (office-reader-org-export--plain caption))
+          :props (office-reader-org-export--inherited-properties table)
           :attrs (office-reader-org-export--element-attrs table 'table))))
 
 (defun office-reader-org-export--block (element info)
@@ -1413,7 +1414,10 @@ HEADER is the number of rows above the first rule; a column formula skips them."
 
 (defun office-reader-org-export--xlsx-sheet-name (table number taken)
   "A valid, unused sheet name for TABLE (the NUMBERth), given the TAKEN names."
-  (let* ((raw (or (plist-get table :name) (plist-get table :caption) (format "Table %d" number)))
+  (let* ((raw (or (plist-get (plist-get table :attrs) :sheet)
+                  (cdr (assoc "XLSX_SHEET" (plist-get table :props)))
+                  (nth (1- number) (office-reader-org-export--control "SHEET_NAMES" 'grid))
+                  (plist-get table :name) (plist-get table :caption) (format "Table %d" number)))
          (clean (string-trim (replace-regexp-in-string "[][:*?/\\\\]" "-" raw)))
          (base (substring (if (string-empty-p clean) (format "Table %d" number) clean) 0
                           (min 31 (length clean))))
@@ -1443,7 +1447,12 @@ HEADER is the number of rows above the first rule; a column formula skips them."
   "Write TABLE to a sheet NAME of DOC; the first table renames the existing sheet."
   (let* ((rows (plist-get table :rows))
          (columns (apply #'max 1 (mapcar #'length rows)))
-         (formulas (office-reader-org-export--xlsx-formulas table))
+         (formulas (office-reader-org-export--xlsx-formulas
+                    (if-let* ((formula (plist-get (plist-get table :attrs) :formula)))
+                        (plist-put (copy-sequence table) :tblfm
+                                   (append (plist-get table :tblfm)
+                                           (list (org-strip-quotes (format "%s" formula)))))
+                      table)))
          (last (format "%s%d" (office-reader-org-export--xlsx-column columns) (length rows)))
          (header (and (plist-get table :header) (plist-get table :first-rule))))
     (if first
@@ -1466,7 +1475,8 @@ HEADER is the number of rows above the first rule; a column formula skips them."
        doc "home.bold" :range (format "A1:%s%d" (office-reader-org-export--xlsx-column columns) header)))
     (when-let* ((chart (plist-get (plist-get table :attrs) :chart)))
       (office-reader-org-export--grid doc "insert.chart" :range (concat "A1:" last)
-                                      :type (format "%s" chart)))))
+                                      :type (format "%s" chart)))
+    (office-reader-org-export--xlsx-table-controls doc table name)))
 
 (defun office-reader-org-export--to-xlsx (file subtreep visible-only ext-plist)
   "Write the Org tables of the current buffer to FILE, one sheet each."
