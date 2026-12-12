@@ -174,6 +174,13 @@ fn revision(doc: &Doc) -> Result<i64> {
     with_ref(doc, |d| Ok(d.revision() as i64))
 }
 
+/// A number that changes whenever a command that may have changed DOC's content ran; moving the
+/// caret, selecting and view commands leave it.
+#[defun]
+fn content_revision(doc: &Doc) -> Result<i64> {
+    with_ref(doc, |d| Ok(d.content_revision() as i64))
+}
+
 /// TEXT laid out as an input method's composition at the caret of DOC, as a JSON object with
 /// `page`, `x` and `baseline` (page points), `size`, `family`, `weight`, `italic` and `advances`
 /// (points from the composition's start to the left of each character and past the last); nil

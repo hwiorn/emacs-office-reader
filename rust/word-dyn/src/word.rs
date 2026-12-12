@@ -186,6 +186,8 @@ pub struct WordDoc {
     render_key: u64,
     /// Counts every command, selection change and caret move, so panes can tell when to refresh.
     revision: u64,
+    /// Counts the commands that may change the document, not those that only move or view.
+    content_revision: u64,
 }
 
 impl WordDoc {
@@ -201,7 +203,7 @@ impl WordDoc {
         let keyed = session.layout();
         let mut para_keys = ParaKeys::new();
         let page_keys = page_keys(&keyed, &ParaKeys::new(), &mut para_keys);
-        let mut doc = WordDoc { session, saved, page_keys, para_keys, keyed, last_typed: None, render_key: 0, revision: 0 };
+        let mut doc = WordDoc { session, saved, page_keys, para_keys, keyed, last_typed: None, render_key: 0, revision: 0, content_revision: 0 };
         doc.render_key = doc.current_render_key();
         Ok(doc)
     }
@@ -409,6 +411,9 @@ impl WordDoc {
     /// formatting) and on its caret commands.
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
         self.revision += 1;
+        if !["caret.", "select.", "view."].iter().any(|prefix| id.starts_with(prefix)) {
+            self.content_revision += 1;
+        }
         if let Some(refusal) = self.refuse_note(id) {
             return Err(refusal);
         }
@@ -537,6 +542,12 @@ impl WordDoc {
     /// A number that differs after any command, selection change or caret move.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// A number that differs after any command that may have changed the document: caret moves,
+    /// selections and view commands leave it.
+    pub fn content_revision(&self) -> u64 {
+        self.content_revision
     }
 
     fn current_render_key(&self) -> u64 {

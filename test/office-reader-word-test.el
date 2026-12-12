@@ -417,3 +417,19 @@ Return a function that stops recording and returns them in order."
     (let ((cmd (orw-test--edit-binding (car case))))
       (should (commandp cmd))
       (should (string-match-p (regexp-quote (cdr case)) (format "%S" (symbol-function cmd)))))))
+
+(ert-deftest orw-decorations-draw-labels-leaders-and-hover-only-regions ()
+  (let ((svg (office-reader--decoration-svg
+              '((:bounds (:x 100.0 :y 50.0 :width 60.0 :height 14.0) :color "#ffd54f"
+                 :marker t :label "AB first words" :leader (20.0 . 60.0)
+                 :note "AB: first words")
+                (:bounds (:x 10.0 :y 10.0 :width 30.0 :height 8.0) :hover t :note "Inserted"))
+              2.0)))
+    (should (string-match-p ">AB first words</text>" svg))
+    (should (string-match-p "<line [^>]*x1=\"200.0\"[^>]*y1=\"114.0\"[^>]*x2=\"40.0\"[^>]*y2=\"120.0\"" svg))
+    (should (= 1 (with-temp-buffer (insert svg) (how-many "<rect" (point-min)))))
+    (should-not (string-match-p "<circle" svg)))
+  (let ((map (office-reader--decoration-map
+              '((:bounds (:x 1.0 :y 1.0 :width 2.0 :height 2.0) :hover t :note "tip"))
+              1.0 1)))
+    (should (equal (nth 2 (car map)) '(help-echo "tip" pointer hand)))))

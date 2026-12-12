@@ -474,3 +474,18 @@ fn revision_moves_with_commands_selection_and_caret() {
     doc.set_selection(&here, &here).unwrap();
     assert!(doc.revision() > r2);
 }
+
+#[test]
+fn content_revision_ignores_moves_selection_and_view_commands() {
+    let mut doc = open();
+    let c0 = doc.content_revision();
+    doc.move_caret(Direction::Right, Unit::Char, false).unwrap();
+    doc.execute("caret.right", &json!({})).unwrap();
+    doc.execute("select.word", &json!({})).unwrap();
+    doc.execute("view.marks", &json!({})).unwrap();
+    let here = focus(&doc);
+    doc.set_selection(&here, &here).unwrap();
+    assert_eq!(doc.content_revision(), c0);
+    doc.insert_text("x").unwrap();
+    assert!(doc.content_revision() > c0);
+}

@@ -416,25 +416,39 @@ values are run, then the global ones (`run-hook' style, t means global).")
     out))
 
 (defun office-reader--decoration-svg (decorations s)
-  "SVG elements of DECORATIONS at render scale S."
+  "SVG elements of DECORATIONS at render scale S.
+Besides the keys of `office-reader-page-decoration-functions', a decoration
+may have `:label' (text drawn inside its box), `:leader' (X . Y), the page
+point a line runs to from the box's left edge, and `:hover' (nothing drawn:
+only its `:note' shows over the region)."
   (mapconcat
    (lambda (d)
-     (let* ((b (plist-get d :bounds))
-            (x (* s (plist-get b :x))) (y (* s (plist-get b :y)))
-            (w (* s (plist-get b :width))) (h (* s (plist-get b :height)))
-            (color (plist-get d :color)))
-       (concat
-        (if (plist-get d :marker)
-            (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\" stroke=\"black\" stroke-width=\"0.8\"/>"
-                    x y w h (/ w 4) color (or (plist-get d :opacity) 0.9))
-          (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\"/>"
-                  x y w h color (or (plist-get d :opacity) 0.35)))
-        (when (plist-get d :underline)
-          (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
-                  x (+ y h) (+ x w) (+ y h) color (max 1.0 (* 0.08 h))))
-        (when (and (plist-get d :note) (not (plist-get d :marker)))
-          (format "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\" stroke=\"black\" stroke-width=\"0.6\"/>"
-                  x y (max 3.0 (* 0.25 h)) color)))))
+     (unless (plist-get d :hover)
+       (let* ((b (plist-get d :bounds))
+              (x (* s (plist-get b :x))) (y (* s (plist-get b :y)))
+              (w (* s (plist-get b :width))) (h (* s (plist-get b :height)))
+              (color (plist-get d :color))
+              (label (plist-get d :label))
+              (leader (plist-get d :leader)))
+         (concat
+          (when leader
+            (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
+                    x (+ y (/ h 2)) (* s (car leader)) (* s (cdr leader)) color (max 0.6 (* 0.05 h))))
+          (if (plist-get d :marker)
+              (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\" stroke=\"black\" stroke-width=\"0.8\"/>"
+                      x y w h (/ w 4) color (or (plist-get d :opacity) 0.9))
+            (format "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" fill-opacity=\"%.2f\"/>"
+                    x y w h color (or (plist-get d :opacity) 0.35)))
+          (when label
+            (format "<text x=\"%.1f\" y=\"%.1f\" font-size=\"%.1f\" fill=\"black\">%s</text>"
+                    (+ x (* 0.06 w)) (+ y (* 0.7 h)) (* 0.6 h)
+                    (office-reader--xml-escape label)))
+          (when (plist-get d :underline)
+            (format "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"%.1f\"/>"
+                    x (+ y h) (+ x w) (+ y h) color (max 1.0 (* 0.08 h))))
+          (when (and (plist-get d :note) (not (plist-get d :marker)))
+            (format "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\" stroke=\"black\" stroke-width=\"0.6\"/>"
+                    x y (max 3.0 (* 0.25 h)) color))))))
    decorations ""))
 
 (defun office-reader--decoration-map (decorations s backing)
