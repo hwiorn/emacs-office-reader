@@ -66,14 +66,18 @@
        (user-error "The presentation of this pane is closed"))
      (with-current-buffer office-reader-deck-pane--deck ,@body)))
 
+(defvar-local office-reader-deck-pane--keep-line t
+  "Non-nil when refilling the pane keeps point on the line it was on.")
+
 (defun office-reader-deck-pane--refill (buffer)
   "Refill the pane BUFFER, keeping the line point is on."
   (with-current-buffer buffer
     (let ((line (line-number-at-pos)) (column (current-column)))
       (funcall office-reader-deck-pane--fill)
-      (goto-char (point-min))
-      (forward-line (1- line))
-      (move-to-column column))))
+      (when office-reader-deck-pane--keep-line
+        (goto-char (point-min))
+        (forward-line (1- line))
+        (move-to-column column)))))
 
 (defun office-reader-deck-panes-refresh ()
   "Refill the side panes of the current deck."
@@ -90,9 +94,11 @@
       (kill-buffer (cdr pane))))
   (setq office-reader-deck--side-panes nil))
 
-(defun office-reader-deck-pane-open (kind title mode fill)
+(defun office-reader-deck-pane-open (kind title mode fill &optional same-window)
   "Show the pane KIND called TITLE beside the deck, in MODE, filled by FILL.
-FILL runs in the pane buffer.  Returns the pane's buffer; point goes there."
+FILL runs in the pane buffer.  With SAME-WINDOW the pane replaces the
+deck's window instead of opening beside it.  Returns the pane's buffer;
+point goes there."
   (office-reader-deck--doc)
   (let* ((deck (current-buffer))
          (buf (or (let ((b (alist-get kind office-reader-deck--side-panes)))
@@ -102,12 +108,15 @@ FILL runs in the pane buffer.  Returns the pane's buffer; point goes there."
       (unless (derived-mode-p mode)
         (funcall mode))
       (setq office-reader-deck-pane--deck deck
-            office-reader-deck-pane--fill fill)
-      (funcall fill))
+            office-reader-deck-pane--fill fill))
     (setf (alist-get kind office-reader-deck--side-panes) buf)
-    (select-window
-     (display-buffer-in-side-window
-      buf `((side . right) (slot . 0) (window-width . ,office-reader-deck-pane-width))))
+    (if same-window
+        (pop-to-buffer-same-window buf)
+      (select-window
+       (display-buffer-in-side-window
+        buf `((side . right) (slot . 0) (window-width . ,office-reader-deck-pane-width)))))
+    (with-current-buffer buf
+      (funcall fill))
     buf))
 
 (defun office-reader-deck-pane-close ()
@@ -314,6 +323,377 @@ FILL runs in the pane buffer.  Returns the pane's buffer; point goes there."
   (interactive)
   (office-reader-deck-comment--step "comment.prev"))
 
+;;;; Animations (animation.get)
+
+(defconst office-reader-deck-animations--starts '("onClick" "withPrevious" "afterPrevious")
+  "Start modes of an animation, in the order the pane cycles through them.")
+
+(defun office-reader-deck-animations--shape-names ()
+  "Alist of shape id to name on the current slide."
+  (mapcar (lambda (s) (cons (plist-get s :id) (plist-get s :name))) (office-reader-deck--slide-shapes)))
+
+(defun office-reader-deck-animations--fill ()
+  "Fill the animations pane with the current slide's animations in play order."
+  (let* ((rows (office-reader-deck-pane--in-deck
+                 (let ((names (office-reader-deck-animations--shape-names)))
+                   (cl-loop for a in (office-reader-deck--exec "animation.get")
+                            for i from 0
+                            collect (list (list :index i :shape (plist-get a :shape))
+                                          (vector (number-to-string (1+ i))
+                                                  (format "%s %s" (or (plist-get a :effect) "")
+                                                          (or (plist-get a :option) ""))
+                                                  (or (plist-get a :class) "")
+                                                  (or (cdr (assq (plist-get a :shape) names)) "?")
+                                                  (or (plist-get a :start) "")
+                                                  (number-to-string (or (plist-get a :durationMs) 0))
+                                                  (number-to-string (or (plist-get a :delayMs) 0)))))))))
+    (office-reader-deck-pane--fill-list
+     [("#" 3 nil) ("Effect" 16 nil) ("Class" 9 nil) ("Shape" 20 nil)
+      ("Start" 14 nil) ("ms" 6 nil) ("Delay" 6 nil)]
+     rows)))
+
+(defun office-reader-deck-animations--index ()
+  "Animation index of the line at point."
+  (plist-get (office-reader-deck-pane--entry-at-point) :index))
+
+(defun office-reader-deck-animations-select ()
+  "Select the shape the animation at point belongs to."
+  (interactive)
+  (let ((shape (plist-get (office-reader-deck-pane--entry-at-point) :shape)))
+    (office-reader-deck-pane--run "selection.select" (list :ids (vector shape)))))
+
+(defun office-reader-deck-animations--move (delta)
+  "Move the animation at point DELTA places in the play order."
+  (let ((index (office-reader-deck-animations--index)))
+    (office-reader-deck-pane--run "animation.move" (list :index index :to (max 0 (+ index delta))))
+    (forward-line delta)))
+
+(defun office-reader-deck-animations-earlier ()
+  "Play the animation at point one place earlier."
+  (interactive)
+  (office-reader-deck-animations--move -1))
+
+(defun office-reader-deck-animations-later ()
+  "Play the animation at point one place later."
+  (interactive)
+  (office-reader-deck-animations--move 1))
+
+(defun office-reader-deck-animations-cycle-start ()
+  "Change how the animation at point starts: on click, with previous, after previous."
+  (interactive)
+  (let* ((index (office-reader-deck-animations--index))
+         (current (aref (tabulated-list-get-entry) 4))
+         (next (or (cadr (member current office-reader-deck-animations--starts))
+                   (car office-reader-deck-animations--starts))))
+    (office-reader-deck-pane--run "animation.timing" (list :index index :start next))))
+
+(defun office-reader-deck-animations-set-duration (ms)
+  "Set the duration of the animation at point to MS milliseconds."
+  (interactive (list (read-number "Duration (ms): "
+                                  (string-to-number (aref (tabulated-list-get-entry) 5)))))
+  (office-reader-deck-pane--run "animation.timing"
+                                (list :index (office-reader-deck-animations--index) :duration ms)))
+
+(defun office-reader-deck-animations-set-delay (ms)
+  "Set the delay of the animation at point to MS milliseconds."
+  (interactive (list (read-number "Delay (ms): "
+                                  (string-to-number (aref (tabulated-list-get-entry) 6)))))
+  (office-reader-deck-pane--run "animation.timing"
+                                (list :index (office-reader-deck-animations--index) :delay ms)))
+
+(defun office-reader-deck-animations-remove ()
+  "Remove the animation at point."
+  (interactive)
+  (office-reader-deck-pane--run "animation.remove" (list :index (office-reader-deck-animations--index))))
+
+(defun office-reader-deck-animations-add ()
+  "Add an animation, chosen from the gallery, to the selected shapes."
+  (interactive)
+  (let* ((gallery (office-reader-deck-pane--in-deck (office-reader-deck--exec "animation.list")))
+         (choices (mapcar (lambda (g) (cons (format "%s (%s)" (plist-get g :label) (plist-get g :class)) g))
+                          gallery))
+         (pick (cdr (assoc (completing-read "Animation: " choices nil t) choices))))
+    (office-reader-deck-pane--run "animation.add" (list :effect (plist-get pick :id)
+                                                        :class (plist-get pick :class)))))
+
+(defvar-keymap office-reader-deck-animations-mode-map
+  :doc "Keys of the animation pane."
+  :parent office-reader-deck-pane-mode-map
+  "RET" #'office-reader-deck-animations-select
+  "u" #'office-reader-deck-animations-earlier
+  "d" #'office-reader-deck-animations-later
+  "s" #'office-reader-deck-animations-cycle-start
+  "t" #'office-reader-deck-animations-set-duration
+  "l" #'office-reader-deck-animations-set-delay
+  "x" #'office-reader-deck-animations-remove
+  "a" #'office-reader-deck-animations-add)
+
+(define-derived-mode office-reader-deck-animations-mode office-reader-deck-list-pane-mode "Deck-Animations"
+  "Pane listing the animations of the current slide in play order.")
+
+(defun office-reader-deck-animations-pane ()
+  "Open the animation pane beside the slide."
+  (interactive)
+  (office-reader-deck-pane-open 'animations "Animations" #'office-reader-deck-animations-mode
+                                #'office-reader-deck-animations--fill))
+
+;;;; Selection pane
+
+(defun office-reader-deck-selection--fill ()
+  "Fill the selection pane with the slide's shapes, front to back."
+  (let ((rows (office-reader-deck-pane--in-deck
+                (let ((selected (office-reader-deck--selected-ids)))
+                  (cl-loop for s in (reverse (office-reader-deck--slide-shapes))
+                           for id = (plist-get s :id)
+                           for detail = (plist-get (office-reader-deck--exec "shape.inspect" (list :id id))
+                                                   :shape)
+                           collect (list (list :id id :hidden (plist-get detail :hidden)
+                                               :locked (plist-get detail :locked))
+                                         (vector (if (memq id selected) "●" "")
+                                                 (or (plist-get s :name) "")
+                                                 (or (plist-get s :kind) "")
+                                                 (if (plist-get detail :hidden) "hidden" "shown")
+                                                 (if (plist-get detail :locked) "locked" ""))))))))
+    (office-reader-deck-pane--fill-list
+     [("" 2 nil) ("Name" 24 nil) ("Kind" 12 nil) ("Visible" 8 nil) ("Lock" 6 nil)]
+     rows)))
+
+(defun office-reader-deck-selection--id ()
+  "Shape id of the line at point."
+  (plist-get (office-reader-deck-pane--entry-at-point) :id))
+
+(defun office-reader-deck-selection-select ()
+  "Select the shape at point on the slide."
+  (interactive)
+  (office-reader-deck-pane--run "selection.select" (list :ids (vector (office-reader-deck-selection--id)))))
+
+(defun office-reader-deck-selection-toggle-visible ()
+  "Show the shape at point if hidden, hide it otherwise."
+  (interactive)
+  (let ((entry (office-reader-deck-pane--entry-at-point)))
+    (office-reader-deck-pane--run "shape.visible"
+                                  (list :ids (vector (plist-get entry :id))
+                                        :visible (if (plist-get entry :hidden) t :false)))))
+
+(defun office-reader-deck-selection-toggle-lock ()
+  "Lock the shape at point, or unlock it."
+  (interactive)
+  (office-reader-deck-pane--run "shape.lock" (list :ids (vector (office-reader-deck-selection--id)))))
+
+(defun office-reader-deck-selection-rename (name)
+  "Rename the shape at point to NAME."
+  (interactive (list (read-string "Name: " (aref (tabulated-list-get-entry) 1))))
+  (office-reader-deck-pane--run "shape.rename" (list :id (office-reader-deck-selection--id) :name name)))
+
+(defun office-reader-deck-selection-forward ()
+  "Bring the shape at point one step forward."
+  (interactive)
+  (office-reader-deck-pane--run "arrange.bringForward" (list :ids (vector (office-reader-deck-selection--id))))
+  (forward-line -1))
+
+(defun office-reader-deck-selection-backward ()
+  "Send the shape at point one step backward."
+  (interactive)
+  (office-reader-deck-pane--run "arrange.sendBackward" (list :ids (vector (office-reader-deck-selection--id))))
+  (forward-line 1))
+
+(defun office-reader-deck-selection-show-all ()
+  "Show every shape on the slide."
+  (interactive)
+  (office-reader-deck-pane--run "selection.showAll"))
+
+(defun office-reader-deck-selection-hide-all ()
+  "Hide every shape on the slide."
+  (interactive)
+  (office-reader-deck-pane--run "selection.hideAll"))
+
+(defvar-keymap office-reader-deck-selection-mode-map
+  :doc "Keys of the selection pane."
+  :parent office-reader-deck-pane-mode-map
+  "RET" #'office-reader-deck-selection-select
+  "v" #'office-reader-deck-selection-toggle-visible
+  "L" #'office-reader-deck-selection-toggle-lock
+  "r" #'office-reader-deck-selection-rename
+  "u" #'office-reader-deck-selection-forward
+  "d" #'office-reader-deck-selection-backward
+  "S" #'office-reader-deck-selection-show-all
+  "H" #'office-reader-deck-selection-hide-all)
+
+(define-derived-mode office-reader-deck-selection-mode office-reader-deck-list-pane-mode "Deck-Selection"
+  "Pane listing the shapes of the current slide, front to back.")
+
+(defun office-reader-deck-selection-pane ()
+  "Open the selection pane beside the slide."
+  (interactive)
+  (office-reader-deck-pane-open 'selection "Selection" #'office-reader-deck-selection-mode
+                                #'office-reader-deck-selection--fill))
+
+;;;; Properties
+
+(require 'wid-edit)
+
+(defvar-local office-reader-deck-properties--fields nil
+  "In the properties pane: list of (NAME WIDGET ORIGINAL APPLY) for the fields shown.")
+
+(defun office-reader-deck-properties--field (name label value apply)
+  "Add the field NAME labelled LABEL with VALUE; APPLY gets the new text when it changed."
+  (widget-insert (format "%-12s " label))
+  (let ((widget (widget-create 'editable-field :size 18 :format "%v" (or value ""))))
+    (widget-insert "\n")
+    (push (list name widget (or value "") apply) office-reader-deck-properties--fields)))
+
+(defun office-reader-deck-properties--exec (id &optional params)
+  "Engine command ID with PARAMS run in the deck of this pane; the parsed result."
+  (office-reader-deck-pane--in-deck (office-reader-deck--exec id params)))
+
+(defun office-reader-deck-properties--shapes ()
+  "Shapes of the deck's current slide."
+  (office-reader-deck-pane--in-deck (office-reader-deck--slide-shapes)))
+
+(defun office-reader-deck-properties--number (text what)
+  "TEXT as a number, or a user error naming WHAT."
+  (let ((n (and (string-match-p "\\`-?[0-9]+\\(\\.[0-9]*\\)?\\'" (string-trim text))
+                (string-to-number text))))
+    (or n (user-error "%s must be a number, not \"%s\"" what text))))
+
+(defun office-reader-deck-properties--geometry (id)
+  "Fields for position, size and rotation of shape ID, from its engine box."
+  (let* ((detail (plist-get (office-reader-deck-properties--exec "shape.inspect" (list :id id)) :shape))
+         (xfrm (plist-get detail :xfrm)))
+    (dolist (spec '((:x "X (pt)") (:y "Y (pt)") (:w "Width (pt)") (:h "Height (pt)")))
+      (let ((key (car spec)) (label (cadr spec)))
+        (office-reader-deck-properties--field
+         key label (format "%g" (or (plist-get xfrm key) 0))
+         (lambda (text)
+           (office-reader-deck-pane--run
+            "shape.sizePosition"
+            (list key (office-reader-deck-properties--number text label) :ids (vector id)))))))
+    (office-reader-deck-properties--field
+     :rot "Rotation" (format "%g" (or (plist-get xfrm :rot) 0.0))
+     (lambda (text)
+       (office-reader-deck-pane--run
+        "shape.sizePosition"
+        (list :rot (office-reader-deck-properties--number text "Rotation") :ids (vector id)))))
+    detail))
+
+(defun office-reader-deck-properties--shape-fields (ids)
+  "Fields for the selected shapes IDS (a list)."
+  (let* ((id (car ids))
+         (ids-vector (vconcat ids))
+         (summary (cl-find id (office-reader-deck-properties--shapes) :key (lambda (s) (plist-get s :id))))
+         (detail (office-reader-deck-properties--geometry id)))
+    (widget-insert (propertize (if (cdr ids) (format "%d shapes selected\n" (length ids))
+                                 (format "%s (%s)\n" (plist-get summary :name) (plist-get summary :kind)))
+                               'face 'bold))
+    (office-reader-deck-properties--field
+     :name "Name" (plist-get summary :name)
+     (lambda (text) (office-reader-deck-pane--run "shape.rename" (list :id id :name text))))
+    (setq detail (plist-get (office-reader-deck-properties--exec "shape.inspect" (list :id id)) :shape))
+    (office-reader-deck-properties--field
+     :fill "Fill" (let ((fill (plist-get summary :fill))) (if (equal fill "gradient") "" fill))
+     (lambda (text)
+       (office-reader-deck-pane--run
+        "shape.fill" (if (member text '("none" ""))
+                         (list :none t :ids ids-vector)
+                       (list :color text :ids ids-vector)))))
+    (office-reader-deck-properties--field
+     :line-color "Line colour"
+     (if (equal (plist-get (plist-get (plist-get detail :line) :fill) :kind) "none") "none" "")
+     (lambda (text)
+       (office-reader-deck-pane--run
+        "shape.line" (if (member text '("none" ""))
+                         (list :none t :ids ids-vector)
+                       (list :color text :ids ids-vector)))))
+    (office-reader-deck-properties--field
+     :line-width "Line width"
+     (let ((w (plist-get (plist-get detail :line) :width))) (and w (format "%g" w)))
+     (lambda (text)
+       (office-reader-deck-pane--run
+        "shape.line" (list :width (office-reader-deck-properties--number text "Line width")
+                           :ids ids-vector))))
+    (when (and (null (cdr ids)) (plist-get summary :text))
+      (office-reader-deck-properties--field
+       :text "Text" (replace-regexp-in-string "\n" " / " (plist-get summary :text))
+       (lambda (text)
+         (office-reader-deck-pane--run
+          "text.set" (list :id id :text (replace-regexp-in-string " / " "\n" text))))))))
+
+(defun office-reader-deck-properties--slide-fields ()
+  "Fields for the current slide: layout, background and transition."
+  (let* ((slide (office-reader-deck-properties--exec "slide.inspect"))
+         (document (office-reader-deck-properties--exec "document.inspect")))
+    (widget-insert (propertize (format "Slide %d\n" (1+ (plist-get slide :index))) 'face 'bold))
+    (office-reader-deck-properties--field
+     :layout "Layout" (plist-get slide :layout)
+     (lambda (text)
+       (let ((names (mapcar (lambda (l) (plist-get l :name)) (plist-get document :layouts))))
+         (unless (member text names)
+           (user-error "Layout must be one of: %s" (string-join names ", ")))
+         (office-reader-deck-pane--run "slide.layout" (list :layout text)))))
+    (office-reader-deck-properties--field
+     :background "Background" (plist-get slide :background)
+     (lambda (text) (office-reader-deck-pane--run "design.background" (list :color text))))
+    (let ((transition (plist-get slide :transition)))
+      (office-reader-deck-properties--field
+       :transition "Transition" (plist-get transition :kind)
+       (lambda (text) (office-reader-deck-pane--run "transition.set" (list :kind text))))
+      (office-reader-deck-properties--field
+       :duration "Duration (ms)" (and (plist-get transition :durationMs)
+                                      (format "%d" (plist-get transition :durationMs)))
+       (lambda (text)
+         (office-reader-deck-pane--run
+          "transition.timing"
+          (list :duration (round (office-reader-deck-properties--number text "Duration")))))))))
+
+(defun office-reader-deck-properties-apply ()
+  "Apply the fields that were edited to the selected shapes or the slide."
+  (interactive)
+  (let ((changed (cl-remove-if (lambda (f) (equal (string-trim (widget-value (nth 1 f)))
+                                                    (string-trim (nth 2 f))))
+                               (reverse office-reader-deck-properties--fields))))
+    (set-buffer-modified-p nil)
+    (dolist (field changed)
+      (funcall (nth 3 field) (string-trim (widget-value (nth 1 field)))))
+    (office-reader-deck-pane-refresh)))
+
+(defun office-reader-deck-properties--fill ()
+  "Fill the properties pane for the selected shape(s), or the slide when none is selected."
+  (unless (buffer-modified-p)
+    (let ((inhibit-read-only t)
+          (position (point))
+          (ids (office-reader-deck-pane--in-deck (office-reader-deck--selected-ids))))
+      (erase-buffer)
+      (remove-overlays)
+      (setq office-reader-deck-properties--fields nil)
+      (if ids
+          (office-reader-deck-properties--shape-fields ids)
+        (office-reader-deck-properties--slide-fields))
+      (widget-insert "\n")
+      (widget-create 'push-button :notify (lambda (&rest _) (office-reader-deck-properties-apply))
+                     "Apply")
+      (widget-insert (propertize "   C-c C-c applies; RET or TAB moves between fields\n" 'face 'shadow))
+      (widget-setup)
+      (set-buffer-modified-p nil)
+      (goto-char (min position (point-max))))))
+
+(defvar-keymap office-reader-deck-properties-mode-map
+  :doc "Keys of the properties pane."
+  :parent widget-keymap
+  "C-c C-c" #'office-reader-deck-properties-apply
+  "C-c C-q" #'office-reader-deck-pane-close)
+
+(define-derived-mode office-reader-deck-properties-mode fundamental-mode "Deck-Properties"
+  "Pane with the properties of the selected shape, or of the slide when nothing is selected.
+Edit the fields and press \\<office-reader-deck-properties-mode-map>\\[office-reader-deck-properties-apply] to apply them as one engine
+command each, so every change is one undo step."
+  (setq-local office-reader-deck-pane--keep-line nil))
+
+(defun office-reader-deck-properties-pane ()
+  "Open the properties pane beside the slide."
+  (interactive)
+  (office-reader-deck-pane-open 'properties "Properties" #'office-reader-deck-properties-mode
+                                #'office-reader-deck-properties--fill))
+
 (defun office-reader-deck-panes--override (id command)
   "Run COMMAND for the deck engine command ID."
   (setf (alist-get id (alist-get 'deck office-reader-engine-overrides) nil nil #'equal) command))
@@ -323,6 +703,7 @@ FILL runs in the pane buffer.  Returns the pane's buffer; point goes there."
                  ("comment.delete" . office-reader-deck-comment-delete)
                  ("comment.resolve" . office-reader-deck-comment-resolve)
                  ("comment.list" . office-reader-deck-comments-pane)
+                 ("animation.get" . office-reader-deck-animations-pane)
                  ("comment.next" . office-reader-deck-comment-next)
                  ("comment.prev" . office-reader-deck-comment-prev)))
   (office-reader-deck-panes--override (car entry) (cdr entry)))

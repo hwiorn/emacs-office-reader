@@ -49,6 +49,10 @@
 (declare-function office-reader-deck-dyn-set-edit-view "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-render-slide "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-thumbnail "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-render-layout "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-masters "office-reader-deck-dyn")
+(declare-function office-reader-deck-panes-refresh "office-reader-deck-panes")
+(declare-function office-reader-deck-panes-kill "office-reader-deck-panes")
 (declare-function office-reader-deck-dyn-hit-test "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-shape-rect "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-selection "office-reader-deck-dyn")
@@ -127,6 +131,10 @@ thumbnail strip, the slide and the speaker notes."
 (defvar-local office-reader-deck--notes-buffer nil "Notes buffer of this deck.")
 (defvar-local office-reader-deck--source nil "Deck buffer of a thumbnails, notes or show buffer.")
 (defvar-local office-reader-deck--last-copy nil "Text of the last engine copy.")
+(defvar-local office-reader-deck--hidden-cache 'unknown
+  "Indices of the hidden slides as of the last engine change, or `unknown'.")
+(defvar-local office-reader-deck--folded nil
+  "Names of the sections folded in the thumbnail pane.")
 
 ;;;; Engine glue
 
@@ -179,7 +187,8 @@ thumbnail strip, the slide and the speaker notes."
   "Follow the engine after a change: slide, panes, modified flag, display.
 STRUCTURAL non-nil means any slide may have changed, else only the current one."
   (let ((doc (office-reader-deck--doc)))
-    (setq office-reader--page-count (office-reader-deck-dyn-slide-count doc))
+    (setq office-reader--page-count (office-reader-deck-dyn-slide-count doc)
+          office-reader-deck--hidden-cache 'unknown)
     (office-reader-deck--set-current (office-reader-deck--current))
     (clrhash office-reader-deck--renders)
     (if structural
@@ -355,13 +364,29 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
          (aspect (/ (float (car size)) (max 1.0 (cdr size)))))
     (max 64 (round (* office-reader-deck--zoom (min win-w (* win-h aspect)))))))
 
+(defun office-reader-deck--view-target ()
+  "The engine's edit target: (:kind \"slides\"), or a master or layout in master view."
+  (plist-get (office-reader-deck-dyn-selection (office-reader-deck--doc)) :target))
+
+(defun office-reader-deck--master-view-p (&optional target)
+  "Non-nil when TARGET (default the engine's) is a slide master or layout being edited."
+  (member (plist-get (or target (office-reader-deck--view-target)) :kind) '("master" "layout")))
+
 (defun office-reader-deck--render (index width)
-  "PNG of slide INDEX WIDTH pixels wide in the current look, cached."
+  "PNG of slide INDEX WIDTH pixels wide in the current look, cached.
+In master view it is the master or layout being edited instead."
   (let* ((edit (not buffer-read-only))
-         (key (list index width edit office-reader--dark-p)))
+         (target (office-reader-deck--view-target))
+         (key (list index width edit office-reader--dark-p target)))
     (or (gethash key office-reader-deck--renders)
-        (puthash key (office-reader-deck-dyn-render-slide (office-reader-deck--doc) index width
-                                                          0 office-reader--dark-p)
+        (puthash key
+                 (if (office-reader-deck--master-view-p target)
+                     (office-reader-deck-dyn-render-layout
+                      (office-reader-deck--doc) (or (plist-get target :master) 0)
+                      (and (equal (plist-get target :kind) "layout") (plist-get target :layout))
+                      width 0 office-reader--dark-p)
+                   (office-reader-deck-dyn-render-slide (office-reader-deck--doc) index width
+                                                        0 office-reader--dark-p))
                  office-reader-deck--renders))))
 
 (defun office-reader-deck--svg-escape (string)
@@ -503,7 +528,12 @@ available; decorations with a note show it on hover."
 
 (defun office-reader-deck--mode-line ()
   "Mode-line position: slide number, clickable zoom and read/edit state."
-  (concat (format " Slide %d/%d " (1+ office-reader--current-page) (max 1 office-reader--page-count))
+  (concat (if (and office-reader--doc (office-reader-deck--master-view-p))
+              (let ((target (office-reader-deck--view-target)))
+                (format " %s " (if (equal (plist-get target :kind) "layout")
+                                   (format "Layout %d" (1+ (plist-get target :layout)))
+                                 "Master")))
+            (format " Slide %d/%d " (1+ office-reader--current-page) (max 1 office-reader--page-count)))
           (propertize (format "%d%%" (round (* 100 office-reader-deck--zoom)))
                       'local-map (let ((map (make-sparse-keymap)))
                                    (define-key map [mode-line mouse-1] #'office-reader-deck-zoom-set)
@@ -868,17 +898,42 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
   (office-reader-deck--require-editing)
   (let ((xy (office-reader-deck--event-xy event))
         (mods (event-modifiers event)))
-    (when xy
-      (office-reader-deck-pointer 'down (car xy) (cdr xy) mods)
-      (let ((last xy) ev)
-        (track-mouse
-          (while (progn (setq ev (read-event))
-                        (mouse-movement-p ev))
-            (when-let* ((p (office-reader-deck--event-xy ev)))
-              (setq last p)
-              (office-reader-deck-pointer 'drag (car p) (cdr p) mods))))
-        (let ((p (or (and (mouse-event-p ev) (office-reader-deck--event-xy ev)) last)))
-          (office-reader-deck-pointer 'up (car p) (cdr p) mods))))))
+    (cond
+     ((and xy (office-reader-deck-overlay-comment-index-at xy))
+      (setq office-reader-deck--comment-index (office-reader-deck-overlay-comment-index-at xy))
+      (message "%s" (plist-get (cl-find office-reader-deck--comment-index office-reader-deck--decorations
+                                        :key (lambda (d) (plist-get d :comment)))
+                               :note)))
+     ((and xy office-reader-deck--show-guides
+           (let ((guides (office-reader-deck--exec "guide.list")))
+             (when-let* ((index (office-reader-deck-overlay-guide-at guides xy)))
+               (office-reader-deck--drag-guide index (nth index guides))
+               t))))
+     (t (office-reader-deck--mouse-down xy mods)))))
+
+(defun office-reader-deck--drag-guide (index guide)
+  "Follow the mouse until it is released, then move guide INDEX (plist GUIDE) there."
+  (let ((last nil) ev)
+    (track-mouse
+      (while (progn (setq ev (read-event))
+                    (mouse-movement-p ev))
+        (setq last (or (office-reader-deck--event-xy ev) last))))
+    (when-let* ((p (or (and (mouse-event-p ev) (office-reader-deck--event-xy ev)) last)))
+      (office-reader-deck-overlay-drag-guide index guide p))))
+
+(defun office-reader-deck--mouse-down (xy mods)
+  "Press at reference point XY with MODS on the slide and follow the drag."
+  (when xy
+    (office-reader-deck-pointer 'down (car xy) (cdr xy) mods)
+    (let ((last xy) ev)
+      (track-mouse
+        (while (progn (setq ev (read-event))
+                      (mouse-movement-p ev))
+          (when-let* ((p (office-reader-deck--event-xy ev)))
+            (setq last p)
+            (office-reader-deck-pointer 'drag (car p) (cdr p) mods))))
+      (let ((p (or (and (mouse-event-p ev) (office-reader-deck--event-xy ev)) last)))
+        (office-reader-deck-pointer 'up (car p) (cdr p) mods)))))
 
 (defun office-reader-deck-mouse-double (event)
   "Double click at EVENT: select a word or edit the shape's text."
@@ -983,6 +1038,14 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
   "Non-nil when BUFFER is live."
   (and buffer (buffer-live-p buffer)))
 
+(defun office-reader-deck--hidden-slides ()
+  "Indices of the hidden slides of the current deck."
+  (when (eq office-reader-deck--hidden-cache 'unknown)
+    (setq office-reader-deck--hidden-cache
+          (cl-loop for slide in (plist-get (office-reader-deck--exec "document.inspect") :slides)
+                   when (plist-get slide :hidden) collect (plist-get slide :index))))
+  office-reader-deck--hidden-cache)
+
 (defun office-reader-deck--thumbnail (index)
   "Thumbnail PNG of slide INDEX, cached."
   (or (gethash index office-reader-deck--thumbs)
@@ -994,7 +1057,11 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
 (defun office-reader-deck--thumbnail-entry (deck index images)
   "Line of slide INDEX of DECK for the thumbnail buffer; with IMAGES a picture."
   (let* ((doc (buffer-local-value 'office-reader--doc deck))
-         (title (office-reader-deck--title doc index))
+         (hidden (with-current-buffer deck (memq index (office-reader-deck--hidden-slides))))
+         (title (if hidden
+                    (propertize (concat "⊘ " (office-reader-deck--title doc index))
+                                'face 'shadow)
+                  (office-reader-deck--title doc index)))
          (picture (and images
                        (with-current-buffer deck
                          (let ((png (office-reader-deck--thumbnail index)))
@@ -1016,14 +1083,63 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
          (listed nil))
     (erase-buffer)
     (dolist (section sections)
-      (insert (propertize (format "▾ %s\n" (plist-get section :name))
-                          'face 'bold 'office-reader-deck-section (plist-get section :name)))
+      (let ((name (plist-get section :name)))
+        (insert (propertize (format "%s %s\n" (if (member name (buffer-local-value
+                                                                'office-reader-deck--folded deck))
+                                                  "▸" "▾")
+                                    name)
+                            'face 'bold 'office-reader-deck-section name
+                            'mouse-face 'highlight
+                            'help-echo "TAB or mouse-1: fold or unfold this section")))
       (dolist (i (append (plist-get section :slides) nil))
         (push i listed)
         (insert (office-reader-deck--thumbnail-entry deck i images))))
     (dotimes (i count)
       (unless (memq i listed)
-        (insert (office-reader-deck--thumbnail-entry deck i images))))))
+        (insert (office-reader-deck--thumbnail-entry deck i images))))
+    (office-reader-deck--apply-folds deck)))
+
+(defun office-reader-deck--section-bounds (pos)
+  "Start and end of the section whose header line contains POS in the thumbnail buffer."
+  (save-excursion
+    (goto-char pos)
+    (let ((start (line-beginning-position)))
+      (forward-line 1)
+      (let ((end (or (next-single-property-change (point) 'office-reader-deck-section nil (point-max))
+                     (point-max))))
+        (cons start end)))))
+
+(defun office-reader-deck--apply-folds (deck)
+  "Hide the entries of the sections DECK has folded in the current thumbnail buffer."
+  (remove-overlays (point-min) (point-max) 'office-reader-deck-fold t)
+  (save-excursion
+    (goto-char (point-min))
+    (let (match)
+      (while (setq match (text-property-search-forward 'office-reader-deck-section nil
+                                                  (lambda (_value found) found)))
+        (when (member (prop-match-value match) (buffer-local-value 'office-reader-deck--folded deck))
+          (let* ((bounds (office-reader-deck--section-bounds (prop-match-beginning match)))
+                 (header-end (save-excursion (goto-char (car bounds)) (line-end-position)))
+                 (ov (make-overlay (1+ header-end) (cdr bounds))))
+            (overlay-put ov 'office-reader-deck-fold t)
+            (overlay-put ov 'invisible t)))))))
+
+(defun office-reader-deck-thumbnails-toggle-section (&optional event)
+  "Fold or unfold the section at point (or at the mouse EVENT) in the thumbnail pane."
+  (interactive (list (and (mouse-event-p last-input-event) last-input-event)))
+  (let* ((pos (if event (posn-point (event-start event)) (point)))
+         (name (get-text-property pos 'office-reader-deck-section))
+         (deck office-reader-deck--source))
+    (unless name
+      (user-error "Not on a section header"))
+    (with-current-buffer deck
+      (setq office-reader-deck--folded
+            (if (member name office-reader-deck--folded)
+                (delete name office-reader-deck--folded)
+              (cons name office-reader-deck--folded))))
+    (office-reader-deck--fill-thumbnails deck)
+    (goto-char (or (text-property-any (point-min) (point-max) 'office-reader-deck-section name)
+                   (point-min)))))
 
 (defun office-reader-deck--thumbnail-pos (index)
   "Position of slide INDEX's entry in the thumbnail buffer, or nil."
@@ -1105,10 +1221,13 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
 (defun office-reader-deck-thumbnails-visit (&optional event)
   "Show the slide at point (or at mouse EVENT) in the deck."
   (interactive (list (and (mouse-event-p last-input-event) last-input-event)))
-  (let ((index (office-reader-deck--thumbnail-at (and event (posn-point (event-start event)))))
-        (deck office-reader-deck--source))
-    (with-current-buffer deck
-      (office-reader-deck-goto index))))
+  (if (get-text-property (if event (posn-point (event-start event)) (point))
+                         'office-reader-deck-section)
+      (office-reader-deck-thumbnails-toggle-section event)
+    (let ((index (office-reader-deck--thumbnail-at (and event (posn-point (event-start event)))))
+          (deck office-reader-deck--source))
+      (with-current-buffer deck
+        (office-reader-deck-goto index)))))
 
 (defun office-reader-deck-select-slide-range (index)
   "Select the slides from the current one to INDEX."
@@ -1127,6 +1246,12 @@ KIND is `down', `drag', `up', `move', `double-click', `triple-click' or
   "Click on a thumbnail: show the slide; Shift extends the selection to it,
 Ctrl or Super toggles it in the selection."
   (interactive "e")
+  (if (get-text-property (posn-point (event-start event)) 'office-reader-deck-section)
+      (office-reader-deck-thumbnails-toggle-section event)
+    (office-reader-deck--thumbnails-click event)))
+
+(defun office-reader-deck--thumbnails-click (event)
+  "Select the slide of the thumbnail clicked in EVENT, as its modifiers say."
   (let ((index (office-reader-deck--thumbnail-at (posn-point (event-start event))))
         (modifiers (event-modifiers event)))
     (with-current-buffer office-reader-deck--source
@@ -1220,6 +1345,7 @@ Dragging one of several selected slides moves them all."
 
 (defvar-keymap office-reader-deck-thumbnails-mode-map
   "RET" #'office-reader-deck-thumbnails-visit
+  "TAB" #'office-reader-deck-thumbnails-toggle-section
   "<mouse-1>" #'office-reader-deck-thumbnails-click
   "S-<mouse-1>" #'office-reader-deck-thumbnails-click
   "C-<mouse-1>" #'office-reader-deck-thumbnails-click
@@ -2001,6 +2127,7 @@ command-map/deck.eld; `office-reader-deck-mode-map' and
   (office-reader-build-module 'deck))
 
 (require 'office-reader-deck-panes)
+(require 'office-reader-deck-views)
 
 (provide 'office-reader-deck)
 ;;; office-reader-deck.el ends here

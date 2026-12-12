@@ -221,6 +221,24 @@ F converts reference pixels to image pixels.  Nil when no layer is on."
            (and office-reader-deck--show-rulers
                 (office-reader-deck-overlay-rulers-svg pt-w pt-h k))))))))
 
+;;;; Moving guides
+
+(defun office-reader-deck-overlay-guide-at (guides xy)
+  "Index in GUIDES (plists :vertical :pos in points) of the guide near reference point XY.
+Within 4 reference pixels of the line counts; nil when none is."
+  (cl-loop for g in guides
+           for i from 0
+           for at = (* (or (plist-get g :pos) 0) office-reader-deck--px-per-pt)
+           when (< (abs (- at (if (plist-get g :vertical) (car xy) (cdr xy)))) 4.0)
+           return i))
+
+(defun office-reader-deck-overlay-drag-guide (index guide xy)
+  "Move guide INDEX (the plist GUIDE) to reference point XY with `guide.move'."
+  (office-reader-execute
+   "guide.move"
+   (list :index index
+         :pos (/ (if (plist-get guide :vertical) (car xy) (cdr xy)) office-reader-deck--px-per-pt))))
+
 ;;;; View options
 
 (defun office-reader-deck-overlay--toggle (variable name)

@@ -334,3 +334,17 @@ fn inverted_slides_and_thumbnails_are_dark_and_rotation_turns_them() {
     let (w, h) = (png_size(&light), png_size(&turned));
     assert_eq!((w.0, w.1), (h.1, h.0), "a quarter turn swaps width and height");
 }
+
+#[test]
+fn masters_list_their_layouts_and_render() {
+    let mut d = open();
+    let masters = d.masters().expect("masters");
+    let layouts = masters[0]["layouts"].as_array().expect("layouts");
+    assert!(layouts.iter().any(|l| l == "Title Slide"), "{masters}");
+    let master = d.render_layout_as(0, None, 400, 0, false).expect("master png");
+    let layout = d.render_layout_as(0, Some(2), 400, 0, false).expect("layout png");
+    assert!(master.starts_with(b"\x89PNG") && layout.starts_with(b"\x89PNG"));
+    assert_ne!(master, layout, "the master and a layout draw differently");
+    assert!(d.render_layout_as(5, None, 400, 0, false).is_err());
+    assert!(d.render_layout_as(0, Some(99), 400, 0, false).is_err());
+}
