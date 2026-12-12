@@ -433,4 +433,22 @@ Return a function that stops recording and returns them in order."
               '((:bounds (:x 1.0 :y 1.0 :width 2.0 :height 2.0) :hover t :note "tip"))
               1.0 1)))
     (should (equal (nth 2 (car map)) '(help-echo "tip" pointer hand)))))
+(ert-deftest orw-sidecar-annotations-highlight-the-selection-and-draw-on-the-page ()
+  (orw-test--require-module)
+  (let ((file (orw-test--copy "sample.docx"))
+        (office-reader-annotation-directory (make-temp-file "orw-annot" t)))
+    (orw-test--visiting file
+      (office-reader-toggle-read-only)
+      (orw-test--click-at "Summarise" 0)
+      (office-reader-word-dyn-set-selection
+       office-reader--doc (vector nil (vector 3) 0) (vector nil (vector 3) 9))
+      (office-reader--apply-result (office-reader-word--state office-reader--doc))
+      (office-reader-annotate-highlight "yellow")
+      (let* ((records (office-reader-annotation-records))
+             (record (car records)))
+        (should (= 1 (length records)))
+        (should (equal (plist-get record :quote) "Summarise"))
+        (should (cl-find-if (lambda (d) (equal (plist-get d :id) (plist-get record :id)))
+                            (office-reader--page-decorations 0)))))))
+
 (provide 'office-reader-word-test)

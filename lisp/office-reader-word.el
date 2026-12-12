@@ -23,6 +23,7 @@
 (require 'office-reader-word-panes)
 (require 'office-reader-word-markup)
 (require 'office-reader-word-objects)
+(require 'office-reader-word-results)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
@@ -317,7 +318,8 @@ It holds the changed pages, the page count and the edit state."
 (cl-defmethod office-reader-backend-status ((_ (eql word)) doc)
   (let ((count (plist-get (office-reader-word--call doc "review.wordCount") :words))
         (lang (plist-get (office-reader-word--call doc "format.state") :lang)))
-    (format "%d words%s" count (if lang (concat " " lang) ""))))
+    (format "%d words%s%s" count (if lang (concat " " lang) "")
+            (or (office-reader-word-results-merge-status) ""))))
 (cl-defmethod office-reader-backend-undo ((_ (eql word)) doc)
   (office-reader-word-dyn-undo doc)
   (office-reader-word--result doc))
@@ -641,7 +643,8 @@ to the next note reference.  In view mode, list the notes."
         ("review.changes" . office-reader-word-changes-pane)
         ("view.stylesPane" . office-reader-word-styles-pane)
         ("styles.pane" . office-reader-word-styles-pane)
-        ("view.navigationPane" . office-reader-word-navigation-pane)))
+        ("view.navigationPane" . office-reader-word-navigation-pane)
+        ("mailings.finish" . office-reader-word-mailings-finish)))
 
 ;;;; Remembered caret
 
