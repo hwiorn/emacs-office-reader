@@ -124,6 +124,8 @@ Nil makes a one-finger drag on a PDF pan and swipe, like on the other viewers."
 
 (defconst office-reader-gesture--format-defaults
   '((grid :tap nil :swipe nil :double-tap nil)
+    (photo :tap nil :swipe nil)
+    (vector :tap nil :swipe nil)
     (deck :double-tap nil))
   "Built-in per-format settings; `office-reader-gesture-format-settings' wins.")
 
@@ -496,6 +498,13 @@ Pan the page, and note in SWIPE what the page refused to move."
   (interactive "e")
   (let ((window (posn-window (event-start event))))
     (with-current-buffer (window-buffer window)
+      (when (and (office-reader-gesture--active-p) (not (office-reader-gesture--setting :swipe)))
+        (let ((delta (nth 4 event)))
+          (office-reader-gesture-scroll
+           (office-reader-gesture--format) window
+           (* (if (eq (event-basic-type event) 'wheel-right) -1 1)
+              (if (consp delta) (abs (car delta)) office-reader-gesture-wheel-step))
+           0)))
       (when (office-reader-gesture--active-p :swipe)
         (let* ((right (eq (event-basic-type event) 'wheel-right))
                (delta (nth 4 event))

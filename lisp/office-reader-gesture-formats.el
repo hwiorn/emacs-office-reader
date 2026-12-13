@@ -22,6 +22,11 @@
 (defvar office-reader-deck--zoom)
 (defvar office-reader-grid--zoom)
 (defvar office-reader-image--fit)
+(defvar office-reader-photo--fit)
+(defvar office-reader-photo--view)
+(defvar office-reader-photo--rotation)
+(defvar office-reader-vector--zoom)
+(defvar office-reader-vector--view)
 
 (declare-function office-reader-comic--turn "office-reader-comic")
 (declare-function office-reader-comic-rtl-p "office-reader-comic")
@@ -42,6 +47,15 @@
 (declare-function office-reader-image-previous "office-reader-image")
 (declare-function office-reader-image-fit "office-reader-image")
 (declare-function image-increase-size "image-mode")
+(declare-function office-reader-photo--current-zoom "office-reader-photo")
+(declare-function office-reader-photo--set-zoom "office-reader-photo")
+(declare-function office-reader-photo--pan "office-reader-photo")
+(declare-function office-reader-photo-fit-window "office-reader-photo")
+(declare-function office-reader-photo-fit-width "office-reader-photo")
+(declare-function office-reader-vector--set-zoom "office-reader-vector")
+(declare-function office-reader-vector--pan "office-reader-vector")
+(declare-function office-reader-vector-zoom-fit "office-reader-vector")
+(declare-function office-reader-vector-zoom-actual "office-reader-vector")
 
 ;;;; Comic
 
@@ -161,6 +175,61 @@
   nil)
 
 (cl-defmethod office-reader-gesture-selection-p ((_ (eql grid)))
+  nil)
+
+;;;; Photos and drawings: one viewport the engine renders, no pages
+
+(cl-defmethod office-reader-gesture-zoom-base ((_ (eql photo)))
+  (office-reader-photo--current-zoom))
+
+(cl-defmethod office-reader-gesture-zoom-preview ((_ (eql photo)) _window _ratio _state)
+  nil)
+
+(cl-defmethod office-reader-gesture-zoom ((_ (eql photo)) _window ratio state)
+  (let ((view office-reader-photo--view))
+    (office-reader-photo--set-zoom
+     (* (plist-get state :base) ratio)
+     (and view (zerop office-reader-photo--rotation) (plist-get view :zoom)
+          (cons (+ (plist-get view :x0) (/ (plist-get state :cx) (plist-get view :zoom)))
+                (+ (plist-get view :y0) (/ (plist-get state :cy) (plist-get view :zoom))))))))
+
+(cl-defmethod office-reader-gesture-toggle-fit ((_ (eql photo)))
+  (if (eq office-reader-photo--fit 'window)
+      (office-reader-photo-fit-width)
+    (office-reader-photo-fit-window)))
+
+(cl-defmethod office-reader-gesture-scroll ((_ (eql photo)) _window dx dy)
+  (office-reader-photo--pan (- dx) (- dy))
+  (cons t t))
+
+(cl-defmethod office-reader-gesture-text-view-p ((_ (eql photo)))
+  nil)
+
+(cl-defmethod office-reader-gesture-selection-p ((_ (eql photo)))
+  nil)
+
+(cl-defmethod office-reader-gesture-zoom-base ((_ (eql vector)))
+  (or office-reader-vector--zoom (car office-reader-vector--view) 1.0))
+
+(cl-defmethod office-reader-gesture-zoom-preview ((_ (eql vector)) _window _ratio _state)
+  nil)
+
+(cl-defmethod office-reader-gesture-zoom ((_ (eql vector)) _window ratio state)
+  (office-reader-vector--set-zoom (* (plist-get state :base) ratio)))
+
+(cl-defmethod office-reader-gesture-toggle-fit ((_ (eql vector)))
+  (if office-reader-vector--zoom
+      (office-reader-vector-zoom-fit)
+    (office-reader-vector-zoom-actual)))
+
+(cl-defmethod office-reader-gesture-scroll ((_ (eql vector)) _window dx dy)
+  (office-reader-vector--pan (- dx) (- dy))
+  (cons t t))
+
+(cl-defmethod office-reader-gesture-text-view-p ((_ (eql vector)))
+  nil)
+
+(cl-defmethod office-reader-gesture-selection-p ((_ (eql vector)))
   nil)
 
 ;;;; Plain images
