@@ -206,6 +206,30 @@ Element (tag, id, class, style and language of the XHTML element at point in
 the preview or in the chapter source; a change edits the start tag in the
 source).  All changes undo with =office-reader-epub-undo=.
 
+The reader has Foliate's feature set and shortcuts.  Navigation: =n= / =p= /
+=SPC= / =S-SPC= / =<next>= / =<prior>= turn pages, =h= / =l= go left and right,
+=j= / =k= scroll, =M-<left>= / =M-<right>= walk the location history, =M-g l=
+goes to a location number and =M-g %= to a percentage.  Panels in a side window:
+=<f9>= toggles the sidebar, =C-t= the contents, =C-M-a= the annotations (RET
+jumps, =d= deletes, =e= edits the note), =C-M-d= the bookmarks (=C-d= toggles
+one for the page); =/= or =C-f= searches the whole book into a results list with
+the words around each match, =<f3>= / =M-s n= and =S-<f3>= / =M-s p= step
+through the matches.  The selection offers copy (=C-c C-w w=), copy with citation
+(=C-c C-w c=: quote, author, title, chapter, location), highlight, underline
+(=u=), squiggly (=s=), strikethrough (=x=) in the colours of
+=office-reader-annotation-colors=, notes, dictionary, search, print and read
+aloud from here; =C-c C-w e= exports the annotations to Markdown or Org.  View:
+=c= switches paginated and scrolled, =office-reader-epub-columns= sets 1, 2 or
+auto columns, =office-reader-epub-max-width= the text width,
+=office-reader-epub-toggle-justify= and =office-reader-epub-toggle-hyphenation=
+justify and hyphenate (soft hyphens), =+= / =-= / =0= the size,
+=office-reader-epub-theme-colors= custom colours, =<f11>= full screen, =<f5>=
+reloads, =C-l= shows the location (chapter, page, location, share read, time
+left at =office-reader-epub-reading-speed=) and =M-,= opens the settings menu.
+=C-c C-o= or a double click opens a picture in a viewer with zoom.  Every
+setting is kept per book.  Page-turn animation does not apply to text drawn in
+an Emacs buffer.
+
 Kobo KEPUB books (=.kepub.epub=, or a bare =.kepub=) open like any EPUB.
 The =koboSpan= sentence wrappers stay in the file, including on save, so a
 Kobo device keeps its reading position and highlights; reading, search,

@@ -1,7 +1,7 @@
 #+TITLE: Command map — epub
 #+SUBTITLE: engine rbook 0.7.13 (no command catalog; ui.* rows only) @ 0.7.13
 
-Summary: visible 65, hidden 0, tool strip 7, with context menu 23
+Summary: visible 96, hidden 0, tool strip 7, with context menu 32
 
 * Commands
 ** (no menu)
@@ -21,10 +21,16 @@ Summary: visible 65, hidden 0, tool strip 7, with context menu 23
 | 선택 영역 형광펜 | Highlight selection | | | | =C-c C-w h= | | | | selection | | =ui.annotate-highlight= |
 | 메모 달기 | Add note | | | | =C-c C-w n= | | | | selection, text | | =ui.annotate-note= |
 | 형광펜·메모 목록 | Highlights and notes | | | | =C-c C-w l= | | | | | | =ui.annotations-list= |
+| 선택 영역 밑줄 | Underline selection | | | | =C-c C-w u= | | | | selection | | =ui.annotate-underline= |
+| 선택 영역 물결 밑줄 | Squiggly underline selection | | | | =C-c C-w s= | | | | selection | | =ui.annotate-squiggly= |
+| 선택 영역 취소선 | Strike selection through | | | | =C-c C-w x= | | | | selection | | =ui.annotate-strikethrough= |
+| 주석 내보내기(Markdown/Org) | Export annotations… | | | | =C-c C-w e= | | | | | | =ui.export-annotations= |
 
 ** Edit
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
+| 복사 | Copy | | | | =C-c C-w w= | | | | selection | | =ui.copy= |
+| 출처와 함께 복사 | Copy with citation | | | | =C-c C-w c= | | | | selection | | =ui.copy-citation= |
 | 읽기 전용/편집 전환 | Toggle read-only/edit | | | | =C-x C-q= | | | | | ✓ | =ui.toggle-read-only= |
 | 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | text, selection, source-element | ✓ | =ui.undo= |
 | 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | | | normal: =C-r= | text, selection, source-element | ✓ | =ui.redo= |
@@ -58,12 +64,18 @@ Summary: visible 65, hidden 0, tool strip 7, with context menu 23
 | 내보내기 | Export… | | | | | | | | | | =ui.export= |
 | 다른 이름으로 저장 | Save As… | =s-S= | | | | | | | | | =ui.save-as= |
 | 인쇄 | Print… | =s-p= | | | | | | | | | =ui.print= |
+| 선택 영역 인쇄 | Print selection… | | | | | | | | selection | | =ui.print-selection= |
 | 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =ui.save= |
 
 ** Tools
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 사전에서 찾기 | Look up in dictionary | | | | =C-c C-d= | | | | text, selection | | =ui.lookup-word= |
+| 책에서 찾기 | Search in book… | =s-f= | =C-f= | | =/= =C-f= | | | motion: =/= | selection | | =ui.search-book= |
+| 다음 검색 결과 | Next match | =s-g= | | =<f3>= | =M-s n= | | | | | | =ui.search-next= |
+| 이전 검색 결과 | Previous match | =s-G= | | =S-<f3>= | =M-s p= | | | | | | =ui.search-previous= |
+| 검색 표시 지우기 | Clear search highlights | | | | | | | | | | =ui.search-clear= |
+| 선택 영역을 책에서 찾기 | Search selection in book | | | | | | | | selection | | =ui.search-selection= |
 | 유효성 검사(epubcheck) | Validate (epubcheck) | | | | =C-c != | | | | | ✓ | =ui.validate= |
 | 다음 검사 결과 | Next finding | | | | =M-g n= | | | normal: =] e= | | | =ui.next-finding= |
 | 이전 검사 결과 | Previous finding | | | | =M-g p= | | | normal: =[ e= | | | =ui.previous-finding= |
@@ -72,19 +84,22 @@ Summary: visible 65, hidden 0, tool strip 7, with context menu 23
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 페이지/연속 스크롤 보기 전환 | Toggle paginated/continuous | | | | =c= | | | | | | =ui.toggle-paginated= |
+| 글꼴 및 레이아웃 설정 | Font and layout settings… | =s-,= | =C-,= | | =M-,= | | | | | | =ui.view-settings= |
+| 전체 화면 | Full screen | | | | =<f11>= | | | | | | =ui.fullscreen= |
+| 책 다시 읽기 | Reload book | | | | =<f5>= | | | | | | =ui.reload= |
+| 그림 크게 보기 | View picture | | | | =C-c C-o= | | | | image | | =ui.view-image= |
 | 도구 및 명령 찾기 | Find tools and commands… | =s-k= | =C-k= | | =M-X= | | | | | | =ui.command-palette= |
 
 ** View › Appearance
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
-| 테마(밝게/어둡게/세피아) | Theme (light/dark/sepia) | | | | =d= | | | | | | =ui.theme= |
-| 글꼴 크기 크게 | Increase font size | =s-== | =C-== | | =+= | | | motion: =+= | | | =ui.font-size-increase= |
+| 테마(밝게/어둡게/세피아/사용자 지정) | Theme (light/dark/sepia/custom) | | | | =d= | | | | | | =ui.theme= |
+| 글꼴 크기 크게 | Increase font size | =s-== | =C-== =C-+= | | =+= | | | motion: =+= | | | =ui.font-size-increase= |
 | 글꼴 크기 작게 | Decrease font size | =s--= | =C--= | | =-= | | | motion: =-= | | | =ui.font-size-decrease= |
 | 글꼴 크기 원래대로 | Reset font size | =s-0= | =C-0= | | =0= | | | motion: === | | | =ui.font-size-reset= |
 | 글꼴 선택 | Font family… | | | | =C-c C-f= | | | | | | =ui.font-family= |
-| 여백 너비 | Margins… | | | | | | | | | | =ui.margin= |
-| 두 쪽 펼침 보기 | Two-page spread | | | | | | | | | | =ui.toggle-spread= |
 | 줄 간격 | Line spacing… | | | | =C-c == | | | | | | =ui.line-spacing= |
+| 사용자 지정 배경·글자색 | Custom theme colours… | | | | | | | | | | =ui.theme-colors= |
 
 ** View › Bookmarks
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
@@ -93,14 +108,27 @@ Summary: visible 65, hidden 0, tool strip 7, with context menu 23
 | 책갈피로 이동 | Jump to bookmark | | | | =C-x r b= | | | motion: ='= | bookmark | | =ui.bookmark-jump= |
 | 책갈피 목록 | List bookmarks | | | | =C-x r l= | | | | | | =ui.bookmark-list= |
 | 책갈피 삭제 | Delete bookmark | | | | | | | | bookmark | | =ui.bookmark-delete= |
+| 이 쪽 책갈피 켜기/끄기 | Toggle bookmark on this page | | | | =C-d= | | | | | | =ui.bookmark-toggle= |
+
+** View › Layout
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 여백 및 단 간격 | Margins and column gap… | | | | | | | | | | =ui.margin= |
+| 두 쪽 펼침 보기 | Two-page spread | | | | | | | | | | =ui.toggle-spread= |
+| 단 수(1/2/자동) | Columns (1/2/auto)… | | | | | | | | | | =ui.columns= |
+| 본문 최대 너비 | Maximum text width… | | | | | | | | | | =ui.max-width= |
+| 양쪽 맞춤 | Justify text | | | | | | | | | | =ui.toggle-justify= |
+| 하이픈 넣기(소프트 하이픈) | Hyphenation | | | | | | | | | | =ui.toggle-hyphenation= |
 
 ** View › Navigation
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
 | 다음 페이지 | Next page | | | =<next>= | =n= | | | motion: =J= | | | =ui.next-page= |
-| 이전 페이지 | Previous page | | | =<prior>= | =p= | | | motion: =K= | | | =ui.previous-page= |
+| 이전 페이지 | Previous page | | | =<prior>= | =p= =S-SPC= | | | motion: =K= | | | =ui.previous-page= |
 | 아래로 스크롤 또는 다음 페이지 | Scroll down or next page | | | | =SPC= | | | | | | =ui.scroll-forward= |
 | 위로 스크롤 또는 이전 페이지 | Scroll up or previous page | | | | =DEL= | | | | | | =ui.scroll-backward= |
+| 왼쪽 쪽으로 | Go left | | | | =h= | | | | | | =ui.go-left= |
+| 오른쪽 쪽으로 | Go right | | | | =l= | | | | | | =ui.go-right= |
 | 다음 장 | Next chapter | | | | =]= | | | motion: =] ]= | chapter | | =ui.next-chapter= |
 | 이전 장 | Previous chapter | | | | =[= | | | motion: =[ [= | chapter | | =ui.previous-chapter= |
 | 책의 처음 | Beginning of book | | | =<home>= | =<= | | | motion: =g g= | | | =ui.beginning-of-book= |
@@ -108,14 +136,16 @@ Summary: visible 65, hidden 0, tool strip 7, with context menu 23
 | 마지막 읽은 위치로 이동 | Go to last read position | | | | =C-c C-l= | | | | | | =ui.restore-position= |
 | 목차 | Table of contents | | | | =o= | | | motion: =o= | toc-entry, chapter | | =ui.toc= |
 | 목차 항목으로 이동 | Go to TOC entry… | | | | =M-g t= | | | motion: =g o= | toc-entry | | =ui.goto-toc-entry= |
-| 뒤로 | Back | =s-[= | | | =l= | | | motion: =C-o= | text, link | | =ui.history-back= |
-| 앞으로 | Forward | =s-]= | | | =r= | | | | | | =ui.history-forward= |
+| 뒤로 | Back | =s-[= | | | =M-<left>= | | | motion: =C-o= | text, link | | =ui.history-back= |
+| 앞으로 | Forward | =s-]= | | | =M-<right>= | | | | | | =ui.history-forward= |
 | 퍼센트로 이동 | Go to percent… | | | | =M-g %= | | | | | | =ui.goto-percent= |
+| 현재 위치 표시 | Show location | | | | =C-l= | | | | | | =ui.show-location= |
+| 위치 번호로 이동 | Go to location… | | | | =M-g l= | | | | | | =ui.goto-location= |
 
 ** View › Read Aloud
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
-| 소리 내어 읽기 시작 | Start reading aloud | | | | =C-c C-a s= | | | | text, chapter | | =ui.read-aloud-start= |
+| 여기서부터 소리 내어 읽기 | Read aloud from here | | | | =C-c C-a s= | | | | text, selection, chapter | | =ui.read-aloud-start= |
 | 소리 내어 읽기 일시 중지/계속 | Pause/resume reading aloud | | | | =C-c C-a p= | | | | | | =ui.read-aloud-pause= |
 | 소리 내어 읽기 중지 | Stop reading aloud | | | | =C-c C-a q= | | | | | | =ui.read-aloud-stop= |
 | 다음 문장 읽기 | Read next sentence | | | | =C-c C-a n= | | | | | | =ui.read-aloud-next-sentence= |
@@ -123,7 +153,12 @@ Summary: visible 65, hidden 0, tool strip 7, with context menu 23
 ** View › Show
 | 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
 |-
-| 속성 창 | Properties Pane | | | | =C-c C-e= | | | | | | =ui.properties-pane= |
+| 속성 창 | Properties Pane | | | | =C-c C-e= =M-RET= | | | | | | =ui.properties-pane= |
+| 사이드바 열기/닫기 | Toggle sidebar | | | | =<f9>= | | | | | | =ui.sidebar= |
+| 목차 사이드바 | Contents sidebar | | | | =C-t= | | | | | | =ui.toc-sidebar= |
+| 주석 사이드바 | Annotations sidebar | | | | =C-M-a= | | | | | | =ui.annotations-sidebar= |
+| 책갈피 사이드바 | Bookmarks sidebar | | | | =C-M-d= | | | | | | =ui.bookmarks-sidebar= |
+| 검색 결과 사이드바 | Search results sidebar | | | | | | | | | | =ui.search-sidebar= |
 
 * Hidden
 | id | Engine label | Reason |

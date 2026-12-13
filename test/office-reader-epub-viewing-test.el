@@ -90,7 +90,9 @@
         (should (eq 'light office-reader-epub--theme))
         (should (= 0 text-scale-mode-amount))
         (should (= 6 left-margin-width)))
-      (should (equal '(:theme light :scale 0 :family "Courier" :spacing 3 :margin 6)
+      (should (equal '(:theme light :scale 0 :family "Courier" :spacing 3 :margin 6
+                       :flow paginated :columns 1 :max-width nil :justify nil :hyphenate nil
+                       :colors nil)
                      (cdr (assoc (file-truename one) (office-reader-epub--read-settings))))))))
 
 (ert-deftest orepp-progress-shows-in-the-mode-line-and-goto-percent-moves ()

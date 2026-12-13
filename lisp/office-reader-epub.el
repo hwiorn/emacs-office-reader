@@ -68,6 +68,10 @@
 (declare-function bookmark-maybe-load-default-file "bookmark")
 (declare-function nxml-mode "nxml-mode")
 (declare-function office-reader-epub--draw-annotations "office-reader-epub-reading")
+(declare-function office-reader-epub--search-draw "office-reader-epub-search")
+(declare-function office-reader-epub--mark-soft-hyphens "office-reader-epub-layout")
+(declare-function office-reader-epub--typeset "office-reader-epub-layout")
+(declare-function office-reader-epub--fit-windows "office-reader-epub-layout")
 (declare-function office-reader-epub--remember-settings "office-reader-epub-reading")
 (declare-function office-reader-epub--restore-settings "office-reader-epub-reading")
 (declare-function office-reader-epub-progress "office-reader-epub-reading")
@@ -395,7 +399,7 @@ Sentences wrapped in `koboSpan's of one element run on, as in the plain book."
                               collect (office-reader-epub--piece-make :path p :offset o :text text
                                                                       :start s :end e)))
              (dom (office-reader-epub--parse-html (car annotated)))
-             (body (or (car (dom-by-tag dom 'body)) dom))
+             (body (office-reader-epub--mark-soft-hyphens (or (car (dom-by-tag dom 'body)) dom)))
              (office-reader-epub--render-path path)
              (shr-external-rendering-functions
               (append '((span . office-reader-epub--shr-span)
@@ -408,6 +412,7 @@ Sentences wrapped in `koboSpan's of one element run on, as in the plain book."
         (save-restriction
           (narrow-to-region (point) (point))
           (shr-insert-document `(html nil ,body))
+          (office-reader-epub--typeset (point-min) (point-max))
           (goto-char (point-max)))
         (puthash index (vconcat pieces) office-reader-epub--pieces))))
     (unless (bolp) (insert "\n"))
@@ -478,6 +483,7 @@ Insertion stays possible at both ends of every piece."
     (goto-char (point-min))
     (set-buffer-modified-p modified)
     (office-reader-epub--draw-annotations)
+    (office-reader-epub--search-draw)
     (force-mode-line-update)))
 
 (defun office-reader-epub--rerender-chapter (index)
@@ -1157,6 +1163,16 @@ In a two-page spread the whole spread turns."
                                (message "Beginning of book")
                              (office-reader-epub--chapter-boundary -1))))))
 
+(defun office-reader-epub-go-left ()
+  "Turn to the page on the left: the previous one (the book reads left to right)."
+  (interactive)
+  (office-reader-epub-previous-page))
+
+(defun office-reader-epub-go-right ()
+  "Turn to the page on the right: the next one (the book reads left to right)."
+  (interactive)
+  (office-reader-epub-next-page))
+
 (defun office-reader-epub-scroll-forward ()
   "Scroll down a page or go to the next one."
   (interactive)
@@ -1255,9 +1271,8 @@ In a two-page spread the whole spread turns."
 (define-derived-mode office-reader-epub-toc-mode special-mode "EPUB-TOC"
   "Table of contents of an EPUB book.")
 
-(defun office-reader-epub-toc ()
-  "Show the table of contents."
-  (interactive)
+(defun office-reader-epub--toc-buffer ()
+  "The buffer listing the table of contents of this book, point on the current chapter."
   (office-reader-epub--in-book
     (let ((book (current-buffer))
           (flat (office-reader-epub--toc-flat))
@@ -1274,8 +1289,12 @@ In a two-page spread the whole spread turns."
             (insert (propertize (concat (make-string (* 2 (car entry)) ?\s) (nth 1 entry) "\n")
                                 'office-reader-epub-toc entry 'mouse-face 'highlight)))
           (goto-char (or here (point-min)))))
-      (pop-to-buffer buf)
       buf)))
+
+(defun office-reader-epub-toc ()
+  "Show the table of contents."
+  (interactive)
+  (pop-to-buffer (office-reader-epub--toc-buffer)))
 
 ;;;; Links and footnotes
 
@@ -1513,15 +1532,22 @@ In a two-page spread the whole spread turns."
 
 ;;;; Appearance
 
+(defun office-reader-epub--theme-attributes (theme)
+  "Face attributes of THEME: from `office-reader-epub-themes', or the custom colours."
+  (if (eq theme 'custom)
+      office-reader-epub--colors
+    (alist-get theme office-reader-epub-themes)))
+
 (defun office-reader-epub-theme (&optional theme)
-  "Switch to THEME, or the next of `office-reader-epub-themes'."
+  "Switch to THEME, or the next of `office-reader-epub-themes' (and `custom' when set)."
   (interactive)
-  (let* ((names (mapcar #'car office-reader-epub-themes))
+  (let* ((names (append (mapcar #'car office-reader-epub-themes)
+                        (and office-reader-epub--colors '(custom))))
          (next (or theme (or (cadr (memq office-reader-epub--theme names)) (car names)))))
     (when office-reader-epub--theme-cookie
       (face-remap-remove-relative office-reader-epub--theme-cookie)
       (setq office-reader-epub--theme-cookie nil))
-    (when-let* ((attrs (alist-get next office-reader-epub-themes)))
+    (when-let* ((attrs (office-reader-epub--theme-attributes next)))
       (setq office-reader-epub--theme-cookie (apply #'face-remap-add-relative 'default attrs)))
     (setq office-reader-epub--theme next)
     (office-reader-epub--remember-settings)
@@ -1906,6 +1932,7 @@ section, so its id and the TOC entry go with the new chapter."
 (defvar-keymap office-reader-epub-view-base-map
   :doc "Bindings of every EPUB view keymap besides the command map's."
   "<mouse-1>" #'office-reader-epub-mouse-follow-link
+  "<double-mouse-1>" #'office-reader-epub-mouse-view-image
   "<down-mouse-3>" #'office-reader-epub-context-menu
   "<mouse-3>" #'ignore)
 
@@ -1940,18 +1967,6 @@ Printable keys in EDIT insert text, as typing in the preview should."
                 (when (and (characterp key) (<= ?\s key ?~) (not (eq binding 'self-insert-command)))
                   (define-key edit (vector key) #'self-insert-command)))
               edit))
-
-(defun office-reader-epub--mode-line ()
-  "Mode-line position: chapter, page and read/edit state."
-  (let* ((index (office-reader-epub--chapter-at (window-start)))
-         (height (max 1 (1- (window-body-height))))
-         (page (1+ (/ (count-lines (or (car (office-reader-epub--chapter-bounds index)) (point-min))
-                                   (window-start))
-                      height))))
-    (format " Ch%d/%d%s %d%%%%[%s]" (1+ index) (office-reader-epub--count)
-            (if (or office-reader-epub--continuous office-reader-epub--fixed) "" (format " p%d" page))
-            (round (* 100 (office-reader-epub-progress)))
-            (if buffer-read-only "RO" "EDIT"))))
 
 (defun office-reader-epub--load ()
   "Open the visited book and show where reading stopped."
@@ -2052,6 +2067,8 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
   (visual-line-mode 1)
   (add-hook 'after-change-functions #'office-reader-epub--after-change nil t)
   (add-hook 'kill-buffer-hook #'office-reader-epub--kill-buffer nil t)
+  (add-hook 'window-configuration-change-hook #'office-reader-epub--fit-windows nil t)
+  (add-hook 'window-size-change-functions #'office-reader-epub--fit-windows nil t)
   (office-reader-require-module 'epub)
   (when (buffer-file-name)
     (office-reader-epub--load)))
@@ -2069,4 +2086,11 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 (provide 'office-reader-epub)
 (require 'office-reader-epub-reading)
 (require 'office-reader-epub-props)
+(require 'office-reader-epub-location)
+(require 'office-reader-epub-annotations)
+(require 'office-reader-epub-search)
+(require 'office-reader-epub-panels)
+(require 'office-reader-epub-selection)
+(require 'office-reader-epub-layout)
+(require 'office-reader-epub-image)
 ;;; office-reader-epub.el ends here
