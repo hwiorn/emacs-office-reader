@@ -74,12 +74,12 @@
   "Fit modes `office-reader-image-fit' cycles through.")
 
 (defvar-local office-reader-image-source nil
-  "The file a buffer shows without visiting it, such as image-dired's display buffer.
+  "The file a buffer shows without visiting it (image-dired's display buffer).
 Every file command of `office-reader-image-mode' acts on it when set.")
 (put 'office-reader-image-source 'permanent-local t)
 
 (defvar-local office-reader-image-step-function nil
-  "Function that shows the image DELTA places on, when the buffer is not walked by folder.
+  "Function that shows the image DELTA places on instead of walking the folder.
 It takes DELTA and is called by `office-reader-image-next' and
 `office-reader-image-previous' instead of visiting the folder's neighbour.")
 (put 'office-reader-image-step-function 'permanent-local t)

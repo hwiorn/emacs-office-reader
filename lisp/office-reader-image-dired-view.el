@@ -105,7 +105,7 @@
   (office-reader-image-dired-view-goto-page (office-reader-image-dired-view--pages)))
 
 (defun office-reader-image-dired-view-turn (delta)
-  "Turn DELTA pages, or show the file DELTA thumbnails on past the first or last page.
+  "Turn DELTA pages, or past the first or last page go DELTA files on.
 The step of swipes and tap zones."
   (let ((target (and office-reader-image-dired--pages
                      (+ 1 office-reader-image-dired--page delta))))

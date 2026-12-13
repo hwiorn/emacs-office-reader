@@ -72,16 +72,16 @@ argument COMMAND sees."
           (call-interactively command))))))
 
 (defmacro office-reader-image-dired-thumbs--define-action (name command doc)
-  "Define the interactive function NAME that runs COMMAND on the thumbnails; DOC says what."
+  "Define the function NAME that runs COMMAND on the thumbnails; DOC says what."
   (declare (indent 2))
   `(defun ,name (&optional arg)
      ,(concat doc "\nActs on the marked thumbnails, else on the thumbnail at point.")
      (interactive "P" image-dired-thumbnail-mode)
      (office-reader-image-dired-thumbs--run #',command arg)))
 
-(office-reader-image-dired-thumbs--define-action office-reader-image-dired-thumbs-open
-    office-reader-dired-open
-  "Open the documents in office-reader; with a prefix argument in the system's program.")
+(office-reader-image-dired-thumbs--define-action
+    office-reader-image-dired-thumbs-open office-reader-dired-open
+  "Open the documents in office-reader; with a prefix argument externally.")
 (office-reader-image-dired-thumbs--define-action office-reader-image-dired-thumbs-convert
     office-reader-dired-convert
   "Convert the documents or save them as another format.")

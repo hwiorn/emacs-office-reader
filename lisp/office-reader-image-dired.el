@@ -102,7 +102,7 @@ THUMBNAIL names it, `image-dired-thumb-name' by default.  Return its name."
    file (or thumbnail (image-dired-thumb-name file)) (office-reader-image-dired--thumb-size)))
 
 (defun office-reader-image-dired--display-file (file &optional page)
-  "File holding the image of PAGE (0-based) of the document FILE for the display buffer.
+  "File with the image of PAGE (0-based) of the document FILE.
 The name holds page and size and the file the modification time of FILE, so a
 page is rendered once per document version and size."
   (let ((page (or page 0)))
@@ -118,7 +118,7 @@ page is rendered once per document version and size."
   "(FILE . MODIFICATION-TIME) -> alist of `office-reader-preview-info-alist'.")
 
 (defun office-reader-image-dired-info (file)
-  "Facts about the document FILE (pages, title, author), cached by modification time."
+  "Facts about the document FILE (pages, title, author), cached by mtime."
   (let ((key (cons file (file-attribute-modification-time (file-attributes file)))))
     (or (gethash key office-reader-image-dired--info-cache)
         (puthash key (office-reader-preview-info-alist file)
