@@ -77,8 +77,11 @@ cut off.  `office-reader-touch--split-roles` measures each control in pixels
 width of the window that shows the buffer and keeps as many as fit, in the
 order of `office-reader-touch--controls`, which puts menu bar, palette,
 page, zoom, find, edit, undo/redo, save and close first.  The rest sit behind
-a final "≫" control (`touch:more`) that pops up a menu of them.  Nothing
-overflows when the window is wide enough, and no "≫" shows then.
+a final "≫" control (`touch:more`) that pops up a menu of them, followed by a
+"Tools" submenu with the buttons of the format's tool strip: the controls
+take the header line first, so the strip (brush, pen, rectangle ...) is mostly
+out of sight and needs a way in.  "≫" therefore shows whenever the format has
+a strip; on a wide window it holds only the tools.
 
 ## Photo and vector
 
@@ -141,11 +144,14 @@ command came from a mouse event.
 
 ## Spreadsheet
 
-The formula bar buffer gets a header line of OK, move down / up / right / left,
-line break and Cancel buttons (the `ui.cell-commit*`, `ui.cell-newline` and
-`ui.cell-cancel` rows).  Tapping a cell selects it (the grid's own
+The formula bar window is a single line, so it has no room for a header line of
+buttons.  While a cell is being edited (`office-reader-grid-editing-p`) the
+grid's tab line leads with OK, move down / right / up / left, line break and
+Cancel (`office-reader-touch--editing-controls`: the `ui.cell-commit*`,
+`ui.cell-newline` and `ui.cell-cancel` rows), ahead of the other controls so
+they never fall behind More.  Tapping a cell selects it (the grid's own
 `down-mouse-1`), Edit makes the workbook editable, Cell opens the editor with
-the keyboard.
+the on-screen keyboard.
 
 ## Parameter forms
 
@@ -163,7 +169,7 @@ answer for.  `office-reader-touch-mouse-covered-p` answers with:
 
 - ids filling a control or picker role (`office-reader-touch-role-ids`);
 - the palette, ribbon and context-menu rows, which the three buttons are;
-- the formula bar buttons of the spreadsheet;
+- the editing controls of the spreadsheet;
 - `office-reader-touch--pointer-ids`: regexps of rows a keyboard drives for
   which a pointer gesture or the on-screen keyboard does the same job, each
   with the gesture (caret and selection motion: tap, drag, long press; scroll

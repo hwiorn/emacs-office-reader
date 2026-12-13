@@ -630,8 +630,8 @@ nil stops the offer).  While it is on:
   nil: menu bar, command palette, previous / next, zoom, fit, rotate, view
   mode, contents / bookmarks, find, mark, edit / read, undo / redo, save,
   save as, print, close and the context menu.  A format shows the controls it
-  has command map rows for.  Controls that do not fit a narrow window sit
-  behind a final "≫" control.
+  has command map rows for.  Controls that do not fit a narrow window, and the format's tool strip
+  buttons, sit behind a final "≫" control.
 - A long press (=touchscreen-hold=) selects the word under the finger (or
   extends the selection to it) and opens the format's context menu, the one
   mouse-3 opens; in a slide show it opens the show controls, in Dired the
@@ -639,7 +639,8 @@ nil stops the offer).  While it is on:
 - The page and zoom fields of the mode line open pickers.
 - Prompts show the on-screen keyboard where the system has one and list their
   completions, which a tap chooses (Save As, the command palette).
-- The spreadsheet formula bar has OK, move and Cancel buttons.
+- While a spreadsheet cell is edited the tab line leads with OK, move and
+  Cancel buttons.
 - Parameter forms get larger buttons, - and + next to numbers and radio
   buttons for choices.
 - =office-reader-gesture-zone-width= grows to =office-reader-touch-zone-width= (0.4).
