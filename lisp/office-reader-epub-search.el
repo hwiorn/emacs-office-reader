@@ -38,6 +38,7 @@
 RESULTS is a vector of plists (:spine :offset :cfi :before :match :after).")
 
 (declare-function office-reader-epub--show-results "office-reader-epub-panels")
+(declare-function office-reader-epub--refresh-panels "office-reader-epub-panels")
 
 (defun office-reader-epub--search-regexp (query)
   "Regular expression matching QUERY with free white space."
@@ -120,6 +121,7 @@ RESULTS is a vector of plists (:spine :offset :cfi :before :match :after).")
     (office-reader-epub--recenter)
     (setq office-reader-epub--search
           (plist-put (plist-put office-reader-epub--search :index index) :point (point)))
+    (office-reader-epub--refresh-panels)
     (message "Match %d of %d" (1+ index) (length results))
     index))
 
@@ -183,8 +185,7 @@ The selection, when there is one, is the suggested query."
           (list :query query :regexp (office-reader-epub--search-regexp query)
                 :results results :index nil :point nil))
     (deactivate-mark)
-    (when (fboundp 'office-reader-epub--show-results)
-      (office-reader-epub--show-results))
+    (office-reader-epub--show-results)
     (if (zerop (length results))
         (progn (office-reader-epub--search-draw)
                (message "No match for %s" query))

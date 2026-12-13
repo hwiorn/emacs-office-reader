@@ -28,6 +28,7 @@
 (declare-function office-reader-annotation-color "office-reader-annotate")
 (declare-function office-reader-annotation-style "office-reader-annotate")
 (declare-function dictionary-search "dictionary")
+(declare-function office-reader-epub--refresh-panels "office-reader-epub-panels")
 (defvar office-reader-annotations-mode)
 (defvar flyspell-generic-check-word-predicate)
 (defvar ispell-program-name)
@@ -329,7 +330,8 @@ Equal ones give START alone."
 (defun office-reader-epub--refresh-annotations (&rest _)
   "Redraw the annotations after the sidecar set changed."
   (when (derived-mode-p 'office-reader-epub-mode)
-    (office-reader-epub--draw-annotations)))
+    (office-reader-epub--draw-annotations)
+    (office-reader-epub--refresh-panels)))
 
 (with-eval-after-load 'office-reader-annotate
   (advice-add 'office-reader-annotation--refresh :after #'office-reader-epub--refresh-annotations))

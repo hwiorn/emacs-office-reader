@@ -1209,9 +1209,8 @@ In a two-page spread the whole spread turns."
 (define-derived-mode office-reader-epub-toc-mode special-mode "EPUB-TOC"
   "Table of contents of an EPUB book.")
 
-(defun office-reader-epub-toc ()
-  "Show the table of contents."
-  (interactive)
+(defun office-reader-epub--toc-buffer ()
+  "The buffer listing the table of contents of this book, point on the current chapter."
   (office-reader-epub--in-book
     (let ((book (current-buffer))
           (flat (office-reader-epub--toc-flat))
@@ -1228,8 +1227,12 @@ In a two-page spread the whole spread turns."
             (insert (propertize (concat (make-string (* 2 (car entry)) ?\s) (nth 1 entry) "\n")
                                 'office-reader-epub-toc entry 'mouse-face 'highlight)))
           (goto-char (or here (point-min)))))
-      (pop-to-buffer buf)
       buf)))
+
+(defun office-reader-epub-toc ()
+  "Show the table of contents."
+  (interactive)
+  (pop-to-buffer (office-reader-epub--toc-buffer)))
 
 ;;;; Links and footnotes
 
@@ -2013,4 +2016,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 (require 'office-reader-epub-location)
 (require 'office-reader-epub-annotations)
 (require 'office-reader-epub-search)
+(require 'office-reader-epub-panels)
 ;;; office-reader-epub.el ends here
