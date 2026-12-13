@@ -2017,4 +2017,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 (require 'office-reader-epub-annotations)
 (require 'office-reader-epub-search)
 (require 'office-reader-epub-panels)
+(require 'office-reader-epub-selection)
 ;;; office-reader-epub.el ends here
