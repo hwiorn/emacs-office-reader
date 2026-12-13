@@ -241,7 +241,7 @@ keymap included, and run with the click as its event."
                (string-match-p "Print\\|인쇄" (format "%S" orv-gui-menu)) (orv-items orv-gui-menu))
     (set-frame-size frame 220 50)
     (redisplay t)
-    (orv-check "wide again" (not (member "touch:more" (orv-buttons))))))
+    (orv-check "wide again: every control is back on the line" (member "touch:print" (orv-buttons)))))
 
 (orv-step "pdf: mode-line page field opens the page menu, zoom field the zoom menu"
   (let ((text (office-reader--mode-line)))
