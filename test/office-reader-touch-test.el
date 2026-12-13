@@ -578,22 +578,27 @@ Return the command it ran."
 
 ;;;; Spreadsheet formula bar
 
-(ert-deftest otch-the-formula-bar-gets-ok-and-cancel-buttons ()
+(ert-deftest otch-ok-and-cancel-lead-the-controls-only-while-a-cell-is-edited ()
   (otch-test--with-touch
-    (with-temp-buffer
-      (office-reader-grid-formula-mode)
-      (let ((ids (otch-test--button-ids)))
-        (should (equal ids (mapcar (lambda (pair) (concat "touch:" (cdr pair)))
-                                  office-reader-touch--formula-ids)))
-        (let (ran)
-          (cl-letf (((symbol-function 'office-reader-grid-cell-commit) (lambda () (interactive) (push 'ok ran)))
-                    ((symbol-function 'office-reader-grid-cell-cancel) (lambda () (interactive) (push 'cancel ran))))
-            (otch-test--tap "touch:ui.cell-commit")
-            (otch-test--tap "touch:ui.cell-cancel"))
-          (should (equal ran '(cancel ok)))))))
-  (with-temp-buffer
-    (office-reader-grid-formula-mode)
-    (should-not header-line-format)))
+    (otch-test--in-format 'grid
+      (setq major-mode 'office-reader-grid-mode)
+      (let ((editing nil))
+        (cl-letf (((symbol-function 'office-reader-grid-editing-p) (lambda () editing)))
+          (should-not (member "touch:commit" (otch-test--button-ids)))
+          (setq editing t)
+          (let ((ids (otch-test--button-ids)))
+            (should (equal (seq-take ids 7)
+                           (mapcar (lambda (c) (format "touch:%s" (car c)))
+                                   office-reader-touch--editing-controls)))
+            (should (equal (nth 7 ids) "touch:menu")))
+          (let (ran)
+            (cl-letf (((symbol-function 'office-reader-grid-cell-commit) (lambda () (interactive) (push 'ok ran)))
+                      ((symbol-function 'office-reader-grid-cell-cancel) (lambda () (interactive) (push 'cancel ran)))
+                      ((symbol-function 'office-reader-grid-cell-commit-down) (lambda () (interactive) (push 'down ran))))
+              (otch-test--tap "touch:commit")
+              (otch-test--tap "touch:commit-down")
+              (otch-test--tap "touch:cancel"))
+            (should (equal ran '(cancel down ok)))))))))
 
 (ert-deftest otch-the-cell-editor-button-shows-the-keyboard ()
   (otch-test--with-touch
@@ -965,8 +970,11 @@ are replaced; the prompts are collected in the list `prompts'."
     (let ((formula (office-reader-grid-formula-buffer))
           (grid (current-buffer)))
       (with-current-buffer formula
-        (execute-kbd-macro (kbd "9 9"))
-        (otch-test--tap "touch:ui.cell-commit"))
+        (execute-kbd-macro (kbd "9 9")))
+      ;; The OK button is in the tab line of the grid, which the formula bar window leaves visible.
+      (should (member "touch:commit" (otch-test--button-ids 'tab-line)))
+      (with-current-buffer grid
+        (otch-test--tap "touch:commit" 'tab-line))
       (should-not (office-reader-grid-editing-p))
       ;; The editor opens with the caret before the cell's own text (2.25).
       (should (equal (office-reader-grid-cell-input "C3") "992.25"))
@@ -978,8 +986,7 @@ are replaced; the prompts are collected in the list `prompts'."
     (let ((before (office-reader-grid-cell-input "B2")))
       (office-reader-grid--select-cell 1 1)
       (office-reader-grid--begin-edit "777" 'edit)
-      (with-current-buffer (office-reader-grid-formula-buffer)
-        (otch-test--tap "touch:ui.cell-cancel"))
+      (otch-test--tap "touch:cancel" 'tab-line)
       (should-not (office-reader-grid-editing-p))
       (should (equal (office-reader-grid-cell-input "B2") before)))))
 

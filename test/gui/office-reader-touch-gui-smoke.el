@@ -20,6 +20,7 @@
 (defvar orv-gui-root (or (getenv "ORV_ROOT") default-directory))
 (defvar orv-gui-log (or (getenv "ORV_LOG") (expand-file-name "orv-touch-gui.log" temporary-file-directory)))
 (defvar orv-gui-failures 0)
+(defvar orv-grid-window nil "The spreadsheet window, kept while its cell editor has the focus.")
 (defvar orv-gui-menu nil "The keymap the last `popup-menu' call was given.")
 
 (setq debugger (lambda (&rest args)
@@ -131,6 +132,30 @@ keymap included, and run with the click as its event."
     (orv-run-events (list (list 'touchscreen-hold posn))))
   (orv-items orv-gui-menu))
 
+(defun orv-tap-or-more (role)
+  "Tap the control ROLE, or pick it from the More menu when it did not fit."
+  (if (orv-line-posn 'header-line (format "touch:%s" role))
+      (orv-tap (format "touch:%s" role))
+    (unless (orv-line-posn 'header-line "touch:more")
+      (error "No %s and no More control: %S in a %d pixel window of %S" role (orv-buttons)
+             (window-pixel-width) (current-buffer)))
+    (setq orv-gui-menu nil)
+    (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq orv-gui-menu map))))
+      (orv-tap "touch:more"))
+    (let* ((label (plist-get (office-reader-touch-role-entry office-reader-format role) :label))
+           (command (cdr (assoc label (orv-items orv-gui-menu)))))
+      (unless command (error "%s is neither on the line nor behind More: %S" role (orv-items orv-gui-menu)))
+      (call-interactively command nil (vector (list 'mouse-1 (posn-at-point (point)))))
+      (redisplay t))))
+
+(defun orv-center-posn (start end window)
+  "A position in the middle of the text from START to END as WINDOW shows it."
+  (let* ((a (posn-at-point start window))
+         (b (posn-at-point end window))
+         (x (/ (+ (car (posn-x-y a)) (car (posn-x-y b))) 2))
+         (y (+ (cdr (posn-x-y a)) (/ (or (cdr (posn-object-width-height a)) 14) 2))))
+    (posn-at-x-y x y window)))
+
 (defun orv-buttons (&optional area)
   "The `help-echo' of the buttons on the line AREA."
   (let ((line (eval (cadr (if (eq area 'tab-line) tab-line-format header-line-format)) t)) ids)
@@ -145,7 +170,10 @@ keymap included, and run with the click as its event."
   (redisplay t)
   (current-buffer))
 
+(set-frame-size nil 220 50)
+(redisplay t)
 (office-reader-touch-mode 1)
+(orv-log "frame: %d columns, %d px" (frame-width) (frame-pixel-width))
 (orv-log "touch mode: %S  strip filter: %S  zone: %S" office-reader-touch-mode
          office-reader-commands-strip-filter
          (and (boundp 'office-reader-gesture-zone-width) office-reader-gesture-zone-width))
@@ -176,6 +204,21 @@ keymap included, and run with the click as its event."
   (orv-tap "touch:view")
   (orv-check "image view" (eq office-reader--view-mode 'image)))
 
+(orv-step "pdf: on a narrow window the controls that do not fit go behind More"
+  (let ((frame (selected-frame)))
+    (set-frame-size frame 70 50)
+    (redisplay t)
+    (let ((ids (orv-buttons)))
+      (orv-check "narrow header" (and (member "touch:more" ids) (not (member "touch:print" ids))) ids))
+    (setq orv-gui-menu nil)
+    (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq orv-gui-menu map))))
+      (orv-tap "touch:more"))
+    (orv-check "more menu lists the hidden controls"
+               (string-match-p "Print\\|인쇄" (format "%S" orv-gui-menu)) (orv-items orv-gui-menu))
+    (set-frame-size frame 220 50)
+    (redisplay t)
+    (orv-check "wide again" (not (member "touch:more" (orv-buttons))))))
+
 (orv-step "pdf: mode-line page field opens the page menu, zoom field the zoom menu"
   (let ((text (office-reader--mode-line)))
     (setq orv-gui-menu nil)
@@ -189,11 +232,13 @@ keymap included, and run with the click as its event."
           (orv-check "menu" (keymapp orv-gui-menu) (format "%S" orv-gui-menu)))))))
 
 (orv-step "pdf: tap Find opens the prompt with the keyboard, typed text finds"
+  (kill-buffer (current-buffer))
+  (orv-visit "pdf/" "korean-chrome.pdf")
   (let ((shown 0))
     (advice-add 'frame-toggle-on-screen-keyboard :before (lambda (&rest _) (setq shown (1+ shown)))
                 '((name . orv-count-osk)))
     (unwind-protect
-        (orv-tap "touch:search" nil "Chrome\r")
+        (orv-tap "touch:search" nil "안녕하세요\r")
       (advice-remove 'frame-toggle-on-screen-keyboard 'orv-count-osk))
     (orv-check "keyboard requested" (= shown 1) shown)
     (orv-check "highlights" office-reader--highlight-rects (length office-reader--highlight-rects))))
@@ -209,15 +254,16 @@ keymap included, and run with the click as its event."
                         when (string-search "안녕하세요" (plist-get l :text))
                         return (plist-get l :rect)))
          (scale (office-reader-current-scale))
-         (probe (posn-at-point (point-min)))
+         (probe (posn-at-x-y 200 150))
          (origin-x (- (car (posn-x-y probe)) (car (posn-object-x-y probe))))
          (origin-y (- (cdr (posn-x-y probe)) (cdr (posn-object-x-y probe))))
          (posn (posn-at-x-y (+ origin-x (round (* scale (+ (nth 0 rect) 6))))
                             (+ origin-y (round (* scale (/ (+ (nth 1 rect) (nth 3 rect)) 2.0)))))))
     (let ((items (orv-hold posn)))
       (orv-check "selection" office-reader--selection-rects (length office-reader--selection-rects))
-      (orv-check "context menu has highlight"
-                 (cl-find-if (lambda (i) (string-match-p "형광펜\\|Highlight" (format "%s" (car i)))) items)
+      (orv-check "context menu (selection target) has highlight"
+                 (string-match-p (regexp-quote (plist-get (office-reader-touch--find-entry 'pdf '("comment.highlight")) :label))
+                                 (format "%S" orv-gui-menu))
                  (mapcar #'car (seq-take items 12))))
     (orv-tap "touch:highlight")
     (let ((comments (lambda () (plist-get (office-reader-pdf--call office-reader--doc "comment_list" nil)
@@ -232,22 +278,38 @@ keymap included, and run with the click as its event."
 
 (orv-step "pdf: Save As picks the format by tapping a completion, then a typed file name"
   (let* ((target (expand-file-name "copy.pdf" (make-temp-file "orv-out" t)))
-         (clicked nil)
-         (hook (lambda ()
+         (shown nil)
+         (prompts nil)
+         hook)
+    (setq hook (lambda ()
+                 (push (list (minibuffer-prompt) (office-reader-touch--document-window-p (minibuffer-selected-window))
+                             (and minibuffer-completion-table t) (get-buffer-window "*Completions*" t)
+                             (minibuffer-selected-window))
+                       prompts)
+                 ;; The prompts are Format, File and Save mode: a tap picks the format, the
+                 ;; typed name replaces the proposed one in File (C-a C-k clears it, as
+                 ;; the on-screen keyboard's select-all and delete would) and the
+                 ;; final RET accepts the default mode.
+                 (remove-hook 'minibuffer-setup-hook hook)
                  (when-let* ((window (get-buffer-window "*Completions*" t)))
-                   (setq clicked t)
+                   (setq shown t)
                    (with-current-buffer (window-buffer window)
                      (goto-char (point-min))
                      (next-completion 1)
                      (setq unread-command-events
                            (append (list (list 'mouse-2 (posn-at-point (point) window)))
-                                   (orv-type (concat target "\r")) unread-command-events)))))))
+                                   (orv-type (concat "\C-a\C-k" target "\r\r")) unread-command-events))))))
     (add-hook 'minibuffer-setup-hook hook 95)
     (unwind-protect
-        (orv-tap "touch:save-as")
+        (let ((timer (run-with-timer 15 nil (lambda () (when (> (minibuffer-depth) 0)
+                                                            (abort-recursive-edit))))))
+          (unwind-protect (orv-tap "touch:save-as")
+            (cancel-timer timer)))
       (remove-hook 'minibuffer-setup-hook hook))
-    (orv-check "completions were shown by touch mode" clicked)
-    (orv-check "file written" (file-exists-p target) target)))
+    (orv-check "completions were shown by touch mode" shown (list :prompts prompts))
+    (orv-check "file written" (file-exists-p target)
+               (list target (with-current-buffer "*Messages*"
+                              (buffer-substring (max (point-min) (- (point-max) 400)) (point-max)))))))
 
 (orv-step "pdf: Print by tap with typed page range and copies"
   (let (sent)
@@ -302,15 +364,22 @@ keymap included, and run with the click as its event."
   (let* ((bounds (office-reader-grid-layout-cell-bounds office-reader-grid--layout 2 2)))
     (orv-tap-point (car bounds)))
   (orv-check "cell selected" (equal (office-reader-grid-active-ref) "C3") (office-reader-grid-active-ref))
+  (setq orv-grid-window (selected-window))
   (orv-tap "touch:edit-cell" 'tab-line)
   (orv-check "editor open" (office-reader-grid-editing-p))
-  (let ((formula (office-reader-grid-formula-buffer)))
+  (let ((formula (office-reader-grid-formula-buffer))
+        (grid-window orv-grid-window))
     (select-window (get-buffer-window formula))
     (orv-run-events (orv-type "77"))
-    (orv-check "formula bar buttons" (member "touch:ui.cell-commit" (orv-buttons)) (orv-buttons))
-    (orv-tap "touch:ui.cell-commit"))
+    (select-window grid-window)
+    (orv-check "OK button leads the tab line while editing"
+               (let ((ids (orv-buttons 'tab-line)))
+                 (and (member "touch:commit" ids)
+                      (< (cl-position "touch:commit" ids :test #'equal)
+                         (cl-position "touch:menu" ids :test #'equal))))
+               (orv-buttons 'tab-line))
+    (orv-tap "touch:commit" 'tab-line))
   (orv-check "committed" (not (office-reader-grid-editing-p)))
-  (select-window (get-buffer-window (current-buffer)))
   (orv-check "value" (string-prefix-p "77" (office-reader-grid-cell-input "C3"))
              (office-reader-grid-cell-input "C3"))
   (set-buffer-modified-p nil)
@@ -337,9 +406,12 @@ keymap included, and run with the click as its event."
 (orv-step "epub: tap TOC and bookmarks panels, next page"
   (orv-visit "epub/" "long.epub")
   (orv-tap "touch:next")
-  (dolist (panel '("touch:toc" "touch:bookmarks"))
+  (dolist (panel '("toc" "bookmarks"))
+    (delete-other-windows)
+    (switch-to-buffer (cl-find "long.epub" (buffer-list) :key #'buffer-name :test #'string-prefix-p))
+    (redisplay t)
     (let ((before (length (window-list))))
-      (orv-tap panel)
+      (orv-tap-or-more panel)
       (orv-check panel (> (length (window-list)) before) (length (window-list)))
       (dolist (window (window-list))
         (when (window-parameter window 'window-side) (delete-window window)))))
@@ -355,10 +427,10 @@ keymap included, and run with the click as its event."
     (orv-check "next" (= (office-reader-comic-current-page-number) (1+ page)))
     (orv-tap "touch:prev"))
   (orv-tap "touch:thumbnails")
-  (orv-check "thumbnails" (cl-find-if (lambda (b) (string-match-p "umbnail" (buffer-name b))) (buffer-list))
+  (orv-check "thumbnails" (cl-find-if (lambda (b) (string-match-p "Pages of" (buffer-name b))) (buffer-list))
              (mapcar #'buffer-name (seq-take (buffer-list) 5)))
   (dolist (b (buffer-list))
-    (when (string-match-p "umbnail" (buffer-name b)) (kill-buffer b)))
+    (when (string-match-p "Pages of" (buffer-name b)) (kill-buffer b)))
   (kill-buffer (current-buffer)))
 
 ;;;; Parameter form
@@ -375,11 +447,13 @@ keymap included, and run with the click as its event."
           (dolist (label '("＋" "＋" "center" " OK "))
             (goto-char (point-min))
             (search-forward label)
-            (let* ((pos (if (equal label "center")
-                            (progn (search-backward "(") (1+ (point)))
-                          (1- (point))))
-                   (window (get-buffer-window form t))
-                   (posn (posn-at-point pos window)))
+            (let* ((window (get-buffer-window form t))
+                   (button (widget-at (if (equal label "center")
+                                          (save-excursion (search-backward "(") (1+ (point)))
+                                        (1- (point)))))
+                   (from (widget-get button :from))
+                   (to (widget-get button :to))
+                   (posn (orv-center-posn from to window)))
               (orv-run-events (list (list 'down-mouse-1 posn) (list 'mouse-1 posn))))))
         (orv-check "received" (equal received '(:size 12 :align "center")) received)))))
 

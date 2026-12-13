@@ -25,7 +25,8 @@
 ;; - the page and zoom fields of the mode line open pickers;
 ;; - the minibuffer shows the on-screen keyboard and lists its completions,
 ;;   which a tap chooses;
-;; - the spreadsheet formula bar gets OK and Cancel buttons;
+;; - while a spreadsheet cell is edited the tab line leads with OK, move and
+;;   Cancel buttons;
 ;; - the tap zones of `office-reader-gesture-mode' are as wide as
 ;;   `office-reader-touch-zone-width';
 ;; - parameter forms show larger buttons, "-" and "+" next to numbers and
@@ -54,6 +55,7 @@
 (declare-function frame-toggle-on-screen-keyboard "frame")
 (declare-function office-reader-deck-zoom-set "office-reader-deck")
 (declare-function office-reader-grid-zoom-set "office-reader-grid")
+(declare-function office-reader-grid-editing-p "office-reader-grid")
 (declare-function office-reader-photo-zoom-set "office-reader-photo")
 (declare-function office-reader-vector-zoom-set "office-reader-vector")
 
@@ -95,6 +97,13 @@
     (highlight "ui.annotate-highlight" "comment.highlight" "format.highlight")
     (edit "ui.toggle-read-only")
     (edit-cell "ui.cell-edit-start")
+    (commit "ui.cell-commit")
+    (commit-down "ui.cell-commit-down")
+    (commit-up "ui.cell-commit-up")
+    (commit-right "ui.cell-commit-right")
+    (commit-left "ui.cell-commit-left")
+    (newline "ui.cell-newline")
+    (cancel "ui.cell-cancel")
     (undo "edit.undo" "edit:undo" "ui.undo")
     (redo "edit.redo" "edit:redo" "ui.redo")
     (save "file.save" "file:save" "ui.save" "document.save")
@@ -118,6 +127,15 @@ Menu, palette and context are not command map rows; the others show when
 the format has a row for the role.  What does not fit the window goes behind
 the \"More\" control; MENU-LABEL names a control there (else its row's label).")
 
+(defconst office-reader-touch--editing-controls
+  '((commit "✓ OK" "Enter the entry") (commit-down "↓" "Enter and move down")
+    (commit-right "→" "Enter and move right") (commit-up "↑" "Enter and move up")
+    (commit-left "←" "Enter and move left") (newline "↵" "Line break in the cell")
+    (cancel "✕ Cancel" "Cancel the entry"))
+  "Controls that come first while a spreadsheet cell is being edited.
+The formula bar is a single line with no room for buttons, so they sit in the
+tab line with the other controls.")
+
 (defconst office-reader-touch--page-menu-roles '(first prev next last goto copy-page)
   "Roles of the menu a tap on the page field of the mode line opens.")
 
@@ -129,12 +147,6 @@ the \"More\" control; MENU-LABEL names a control there (else its row's label).")
     "ui.show-all-slides" "ui.show-black" "ui.show-white" "ui.show-pen" "ui.show-highlighter"
     "ui.show-laser" "ui.show-eraser" "ui.show-erase-all" "ui.show-end")
   "Deck command map ids of the menu a long press opens in a slide show.")
-
-(defconst office-reader-touch--formula-ids
-  '(("✓ OK" . "ui.cell-commit") ("↓" . "ui.cell-commit-down") ("↑" . "ui.cell-commit-up")
-    ("→" . "ui.cell-commit-right") ("←" . "ui.cell-commit-left") ("↵" . "ui.cell-newline")
-    ("✕ Cancel" . "ui.cell-cancel"))
-  "Spreadsheet commands the formula bar offers as buttons: (LABEL . ID).")
 
 (defun office-reader-touch--find-entry (format ids)
   "First command entry of FORMAT whose id is in IDS, in the order of IDS."
@@ -186,7 +198,6 @@ Each element is (REGEXP . GESTURE); REGEXP matches a command map id.")
   "Non-nil when the touch controls or a pointer gesture cover command ID of FORMAT."
   (or (member id (office-reader-touch-role-ids format))
       (member id '("ui.command-palette" "ui.ribbon" "ui.context-menu" "ui.ribbon-view-key"))
-      (and (eq format 'grid) (rassoc id office-reader-touch--formula-ids))
       (office-reader-touch-pointer-gesture id)))
 
 ;;;; Controls
@@ -239,10 +250,18 @@ DISABLED shades it."
       (window-pixel-width window)
     most-positive-fixnum))
 
+(defun office-reader-touch--editing-cell-p ()
+  "Non-nil while a spreadsheet cell of the current buffer is being edited."
+  (and (derived-mode-p 'office-reader-grid-mode)
+       (office-reader-grid-editing-p)))
+
 (defun office-reader-touch--roles ()
   "The controls of the current buffer: a list of (ROLE LABEL COMMAND MENU-LABEL)."
   (let (roles)
-    (pcase-dolist (`(,role ,label ,menu-label) office-reader-touch--controls)
+    (pcase-dolist (`(,role ,label ,menu-label)
+                   (append (and (office-reader-touch--editing-cell-p)
+                                office-reader-touch--editing-controls)
+                           office-reader-touch--controls))
       (when-let* ((command (office-reader-touch--role-command role)))
         (push (list role (office-reader-touch--role-label role label) command menu-label) roles)))
     (nreverse roles)))
@@ -527,32 +546,6 @@ formats with their own press handler; both then select under the finger."
     (when minibuffer-completion-table
       (minibuffer-completion-help))))
 
-;;;; Spreadsheet formula bar
-
-(defun office-reader-touch--formula-line ()
-  "Header line of the formula bar: the buttons that end an entry."
-  (mapconcat (lambda (pair)
-               (when-let* ((entry (office-reader-touch--find-entry 'grid (list (cdr pair)))))
-                 (office-reader-touch--button (car pair) (format "touch:%s" (cdr pair))
-                                              (plist-get entry :command))))
-             office-reader-touch--formula-ids " "))
-
-(defun office-reader-touch--formula-setup ()
-  "Give the formula bar of the current buffer its entry buttons."
-  (setq-local header-line-format '(:eval (office-reader-touch--formula-line))))
-
-(defun office-reader-touch--formula-teardown ()
-  "Take the entry buttons off the formula bar of the current buffer."
-  (kill-local-variable 'header-line-format)
-  (setq-local header-line-format nil))
-
-(defun office-reader-touch--each-formula-bar (function)
-  "Call FUNCTION in every spreadsheet formula bar buffer."
-  (dolist (buffer (buffer-list))
-    (with-current-buffer buffer
-      (when (derived-mode-p 'office-reader-grid-formula-mode)
-        (funcall function)))))
-
 ;;;; Suggestion
 
 (defvar office-reader-touch--suggested nil
@@ -617,7 +610,7 @@ formats with their own press handler; both then select under the finger."
   "Operate Office Reader with a finger or a mouse, no keyboard needed.
 Large header-line controls, a long press for the context menu, page and
 zoom pickers on the mode line, the on-screen keyboard and tappable
-completions in prompts, OK and Cancel for the spreadsheet formula bar, and
+completions in prompts, OK and Cancel while a spreadsheet cell is edited, and
 wider tap zones.  See the Commentary of office-reader-touch.el."
   :global t
   :group 'office-reader
@@ -628,8 +621,6 @@ wider tap zones.  See the Commentary of office-reader-touch.el."
         (dolist (function office-reader-touch--mode-line-functions)
           (advice-add function :filter-return #'office-reader-touch--decorate-mode-line))
         (add-hook 'minibuffer-setup-hook #'office-reader-touch--minibuffer-setup)
-        (add-hook 'office-reader-grid-formula-mode-hook #'office-reader-touch--formula-setup)
-        (office-reader-touch--each-formula-bar #'office-reader-touch--formula-setup)
         (advice-add 'office-reader-gesture-long-press :override #'office-reader-touch--long-press)
         (office-reader-touch--apply-zone-width))
     (setq office-reader-commands-strip-filter nil)
@@ -637,8 +628,6 @@ wider tap zones.  See the Commentary of office-reader-touch.el."
     (dolist (function office-reader-touch--mode-line-functions)
       (advice-remove function #'office-reader-touch--decorate-mode-line))
     (remove-hook 'minibuffer-setup-hook #'office-reader-touch--minibuffer-setup)
-    (remove-hook 'office-reader-grid-formula-mode-hook #'office-reader-touch--formula-setup)
-    (office-reader-touch--each-formula-bar #'office-reader-touch--formula-teardown)
     (office-reader-touch--restore-zone-width))
   (force-mode-line-update t))
 
