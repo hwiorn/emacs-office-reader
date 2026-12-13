@@ -54,6 +54,8 @@
 (declare-function frame-toggle-on-screen-keyboard "frame")
 (declare-function office-reader-deck-zoom-set "office-reader-deck")
 (declare-function office-reader-grid-zoom-set "office-reader-grid")
+(declare-function office-reader-photo-zoom-set "office-reader-photo")
+(declare-function office-reader-vector-zoom-set "office-reader-vector")
 
 (defcustom office-reader-touch-zone-width 0.4
   "Fraction of the window width of each tap zone while touch mode is on."
@@ -95,11 +97,12 @@
     (edit-cell "ui.cell-edit-start")
     (undo "edit.undo" "edit:undo" "ui.undo")
     (redo "edit.redo" "edit:redo" "ui.redo")
-    (save "file.save" "file:save" "ui.save")
+    (save "file.save" "file:save" "ui.save" "document.save")
     (save-as "file.saveAs" "file:save-as" "file.save_as" "ui.save-as")
     (print "file.print" "file:print" "print.dialog" "ui.print")
     (close "ui.quit" "ui.quit-window" "file.close")
-    (show "show.fromStart"))
+    (show "show.fromStart")
+    (open "document.open"))
   "Roles of the touch controls and the ids that can fill each, first match first.
 The command maps name the same action differently per format.")
 
@@ -109,7 +112,7 @@ The command maps name the same action differently per format.")
     (undo "↶") (redo "↷") (save "Save") (close "✕") (fit "Fit") (rotate "⟳") (view "View")
     (thumbnails "▦") (toc "TOC") (bookmarks "★") (highlight "Mark") (show "▶Show")
     (search-previous "‹Find") (search-next "Find›") (save-as "Save as") (print "Print")
-    (context "⋯" "Context menu"))
+    (open "Open") (context "⋯" "Context menu"))
   "Touch controls in the order they are given room: (ROLE LABEL [MENU-LABEL]).
 Menu, palette and context are not command map rows; the others show when
 the format has a row for the role.  What does not fit the window goes behind
@@ -344,6 +347,8 @@ The \"More\" control is left room whenever something does not fit."
     (let ((setter (pcase office-reader-format
                     ('deck #'office-reader-deck-zoom-set)
                     ('grid #'office-reader-grid-zoom-set)
+                    ('photo #'office-reader-photo-zoom-set)
+                    ('vector #'office-reader-vector-zoom-set)
                     (_ #'office-reader-zoom-set))))
       (popup-menu
        (easy-menu-create-menu
@@ -463,12 +468,13 @@ formats with their own press handler; both then select under the finger."
 ;;;; Mode line
 
 (defconst office-reader-touch--zoom-commands
-  '(office-reader-zoom-set office-reader-deck-zoom-set office-reader-grid-zoom-set)
+  '(office-reader-zoom-set office-reader-deck-zoom-set office-reader-grid-zoom-set
+    office-reader-vector-zoom-set office-reader-photo-fit-window)
   "Commands the zoom fields of the mode lines run on a click.")
 
 (defconst office-reader-touch--mode-line-functions
   '(office-reader--mode-line office-reader-deck--mode-line office-reader-epub--mode-line
-    office-reader-grid--mode-line)
+    office-reader-grid--mode-line office-reader-photo--mode-line office-reader-vector--mode-line)
   "Functions whose result is the mode-line position of a format.")
 
 (defun office-reader-touch--tap-area (text start end command help)
@@ -478,6 +484,11 @@ formats with their own press handler; both then select under the finger."
     (add-text-properties start end
                          (list 'local-map map 'mouse-face 'mode-line-highlight 'help-echo help)
                          text)))
+
+(defun office-reader-touch--paged-p ()
+  "Non-nil when the current format has pages to pick from."
+  (seq-some (lambda (role) (office-reader-touch-role-entry office-reader-format role))
+            office-reader-touch--page-menu-roles))
 
 (defun office-reader-touch--decorate-mode-line (text)
   "TEXT with the zoom field opening the zoom menu and the rest the page menu."
@@ -490,7 +501,8 @@ formats with their own press handler; both then select under the finger."
                (map (get-text-property pos 'local-map text))
                (binding (and map (lookup-key map [mode-line mouse-1]))))
           (cond ((null map)
-                 (unless (string-blank-p (substring text pos end))
+                 (unless (or (string-blank-p (substring text pos end))
+                             (not (office-reader-touch--paged-p)))
                    (office-reader-touch--tap-area text pos end #'office-reader-touch-page-menu
                                                   "mouse-1: pick a page")))
                 ((memq binding office-reader-touch--zoom-commands)

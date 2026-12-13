@@ -15,7 +15,8 @@
 (require 'office-reader-command-map)
 (require 'office-reader-dialog)
 (dolist (feature '(office-reader-hwp office-reader-word office-reader-pdf office-reader-epub
-                   office-reader-grid office-reader-deck office-reader-comic))
+                   office-reader-grid office-reader-deck office-reader-comic office-reader-photo
+                   office-reader-vector))
   (require feature))
 
 (defconst otch-test--formats office-reader-command-map-formats)
@@ -114,7 +115,9 @@ Return the command it ran."
     (epub prev next search edit undo redo save save-as print close toc bookmarks highlight)
     (grid prev next zoom-in zoom-out search edit undo redo save save-as print close edit-cell)
     (deck prev next zoom-in zoom-out edit undo redo save save-as print close show)
-    (comic prev next zoom-in zoom-out edit undo redo save save-as close thumbnails))
+    (comic prev next zoom-in zoom-out edit undo redo save save-as close thumbnails)
+    (photo zoom-in zoom-out fit edit undo redo save save-as close)
+    (vector zoom-in zoom-out fit edit undo redo save save-as close open))
   "Roles each format must offer a touch control for.")
 
 (ert-deftest otch-every-format-fills-the-roles-a-touch-user-needs ()
@@ -353,6 +356,7 @@ Return the command it ran."
           "[IMG][RO]"))
 
 (ert-deftest otch-the-page-and-zoom-fields-of-the-mode-line-open-pickers ()
+  (otch-test--in-format 'pdf
   (let* ((text (office-reader-touch--decorate-mode-line (otch-test--mode-line-sample)))
          (page (otch-test--string-button text "mouse-1: pick a page" 'mode-line))
          (zoom (otch-test--string-button text "mouse-1: pick a zoom" 'mode-line)))
@@ -360,9 +364,15 @@ Return the command it ran."
     (should (eq (car zoom) #'office-reader-touch-zoom-menu))
     (should (equal (substring-no-properties text 0 5) " P3/9"))
     (should (= (cdr page) 0))
-    (should (> (cdr zoom) (cdr page)))))
+    (should (> (cdr zoom) (cdr page))))))
+
+(ert-deftest otch-a-single-image-has-no-page-field-to-tap ()
+  (otch-test--in-format 'photo
+    (let ((text (office-reader-touch--decorate-mode-line " 640x480 [RO]")))
+      (should-not (otch-test--string-button text "mouse-1: pick a page" 'mode-line)))))
 
 (ert-deftest otch-grid-statistics-keep-their-own-click ()
+  (otch-test--in-format 'grid
   (let* ((stats (propertize " Sum: 3" 'local-map
                             (let ((map (make-sparse-keymap)))
                               (define-key map [mode-line mouse-1] #'office-reader-grid-status-aggregates)
@@ -371,7 +381,7 @@ Return the command it ran."
     (should (eq (lookup-key (get-text-property (- (length text) 2) 'local-map text) [mode-line mouse-1])
                 #'office-reader-grid-status-aggregates))
     (should (eq (lookup-key (get-text-property 1 'local-map text) [mode-line mouse-1])
-                #'office-reader-touch-page-menu))))
+                #'office-reader-touch-page-menu)))))
 
 (ert-deftest otch-mode-line-pickers-follow-the-mode ()
   (should-not (advice-member-p #'office-reader-touch--decorate-mode-line 'office-reader--mode-line))
@@ -959,23 +969,39 @@ are replaced; the prompts are collected in the list `prompts'."
 
 ;;;; Other formats by taps
 
+(defun otch-test--reset-windows ()
+  "One window again: side windows closed, the main window selected."
+  (dolist (window (window-list nil 'no-minibuf))
+    (when (and (window-live-p window) (window-parameter window 'window-side))
+      (delete-window window)))
+  (let ((main (window-main-window)))
+    (select-window (if (window-live-p main) main (frame-first-window))))
+  (delete-other-windows))
+
 (defmacro otch-test--visiting (format dir name &rest body)
-  "Visit fixture NAME of FORMAT in DIR with touch mode on, run BODY in its buffer."
+  "Visit fixture NAME of FORMAT in DIR with touch mode on, run BODY in its buffer.
+Image display is stubbed as for the other tests: batch Emacs has none."
   (declare (indent 3))
-  `(progn
+  `(cl-letf (((symbol-function 'office-reader--can-display-images-p) #'always)
+             ((symbol-function 'image-type-available-p) (lambda (type) (memq type '(png svg))))
+             ((symbol-function 'image-size) (lambda (&rest _) '(80 . 100))))
      (otch-test--require-module ,format)
-     (delete-other-windows)
+     (otch-test--reset-windows)
      (let ((large-file-warning-threshold nil)
+           (image-types (append '(png svg) (bound-and-true-p image-types)))
            (office-reader-epub-places-file (make-temp-file "otch-places" nil ".eld"))
            (office-reader-epub-settings-file (make-temp-file "otch-settings" nil ".eld")))
        (otch-test--with-touch
          (let ((buf (find-file (otch-test--copy (expand-file-name ,dir otch-test--fixtures) ,name))))
            (unwind-protect
-               (with-current-buffer buf ,@body)
+               (with-current-buffer buf
+                 (switch-to-buffer buf)
+                 (run-hook-with-args 'window-buffer-change-functions (selected-window))
+                 ,@body)
              (when (buffer-live-p buf)
                (with-current-buffer buf (set-buffer-modified-p nil))
                (kill-buffer buf))
-             (delete-other-windows)))))))
+             (otch-test--reset-windows)))))))
 
 (ert-deftest otch-deck-pages-and-runs-the-slide-show-by-taps ()
   (otch-test--visiting 'deck "deck/" "sample.pptx"
@@ -1057,6 +1083,46 @@ are replaced; the prompts are collected in the list `prompts'."
       (otch-test--tap "touch:prev")
       (otch-test--tap "touch:edit")
       (should-not buffer-read-only))))
+
+
+(ert-deftest otch-photo-zooms-fits-edits-and-switches-tools-by-taps ()
+  (otch-test--visiting 'photo "photo/" "sample.psd"
+    (should (eq major-mode 'office-reader-photo-mode))
+    (let ((zoom (office-reader-photo--current-zoom)))
+      (otch-test--tap "touch:zoom-in")
+      (should (> (office-reader-photo--current-zoom) zoom))
+      (otch-test--tap "touch:zoom-out")
+      (should (<= (office-reader-photo--current-zoom) zoom)))
+    (otch-test--tap "touch:fit")
+    (should buffer-read-only)
+    (otch-test--tap "touch:edit")
+    (should-not buffer-read-only)
+    ;; The tool strip stays after the controls and a strip button still works.
+    (should (member "ui.tool-brush" (otch-test--button-ids)))
+    (otch-test--tap "ui.tool-brush")
+    (should (eq office-reader-photo--tool (quote brush)))
+    (otch-test--tap "touch:edit")
+    (should buffer-read-only)))
+
+(ert-deftest otch-vector-zooms-switches-tools-saves-and-opens-by-taps ()
+  (otch-test--visiting 'vector "vector/" "dusk-poster.vectorcraft"
+    (should (eq major-mode 'office-reader-vector-mode))
+    (otch-test--tap "touch:zoom-in")
+    (should office-reader-vector--zoom)
+    (otch-test--tap "touch:zoom-out")
+    (otch-test--tap "touch:fit")
+    (otch-test--tap "touch:edit")
+    (should-not buffer-read-only)
+    (otch-test--tap "ui.tool-rectangle")
+    (should (equal office-reader-vector--tool "rectangle"))
+    ;; The Open control runs the engine's document.open, which asks for a file.
+    (let (asked)
+      (cl-letf (((symbol-function 'office-reader-run-engine-command)
+                 (lambda (format id &rest _) (setq asked (list format id)))))
+        (otch-test--tap "touch:open"))
+      (should (equal asked '(vector "document.open"))))
+    (otch-test--tap "touch:save")
+    (should-not (buffer-modified-p))))
 
 (provide 'office-reader-touch-test)
 ;;; office-reader-touch-test.el ends here
