@@ -38,4 +38,7 @@
             section notes comment hyperlink)
   :embark (office-slide office-shape office-text-range office-table
            office-table-cell office-picture office-chart office-hyperlink
-           office-section)))
+           office-section))
+ (photo
+  :context (canvas selection layer-row guide histogram)
+  :embark (office-image office-selection office-layer)))
