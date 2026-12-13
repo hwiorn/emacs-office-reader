@@ -183,6 +183,16 @@ A failure returns {\"error\": {...}} instead of signalling."
     (office-reader-api-close (office-reader-ops--handle args) :discard (and (office-reader-ops--arg args :discard) t)))
   :destructive t)
 
+(office-reader-ops-define "attach_buffer"
+    "Use a document buffer that is already open in this Emacs (only useful with a running Emacs)."
+  (list '("buffer" "string" "Buffer name"))
+  '("buffer")
+  (lambda (args)
+    (let ((buffer (get-buffer (office-reader-ops--arg args :buffer))))
+      (unless buffer
+        (office-reader-api--fail 'invalid-params "No buffer %s" (office-reader-ops--arg args :buffer)))
+      (office-reader-api-attach buffer))))
+
 (office-reader-ops-define "list_documents" "List the open documents and their handles." nil nil
   (lambda (_args) (list :documents (office-reader-api-handles)))
   :read-only t)

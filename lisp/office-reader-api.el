@@ -766,6 +766,26 @@ string (as base64 text with BASE64).  Formats without page images signal
                  table)))
     table))
 
+(defun office-reader-api--command-entries (format table index)
+  "Every engine and ui command of FORMAT as plists (:id :mode :menu).
+TABLE is the command table, INDEX the engine catalog.  The command map lists
+only the commands the interface binds; the catalog has more."
+  (let ((modes (plist-get table :modes)) (seen (make-hash-table :test #'equal)) entries)
+    (ignore format)
+    (maphash (lambda (id cmd)
+               (puthash id t seen)
+               (push (list :id id
+                           :mode (or (gethash id modes) (if (eq (alist-get 'mutates cmd) t) 'edit 'both))
+                           :menu (append (alist-get 'menu cmd) nil))
+                     entries))
+             index)
+    (dolist (entry (plist-get table :entries))
+      (unless (gethash (plist-get entry :id) seen)
+        (push (list :id (plist-get entry :id) :mode (plist-get entry :mode)
+                    :menu (append (plist-get entry :menu) nil))
+              entries)))
+    (nreverse entries)))
+
 (cl-defun office-reader-api-commands (handle &key query menu enabled-only mode kind (limit nil) (offset 0) (schema 'auto))
   "List the commands of HANDLE's format that can be run with `office-reader-api-execute'.
 QUERY matches ids and labels (case-insensitive substring), MENU a menu path
@@ -787,11 +807,11 @@ Returns (:total N :offset N :commands [...])."
              (mode (and mode (if (symbolp mode) mode (intern mode))))
              (kind (and kind (if (symbolp kind) kind (intern kind))))
              (found nil))
-        (dolist (entry (plist-get table :entries))
+        (dolist (entry (office-reader-api--command-entries fmt table index))
           (let* ((id (plist-get entry :id))
                  (ui (string-prefix-p "ui." id))
                  (label (gethash id labels))
-                 (menu-path (append (plist-get entry :menu) nil))
+                 (menu-path (plist-get entry :menu))
                  (on (or (null enabled) (not (eq (gethash id enabled 'missing) nil)))))
             (when (and (or (null needle)
                            (string-match-p (regexp-quote needle)
