@@ -20,13 +20,18 @@
 
 (defconst otch-test--formats office-reader-command-map-formats)
 
+;; Batch Emacs measures text in characters, so the width a window offers is set here.
+(defvar otch-test--width nil "Pixel width the header line may fill, or nil for any.")
+
 (defmacro otch-test--with-touch (&rest body)
   "Run BODY with touch mode on, and off again afterwards."
   (declare (indent 0))
   `(let ((office-reader-touch-mode nil)
          (office-reader-commands-strip-filter nil))
-     (unwind-protect (progn (office-reader-touch-mode 1) ,@body)
-       (office-reader-touch-mode -1))))
+     (cl-letf (((symbol-function 'office-reader-touch--available-width)
+                (lambda () (or otch-test--width most-positive-fixnum))))
+       (unwind-protect (progn (office-reader-touch-mode 1) ,@body)
+         (office-reader-touch-mode -1)))))
 
 (defmacro otch-test--displayed (&rest body)
   "Run BODY with the current buffer shown in the selected window, as a click needs."
@@ -267,6 +272,38 @@ Return the command it ran."
                                          (plist-get entry :command)))))
                     ((memq role '(menu palette context)) (should found))
                     (t (should-not found))))))))))
+
+
+(ert-deftest otch-controls-that-do-not-fit-go-behind-the-more-control ()
+  (otch-test--with-touch
+    (otch-test--in-format 'pdf
+      (let* ((all (mapcar #'car (office-reader-touch--roles)))
+             (otch-test--width 60)
+             (ids (otch-test--button-ids)))
+        (should (member "touch:menu" ids))
+        (should (member "touch:more" ids))
+        (should-not (member "touch:context" ids))
+        (let ((hidden (cdr (office-reader-touch--split-roles (office-reader-touch--roles))))
+              (shown (car (office-reader-touch--split-roles (office-reader-touch--roles)))))
+          (should (equal (append (mapcar #'car shown) (mapcar #'car hidden)) all))
+          (should (member 'context (mapcar #'car hidden)))
+          (let (menu)
+            (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq menu map))))
+              (otch-test--tap "touch:more"))
+            (should (= (length (otch-test--menu-items menu)) (length hidden)))))))))
+
+(ert-deftest otch-no-more-control-when-everything-fits ()
+  (otch-test--with-touch
+    (otch-test--in-format 'pdf
+      (should-not (member "touch:more" (otch-test--button-ids))))))
+
+(ert-deftest otch-the-essential-controls-come-first ()
+  (otch-test--with-touch
+    (otch-test--in-format 'pdf
+      (let ((otch-test--width 100))
+        (let ((shown (mapcar #'car (car (office-reader-touch--split-roles (office-reader-touch--roles))))))
+          (should (equal (seq-take shown 2) '(menu palette)))
+          (should-not (memq 'print shown)))))))
 
 (ert-deftest otch-the-edit-control-says-what-a-tap-does ()
   (otch-test--with-touch

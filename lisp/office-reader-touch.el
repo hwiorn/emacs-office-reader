@@ -103,14 +103,16 @@
 The command maps name the same action differently per format.")
 
 (defconst office-reader-touch--controls
-  '((menu "☰") (palette "⌘") (prev "◀") (next "▶") (zoom-out "−") (zoom-in "＋")
-    (fit "Fit") (rotate "⟳") (view "View") (thumbnails "▦") (toc "TOC") (bookmarks "★")
-    (search-previous "‹Find") (search "Find") (search-next "Find›") (highlight "Mark")
-    (edit "Edit") (edit-cell "Cell") (show "▶Show") (undo "↶") (redo "↷") (save "Save")
-    (save-as "Save as") (print "Print") (close "✕") (context "⋯"))
-  "Touch controls in header-line order: (ROLE LABEL).
+  '((menu "☰" "Menu bar") (palette "⌘" "Command palette") (prev "◀") (next "▶")
+    (zoom-out "−") (zoom-in "＋") (search "Find") (edit "Edit") (edit-cell "Cell")
+    (undo "↶") (redo "↷") (save "Save") (close "✕") (fit "Fit") (rotate "⟳") (view "View")
+    (thumbnails "▦") (toc "TOC") (bookmarks "★") (highlight "Mark") (show "▶Show")
+    (search-previous "‹Find") (search-next "Find›") (save-as "Save as") (print "Print")
+    (context "⋯" "Context menu"))
+  "Touch controls in the order they are given room: (ROLE LABEL [MENU-LABEL]).
 Menu, palette and context are not command map rows; the others show when
-the format has a row for the role.")
+the format has a row for the role.  What does not fit the window goes behind
+the \"More\" control; MENU-LABEL names a control there (else its row's label).")
 
 (defconst office-reader-touch--page-menu-roles '(first prev next last goto copy-page)
   "Roles of the menu a tap on the page field of the mode line opens.")
@@ -216,16 +218,64 @@ DISABLED shades it."
                           (office-reader-touch-role-entry office-reader-format role))))
     (not (office-reader-commands-enabled-p office-reader-format (plist-get entry :id)))))
 
+(defvar office-reader-touch--width-cache (make-hash-table :test #'equal)
+  "Pixel widths of control labels by label and character height.")
+
+(defun office-reader-touch--pixel-width (string)
+  "Pixel width of the button text STRING in the touch face."
+  (let ((key (cons string (frame-char-height))))
+    (or (gethash key office-reader-touch--width-cache)
+        (puthash key (string-pixel-width
+                      (propertize (concat " " string " ") 'face 'office-reader-touch-button))
+                 office-reader-touch--width-cache))))
+
+(defun office-reader-touch--available-width ()
+  "Pixel width of the window that shows the current buffer."
+  (if-let* ((window (get-buffer-window (current-buffer) t)))
+      (window-pixel-width window)
+    most-positive-fixnum))
+
+(defun office-reader-touch--roles ()
+  "The controls of the current buffer: a list of (ROLE LABEL COMMAND MENU-LABEL)."
+  (let (roles)
+    (pcase-dolist (`(,role ,label ,menu-label) office-reader-touch--controls)
+      (when-let* ((command (office-reader-touch--role-command role)))
+        (push (list role (office-reader-touch--role-label role label) command menu-label) roles)))
+    (nreverse roles)))
+
+(defconst office-reader-touch--more-label "≫"
+  "Label of the control that opens the controls that did not fit.")
+
+(defun office-reader-touch--split-roles (roles)
+  "Split ROLES into the ones that fit the window and the rest, as (SHOWN . HIDDEN).
+The \"More\" control is left room whenever something does not fit."
+  (let* ((width (office-reader-touch--available-width))
+         (more (office-reader-touch--pixel-width office-reader-touch--more-label))
+         (total (apply #'+ (mapcar (lambda (r) (office-reader-touch--pixel-width (nth 1 r)))
+                                   roles))))
+    (if (<= total width)
+        (cons roles nil)
+      (let ((room (- width more)) shown)
+        (while (and roles (<= (office-reader-touch--pixel-width (nth 1 (car roles))) room))
+          (cl-decf room (office-reader-touch--pixel-width (nth 1 (car roles))))
+          (push (pop roles) shown))
+        (cons (nreverse shown) roles)))))
+
 (defun office-reader-touch--control-line ()
   "The touch controls of the current buffer as header-line text."
-  (let (buttons)
-    (pcase-dolist (`(,role ,label) office-reader-touch--controls)
-      (when-let* ((command (office-reader-touch--role-command role)))
-        (push (office-reader-touch--button
-               (office-reader-touch--role-label role label) (format "touch:%s" role) command
-               (office-reader-touch--role-disabled-p role))
-              buttons)))
-    (mapconcat #'identity (nreverse buttons) " ")))
+  (pcase-let* ((`(,shown . ,hidden) (office-reader-touch--split-roles (office-reader-touch--roles)))
+               (buttons (mapcar (lambda (r)
+                                  (office-reader-touch--button
+                                   (nth 1 r) (format "touch:%s" (car r)) (nth 2 r)
+                                   (office-reader-touch--role-disabled-p (car r))))
+                                shown)))
+    (mapconcat #'identity
+               (append buttons
+                       (and hidden
+                            (list (office-reader-touch--button
+                                   office-reader-touch--more-label "touch:more"
+                                   #'office-reader-touch-more-menu))))
+               " ")))
 
 (defun office-reader-touch--strip-filter (strip)
   "The header line text for the tool STRIP: the touch controls, then the strip."
@@ -304,6 +354,20 @@ DISABLED shades it."
                                   (vector (plist-get entry :label) (plist-get entry :command))))
                               office-reader-touch--zoom-menu-roles))
                 (list (vector "Percentage…" setter))))
+       event))))
+
+(defun office-reader-touch-more-menu (&optional event)
+  "Pop up the controls that did not fit in the header line."
+  (interactive (list (and (mouse-event-p last-input-event) last-input-event)))
+  (office-reader-touch--in-event-window event
+    (let ((hidden (cdr (office-reader-touch--split-roles (office-reader-touch--roles)))))
+      (popup-menu
+       (easy-menu-create-menu
+        "More"
+        (mapcar (lambda (r)
+                  (let ((entry (office-reader-touch-role-entry office-reader-format (car r))))
+                    (vector (or (nth 3 r) (plist-get entry :label) (nth 1 r)) (nth 2 r))))
+                hidden))
        event))))
 
 (defun office-reader-touch-edit-cell ()

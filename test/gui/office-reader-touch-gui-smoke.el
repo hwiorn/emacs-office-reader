@@ -91,10 +91,21 @@
     found))
 
 (defun orv-tap (help &optional area typed)
-  "Tap button HELP on the real header line (or tab line, AREA), then type TYPED."
-  (let ((posn (orv-line-posn (or area 'header-line) help)))
-    (unless posn (error "No button %s on the %s" help (or area 'header-line)))
-    (orv-run-events (append (list (list 'down-mouse-1 posn) (list 'mouse-1 posn)) (orv-type typed)))
+  "Tap button HELP on the real header line (or tab line, AREA), then type TYPED.
+Emacs adds the `header-line' prefix to a click only for events from the window
+system, so the command is looked up the way the command loop does it: the key
+`[AREA mouse-1]' in the keymaps at the real position the window gave, string
+keymap included, and run with the click as its event."
+  (let* ((area (or area 'header-line))
+         (posn (orv-line-posn area help))
+         (command (and posn (key-binding (vector area 'mouse-1) t nil posn)))
+         (event (list 'mouse-1 posn)))
+    (unless posn (error "No button %s on the %s" help area))
+    (unless (commandp command) (error "Nothing bound to a tap on %s" help))
+    (setq unread-command-events (append (orv-type typed) unread-command-events))
+    (let ((last-input-event event)
+          (last-command-event event))
+      (call-interactively command nil (vector event)))
     (redisplay t)))
 
 (defun orv-tap-point (pos &optional extra)
