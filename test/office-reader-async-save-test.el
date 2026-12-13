@@ -330,3 +330,150 @@
 
 (provide 'office-reader-async-save-test)
 ;;; office-reader-async-save-test.el ends here
+
+;;;; Save As and export through the registry
+
+(defun oras--snapshot-dirs ()
+  "Scratch snapshot folders currently in the temporary directory."
+  (directory-files temporary-file-directory nil "\\`office-reader-snapshot-"))
+
+(defun oras--export (id file &optional options)
+  "`office-reader-formats-save-async' as an interactive session runs it.
+Return the job and the list of files its callback was given (a cons cell
+whose cdr is filled in when the job succeeds)."
+  (let* ((got (list nil))
+         (noninteractive nil)
+         (job (office-reader-formats-save-async id file options
+                                                (lambda (files) (setcar got files)))))
+    (cons job got)))
+
+(defun oras--magic (file n)
+  "The first N bytes of FILE."
+  (with-temp-buffer
+    (set-buffer-multibyte nil)
+    (insert-file-contents-literally file nil 0 n)
+    (buffer-string)))
+
+(ert-deftest oras-a-word-export-with-unsaved-edits-runs-in-a-child-emacs ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (pdf (expand-file-name "out.pdf" dir))
+         (before (oras--snapshot-dirs)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (office-reader-insert-text "EXPORTMARK ")
+        (let* ((started (float-time))
+               (run (oras--export 'word-pdf pdf))
+               (took (- (float-time) started))
+               (job (car run)))
+          (should job)
+          (should (< took 1.0))
+          (should-not (file-exists-p pdf))
+          (should (eq (office-reader-jobs-wait job 60) 'done))
+          (should (equal (cadr run) (list pdf)))
+          (should (equal (oras--magic pdf 5) "%PDF-"))
+          ;; An export leaves the buffer on its own file with its unsaved edit.
+          (should (buffer-modified-p))
+          (should (equal buffer-file-name file)))))
+    (should (equal (oras--snapshot-dirs) before))))
+
+(ert-deftest oras-an-export-of-an-unmodified-document-reads-the-file-directly ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (pdf (expand-file-name "out.pdf" dir))
+         (before (oras--snapshot-dirs)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (let ((run (oras--export 'word-pdf pdf)))
+          (should (car run))
+          (should (eq (office-reader-jobs-wait (car run) 60) 'done))
+          (should (equal (oras--magic pdf 5) "%PDF-"))
+          (should (equal (oras--snapshot-dirs) before)))))))
+
+(ert-deftest oras-a-cancelled-export-writes-nothing-and-removes-its-scratch-copy ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (pdf (expand-file-name "out.pdf" dir))
+         (before (oras--snapshot-dirs)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (office-reader-insert-text "X")
+        (let ((job (car (oras--export 'word-pdf pdf))))
+          (should job)
+          (office-reader-jobs-cancel job)
+          (should (eq (office-reader-jobs-wait job 30) 'cancelled))
+          (should-not (file-exists-p pdf)))))
+    (should (equal (oras--snapshot-dirs) before))))
+
+(ert-deftest oras-save-as-docx-is-a-background-save-that-rebinds-the-buffer ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (copy (expand-file-name "renamed.docx" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (office-reader-insert-text "SAVEASMARK ")
+        (let* ((run (oras--export 'word-docx copy))
+               (job (car run)))
+          (should job)
+          (should (eq (office-reader-jobs-wait job 30) 'done))
+          (should (equal (cadr run) (list copy)))
+          (should (equal buffer-file-name copy))
+          (should-not (buffer-modified-p)))))
+    (should (string-match-p "SAVEASMARK"
+                            (office-reader-word-dyn-text (office-reader-word-dyn-open copy))))))
+
+(ert-deftest oras-a-grid-export-to-ods-runs-in-the-background ()
+  (oras--require-module 'grid)
+  (let* ((file (oras--large-workbook))
+         (ods (expand-file-name "out.ods" (file-name-directory file))))
+    (oras--visiting file
+      (oras--edit "A1" "changed")
+      (let* ((started (float-time))
+             (run (oras--export 'grid-ods ods))
+             (took (- (float-time) started)))
+        (should (car run))
+        (should (< took 1.5))
+        (office-reader-jobs-wait (car run) 120)
+        (should (equal (list (office-reader-job-state (car run)) (office-reader-job-error (car run)))
+                       '(done nil)))
+        (should (equal (oras--magic ods 2) "PK"))
+        (should (buffer-modified-p))))))
+
+(ert-deftest oras-an-export-from-lisp-or-batch-is-synchronous ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (pdf (expand-file-name "out.pdf" dir))
+         (files nil))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (should-not (office-reader-formats-save-async 'word-pdf pdf nil (lambda (f) (setq files f))))
+        (should (equal files (list pdf)))
+        (should (equal (oras--magic pdf 5) "%PDF-"))))))
+
+(ert-deftest oras-options-a-child-cannot-read-keep-the-export-synchronous ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (pdf (expand-file-name "out.pdf" dir))
+         (noninteractive nil))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (should-not (office-reader-formats--async-plan
+                     (office-reader-save-format-get 'word-pdf) pdf
+                     (list :pages (current-buffer))))))))

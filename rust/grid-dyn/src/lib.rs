@@ -358,6 +358,15 @@ fn save_async(doc: &mut GridDoc, path: String, format: Value<'_>) -> Result<Opti
     Ok(snapshot.map(spawn_save))
 }
 
+/// Start writing a copy of DOC to PATH as an XLSX file on a worker thread and return the job id.
+/// DOC keeps its path and its modified state, so there is nothing to commit:
+/// `office-reader-grid-dyn-job-forget` the id once the job is done.
+#[defun]
+fn save_copy_async(doc: &mut GridDoc, path: String) -> Result<i64> {
+    let snapshot = with_doc(doc, |d| d.begin_copy(&path))?;
+    Ok(spawn_save(snapshot))
+}
+
 /// Start writing a copy of DOC to PATH as an OpenDocument spreadsheet on a worker thread and
 /// return the job id.  DOC keeps its path and its modified state, so there is nothing to commit:
 /// `office-reader-grid-dyn-job-forget` the id once the job is done.

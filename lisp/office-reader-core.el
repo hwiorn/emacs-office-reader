@@ -209,6 +209,15 @@ thread when the worker succeeded and marks DOC saved at the snapshot.  Nil
 means this save must run synchronously through `office-reader-backend-save'.")
 (cl-defmethod office-reader-backend-save-async (_format _doc _file _save-format) nil)
 
+(cl-defgeneric office-reader-backend-snapshot-async (format doc file)
+  "Start copying DOC to FILE on a worker thread; return (JOB-ID . COPY) or nil.
+COPY is the file the copy goes to (FORMAT may change the extension).  The copy
+is a throw-away input for a child Emacs: DOC stays modified and keeps its file.")
+(cl-defmethod office-reader-backend-snapshot-async (format doc file)
+  (when-let* ((started (office-reader-backend-save-async
+                        format doc file (office-reader-backend-save-format format file))))
+    (cons (car started) file)))
+
 (cl-defgeneric office-reader-backend-editable-p (format doc)
   "Non-nil when FORMAT's document DOC can be edited.")
 (cl-defmethod office-reader-backend-editable-p (_format _doc) nil)

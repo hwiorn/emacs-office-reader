@@ -675,6 +675,12 @@ impl GridDoc {
         Ok(())
     }
 
+    /// Take the workbook for a background copy to `path` as an XLSX file, wherever it lies: the
+    /// document keeps its own path and modified state, so there is nothing to commit.
+    pub fn begin_copy(&self, path: &str) -> Result<SaveSnapshot> {
+        Ok(SaveSnapshot { wb: Arc::clone(&self.doc()?.wb), path: path.to_string(), kind: FileKind::Xlsx })
+    }
+
     /// Take the workbook for a background copy as an OpenDocument spreadsheet.
     pub fn begin_save_ods(&self, path: &str) -> Result<SaveSnapshot> {
         Ok(SaveSnapshot { wb: Arc::clone(&self.doc()?.wb), path: path.to_string(), kind: FileKind::Ods })

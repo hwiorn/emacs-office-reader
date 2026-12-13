@@ -76,6 +76,8 @@ about successes (failures are always reported)."
   started finished
   start-fn callback errback on-progress
   cancel-fn commit-fn
+  then                                  ; function of the job: next phase after a module job
+  cleanup-fn                            ; function of no arguments, run when the job ends
   error result
   native)                               ; (FORMAT . ID) of a module job
 
@@ -331,6 +333,10 @@ Return the job."
       (setf (office-reader-job-progress job) 1.0))
     (when-let* ((native (office-reader-job-native job)))
       (remhash native office-reader-jobs--native))
+    (when-let* ((cleanup (office-reader-job-cleanup-fn job)))
+      (setf (office-reader-job-cleanup-fn job) nil)
+      (with-demoted-errors "office-reader: job cleanup: %S"
+        (funcall cleanup)))
     (office-reader-jobs--trim)
     (office-reader-jobs--ensure-spinner)
     (office-reader-jobs--changed)
@@ -466,7 +472,9 @@ Emacs keeps handling process output, timers and input meanwhile."
          (status (funcall (office-reader-jobs--fn format "job-status") id))
          (state (car status)))
     (pcase state
-      ('done (office-reader-jobs-succeed job))
+      ('done (if (office-reader-job-then job)
+                 (office-reader-jobs--advance job format id)
+               (office-reader-jobs-succeed job)))
       ('cancelled
        (funcall (office-reader-jobs--fn format "job-forget") id)
        (office-reader-jobs-cancelled job))
@@ -474,6 +482,20 @@ Emacs keeps handling process output, timers and input meanwhile."
       (_
        (funcall (office-reader-jobs--fn format "job-forget") id)
        (office-reader-jobs-fail job (or (nth 3 status) "the background job ended unexpectedly"))))))
+
+(defun office-reader-jobs--advance (job format id)
+  "Drop the finished module job ID of FORMAT and run JOB's next phase."
+  (funcall (office-reader-jobs--fn format "job-forget") id)
+  (remhash (office-reader-job-native job) office-reader-jobs--native)
+  (let ((then (office-reader-job-then job)))
+    (setf (office-reader-job-native job) nil
+          (office-reader-job-then job) nil
+          (office-reader-job-commit-fn job) nil
+          (office-reader-job-cancel-fn job) nil)
+    (office-reader-jobs-progress job 0.0 nil)
+    (condition-case err
+        (office-reader-jobs--in-buffer job then job)
+      (error (office-reader-jobs-fail job (error-message-string err))))))
 
 (defun office-reader-jobs--poll ()
   "Ask modules without a channel how their jobs stand."
@@ -492,14 +514,17 @@ Emacs keeps handling process output, timers and input meanwhile."
       (cancel-timer office-reader-jobs--poll-timer)
       (setq office-reader-jobs--poll-timer nil))))
 
-(defun office-reader-jobs-attach (job format native-id &optional commit)
+(defun office-reader-jobs-attach (job format native-id &optional commit then)
   "Make JOB follow the module job NATIVE-ID of FORMAT's module.
 The module reports progress and the end by channel (or, where the channel
 cannot be opened, by a timer).  When the worker succeeded, COMMIT, a function
 of JOB, runs in the job's buffer on this thread (collect the result there,
-mark the document saved); an error it signals fails the job."
+mark the document saved); an error it signals fails the job.  With THEN, a
+function of JOB, the job does not end when the worker has: the module job is
+dropped and THEN starts the next phase (which ends the job or attaches again)."
   (setf (office-reader-job-native job) (cons format native-id)
         (office-reader-job-commit-fn job) commit
+        (office-reader-job-then job) then
         (office-reader-job-cancel-fn job)
         (lambda (job)
           (funcall (office-reader-jobs--fn format "job-cancel") native-id)
