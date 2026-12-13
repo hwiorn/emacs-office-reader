@@ -630,7 +630,8 @@ nil stops the offer).  While it is on:
   nil: menu bar, command palette, previous / next, zoom, fit, rotate, view
   mode, contents / bookmarks, find, mark, edit / read, undo / redo, save,
   save as, print, close and the context menu.  A format shows the controls it
-  has command map rows for.
+  has command map rows for.  Controls that do not fit a narrow window sit
+  behind a final "≫" control.
 - A long press (=touchscreen-hold=) selects the word under the finger (or
   extends the selection to it) and opens the format's context menu, the one
   mouse-3 opens; in a slide show it opens the show controls, in Dired the

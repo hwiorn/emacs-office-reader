@@ -69,6 +69,39 @@ The menu button pops up `(mouse-menu-bar-map)`, which holds the per-tab menus
 the command map builds; the context button runs the command bound to
 `down-mouse-3`; the palette button is `office-reader-command-palette`.
 
+## Narrow windows: the More control
+
+A header line does not wrap, so on a tablet in portrait the controls would be
+cut off.  `office-reader-touch--split-roles` measures each control in pixels
+(`string-pixel-width`, cached per label and character height) against the
+width of the window that shows the buffer and keeps as many as fit, in the
+order of `office-reader-touch--controls`, which puts menu bar, palette,
+page, zoom, find, edit, undo/redo, save and close first.  The rest sit behind
+a final "≫" control (`touch:more`) that pops up a menu of them.  Nothing
+overflows when the window is wide enough, and no "≫" shows then.
+
+## Photo and vector
+
+Both formats set up their header line through `office-reader-commands-setup-buffer`,
+so they get the controls without code of their own: zoom, fit, edit, undo, redo,
+save, save as, print and close resolve to their rows (`ui.zoom-in`,
+`ui.fit-window`, `document.save`, ...), and vector's `document.open` is the
+Open control.  Their tool strips (tools, adjustments) follow the controls.  A
+single image has no pages, so its mode line gets the zoom picker but no page
+field to tap; the zoom picker of each format ends in its own "set the
+percentage" command.  Pinch, pan and the fit toggle belong to the gesture
+layer.
+
+## Gesture layer
+
+`office-reader-gesture.el` binds `touchscreen-hold` in the view and edit keymaps
+and arms a timer for formats with their own press handler, both ending in
+`office-reader-gesture-long-press`.  While touch mode is on, that function is
+overridden by `office-reader-touch-hold` (selection, then context menu) and
+the hold marks the gesture layer's `--held` flag so the release is not taken
+for a tap.  `office-reader-gesture-zone-width` is set when the mode comes on
+and when the gesture file loads later.
+
 ## Long press
 
 `touchscreen-hold` in the touch mode map, active only in document buffers, a

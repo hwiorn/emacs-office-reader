@@ -456,6 +456,23 @@ Return the command it ran."
         (otch-test--run (key-binding [touchscreen-hold]) hold)
         (should (equal seen `(((down-mouse-3 ,posn) (down-mouse-3 ,posn)))))))))
 
+(ert-deftest otch-a-long-press-tells-the-gesture-layer-not-to-take-the-release-for-a-tap ()
+  (require 'office-reader-gesture)
+  (otch-test--with-touch
+    (otch-test--in-format 'pdf
+      (use-local-map (let ((map (make-sparse-keymap)))
+                       (define-key map [down-mouse-3] #'ignore)
+                       map))
+      (setq office-reader-gesture--held nil)
+      (otch-test--run #'office-reader-touch-hold (otch-test--hold (otch-test--posn nil nil 1)))
+      (should office-reader-gesture--held)
+      ;; The gesture layer's own long press ends up in the same command.
+      (setq office-reader-gesture--held nil)
+      (otch-test--run #'office-reader-gesture-long-press (otch-test--hold (otch-test--posn nil nil 1)))
+      (should office-reader-gesture--held)
+      (should (advice-member-p #'office-reader-touch--long-press 'office-reader-gesture-long-press))))
+  (should-not (advice-member-p #'office-reader-touch--long-press 'office-reader-gesture-long-press)))
+
 (ert-deftest otch-a-long-press-on-the-format-binding-opens-its-context-menu ()
   (dolist (format '(pdf word grid epub deck hwp))
     (otch-test--with-touch
