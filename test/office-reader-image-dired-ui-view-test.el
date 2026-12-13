@@ -11,8 +11,7 @@
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-gesture)
-(require 'office-reader-image-dired-ui-source-test)
-(require 'office-reader-image-dired-ui-pages-test)
+(require 'office-reader-image-dired-ui-util)
 
 (defun ordiv--window ()
   "The window showing the display buffer; one is made when batch Emacs did not."

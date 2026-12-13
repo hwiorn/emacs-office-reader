@@ -649,6 +649,33 @@ image-dired's regexp only; Emacs does not treat them as images elsewhere.
 =RET= / =SPC= in the thumbnail buffer show the page image, =o= opens the
 document.
 
+The display buffer knows the document it shows
+(=office-reader-image-dired--source=), so =C-c C-i c m d i e= (copy, move,
+delete, info, edit), =o= (open) and =dired-jump= act on the original document
+and never on the cached page image; =C-c C-i n p= and the swipes go to the
+next / previous thumbnail in image-dired's order.  Pages of a document, in the
+display buffer: =]= / =[= (or =C-<next>= / =C-<prior>=) next / previous page,
+=<next>= / =<prior>= scroll and turn the page at the edge, =M-<= / =M->= first /
+last page, =g= go to a page; the header and mode line say "page k/n".  =n= =p=
+=SPC= =DEL= stay image-dired's next / previous file, so they are not used for
+pages.  Pages are rendered when shown and cached by file, mtime, page and
+size (=office-reader-image-dired-display-size=).  In the thumbnail buffer,
+under =;= or =C-c o= (free in image-dired): =O= open (=C-u= external), =E=
+open externally, =v= preview, =i= info, =s= convert, =e= export pages, =P=
+print, =T= extract text, =o= Org export, =t= template merge, =?= transient menu,
+on the thumbnail at point or on the marked thumbnails (image-dired's marks are
+dired's; the commands are those of the dired integration, run in the
+thumbnails' dired buffer).  The same actions are in the context menu of
+a document thumbnail (right click: the thumbnail is selected first, as image-dired
+does; long press).  The header line adds the page count, title and author of the
+document at point (cached by mtime).  Gestures: a tap selects (image-dired's
+own binding), a double click or tap opens a document in office-reader (an image
+in the display buffer, as before), a swipe or sideways wheel moves to the next /
+previous thumbnail, a pinch scales the thumbnails (=office-reader-image-dired-thumbs-scale-limits=)
+and lines them up again.  In the display buffer a swipe or a tap in the left or
+right third turns the page (past the last page it goes to the next file), a pinch zooms and a
+double tap toggles the fit.
+
 *Images*: =office-reader-image-mode= (=office-reader-image-auto= for every
 image) adds =C-c C-i n p= next / previous image of the folder (dired order),
 =s= slideshow, =f= fit, =r l= rotate, =h v= flip, =+ - 0= zoom, =i= EXIF and

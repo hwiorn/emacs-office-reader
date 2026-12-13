@@ -10,22 +10,7 @@
 
 (require 'ert)
 (require 'cl-lib)
-(require 'office-reader-image-dired-ui-source-test)
-
-(defun ordip--key (keys)
-  "Run the command the display buffer binds to KEYS (a `kbd' string)."
-  (let ((command (key-binding (kbd keys))))
-    (should (commandp command))
-    (call-interactively command)))
-
-(defun ordip--shown ()
-  "The bytes of the image in the display buffer."
-  (with-current-buffer image-dired-display-image-buffer
-    (md5 (buffer-substring-no-properties (point-min) (point-max)))))
-
-(defun ordip--page ()
-  "The 0-based page the display buffer says it shows."
-  (buffer-local-value 'office-reader-image-dired--page (get-buffer image-dired-display-image-buffer)))
+(require 'office-reader-image-dired-ui-util)
 
 (defmacro ordip-with-document (&rest body)
   "Run BODY in the display buffer showing the four-page PDF, page 1."

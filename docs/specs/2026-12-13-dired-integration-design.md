@@ -72,6 +72,75 @@ Hook points (checked in Emacs 31.1 `lisp/image/image-dired*.el`):
   bytes in `normal-mode`.  `C-RET`-style opening is
   `office-reader-image-dired-open-document` (`o` in the thumbnail buffer), which visits the document with office-reader.
 
+### The image-dired display and thumbnail buffers
+
+Files: `office-reader-image-dired.el` (thumbnails, the display advice, the
+cached document information), `office-reader-image-dired-view.el` (display
+buffer), `office-reader-image-dired-thumbs.el` (thumbnail buffer),
+`office-reader-image-dired-menu.el` (the transient, autoloaded).
+
+**The display buffer shows a document, not the cached page.**  The advice on
+`image-dired-display-image` sets, before the original runs and with
+`permanent-local` variables (`image-dired-image-mode` calls
+`kill-all-local-variables`), `office-reader-image-dired--source` (the original
+file, document or image), `--page` and `--pages`, plus `office-reader-image-source`
+and `office-reader-image-step-function` of `office-reader-image.el`.
+`office-reader-image--file` (the source, else `buffer-file-name`) is what the
+file commands of `office-reader-image-mode` use: copy, move, delete, info (a
+document adds pages, title and author), edit.  `o` opens the source and
+`dired-jump` is remapped to jump to it.  Next / previous image
+(`C-c C-i n p`) call the step function, `image-dired-display-next`, so they
+follow the thumbnails' order and not the cache folder.  After move or delete
+the buffer shows the next thumbnail through the same function.
+
+**Page turning.**  `image-dired-image-mode-map` binds `n p SPC DEL` to the
+next / previous file and image-mode binds the arrows and `S-SPC` to scrolling,
+so pages use keys that are free in both maps: `]` `[` and `C-<next>`
+`C-<prior>` (next / previous), `<next>` `<prior>` (scrolling, turns the page
+when the view did not move), `M-<` `M->` (first / last) and `g` (go to a
+page; `g` is `revert-buffer` there and the buffer has no file to revert).
+They are a minor-mode map that is active only when the buffer shows a
+document, so images keep their keys.  A page turn calls
+`image-dired-display-image` again with the requested page; the page image is
+written under the thumbnail folder as `<thumb>-display-p<page>-<size>.png`
+and stamped with the document's mtime, which makes the cache key file, mtime,
+page and size.  Page counts and the facts behind the info line come from
+`office-reader-image-dired-info`, a cache keyed by file and mtime over
+`office-reader-preview-info-alist`.  The header line and the mode line say
+"page k/n".
+
+**Gestures.**  The display buffer is an `image-mode` buffer, so the gesture
+format is `image` and its gestures (tap zones, swipe, wheel, pinch, double tap,
+long press) are installed by `office-reader-image-dired-view-mode`.  The step
+of a swipe or tap zone turns the page, and past the last (first) page shows the
+next (previous) file.  The thumbnail buffer has its own format,
+`image-dired-thumbs`, in `office-reader-gesture--format`: swipe and sideways
+wheel move to the next / previous thumbnail (image-dired's own movement
+commands, so tracking and the header line follow), vertical drags scroll, a
+pinch scales the displayed thumbnails by `:scale` and lines them up again
+for the new size (`office-reader-image-dired-thumbs-scale-limits`), long press
+calls the `down-mouse-3` binding.  A tap is image-dired's
+`image-dired-mouse-select-thumbnail`, unchanged.  Two image-dired bindings are
+replaced in the thumbnail buffer: `<double-mouse-1>` opens a document in
+office-reader (an image still goes to image-dired's display; RET and SPC show
+a document's page) and `<down-mouse-3>` selects as before and then opens the
+context menu of a document.
+
+**Actions.**  `;` and `C-c o` (free in `image-dired-thumbnail-mode-map`) open
+`office-reader-image-dired-prefix` with the letters of the dired map (`O` `v`
+`i` `s` `e` `P` `T` `o` `t` `?`) and `E` (open externally).  Each action runs
+the command of `office-reader-dired-actions.el` interactively in the
+thumbnails' dired buffer with point on the thumbnail's file: image-dired's
+marks are dired marks, so the command sees the marked files, or that file
+when nothing is marked.  Nothing of the actions is copied.  The context menu
+and the transient list the same commands.  Preview calls
+`office-reader-preview-display` for the file at point.
+
+**Information.**  An `:after` advice on `image-dired--update-header-line`
+appends "N pages · title · author" to the header line when the thumbnail at
+point is a document (`%` is doubled so titles cannot be read as mode line
+constructs).
+
 ## Preview API
 
 `office-reader-preview-file FILE &optional PAGE WIDTH HEIGHT` returns an image

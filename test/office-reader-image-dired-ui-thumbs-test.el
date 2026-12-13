@@ -12,7 +12,7 @@
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-gesture)
-(require 'office-reader-image-dired-ui-source-test)
+(require 'office-reader-image-dired-ui-util)
 
 (defconst ordit--documents '("pdf/four-pages.pdf" "pdf/multipage4.pdf" "word/sample.docx"))
 
