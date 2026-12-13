@@ -1,0 +1,142 @@
+#+TITLE: Command map — comic
+#+SUBTITLE: engine office-reader-comic-dyn (own module; no command catalog; ui.* rows only) @ 0.1.0
+
+Summary: visible 73, hidden 0, tool strip 7, with context menu 25
+
+* Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 창 닫기 | Quit window | | | =<escape>= | =q= | | | motion: =q= | | | =ui.quit-window= |
+| 아래로 스크롤 | Scroll down | | | =<down>= | | | | motion: =j= | | | =ui.scroll-line-down= |
+| 위로 스크롤 | Scroll up | | | =<up>= | | | | motion: =k= | | | =ui.scroll-line-up= |
+| 왼쪽으로 스크롤 | Scroll left | | | | | | | motion: =h= | | | =ui.scroll-left= |
+| 오른쪽으로 스크롤 | Scroll right | | | | | | | motion: =l= | | | =ui.scroll-right= |
+| 리본 메뉴 | Ribbon menu | | | | =C-c .= | | | motion: =?= | | | =ui.ribbon= |
+| 상황에 맞는 메뉴 | Context menu | | | =S-<f10>= | =<menu>= | | | | | | =ui.context-menu= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 읽기 전용/편집 전환 | Toggle read-only/edit | | | | =C-x C-q= | | | | | ✓ | =ui.toggle-read-only= |
+| 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | page | ✓ | =ui.undo= |
+| 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | | | normal: =C-r= | page | ✓ | =ui.redo= |
+| 실행 취소 기록 | Undo history… | | | | =C-c C-/= | | | | | | =ui.undo-history= |
+
+** Edit › Comic
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| ComicInfo 편집 | Edit ComicInfo… | | | | =C-c C-e= | | | | | | =ui.edit-metadata= |
+| 만화(오른쪽→왼쪽) 표시 전환 | Toggle the manga flag | | | | =C-c C-j= | | | | | | =ui.toggle-manga-flag= |
+| 이 페이지를 펼침면으로 표시 전환 | Toggle double-page flag | | | | =C-c C-w= | | | | page | | =ui.toggle-double-page-flag= |
+
+** Edit › Page image
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 페이지 이미지 시계 방향 회전 | Rotate page image clockwise | | | | =C-c C-t r= | | | | | | =ui.rotate-page-cw= |
+| 페이지 이미지 반시계 방향 회전 | Rotate page image counter-clockwise | | | | =C-c C-t l= | | | | | | =ui.rotate-page-ccw= |
+| 페이지 이미지 180도 회전 | Turn page image upside down | | | | =C-c C-t d= | | | | | | =ui.rotate-page-180= |
+| 페이지 이미지 자르기 | Crop page image… | | | | =C-c C-t c= | | | | | | =ui.crop-page= |
+
+** Edit › Pages
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 페이지를 앞으로 옮기기 | Move page earlier | | | | =M-<up>= | | | | page, page-thumbnail | | =ui.move-page-up= |
+| 페이지를 뒤로 옮기기 | Move page later | | | | =M-<down>= | | | | page, page-thumbnail | | =ui.move-page-down= |
+| 페이지 삭제 | Delete page | | | | =C-c C-d= | | | | page, page-thumbnail | | =ui.delete-page= |
+| 이미지 삽입 | Insert images… | | | | =C-c C-i= | | | | page | | =ui.insert-images= |
+| 이미지 바꾸기 | Replace image… | | | | =C-c C-r= | | | | page | | =ui.replace-image= |
+| 표지로 지정 | Set as cover | | | | =C-c C-f= | | | | page, page-thumbnail | | =ui.set-cover= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 내보내기 | Export page images… | | | | | | | | | | =ui.export= |
+| 다른 이름으로 저장 | Save As… | =s-S= | | | | | | | | | =ui.save-as= |
+| 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =ui.save= |
+| 만화 정보 | Comic info (ComicInfo) | | | | =i= | | | motion: =g i= | page | | =ui.document-info= |
+| 같은 폴더의 만화 열기 | Open comic in this folder… | | | | =o= | | | motion: =g o= | | | =ui.open-comic= |
+| 옵션 | Options… | | | | =C= | | | | | | =ui.options= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 전체 화면 | Full screen | | | =<f11>= | =f= | | | motion: =z f= | | | =ui.fullscreen= |
+| 도구 모음 표시/숨기기 | Show or hide the tool strip | | | | =h= | | | motion: =z t= | | | =ui.toggle-toolbar= |
+| 페이지 썸네일 | Page thumbnails | | | | =s= | | | motion: =z s= | page | ✓ | =ui.thumbnails= |
+| 도구 및 명령 찾기 | Find tools and commands… | =s-k= | | | =M-X= | | | | | | =ui.command-palette= |
+
+** View › Auto-scroll
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 자동 스크롤 (앞으로) | Auto-scroll forward | | | | =C-SPC= | | | motion: =z j= | | | =ui.auto-scroll= |
+| 자동 스크롤 (뒤로) | Auto-scroll backward | | | | =b= | | | motion: =z k= | | | =ui.auto-scroll-backward= |
+
+** View › Bookmarks
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 이 페이지 책갈피 | Bookmark this page | | | | =C-x r m= =C-m= | | | motion: =m= | page | | =ui.bookmark-set= |
+| 이 만화의 책갈피 | Bookmarks of this comic | | | | =M= | | | motion: ='= | bookmark | | =ui.bookmark-list= |
+| Emacs 책갈피로 이동 | Jump to Emacs bookmark | | | | =C-x r b= | | | | | | =ui.bookmark-jump= |
+
+** View › Image
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 어두운 페이지(색 반전) | Dark pages (invert colours) | | | | =I= | | | motion: =z i= | | | =ui.invert-pages= |
+| 밝기·대비·감마 | Brightness, contrast, gamma… | | | | =e= | | | motion: =z e= | | | =ui.adjust-image= |
+| 이미지 조정 초기화 | Reset image adjustment | | | | =E= | | | | | | =ui.adjust-reset= |
+
+** View › Layout
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 두 페이지 보기 | Double page | | | | =d= | | | motion: =z d= | page | ✓ | =ui.double-page= |
+| 오른쪽에서 왼쪽으로 읽기 (만화) | Manga: read right to left | | | | =j= | | | motion: =z m= | page | | =ui.manga= |
+| 펼침면 짝 한 페이지 뒤로 | Spread offset +1 | | | | =C-S-<right>= | | | | | | =ui.spread-offset-increase= |
+| 펼침면 짝 한 페이지 앞으로 | Spread offset -1 | | | | =C-S-<left>= | | | | | | =ui.spread-offset-decrease= |
+| 연속 세로 스크롤 (웹툰) | Continuous vertical scroll (webtoon) | | | | =v= | | | motion: =z v= | page | ✓ | =ui.scroll-mode= |
+
+** View › Magnifier
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 돋보기 | Magnifier | | | | =z= | | | motion: =z z= | page | | =ui.magnifier= |
+| 돋보기 크게 | Magnifier larger | | | | =]= | | | | | | =ui.magnifier-size-up= |
+| 돋보기 작게 | Magnifier smaller | | | | =[= | | | | | | =ui.magnifier-size-down= |
+| 돋보기 배율 높이기 | Magnify more | | | | =*= | | | | | | =ui.magnifier-zoom-in= |
+| 돋보기 배율 낮추기 | Magnify less | | | | =_= | | | | | | =ui.magnifier-zoom-out= |
+| 돋보기 초기화 | Reset magnifier | | | | =/= | | | | | | =ui.magnifier-reset= |
+
+** View › Page Navigation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다음 페이지 | Next page | | | =<next>= | =n= | | | motion: =J= | page | | =ui.next-page= |
+| 이전 페이지 | Previous page | | | =<prior>= | =p= | | | motion: =K= | page | | =ui.previous-page= |
+| 오른쪽으로 넘기기 (만화는 이전) | Turn page to the right | | | =<right>= | | | | | | | =ui.page-right= |
+| 왼쪽으로 넘기기 (만화는 다음) | Turn page to the left | | | =<left>= | | | | | | | =ui.page-left= |
+| 아래로 스크롤 또는 다음 페이지 | Scroll down or next page | | | | =SPC= | | | | | | =ui.scroll-forward= |
+| 위로 스크롤 또는 이전 페이지 | Scroll up or previous page | | | | =DEL= | | | | | | =ui.scroll-backward= |
+| 첫 페이지 | First page | | | =<home>= | =<= | | | motion: =g g= | | | =ui.first-page= |
+| 마지막 페이지 | Last page | | | =<end>= | =>= | | | motion: =G= | | | =ui.last-page= |
+| 페이지로 이동 | Go to page… | =s-N= | | | =M-g g= | | | motion: =g p= | page-thumbnail | | =ui.goto-page= |
+| 다음 만화 | Next comic in the folder | | | =C-<right>= | | | | motion: =] c= | | | =ui.next-comic= |
+| 이전 만화 | Previous comic in the folder | | | =C-<left>= | | | | motion: =[ c= | | | =ui.previous-comic= |
+
+** View › Rotate
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 왼쪽으로 회전 | Rotate left | | | | =l= | | | motion: =z l= | page | | =ui.rotate-left= |
+| 오른쪽으로 회전 | Rotate right | | | | =r= | | | motion: =z r= | page | | =ui.rotate-right= |
+
+** View › Zoom
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 맞춤 순환 (너비, 높이, 페이지, 원본) | Cycle fit | | | | =a= | | | motion: =z a= | page | | =ui.fit-cycle= |
+| 너비에 맞추기 | Fit width | | | | =w= =W= | | | | | | =ui.fit-width= |
+| 높이에 맞추기 | Fit height | | | | | | | motion: =z h= | | | =ui.fit-height= |
+| 페이지 전체 맞추기 | Fit page | | | | =H= | | | | | | =ui.fit-page= |
+| 확대 | Zoom in | =s-== | | | =+= | | | motion: =+= | page | | =ui.zoom-in= |
+| 축소 | Zoom out | =s--= | | | =-= | | | motion: =-= | page | | =ui.zoom-out= |
+| 원본 크기 | Original size | | | | =0= =C-0= | | | motion: === | | | =ui.zoom-reset= |
+
+* Hidden
+| id | Engine label | Reason |
+|-

@@ -157,16 +157,28 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-deck"
                                :name "PPTX/PPT")
 
+;; KEPUB (Kobo) is an EPUB; `.kepub.epub' already ends in `.epub'.
 ;;;###autoload
-(add-to-list 'auto-mode-alist '("\\.[eE][pP][uU][bB]\\'" . office-reader-epub-mode))
+(add-to-list 'auto-mode-alist '("\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\)\\'" . office-reader-epub-mode))
 ;;;###autoload
 (autoload 'office-reader-epub-mode "office-reader-epub" "Major mode for EPUB books." t)
 
 (office-reader-register-format 'epub
-                               :regexp "\\.[eE][pP][uU][bB]\\'"
+                               :regexp "\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\)\\'"
                                :mode 'office-reader-epub-mode
                                :library "office-reader-epub"
-                               :name "EPUB")
+                               :name "EPUB/KEPUB")
+
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[cC][bB][zZtTrR7aA]\\'" . office-reader-comic-mode))
+;;;###autoload
+(autoload 'office-reader-comic-mode "office-reader-comic" "Major mode for comic books." t)
+
+(office-reader-register-format 'comic
+                               :regexp "\\.[cC][bB][zZtTrR7aA]\\'"
+                               :mode 'office-reader-comic-mode
+                               :library "office-reader-comic"
+                               :name "CBZ/CBT/CB7/CBR/CBA")
 
 ;;;; Module files
 

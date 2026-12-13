@@ -106,7 +106,8 @@
 
 (defconst orft--fixture
   '((hwp . "hwp/multipage3.hwpx") (pdf . "pdf/multipage4.pdf") (word . "word/sample.docx")
-    (grid . "grid/multisheet.xlsx") (deck . "deck/sample.pptx") (epub . "epub/epub3-ko.epub")))
+    (grid . "grid/multisheet.xlsx") (deck . "deck/sample.pptx") (epub . "epub/epub3-ko.epub")
+    (comic . "comic/sample.cbr")))
 
 (defconst orft--options
   '((pdf-pages :pages "2-3")
@@ -126,7 +127,7 @@
 
 (defconst orft--counts
   '((pdf-pages . 2) (pdf-png . 2) (pdf-jpeg . 1) (pdf-tiff . 1) (deck-png . 2) (deck-jpeg . 1)
-    (word-png . 2))
+    (word-png . 2) (comic-images . 5))
   "Files an entry writes, or pages of the PDF it writes, for `orft--options'.")
 
 (defun orft--pdf-pages (file &optional password)
@@ -172,6 +173,11 @@
       ((or "pptx" "ppsx" "potx" "deckcraft")
        (orv-require 'deck)
        (should (> (office-reader-deck-dyn-slide-count (office-reader-deck-dyn-open file)) 0)))
+      ((or "cbz" "cb7" "cbt")
+       (orv-require 'comic)
+       (let ((doc (office-reader-comic-dyn-open file nil)))
+         (should (= (office-reader-comic-dyn-page-count doc) 5))
+         (should (equal (office-reader-comic-dyn-page-name doc 3) "page10.png"))))
       ("epub"
        (orv-require 'epub)
        (should (equal (plist-get (office-reader-epub-dyn-metadata (office-reader-epub-dyn-open file))

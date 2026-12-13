@@ -6,6 +6,7 @@
 //! nav, NCX, container) changed; any failure restores the snapshot.
 
 use crate::chapter;
+use crate::drm;
 use crate::cfi::{self, Cfi};
 use crate::href;
 use crate::relink::{self, LinkMap, Target};
@@ -156,6 +157,9 @@ impl Book {
     pub fn from_bytes(bytes: Vec<u8>) -> Result<Book, String> {
         let data: Bytes = bytes.into();
         let store = Store::new(data.clone())?;
+        if let Some(drm) = drm::detect(&store) {
+            return Err(drm.message());
+        }
         let epub = read_epub(data)?;
         let opf_path = archive_path(epub.package().location().as_str());
         Ok(Book { store, epub, opf_path, modified: false, undo: Vec::new(), redo: Vec::new() })

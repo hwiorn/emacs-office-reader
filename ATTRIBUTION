@@ -13,6 +13,12 @@ Document engines
   https://github.com/storytold  -- MIT/Apache-2.0; used by the corresponding
   rust/<format>-dyn modules at pinned revisions (see each Cargo.toml).
 - rbook (EPUB) -- Apache-2.0.
+- Comic books (rust/comic-dyn): zip crate (MIT) for CBZ, tar crate (MIT OR
+  Apache-2.0) for CBT, sevenz-rust2 (Apache-2.0) for CB7, rars
+  (https://crates.io/crates/rars, Apache-2.0) for CBR (RAR 2 to 5), unarc-rs
+  (https://github.com/mkrueger/unarc-rs, MIT OR Apache-2.0) for CBA (ACE),
+  image (MIT OR Apache-2.0) with jxl-oxide (MIT OR Apache-2.0) for page images,
+  quick-xml (MIT) for ComicInfo.xml.
 
 Emacs module support
 --------------------
@@ -55,7 +61,7 @@ Test material from the engines (EPUB and PDF)
   test/fixtures/pdf/openssl-signed.pdf and x509-rsa-sha1.pdf are its signing test data; the
   cases of rust/pdf-dyn/tests/upstream.rs and test/office-reader-pdf-upstream-test.el follow
   its automation, cos, sign, annot and render test suites.
-- Origin and licence per file: test/fixtures/epub/SOURCES.md, test/fixtures/pdf/SOURCES.md.
+- Origin and licence per file: test/fixtures/epub/SOURCES.md, test/fixtures/pdf/SOURCES.md, test/fixtures/comic/SOURCES.md.
   Inventory of the upstream cases: docs/plans/2026-12-12-upstream-test-port.md.
 
 Syntax reference

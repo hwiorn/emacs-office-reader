@@ -38,4 +38,7 @@
             section notes comment hyperlink)
   :embark (office-slide office-shape office-text-range office-table
            office-table-cell office-picture office-chart office-hyperlink
-           office-section)))
+           office-section))
+ (comic
+  :context (page page-thumbnail bookmark)
+  :embark (office-page office-bookmark)))
