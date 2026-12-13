@@ -228,6 +228,7 @@
 (autoload 'office-reader-dired-open-with-sidecars "office-reader-dired-actions" nil t)
 (autoload 'office-reader-dired-open "office-reader-dired-actions" nil t)
 (autoload 'office-reader-dired-menu "office-reader-dired-menu" nil t)
+(autoload 'office-reader-dired-context-menu "office-reader-dired-menu")
 
 (defvar-keymap office-reader-dired-command-map
   :doc "Commands of `office-reader-dired-mode' under its prefix keys."
@@ -268,8 +269,10 @@
           (setq office-reader-dired-mode nil)
           (user-error "`office-reader-dired-mode' is for dired buffers"))
         (add-hook 'dired-after-readin-hook #'office-reader-dired--decorate nil t)
+        (add-hook 'context-menu-functions #'office-reader-dired-context-menu 90 t)
         (office-reader-dired--decorate))
     (remove-hook 'dired-after-readin-hook #'office-reader-dired--decorate t)
+    (remove-hook 'context-menu-functions #'office-reader-dired-context-menu t)
     (when office-reader-dired--preview-on (office-reader-dired-preview-toggle))
     (office-reader-dired--clear-decorations)
     (revert-buffer)))

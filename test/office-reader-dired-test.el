@@ -178,5 +178,27 @@
       (should-not (cl-some (lambda (ov) (overlay-get ov 'office-reader-dired))
                            (overlays-in (point-min) (point-max)))))))
 
+(ert-deftest ordd-the-context-menu-lists-the-actions-for-a-document-only ()
+  (orv-require 'pdf)
+  (require 'office-reader-dired-menu)
+  (let ((dir (ordd--folder 'pdf)))
+    (ordd-with-dired dir
+      (should (memq #'office-reader-dired-context-menu context-menu-functions))
+      (cl-letf (((symbol-function 'mouse-set-point) #'ignore))
+        (ordd--goto "multipage4.pdf")
+        (let ((menu (office-reader-dired-context-menu (make-sparse-keymap) nil)))
+          (should (lookup-key menu [office-reader-dired-convert]))
+          (should (lookup-key menu [office-reader-dired-print])))
+        (ordd--goto "notes.txt")
+        (should-not (lookup-key (office-reader-dired-context-menu (make-sparse-keymap) nil)
+                                [office-reader-dired-convert]))))))
+
+(ert-deftest ordd-the-transient-menu-binds-every-prefix-command ()
+  (require 'office-reader-dired-menu)
+  (dolist (key '("v" "n" "p" "i" "c" "l" "s" "e" "P" "T" "/" "m" "x" "o" "t" "a" "O"))
+    (should (transient-get-suffix 'office-reader-dired-menu key))
+    (should (eq (plist-get (cdr (transient-get-suffix 'office-reader-dired-menu key)) :command)
+                (lookup-key office-reader-dired-command-map key)))))
+
 (provide 'office-reader-dired-test)
 ;;; office-reader-dired-test.el ends here
