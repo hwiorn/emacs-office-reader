@@ -113,7 +113,8 @@ Nil past either end unless `office-reader-dired-nav-wrap'."
   :keymap office-reader-dired-nav-mode-map)
 
 (defun office-reader-dired-nav--enable ()
-  "Turn `office-reader-dired-nav-mode' on in a document buffer when the option says so."
+  "Turn `office-reader-dired-nav-mode' on in a document buffer.
+Only when `office-reader-dired-nav' says so."
   (when (and office-reader-dired-nav buffer-file-name)
     (office-reader-dired-nav-mode 1)))
 

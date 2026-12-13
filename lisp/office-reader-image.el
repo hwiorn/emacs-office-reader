@@ -27,11 +27,13 @@
 (require 'subr-x)
 (require 'image-mode)
 (require 'exif)
+(require 'face-remap)
 (require 'office-reader)
 (require 'office-reader-preview)
 (require 'office-reader-dired-nav)
 
 (declare-function office-reader-photo-process-image "office-reader-photo")
+(defvar image-transform-resize)
 
 (defgroup office-reader-image nil
   "Enhancements of `image-mode'."
@@ -142,6 +144,12 @@
 
 ;;;; Fit, zoom, dark
 
+(defun office-reader-image--resize (resize)
+  "Make `image-mode' size the image by RESIZE.
+RESIZE is `fit-width', `fit-height' or `fit-window'."
+  (setq image-transform-resize resize)
+  (image-toggle-display-image))
+
 (defun office-reader-image-fit (&optional mode)
   "Fit the image to the window: MODE is `width', `height', `page' or `original'.
 Interactively cycle through the modes."
@@ -151,9 +159,9 @@ Interactively cycle through the modes."
                             (length office-reader-image-fit-modes))
                        office-reader-image-fit-modes))))
     (pcase mode
-      ('width (image-transform-fit-to-width))
-      ('height (image-transform-fit-to-height))
-      ('page (image-transform-fit-both))
+      ('width (office-reader-image--resize 'fit-width))
+      ('height (office-reader-image--resize 'fit-height))
+      ('page (office-reader-image--resize 'fit-window))
       ('original (image-transform-reset-to-original))
       (_ (user-error "Unknown fit mode %S" mode)))
     (setq office-reader-image--fit mode)
@@ -206,7 +214,8 @@ Interactively cycle through the modes."
       t)))
 
 (defun office-reader-image--transform (command display)
-  "Do COMMAND losslessly on the file when possible, else DISPLAY (a function) on the view."
+  "Do COMMAND losslessly on the file when possible.
+Otherwise call DISPLAY, which transforms the view."
   (unless (and (not (buffer-modified-p)) (office-reader-image--lossless command))
     (funcall display)))
 

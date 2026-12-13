@@ -94,15 +94,16 @@
     (map-keymap (lambda (event binding) (when binding (push event stock))) office-reader-image-mode-map)
     (should (equal stock '(3)))))
 
-(ert-deftest ori-fit-cycles-and-calls-the-image-mode-transforms ()
-  (let (calls)
-    (cl-letf (((symbol-function 'image-transform-fit-to-width) (lambda () (push 'width calls)))
-              ((symbol-function 'image-transform-fit-to-height) (lambda () (push 'height calls)))
-              ((symbol-function 'image-transform-fit-both) (lambda () (push 'page calls)))
-              ((symbol-function 'image-transform-reset-to-original) (lambda () (push 'original calls))))
+(ert-deftest ori-fit-cycles-and-sets-the-image-mode-sizing ()
+  (let (seen)
+    (cl-letf (((symbol-function 'image-toggle-display-image)
+               (lambda () (push image-transform-resize seen)))
+              ((symbol-function 'image-transform-reset-to-original)
+               (lambda () (push 'original seen))))
       (with-temp-buffer
+        (setq-local image-transform-resize 1)
         (dotimes (_ 5) (office-reader-image-fit))
-        (should (equal (nreverse calls) '(width height page original width)))
+        (should (equal (nreverse seen) '(fit-width fit-height fit-window original fit-width)))
         (should-error (office-reader-image-fit 'bogus) :type 'user-error)))))
 
 (ert-deftest ori-zoom-uses-the-office-reader-factors ()

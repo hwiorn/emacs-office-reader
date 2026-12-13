@@ -44,7 +44,8 @@
   :type 'number)
 
 (defcustom office-reader-dired-hide-lock-files t
-  "Non-nil hides Microsoft Office (~$name) and LibreOffice (.~lock.name#) lock files."
+  "Non-nil hides the lock files of Microsoft Office and LibreOffice.
+They are named ~$name and .~lock.name#."
   :type 'boolean)
 
 (defcustom office-reader-dired-columns-limit 200

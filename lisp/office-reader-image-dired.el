@@ -72,7 +72,8 @@
       (list (file-name-nondirectory file))))))
 
 (defun office-reader-image-dired--write (file target size)
-  "Write the image of FILE, SIZE pixels, to TARGET unless it is fresh; return TARGET."
+  "Write the image of FILE, SIZE pixels, to TARGET unless it is fresh.
+Return TARGET."
   (unless (office-reader-image-dired--fresh-p file target)
     (make-directory (file-name-directory target) t)
     (let ((data (office-reader-image-dired--image-bytes file size))
@@ -87,8 +88,8 @@
   target)
 
 (defun office-reader-image-dired-ensure-thumbnail (file &optional thumbnail)
-  "Make the thumbnail of the document FILE if it is missing or stale; return its name.
-THUMBNAIL names it, `image-dired-thumb-name' by default."
+  "Make the thumbnail of the document FILE when it is missing or stale.
+THUMBNAIL names it, `image-dired-thumb-name' by default.  Return its name."
   (office-reader-image-dired--write
    file (or thumbnail (image-dired-thumb-name file)) (office-reader-image-dired--thumb-size)))
 
@@ -110,7 +111,8 @@ THUMBNAIL names it, `image-dired-thumb-name' by default."
                "\\|")))
 
 (defun office-reader-image-dired--around-thumb-name (original file)
-  "Name a document's thumbnail .png; call ORIGINAL (`image-dired-thumb-name') for FILE."
+  "Name a document's thumbnail .png; else call ORIGINAL for FILE.
+ORIGINAL is `image-dired-thumb-name'."
   (let ((name (funcall original file)))
     (if (and (office-reader-image-dired-document-p file) (string-suffix-p ".jpg" name))
         (concat (file-name-sans-extension name) ".png")

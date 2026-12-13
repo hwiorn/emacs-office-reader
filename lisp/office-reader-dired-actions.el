@@ -28,12 +28,15 @@
 (declare-function office-reader-print "office-reader-print")
 (declare-function office-reader-org-export-to-file "office-reader-org-export")
 (declare-function office-reader-org-template-generate "office-reader-org-template")
+(declare-function office-reader-pdf-dyn-open "office-reader-pdf-dyn")
+(declare-function office-reader-pdf-dyn-page-count "office-reader-pdf-dyn")
 (declare-function office-reader-annotation-sidecar-candidates "office-reader-annotate")
 (declare-function office-reader-formats-pdf-extract "office-reader-formats")
 (defvar office-reader-org-export-formats)
 
 (defcustom office-reader-dired-export-width 1600
-  "Pixels of the longer side of the page images `office-reader-dired-export-images' writes."
+  "Longer side, in pixels, of the page images the export writes.
+See `office-reader-dired-export-images'."
   :type 'integer
   :group 'office-reader-dired)
 
@@ -388,7 +391,8 @@ RET on a match opens the document at its page.  Return the buffer."
 
 ;;;###autoload
 (defun office-reader-dired-open-with-sidecars (files)
-  "Open the documents FILES and list their annotation sidecars; return the list buffer."
+  "Open the documents FILES and list their annotation sidecars.
+Return the list buffer."
   (interactive (list (office-reader-dired--marked)))
   (let ((buffer (get-buffer-create "*Office Reader Sidecars*")))
     (dolist (file files) (find-file-noselect file))

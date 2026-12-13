@@ -89,7 +89,7 @@ Signal a `user-error' when the format's Lisp or module is missing."
 ;;;; Per-format previews
 
 (defvar office-reader-preview-formats nil
-  "Alist FORMAT -> plist (:render :text :pages) of `office-reader-preview-register'.")
+  "Alist FORMAT -> plist (:render :text :pages).\nSee `office-reader-preview-register'.")
 
 (cl-defun office-reader-preview-register (format &key render text pages)
   "Preview documents of FORMAT with RENDER, TEXT and PAGES.
@@ -277,9 +277,10 @@ Formats whose backend has no text answer with the text of each page."
     (nreverse result)))
 
 (defun office-reader-preview-info-alist (file)
-  "Alist of facts about FILE: `format', `size', `mtime', `pages', `title', `author'.
-Keys the document does not have are absent; a document that cannot be
-opened gives `error' with the reason."
+  "Alist of facts about FILE.
+Keys: `format', `size', `mtime', `pages', `title', `author'.  Keys the
+document does not have are absent; a document that cannot be opened gives
+`error' with the reason."
   (let* ((attributes (file-attributes file))
          (format (office-reader-preview-format-of file))
          (info (list (cons 'size (file-attribute-size attributes))
@@ -523,7 +524,8 @@ Use it as the `:state' of `consult--read' over files."
   (keymap-set embark-file-map "P" #'office-reader-preview-embark-file))
 
 (defun office-reader-preview-dirvish-dispatcher (file _ext _preview-window _dv)
-  "Dirvish preview dispatcher: FILE as the preview buffer, nil when not previewable."
+  "Dirvish preview dispatcher: FILE as the preview buffer.
+Return nil when FILE is not previewable."
   (when (office-reader-preview-previewable-p file)
     `(buffer . ,(office-reader-preview-buffer file))))
 

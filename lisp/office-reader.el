@@ -358,10 +358,6 @@ and addr2line).  The module itself is unchanged.  Return the folder."
   (require 'office-reader-print)
   (require 'office-reader-dired-nav))
 
-(with-eval-after-load 'dired (require 'office-reader-dired))
-(with-eval-after-load 'image-dired (require 'office-reader-image-dired))
-(with-eval-after-load 'image-mode (require 'office-reader-image))
-
 ;;;###autoload
 (autoload 'office-reader-save-as "office-reader-formats" "Save the document in another format." t)
 ;;;###autoload
@@ -378,4 +374,8 @@ and addr2line).  The module itself is unchanged.  Return the folder."
 (autoload 'office-reader-grid-import-text "office-reader-grid-import" "Import a CSV/TSV file." t)
 
 (provide 'office-reader)
+
+(with-eval-after-load 'dired (require 'office-reader-dired))
+(with-eval-after-load 'image-dired (require 'office-reader-image-dired))
+(with-eval-after-load 'image-mode (require 'office-reader-image))
 ;;; office-reader.el ends here
