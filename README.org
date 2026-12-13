@@ -497,6 +497,40 @@ photo editor, =b= dark background.  Rotate and flip rewrite the file through
 =C-M-<next>= / =C-M-<prior>= open the next / previous document of the folder, and
 dired buffers are reverted after a save or conversion.
 
+** Touch, click and gestures
+
+Every viewer answers taps, clicks, swipes, pinches and long presses
+([[file:docs/specs/2026-12-13-gesture-design.md][design]]).  A command a format
+binds itself (PDF text selection and links, cell drag and the fill handle in
+a spreadsheet, shape drag on a slide, thumbnail reordering, the comic
+magnifier) always wins; the gestures only fill keys nothing else uses, and
+they never act in edit mode (except pinch and long press).  Keyboard and Evil
+are unchanged.
+
+| Gesture                          | Paged (HWP, PDF, Word)        | Comic                          | EPUB                       | Spreadsheet                  | Slides                          | Image mode                |
+|----------------------------------+-------------------------------+--------------------------------+----------------------------+------------------------------+---------------------------------+---------------------------|
+| Tap / click, left third          | previous page                 | previous (next in manga)       | previous page (next in RTL)| select cell (as before)      | previous slide                  | previous image            |
+| Tap / click, right third         | next page                     | next (previous in manga)       | next page (previous in RTL)| select cell                  | next slide (in a show: advance) | next image                |
+| Tap / click, middle              | toggle tool strip and mode line | same                         | same                       | select cell                  | same (in a show: advance)       | same                      |
+| Tap on a link or form field      | follows it                    | -                              | follows the link           | -                            | -                               | -                         |
+| Double tap / double click        | page / width fit              | page / width fit               | reset text size            | edit cell (as before)        | edit shape text (as before)     | page / width fit          |
+| Swipe left / right, two-finger scroll sideways | turn page       | turn (manga reversed)          | turn page                  | pan (wheel), drag selects    | change slide                    | next / previous image     |
+| Swipe up / down                  | scroll, turn at the edge      | scroll (webtoon: continuous)   | scroll                     | pan                          | change slide                    | scroll                    |
+| Pinch (touchpad, two fingers)    | zoom around the centre        | zoom, leaves the fit           | text size                  | column scale                 | slide zoom                      | zoom                      |
+| Two-finger drag                  | pan                           | pan                            | scroll                     | pan                          | -                               | pan                       |
+| Long press                       | context menu (as mouse-3)     | same                           | same                       | same                         | same                            | -                         |
+| Ctrl + wheel                     | zoom (kept)                   | zoom                           | -                          | -                            | zoom                            | -                         |
+
+Tuning: =office-reader-gesture-zones= (what each third does),
+=office-reader-gesture-zone-width=, =office-reader-gesture-format-settings=
+(per format: =:zones= =:tap= =:swipe= =:pinch= =:double-tap=),
+=office-reader-gesture-swipe-threshold=, =office-reader-gesture-wheel-threshold=,
+=office-reader-gesture-fit-cycle=, =office-reader-gesture-touch-select= (a touch
+drag selects PDF text like the mouse), and =office-reader-gesture-enabled=.
+Smooth pinch zoom uses the image's =:scale= until the pinch stops, then
+renders once.  Pinch needs Emacs 29 (touchpad, NS/GTK/X) or 30 (touch
+screens, Android).
+
 ** Highlights and annotations
 
 Two kinds ([[file:docs/specs/2026-12-12-annotations-design.md][design]]):
