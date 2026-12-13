@@ -117,6 +117,24 @@ choosing another fixture."
       (should (member "dpi" (mapcar (lambda (o) (plist-get o :key)) (append (plist-get entry :options) nil)))))
     (should (ora--roundtrip formats))))
 
+;;;; Comic books (registered by the comic reader; no text layer)
+
+(ert-deftest ora-comic-pages-render-and-commands ()
+  (ora--with (comic)
+    (let ((info (office-reader-api-info h)))
+      (should (equal (plist-get info :format) "comic"))
+      (should (= (plist-get info :count) 5))
+      (should (equal (plist-get info :unit) "page"))
+      (should (equal (plist-get info :render) t)))
+    (let ((image (office-reader-api-render h :page 2 :scale 0.3)))
+      (should (string-prefix-p "\211PNG" (plist-get image :data)))
+      (should (> (plist-get image :width) 4)))
+    (should (> (plist-get (office-reader-api-commands h :schema nil) :total) 20))
+    (should (member "comic-cbz" (mapcar (lambda (f) (plist-get f :id)) (append (office-reader-api-formats h) nil))))
+    (should (eq 'unsupported (ora--error-code (lambda () (office-reader-api-text h)))))
+    (should (eq 'unsupported (ora--error-code (lambda () (office-reader-api-search h "a")))))
+    (should (eq 'invalid-params (ora--error-code (lambda () (office-reader-api-render h :page 9)))))))
+
 ;;;; Reading, per format
 
 (defconst ora--readers

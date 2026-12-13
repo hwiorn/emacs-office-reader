@@ -176,9 +176,12 @@ Verification: `test/office-reader-api-test.el` (40), `-cli-test.el` (20),
 `-mcp-test.el` (19); whole `make test-elisp` with all six modules:
 1111 run, 0 unexpected, 9 skipped; `make test-command-map`: 50.  A real run of
 `tools/office-reader mcp` (open, edit, save, close, reopen) on a DOCX and an
-XLSX changed and kept the text in both.
+XLSX changed and kept the text in both.  After merging main (comic, KEPUB,
+dired, image): 41 API tests with the comic test.
 
-Limits: no comic, photo or vector bindings exist in this tree.  A new format
+Limits: comic books (merged before this was finished) work through the generic
+path (info, render, commands, save formats; no text, search or outline because
+the format has none); photo and vector are not in this tree.  A new format
 registers with `office-reader-api-register-format` (unit, render, text range
 rules) and `office-reader-api-define-query`; nothing else changes.  EPUB cannot
 render images and has no engine commands.  `render` of a grid sheet goes

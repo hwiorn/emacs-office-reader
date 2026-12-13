@@ -118,7 +118,8 @@
   (let ((formats (orc--json "formats")))
     (should (member "word-docx" (mapcar (lambda (f) (plist-get f :id)) (plist-get formats :formats)))))
   (let ((docs (orc--json "document-formats")))
-    (should (= 6 (length (plist-get docs :formats))))))
+    (should (>= (length (plist-get docs :formats)) 6))
+    (should (member "word" (mapcar (lambda (f) (plist-get f :format)) (plist-get docs :formats))))))
 
 ;;;; Reading
 

@@ -361,7 +361,7 @@
             (should (file-exists-p (expand-file-name "p.pdf" dir)))
             (let ((result (orm--call server "export" (list :handle h :file (expand-file-name "o.zzz" dir)))))
               (should (plist-get result :isError)))
-            (should (= 6 (length (plist-get (orm--ok server "list_document_formats") :formats))))))
+            (should (>= (length (plist-get (orm--ok server "list_document_formats") :formats)) 6))))
       (delete-directory (file-name-directory file) t))))
 
 (ert-deftest orm-annotations-and-queries ()

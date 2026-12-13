@@ -247,6 +247,7 @@ described gets the defaults (pages, render supported)."
 (office-reader-api-register-format 'deck :unit 'slide)
 (office-reader-api-register-format 'grid :unit 'sheet)
 (office-reader-api-register-format 'epub :unit 'chapter :render nil)
+(office-reader-api-register-format 'comic)
 
 ;;;; Handles
 
