@@ -434,7 +434,7 @@ photo editor, =b= dark background.  Rotate and flip rewrite the file through
 =office-reader-photo-process-image= when it is defined.
 
 *Round trips*: =C-x C-j= (=dired-jump=) lands on the file from a document,
-=C-c M-n= / =C-c M-p= open the next / previous document of the folder, and
+=C-M-<next>= / =C-M-<prior>= open the next / previous document of the folder, and
 dired buffers are reverted after a save or conversion.
 
 ** Highlights and annotations

@@ -185,7 +185,7 @@ lock files are hidden when `office-reader-dired-hide-lock-files` is on.
 
 - `C-x C-j` (`dired-jump`) already lands on the file; it keeps working
   because the buffer visits the file, and a test pins it.
-- `C-c M-n` / `C-c M-p`: next / previous document of the same directory
+- `C-M-<next>` / `C-M-<prior>`: next / previous document of the same directory
   (natural order, only files of `office-reader-formats`, wrapping optional
   through `office-reader-dired-nav-wrap`), replacing the current buffer.
 - After a save, a convert or a marked-file command the dired buffers of the

@@ -46,7 +46,7 @@
     (with-temp-file (expand-file-name "notes.txt" dir) (insert "x"))
     (orv-visiting (expand-file-name "a.pdf" dir)
       (should office-reader-dired-nav-mode)
-      (should (eq (key-binding (kbd "C-c M-n")) #'office-reader-dired-nav-next-file))
+      (should (eq (key-binding (kbd "C-M-<next>")) #'office-reader-dired-nav-next-file))
       (let ((first (current-buffer)))
         (office-reader-dired-nav-next-file)
         (should (equal (buffer-name) "b.pdf"))
@@ -57,6 +57,12 @@
       (office-reader-dired-nav-previous-file 2)
       (should (equal (buffer-name) "a.pdf"))
       (should-error (office-reader-dired-nav-previous-file) :type 'user-error))))
+
+(ert-deftest ordn-the-keys-leave-the-c-c-prefix-to-the-format-maps ()
+  (should-not (lookup-key office-reader-dired-nav-mode-map (kbd "C-c")))
+  (let (events)
+    (map-keymap (lambda (event _) (push event events)) office-reader-dired-nav-mode-map)
+    (should-not (memq 3 events))))
 
 (ert-deftest ordn-the-mode-follows-the-option ()
   (orv-require 'pdf)

@@ -6,7 +6,7 @@
 ;;; Commentary:
 
 ;; From an office-reader buffer: `dired-jump' (C-x C-j) lands on the file,
-;; `C-c M-n' and `C-c M-p' open the next and previous document of the same
+;; `C-M-<next>' and `C-M-<prior>' open the next and previous document of the same
 ;; folder, and dired buffers of a folder are reverted after a document is
 ;; saved or converted there.  The folder listing is `office-reader-dired-nav-files',
 ;; also used to walk through the images of a folder.
@@ -102,9 +102,11 @@ Nil past either end unless `office-reader-dired-nav-wrap'."
 
 (defvar-keymap office-reader-dired-nav-mode-map
   :doc "Keymap of `office-reader-dired-nav-mode'."
-  "C-c M-n" #'office-reader-dired-nav-next-file
-  "C-c M-p" #'office-reader-dired-nav-previous-file)
+  "C-M-<next>" #'office-reader-dired-nav-next-file
+  "C-M-<prior>" #'office-reader-dired-nav-previous-file)
 
+;; The keys avoid every C-c prefix: a minor mode map that holds C-c M-n makes
+;; C-c a prefix there, which shadows the CUA C-c of the format maps.
 (define-minor-mode office-reader-dired-nav-mode
   "Next and previous document of the folder, from a document buffer."
   :lighter nil
