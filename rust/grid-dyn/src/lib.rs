@@ -343,6 +343,45 @@ fn save(doc: &mut GridDoc, path: String, format: Value<'_>) -> Result<String> {
     with_doc(doc, |d| d.save(&path, format).map(|v| json_string(&v)))
 }
 
+office_common::job_defuns!();
+
+/// Start saving DOC to PATH on a worker thread and return the job id; nil when the save needs the
+/// engine's own (use `office-reader-grid-dyn-save`).  FORMAT is as for `save`.  DOC is
+/// snapshotted here, so edits made while the job runs are not in the file and leave DOC modified.
+#[defun]
+fn save_async(doc: &mut GridDoc, path: String, format: Value<'_>) -> Result<Option<i64>> {
+    let format = match name_arg(format)? {
+        Some(f) => Some(SaveFormat::parse(&f).map_err(emacs::Error::msg)?),
+        None => None,
+    };
+    let snapshot = with_doc(doc, |d| d.begin_save(&path, format))?;
+    Ok(snapshot.map(spawn_save))
+}
+
+/// Start writing a copy of DOC to PATH as an OpenDocument spreadsheet on a worker thread and
+/// return the job id.  DOC keeps its path and its modified state, so there is nothing to commit:
+/// `office-reader-grid-dyn-job-forget` the id once the job is done.
+#[defun]
+fn save_ods_async(doc: &mut GridDoc, path: String) -> Result<i64> {
+    let snapshot = with_doc(doc, |d| d.begin_save_ods(&path))?;
+    Ok(spawn_save(snapshot))
+}
+
+fn spawn_save(snapshot: doc::SaveSnapshot) -> i64 {
+    office_common::job::spawn(move |ctx| {
+        snapshot.write(ctx)?;
+        Ok(snapshot)
+    }) as i64
+}
+
+/// Collect the finished job ID of `save-async` and mark DOC saved at its snapshot.  Signals the
+/// job's error when it failed or was cancelled.
+#[defun]
+fn save_commit(doc: &mut GridDoc, id: i64) -> Result<()> {
+    let snapshot = office_common::job::take::<doc::SaveSnapshot>(id as u64).map_err(emacs::Error::msg)?;
+    with_doc(doc, |d| d.finish_save(snapshot))
+}
+
 /// Write a copy of DOC to PATH as an OpenDocument spreadsheet (.ods) built from the workbook,
 /// without LibreOffice.  Return the result as a JSON string.  DOC keeps its path and its
 /// modified state.

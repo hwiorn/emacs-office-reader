@@ -2,6 +2,9 @@
 //! grid needs, independent of the Emacs module API so it can be tested with `cargo test`.
 
 use std::collections::HashMap;
+use std::sync::Arc;
+
+use office_common::job::JobCtx;
 
 use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::{CellRef, RangeRef, Value};
@@ -177,6 +180,28 @@ impl Viewport {
     }
     pub fn style_of(&self, cell: &CellView) -> &StyleView {
         &self.styles[cell.style as usize]
+    }
+}
+
+/// A workbook taken for a background save: shared with the session, so a worker thread can
+/// write it while the session goes on.
+pub struct SaveSnapshot {
+    wb: Arc<Workbook>,
+    path: String,
+    kind: FileKind,
+}
+
+impl SaveSnapshot {
+    /// Encode the snapshot and replace its file; runs on a worker thread.
+    pub fn write(&self, ctx: &JobCtx) -> Result<()> {
+        ctx.progress(0.05, "encode");
+        ctx.check()?;
+        let bytes = match self.kind {
+            FileKind::Ods => crate::ods::write_ods(&self.wb)?,
+            kind => gridcraft_engine::io::save_bytes_as(&self.wb, &self.path, kind).map_err(engine_err)?,
+        };
+        ctx.progress(0.7, "encode");
+        office_common::atomic::write_atomic(std::path::Path::new(&self.path), &bytes, Some(ctx), 0.7, 1.0)
     }
 }
 
@@ -605,6 +630,54 @@ impl GridDoc {
         let d = self.session.doc_mut().map_err(engine_err)?;
         d.saved = d.wb.clone();
         Ok(result)
+    }
+
+    /// Take what a background save needs, on the calling thread: the workbook is shared, not
+    /// copied, so this costs nothing and edits made afterwards never reach the snapshot.  `None`
+    /// for a save the engine's own `file.saveAs` must do: a format other than XLSX or CSV, or a
+    /// move to another folder (which rewrites the links to other workbooks).
+    pub fn begin_save(&self, path: &str, format: Option<SaveFormat>) -> Result<Option<SaveSnapshot>> {
+        let d = self.doc()?;
+        let kind = match format {
+            Some(f) => f.kind(),
+            None => match FileKind::from_path(path) {
+                Some(kind) => kind,
+                None => return Ok(None),
+            },
+        };
+        let same_folder = d.path.as_deref().is_none_or(|own| {
+            gridcraft_engine::io::source_dir(own) == gridcraft_engine::io::source_dir(path)
+        });
+        if !matches!(kind, FileKind::Xlsx | FileKind::Csv) || !same_folder {
+            return Ok(None);
+        }
+        Ok(Some(SaveSnapshot { wb: Arc::clone(&d.wb), path: path.to_string(), kind }))
+    }
+
+    /// The save ended: the file holds the snapshot, so the workbook is clean unless it was edited
+    /// since [`GridDoc::begin_save`].
+    pub fn finish_save(&mut self, snapshot: SaveSnapshot) -> Result<()> {
+        let d = self.session.doc_mut().map_err(engine_err)?;
+        if Arc::ptr_eq(&d.wb, &snapshot.wb) {
+            if snapshot.kind == FileKind::Xlsx {
+                let file = gridcraft_engine::io::source_path(&snapshot.path);
+                if d.wb.source_path != file {
+                    Arc::make_mut(&mut d.wb).source_path = file;
+                }
+            }
+            d.saved = d.wb.clone();
+        } else {
+            d.saved = snapshot.wb;
+        }
+        if snapshot.kind == FileKind::Xlsx {
+            d.path = Some(snapshot.path);
+        }
+        Ok(())
+    }
+
+    /// Take the workbook for a background copy as an OpenDocument spreadsheet.
+    pub fn begin_save_ods(&self, path: &str) -> Result<SaveSnapshot> {
+        Ok(SaveSnapshot { wb: Arc::clone(&self.doc()?.wb), path: path.to_string(), kind: FileKind::Ods })
     }
 
     /// Writes a copy of the workbook to `path` as an OpenDocument spreadsheet. The document keeps

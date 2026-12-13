@@ -366,3 +366,56 @@ mod tests {
         forget(id);
     }
 }
+
+/// The Lisp side of the job runner, defined once per module (`#[defun]` items
+/// are registered by the crate that expands them, so each module expands this
+/// macro next to its `#[emacs::module]`):
+///
+/// - `job-channel PROCESS`: deliver events to the pipe process PROCESS.
+/// - `job-status ID`: `(STATE FRACTION LABEL ERROR)`, or nil for an unknown job.
+/// - `job-cancel ID`: ask the job to stop; non-nil when the job exists.
+/// - `job-forget ID`: drop a finished job.
+#[macro_export]
+macro_rules! job_defuns {
+    () => {
+        /// Deliver job events (see `office_common::job`) to the pipe process PROCESS.
+        #[emacs::defun]
+        fn job_channel(env: &emacs::Env, process: emacs::Value<'_>) -> emacs::Result<()> {
+            let writer = env.open_channel(process)?;
+            $crate::job::set_channel(Box::new(writer));
+            Ok(())
+        }
+
+        /// `(STATE FRACTION LABEL ERROR)` of job ID, STATE being `running`, `done`, `failed`
+        /// or `cancelled`; nil when there is no such job.
+        #[emacs::defun]
+        fn job_status<'e>(env: &'e emacs::Env, id: i64) -> emacs::Result<emacs::Value<'e>> {
+            use emacs::IntoLisp;
+            match $crate::job::status(id as u64) {
+                None => env.intern("nil"),
+                Some(s) => $crate::lisp::list(
+                    env,
+                    vec![
+                        env.intern(s.state)?,
+                        s.fraction.into_lisp(env)?,
+                        s.label.into_lisp(env)?,
+                        s.error.into_lisp(env)?,
+                    ],
+                ),
+            }
+        }
+
+        /// Ask job ID to stop; non-nil when the job exists.
+        #[emacs::defun]
+        fn job_cancel(id: i64) -> emacs::Result<bool> {
+            Ok($crate::job::cancel(id as u64))
+        }
+
+        /// Drop the finished job ID and its value.
+        #[emacs::defun]
+        fn job_forget(id: i64) -> emacs::Result<()> {
+            $crate::job::forget(id as u64);
+            Ok(())
+        }
+    };
+}

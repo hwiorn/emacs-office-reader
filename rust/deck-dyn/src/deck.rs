@@ -3,7 +3,10 @@
 //! panic-free calls. Everything here is plain Rust so it is tested without Emacs.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
 use std::time::Instant;
+
+use office_common::job::JobCtx;
 
 use deckcraft_engine::cmd::text::caret_line;
 use deckcraft_engine::cmd::xfrm_of;
@@ -77,6 +80,26 @@ impl PointerAction {
             Self::TripleClick => PointerKind::TripleClick,
             Self::ContextClick => PointerKind::ContextClick,
         }
+    }
+}
+
+/// A presentation taken for a background save: shared with the session, so a worker thread can
+/// write it while the session goes on.
+pub struct SaveSnapshot {
+    doc: Arc<deckcraft_engine::model::Presentation>,
+    uid: u64,
+    path: String,
+    format: &'static str,
+}
+
+impl SaveSnapshot {
+    /// Encode the snapshot and replace its file; runs on a worker thread.
+    pub fn write(&self, ctx: &JobCtx) -> R<()> {
+        ctx.progress(0.05, "encode");
+        ctx.check()?;
+        let bytes = engine(deckcraft_engine::cmd::file::save_bytes(&self.doc, self.format))?;
+        ctx.progress(0.7, "encode");
+        office_common::atomic::write_atomic(std::path::Path::new(&self.path), &bytes, Some(ctx), 0.7, 1.0)
     }
 }
 
@@ -388,6 +411,24 @@ impl Deck {
     /// Differs from the last saved state (undoing back to it clears the flag).
     pub fn modified_p(&self) -> R<bool> {
         Ok(self.st()?.is_dirty())
+    }
+
+    /// Take what a background save needs, on the calling thread: the presentation is shared, not
+    /// copied, so this costs nothing and edits made afterwards never reach the snapshot.  `None`
+    /// for a format the engine's own `file.saveAs` must write.
+    pub fn begin_save(&self, path: &str) -> R<Option<SaveSnapshot>> {
+        let state = self.st()?;
+        let format = match deckcraft_engine::cmd::file::writable_format_for_path(path) {
+            Some(format @ ("pptx" | "potx" | "ppsx")) => format,
+            _ => return Ok(None),
+        };
+        Ok(Some(SaveSnapshot { doc: Arc::clone(&state.doc), uid: state.uid, path: path.to_string(), format }))
+    }
+
+    /// The save ended: the file holds the snapshot, so the deck is clean unless it was edited
+    /// since [`Deck::begin_save`].
+    pub fn finish_save(&mut self, snapshot: SaveSnapshot) -> R<()> {
+        engine(deckcraft_engine::cmd::file::mark_saved_snapshot(&mut self.session, snapshot.uid, snapshot.doc, Some(snapshot.path)))
     }
 
     /// Write the presentation to `path` as PPTX; the undo history is kept.
