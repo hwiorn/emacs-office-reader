@@ -535,13 +535,13 @@
 
 (ert-deftest org-gesture-image-mode-swipes-to-the-next-image-and-pinches-to-zoom ()
   (should (eq 'office-reader-gesture-wheel-horizontal
-              (lookup-key office-reader-image-mode-map [wheel-right])))
-  (should (eq 'office-reader-gesture-pinch (lookup-key office-reader-image-mode-map [pinch])))
-  (should (eq 'office-reader-gesture-tap (lookup-key office-reader-image-mode-map [mouse-1])))
+              (lookup-key office-reader-image-gesture-map [wheel-right])))
+  (should (eq 'office-reader-gesture-pinch (lookup-key office-reader-image-gesture-map [pinch])))
+  (should (eq 'office-reader-gesture-tap (lookup-key office-reader-image-gesture-map [mouse-1])))
   (with-temp-buffer
     (switch-to-buffer (current-buffer))
     (setq major-mode 'image-mode buffer-read-only t)
-    (use-local-map office-reader-image-mode-map)
+    (setq-local office-reader-image-mode t)
     (let (steps)
       (cl-letf (((symbol-function 'office-reader-image-next) (lambda (n) (push (cons 'next n) steps)))
                 ((symbol-function 'office-reader-image-previous) (lambda (n) (push (cons 'previous n) steps))))

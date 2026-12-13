@@ -349,7 +349,11 @@ Otherwise call DISPLAY, which transforms the view."
   :doc "Keymap of `office-reader-image-mode'."
   "C-c C-i" 'office-reader-image-prefix)
 
-(office-reader-gesture-install-map office-reader-image-mode-map)
+(defvar office-reader-image-gesture-map
+  (let ((map (make-sparse-keymap)))
+    (office-reader-gesture-install-map map)
+    map)
+  "Gesture bindings of `office-reader-image-mode', kept apart from its key map.")
 
 ;;;###autoload
 (define-minor-mode office-reader-image-mode
@@ -360,6 +364,8 @@ Otherwise call DISPLAY, which transforms the view."
   (when (and office-reader-image-mode (not buffer-file-name))
     (setq office-reader-image-mode nil)
     (user-error "`office-reader-image-mode' needs an image file")))
+
+(add-to-list 'minor-mode-map-alist (cons 'office-reader-image-mode office-reader-image-gesture-map))
 
 (provide 'office-reader-image)
 ;;; office-reader-image.el ends here
