@@ -3014,7 +3014,9 @@ dependencies = [
  "photocraft-compose",
  "photocraft-doc",
  "photocraft-engine",
+ "photocraft-format",
  "photocraft-geom",
+ "photocraft-io",
  "photocraft-raster",
  "serde_json",
 ]
@@ -5395,18 +5397,3 @@ checksum = "cba11ecd07cc23351500e840ae03841b7e4997923ec8e4832ee3ae199ea0b6b4"
 dependencies = [
  "zune-core",
 ]
-
-[[patch.unused]]
-name = "epaint"
-version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=c81dc5608eb54a4c3ab3894ac1bc4401a1c1befe#c81dc5608eb54a4c3ab3894ac1bc4401a1c1befe"
-
-[[patch.unused]]
-name = "epaint_default_fonts"
-version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=c81dc5608eb54a4c3ab3894ac1bc4401a1c1befe#c81dc5608eb54a4c3ab3894ac1bc4401a1c1befe"
-
-[[patch.unused]]
-name = "krilla"
-version = "0.8.2"
-source = "git+https://github.com/storytold/craft-libs?rev=796cefcc240b4eb2045e378ad56a747105317f18#796cefcc240b4eb2045e378ad56a747105317f18"
