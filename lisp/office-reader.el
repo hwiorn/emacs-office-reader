@@ -180,6 +180,17 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-comic"
                                :name "CBZ/CBT/CB7/CBR/CBA")
 
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[dD][jJ][vV][uU]?\\'" . office-reader-djvu-mode))
+;;;###autoload
+(autoload 'office-reader-djvu-mode "office-reader-djvu" "Major mode for DjVu documents." t)
+
+(office-reader-register-format 'djvu
+                               :regexp "\\.[dD][jJ][vV][uU]?\\'"
+                               :mode 'office-reader-djvu-mode
+                               :library "office-reader-djvu"
+                               :name "DjVu")
+
 ;;;; Module files
 
 (defun office-reader-module-feature (format)

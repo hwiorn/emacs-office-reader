@@ -27,7 +27,8 @@
     (grid . ("grid/multisheet.xlsx" . office-reader-grid))
     (deck . ("deck/sample.pptx" . office-reader-deck))
     (epub . ("epub/epub3-ko.epub" . office-reader-epub))
-    (comic . ("comic/sample.cbz" . office-reader-comic)))
+    (comic . ("comic/sample.cbz" . office-reader-comic))
+    (djvu . ("djvu/in-flanders-fields-1921.djvu" . office-reader-djvu)))
   "Format symbol -> (FIXTURE . FEATURE).")
 
 (defun orv-require (format)

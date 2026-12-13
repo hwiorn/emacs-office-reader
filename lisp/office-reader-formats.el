@@ -49,6 +49,9 @@
 (declare-function office-reader-comic-dyn-page-name "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-count "office-reader-comic-dyn")
 (declare-function office-reader-comic--refresh-info "office-reader-comic")
+(declare-function office-reader-djvu-dyn-render "office-reader-djvu-dyn")
+(declare-function office-reader-djvu-dyn-page-text "office-reader-djvu-dyn")
+(declare-function office-reader-djvu-dyn-info "office-reader-djvu-dyn")
 (defvar shr-use-fonts)
 (defvar shr-inhibit-images)
 (defvar shr-width)
@@ -869,6 +872,47 @@ Printing, changes and copying limits apply when a permissions password is given.
  :description '("파일 이름 뒤에 -번호를 붙여 페이지 이미지를 그대로 꺼냅니다" . "the page pictures as stored, numbered -N")
  :options (list office-reader-formats--pages-option)
  :writer #'office-reader-formats--comic-images)
+
+;;;; DjVu
+
+(defun office-reader-formats--djvu-images (file options)
+  "Write the selected pages as PNG images at the DPI of OPTIONS to BASE-N.png beside FILE."
+  (let* ((doc office-reader--doc)
+         (dpi (plist-get options :dpi))
+         (page-info (plist-get (json-parse-string (office-reader-djvu-dyn-info doc)
+                                                  :object-type 'plist :array-type 'list)
+                               :pageInfo)))
+    (mapcar (lambda (n)
+              (let ((target (office-reader-formats--numbered file n))
+                    (page-dpi (plist-get (nth (1- n) page-info) :dpi)))
+                (office-reader-formats-write-bytes
+                 (office-reader-djvu-dyn-render doc (1- n) (/ (float dpi) page-dpi) 0 nil)
+                 target)
+                target))
+            (office-reader-formats-parse-pages (plist-get options :pages)
+                                               (office-reader-page-count)))))
+
+(defun office-reader-formats--djvu-text (file options)
+  "Write the text layer of the selected pages to FILE, pages apart by a form feed."
+  (office-reader-formats--write-text-with-options
+   (mapconcat (lambda (n) (office-reader-djvu-dyn-page-text office-reader--doc (1- n)))
+              (office-reader-formats-parse-pages (plist-get options :pages) (office-reader-page-count))
+              "\f")
+   file options))
+
+(office-reader-register-save-format
+ :id 'djvu-png :format 'djvu :output 'numbered :extensions '("png")
+ :label '("쪽별 PNG 이미지" . "PNG image per page")
+ :description '("파일 이름 뒤에 -번호를 붙입니다" . "numbered -N")
+ :options (list office-reader-formats--dpi-option office-reader-formats--pages-option)
+ :writer #'office-reader-formats--djvu-images)
+
+(office-reader-register-save-format
+ :id 'djvu-text :format 'djvu :extensions '("txt")
+ :label '("텍스트" . "Plain text")
+ :description '("OCR 텍스트 층, 쪽 사이는 폼 피드" . "the OCR text layer, pages separated by form feeds")
+ :options (append (list office-reader-formats--pages-option) (office-reader-formats--text-options))
+ :writer #'office-reader-formats--djvu-text)
 
 ;;;; Grid
 

@@ -41,4 +41,7 @@
            office-section))
  (comic
   :context (page page-thumbnail bookmark)
-  :embark (office-page office-bookmark)))
+  :embark (office-page office-bookmark))
+ (djvu
+  :context (page page-thumbnail selection bookmark outline-entry)
+  :embark (office-text-range office-page office-bookmark)))
