@@ -159,5 +159,7 @@ Nested objects, ids and free JSON stay out unless they are required."
         (setq defaults (plist-put defaults (office-reader-params-key (plist-get field :name))
                                   (plist-get field :default)))))))
 
+(setf (alist-get 'photo office-reader-params-parsers) #'office-reader-photo-params-parse)
+
 (provide 'office-reader-photo-params)
 ;;; office-reader-photo-params.el ends here

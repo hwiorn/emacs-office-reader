@@ -1414,13 +1414,13 @@
    :ko "도구 작업 취소"
    :en "Cancel tool action"
    :menu ("Tools")
-   :keys (:emacs "ESC")
+   :keys (:emacs "C-c C-c")
    :mode edit)
  (:id "ui.run-command"
    :ko "엔진 명령 실행…"
    :en "Run any engine command…"
    :menu ("Tools")
-   :keys (:emacs "M-X")
+   :keys (:emacs "C-c C-a")
    :mode both)
  (:id "layer.layerMask.moveTo" :hidden "layer operation beyond the panel commands")
  (:id "layer.mergeGroup" :hidden "layer operation beyond the panel commands")

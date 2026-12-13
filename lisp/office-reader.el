@@ -40,7 +40,7 @@
 (defvar url-request-extra-headers)
 
 (defgroup office-reader nil
-  "View and edit office documents (HWP, PDF, EPUB, XLSX, PPTX, DOCX)."
+  "View and edit office documents (HWP, PDF, EPUB, XLSX, PPTX, DOCX) and images."
   :group 'applications
   :prefix "office-reader-")
 
@@ -156,6 +156,95 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :mode 'office-reader-deck-mode
                                :library "office-reader-deck"
                                :name "PPTX/PPT")
+
+;;;; Images (photocraft)
+
+;; Layered and editor formats open in `office-reader-photo-mode'.  Plain PNG, JPEG,
+;; WebP, GIF and BMP files keep opening in `image-mode' unless their extension is in
+;; `office-reader-photo-takeover-extensions' or `office-reader-photo-open' is used.
+
+(defconst office-reader-photo-regexp "\\.\\(?:[pP][sS][dDbB]\\|[pP][cC][rR][aA][fF][tT]\\|[oO][rR][aA]\\|[xX][cC][fF]\\|[kK][rR][aA]\\|[pP][dD][nN]\\)\\'"
+  "File names that always open in `office-reader-photo-mode'.")
+
+(defconst office-reader-photo-tiff-regexp "\\.[tT][iI][fF][fF]?\\'"
+  "TIFF file names; `office-reader-photo-tiff-mode' picks photo mode for layered ones.")
+
+(defun office-reader-photo--takeover-regexp (extensions)
+  "Regexp matching file names with one of EXTENSIONS, or nil when there are none."
+  (when extensions
+    (concat "\\." (regexp-opt extensions t) "\\'")))
+
+(defvar office-reader-photo--takeover-entry nil
+  "The `auto-mode-alist' entry `office-reader-photo-takeover-extensions' installed.")
+
+(defun office-reader-photo--set-takeover (symbol value)
+  "Set SYMBOL to VALUE and route those extensions to `office-reader-photo-mode'."
+  (set-default symbol value)
+  (when office-reader-photo--takeover-entry
+    (setq auto-mode-alist (delq office-reader-photo--takeover-entry auto-mode-alist)))
+  (setq office-reader-photo--takeover-entry nil)
+  (when-let* ((regexp (office-reader-photo--takeover-regexp value)))
+    (setq office-reader-photo--takeover-entry (cons regexp 'office-reader-photo-mode))
+    (push office-reader-photo--takeover-entry auto-mode-alist)))
+
+(defcustom office-reader-photo-takeover-extensions nil
+  "Extensions (without the dot, e.g. \"png\") that open in `office-reader-photo-mode'.
+Plain images keep opening in `image-mode' by default; list the ones you want to edit
+here, or open a single file with \\[office-reader-photo-open]."
+  :type '(repeat string)
+  :set #'office-reader-photo--set-takeover
+  :initialize #'custom-initialize-set)
+
+;;;###autoload
+(autoload 'office-reader-photo-mode "office-reader-photo" "Major mode for images and layered documents." t)
+;;;###autoload
+(autoload 'office-reader-photo-open "office-reader-photo" "Open an image file in photo mode." t)
+
+(defun office-reader-photo--layered-tiff-p (file)
+  "Non-nil when the TIFF FILE holds Photoshop layers (tag 37724, ImageSourceData)."
+  (ignore-errors
+    (with-temp-buffer
+      (set-buffer-multibyte nil)
+      (let ((coding-system-for-read 'no-conversion))
+        (insert-file-contents-literally file nil 0 16))
+      (let* ((big (eq (aref (buffer-string) 0) ?M))
+             (u16 (lambda (s o) (if big (+ (* 256 (aref s o)) (aref s (1+ o)))
+                                  (+ (aref s o) (* 256 (aref s (1+ o)))))))
+             (u32 (lambda (s o) (if big (+ (* 16777216 (aref s o)) (* 65536 (aref s (+ o 1)))
+                                          (* 256 (aref s (+ o 2))) (aref s (+ o 3)))
+                                  (+ (aref s o) (* 256 (aref s (+ o 1))) (* 65536 (aref s (+ o 2)))
+                                     (* 16777216 (aref s (+ o 3))))))))
+        (let ((header (buffer-string)))
+          (when (= (funcall u16 header 2) 42)
+            (let ((ifd (funcall u32 header 4)))
+              (erase-buffer)
+              (insert-file-contents-literally file nil ifd (+ ifd 2))
+              (let* ((count (funcall u16 (buffer-string) 0)))
+                (erase-buffer)
+                (insert-file-contents-literally file nil (+ ifd 2) (+ ifd 2 (* 12 count)))
+                (let ((entries (buffer-string)) found)
+                  (dotimes (i count)
+                    (when (= (funcall u16 entries (* 12 i)) 37724) (setq found t)))
+                  found)))))))))
+
+;;;###autoload
+(defun office-reader-photo-tiff-mode ()
+  "Use `office-reader-photo-mode' for a layered TIFF, `image-mode' for a flat one."
+  (interactive)
+  (if (and buffer-file-name (office-reader-photo--layered-tiff-p buffer-file-name))
+      (office-reader-photo-mode)
+    (image-mode)))
+
+;;;###autoload
+(add-to-list 'auto-mode-alist (cons office-reader-photo-regexp 'office-reader-photo-mode))
+;;;###autoload
+(add-to-list 'auto-mode-alist (cons office-reader-photo-tiff-regexp 'office-reader-photo-tiff-mode))
+
+(office-reader-register-format 'photo
+                               :regexp office-reader-photo-regexp
+                               :mode 'office-reader-photo-mode
+                               :library "office-reader-photo"
+                               :name "PSD/ORA/layered TIFF")
 
 ;;;###autoload
 (add-to-list 'auto-mode-alist '("\\.[eE][pP][uU][bB]\\'" . office-reader-epub-mode))
