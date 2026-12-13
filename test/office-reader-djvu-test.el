@@ -87,13 +87,15 @@
     (should-error (office-reader-djvu-goto-page 29) :type 'user-error)
     (should-error (office-reader-djvu-goto-page 0) :type 'user-error)))
 
-(ert-deftest ord-fit-width-follows-the-window-on_every_page ()
+(ert-deftest ord-fit-width-follows-the-window-on-every-page ()
   (ord--with ord--book
+    (setq-local office-reader-min-scale 0.01)
     (orv-keys "w")
     (let ((first (office-reader-current-scale)))
       (should (< first 1.0))
+      ;; page 1 is 2493 pixels wide, page 2 is 2034: the same window width needs a larger scale
       (orv-keys "n")
-      (should (= first (office-reader-current-scale))))))
+      (should (< (abs (- (office-reader-current-scale) (* first (/ 2493.0 2034)))) 0.001)))))
 
 (ert-deftest ord-zoom-and-rotate-keys ()
   (ord--with ord--book
