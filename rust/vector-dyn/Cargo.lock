@@ -3184,6 +3184,7 @@ dependencies = [
 name = "office-reader-vector-dyn"
 version = "0.1.0"
 dependencies = [
+ "craft-cdr",
  "craft-geom",
  "emacs",
  "office-common",

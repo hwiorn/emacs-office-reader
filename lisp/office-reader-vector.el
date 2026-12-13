@@ -452,7 +452,7 @@ BACKING is the render's scale over the display; VIEW is (ZOOM CX CY)."
 ;;;; Context menu
 
 (defun office-reader-vector--context-target ()
-  "Context target of the drawing: `object' while something is selected, else `canvas'."
+  "Context target: `object' while something is selected, else `canvas'."
   (if (and office-reader--doc (not buffer-read-only)
            (plist-get (office-reader-vector--inspect 0) :selection))
       'object
