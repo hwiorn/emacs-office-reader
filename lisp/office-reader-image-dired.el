@@ -190,19 +190,23 @@ itself and steps through the files in image-dired's order."
            (pages (and (office-reader-image-dired-document-p source)
                        (office-reader-image-dired-page-count source)))
            (page (if pages (max 0 (min (1- pages) office-reader-image-dired--requested-page)) 0))
-           (buffer (get-buffer-create image-dired-display-image-buffer)))
-      (with-current-buffer buffer
-        (setq office-reader-image-dired--source source
-              office-reader-image-dired--page page
-              office-reader-image-dired--pages pages
-              office-reader-image-source source
-              office-reader-image-step-function #'office-reader-image-dired--step-file))
+           (remember (lambda ()
+                       (setq office-reader-image-dired--source source
+                             office-reader-image-dired--page page
+                             office-reader-image-dired--pages pages
+                             office-reader-image-source source
+                             office-reader-image-step-function #'office-reader-image-dired--step-file))))
+      (with-current-buffer (get-buffer-create image-dired-display-image-buffer)
+        (funcall remember))
       (prog1 (apply original
                     (if (office-reader-image-dired-document-p source)
                         (office-reader-image-dired--display-file source page)
                       file)
                     args)
-        (with-current-buffer buffer
+        ;; Emacs 30 kills and recreates the display buffer while showing the
+        ;; file, so set the buffer it left up again.
+        (with-current-buffer (get-buffer-create image-dired-display-image-buffer)
+          (funcall remember)
           (office-reader-image-dired-view-mode 1))))))
 
 (defconst office-reader-image-dired--advice

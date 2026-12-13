@@ -163,5 +163,29 @@ Batch Emacs has no window to format a mode line in, so the form is evaluated her
           (advice-remove 'image-dired-display-image #'ordiu--reset-display-buffer)
           (when-let* ((b (get-buffer image-dired-display-image-buffer))) (kill-buffer b)))))))
 
+(ert-deftest ordip-display-survives-image-dired-recreating-its-buffer ()
+  "Emacs 30's `image-dired-display-image' kills and recreates the display buffer;
+the buffer left showing the file must still know the file and its keys."
+  (ordi-with-storage
+    (cl-letf (((symbol-function 'display-images-p) #'always)
+              ((symbol-function 'image-type-available-p) (lambda (type) (memq type '(png svg jpeg)))))
+      (cl-progv '(image-types) (list (append '(png svg jpeg) (bound-and-true-p image-types)))
+        (let ((recreate (lambda (&rest _)
+                          (when-let* ((b (get-buffer image-dired-display-image-buffer)))
+                            (kill-buffer b))
+                          (get-buffer-create image-dired-display-image-buffer)))
+              (file (expand-file-name "photo/sample.jpg" orv-fixtures)))
+          (advice-add 'image-dired-display-image :before #'ordiu--reset-display-buffer)
+          (advice-add 'image-dired-display-image :before recreate '((depth . 100)))
+          (unwind-protect
+              (progn
+                (image-dired-display-image file)
+                (with-current-buffer image-dired-display-image-buffer
+                  (should (equal office-reader-image-dired--source file))
+                  (should office-reader-image-dired-view-mode)))
+            (advice-remove 'image-dired-display-image recreate)
+            (advice-remove 'image-dired-display-image #'ordiu--reset-display-buffer)
+            (when-let* ((b (get-buffer image-dired-display-image-buffer))) (kill-buffer b))))))))
+
 (provide 'office-reader-image-dired-ui-pages-test)
 ;;; office-reader-image-dired-ui-pages-test.el ends here
