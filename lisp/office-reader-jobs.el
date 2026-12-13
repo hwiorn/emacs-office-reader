@@ -62,7 +62,7 @@ about successes (failures are always reported)."
   :group 'office-reader-jobs)
 
 (defcustom office-reader-jobs-child-variables
-  '("\\`office-reader-" "\\`org-export-" "\\`org-html-" "\\`org-odt-")
+  '("\\`office-reader-" "\\`org-export-" "\\`org-html-" "\\`org-odt-" "\\`lpr-" "\\`printer-name\\'")
   "Regexps of the customizable variables a child Emacs inherits.
 A subprocess job starts with `-Q', so a variable you customized would be back
 at its default there; those matching one of these regexps whose value differs

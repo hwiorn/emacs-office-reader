@@ -22,10 +22,14 @@
 (require 'office-reader)
 (require 'office-reader-core)
 (require 'office-reader-formats)
+(require 'office-reader-jobs)
 (require 'office-reader-preview)
 (require 'office-reader-dired-nav)
 
 (declare-function office-reader-print "office-reader-print")
+(declare-function office-reader-print-in-background "office-reader-print")
+(declare-function office-reader-org-export-to-file-async "office-reader-org-export")
+(declare-function office-reader-org-template-generate-async "office-reader-org-template")
 (declare-function office-reader-org-export-to-file "office-reader-org-export")
 (declare-function office-reader-org-template-generate "office-reader-org-template")
 (declare-function office-reader-pdf-dyn-open "office-reader-pdf-dyn")
@@ -82,6 +86,46 @@ See `office-reader-dired-export-images'."
   (message "%s: %d file%s" what (length files) (if (= (length files) 1) "" "s"))
   files)
 
+;;;; Background
+
+(defun office-reader-dired--background-p (interactive)
+  "Non-nil when a command run INTERACTIVE-ly should work in the background."
+  (and interactive office-reader-async-save (not noninteractive) (not office-reader-synchronous)))
+
+(defun office-reader-dired--gather (parts what)
+  "A function to call with the files of each of PARTS background parts.
+After the last part it reports WHAT and the files of all of them."
+  (let ((pending parts) (all nil))
+    (lambda (files)
+      (setq all (append all files))
+      (when (zerop (cl-decf pending))
+        (office-reader-dired--report what all)))))
+
+(defun office-reader-dired--child (label form callback errback)
+  "Run FORM in a child Emacs as the job LABEL; CALLBACK gets its value."
+  (office-reader-jobs-run
+   label (lambda (job) (office-reader-jobs-run-emacs job form))
+   :callback callback :errback (lambda (_message _job) (funcall errback))))
+
+(defun office-reader-dired--child-form (&rest body)
+  "A form for a child Emacs that loads this library and evaluates BODY."
+  `(progn (require 'office-reader-dired-actions) ,@body))
+
+(defun office-reader-dired--org-background (files what start)
+  "Start START on each Org file of FILES in its buffer and report WHAT at the end.
+START is called in the buffer with a callback of the files written and an
+errback; the buffer is killed afterwards when this opened it."
+  (when files
+    (let ((gather (office-reader-dired--gather (length files) what)))
+      (dolist (file files)
+        (let* ((existing (find-buffer-visiting file))
+               (buffer (or existing (find-file-noselect file))))
+          (cl-flet ((done (files)
+                      (unless existing (when (buffer-live-p buffer) (kill-buffer buffer)))
+                      (funcall gather files)))
+            (with-current-buffer buffer
+              (funcall start (lambda (written) (done written)) (lambda (_message) (done nil))))))))))
+
 ;;;; Convert
 
 (defun office-reader-dired--targets (format)
@@ -111,10 +155,27 @@ See `office-reader-dired-export-images'."
   "Convert the documents FILES through the save-format registry.
 TARGETS is a registry id, or an alist FORMAT -> id (a file whose format has
 no entry is skipped).  OPTIONS are the writer options.  An existing output
-is kept unless OVERWRITE; interactively it is asked.  Return the files written."
+is kept unless OVERWRITE; interactively it is asked.  Return the files written.
+Run as a command, the conversion happens in the background (a child Emacs reads
+the files from disk; a document open in a buffer is written from that buffer)
+and the value is nil."
   (interactive (let ((files (office-reader-dired--marked)))
                  (list files (office-reader-dired--read-targets files) nil nil)))
-  (let (written)
+  (let ((tasks (office-reader-dired--convert-tasks files targets overwrite (called-interactively-p 'any))))
+    (if (and (office-reader-dired--background-p (called-interactively-p 'any))
+             (office-reader-jobs-printable-p options))
+        (progn (office-reader-dired--convert-background tasks options) nil)
+      (let (written)
+        (pcase-dolist (`(,file ,id ,out) tasks)
+          (setq written
+                (append written
+                        (office-reader-dired--in-document
+                         file (lambda () (office-reader-formats-save id out options))))))
+        (office-reader-dired--report "Converted" written)))))
+
+(defun office-reader-dired--convert-tasks (files targets overwrite ask)
+  "The (FILE ID OUT) conversions to run; ASK before replacing an output."
+  (let (tasks)
     (dolist (file files)
       (let* ((format (office-reader-preview-format-of file))
              (id (if (listp targets) (alist-get format targets) targets))
@@ -122,13 +183,34 @@ is kept unless OVERWRITE; interactively it is asked.  Return the files written."
         (when (and entry (eq (office-reader-save-format-format entry) format))
           (let ((out (office-reader-dired--output-name file entry)))
             (when (or (not (file-exists-p out)) overwrite
-                      (and (called-interactively-p 'any)
-                           (y-or-n-p (format "Overwrite %s? " (file-name-nondirectory out)))))
-              (setq written
-                    (append written
-                            (office-reader-dired--in-document
-                             file (lambda () (office-reader-formats-save id out options))))))))))
-    (office-reader-dired--report "Converted" written)))
+                      (and ask (y-or-n-p (format "Overwrite %s? " (file-name-nondirectory out)))))
+              (push (list file id out) tasks))))))
+    (nreverse tasks)))
+
+(defun office-reader-dired--convert-background (tasks options)
+  "Convert TASKS (see `office-reader-dired--convert-tasks') without blocking Emacs.
+Documents open in a buffer are written from it, the rest by one child Emacs."
+  (let* ((open (cl-remove-if-not (lambda (task) (find-buffer-visiting (car task))) tasks))
+         (loose (cl-set-difference tasks open :test #'eq))
+         (parts (+ (length open) (if loose 1 0))))
+    (when (> parts 0)
+      (let ((gather (office-reader-dired--gather parts "Converted")))
+        (pcase-dolist (`(,file ,id ,out) open)
+          (with-current-buffer (find-buffer-visiting file)
+            (office-reader-formats-save-async id out options gather
+                                              (lambda (_message) (funcall gather nil)))))
+        (when loose
+          (office-reader-dired--child
+           (format "Convert %d file%s" (length loose) (if (cdr loose) "s" ""))
+           (office-reader-dired--child-form
+            `(let (written)
+               (pcase-dolist (`(,file ,id ,out) ',loose)
+                 (setq written
+                       (append written
+                               (office-reader-dired--in-document
+                                file (lambda () (office-reader-formats-save id out ',options))))))
+               written))
+           gather (lambda () (funcall gather nil))))))))
 
 ;;;; Page images
 
@@ -140,6 +222,18 @@ pixels (`office-reader-dired-export-width').  Return the folders."
   (interactive (list (office-reader-dired--marked)
                      (and current-prefix-arg (read-number "Longer side in pixels: "
                                                           office-reader-dired-export-width))))
+  (if (office-reader-dired--background-p (called-interactively-p 'any))
+      (progn
+        (office-reader-dired--child
+         (format "Page images of %d file%s" (length files) (if (cdr files) "s" ""))
+         (office-reader-dired--child-form `(office-reader-dired-export-images ',files ,width))
+         (lambda (folders) (office-reader-dired--report "Page images in" folders))
+         #'ignore)
+        nil)
+    (office-reader-dired--export-images-now files width)))
+
+(defun office-reader-dired--export-images-now (files width)
+  "Write the page images of FILES at WIDTH and wait; return the folders."
   (let (folders)
     (dolist (file files)
       (let* ((opened (office-reader-preview-open file))
@@ -167,10 +261,24 @@ pixels (`office-reader-dired-export-width').  Return the folders."
   (interactive (list (office-reader-dired--marked)
                      (read-number "Copies: " 1)))
   (require 'office-reader-print)
-  (dolist (file files)
-    (office-reader-dired--in-document file (lambda () (office-reader-print nil copies))))
-  (message "Printed %d document%s" (length files) (if (= (length files) 1) "" "s"))
-  files)
+  (if (office-reader-dired--background-p (called-interactively-p 'any))
+      (let* ((open (cl-remove-if-not #'find-buffer-visiting files))
+             (loose (cl-set-difference files open :test #'equal)))
+        (dolist (file open)
+          (with-current-buffer (find-buffer-visiting file)
+            (office-reader-print-in-background nil copies)))
+        (when loose
+          (office-reader-dired--child
+           (format "Print %d document%s" (length loose) (if (cdr loose) "s" ""))
+           (office-reader-dired--child-form `(office-reader-dired-print ',loose ,copies))
+           (lambda (printed) (message "Printed %d document%s" (length printed)
+                                      (if (= (length printed) 1) "" "s")))
+           #'ignore))
+        nil)
+    (dolist (file files)
+      (office-reader-dired--in-document file (lambda () (office-reader-print nil copies))))
+    (message "Printed %d document%s" (length files) (if (= (length files) 1) "" "s"))
+    files))
 
 ;;;; PDF merge and extract
 
@@ -230,30 +338,45 @@ pixels (`office-reader-dired-export-width').  Return the folders."
                  (list files (intern (completing-read "Export to: "
                                                       (office-reader-dired--org-formats) nil t)))))
   (require 'office-reader-org-export)
-  (let (written)
-    (dolist (file files)
-      (let* ((existing (find-buffer-visiting file))
-             (buffer (or existing (find-file-noselect file))))
-        (unwind-protect
-            (with-current-buffer buffer
-              (push (office-reader-org-export-to-file format) written))
-          (unless existing (kill-buffer buffer)))))
-    (office-reader-dired--report "Exported" (nreverse written))))
+  (if (office-reader-dired--background-p (called-interactively-p 'any))
+      (progn
+        (office-reader-dired--org-background
+         files "Exported"
+         (lambda (callback errback)
+           (office-reader-org-export-to-file-async
+            format nil nil nil (lambda (file) (funcall callback (list file))) errback)))
+        nil)
+    (let (written)
+      (dolist (file files)
+        (let* ((existing (find-buffer-visiting file))
+               (buffer (or existing (find-file-noselect file))))
+          (unwind-protect
+              (with-current-buffer buffer
+                (push (office-reader-org-export-to-file format) written))
+            (unless existing (kill-buffer buffer)))))
+      (office-reader-dired--report "Exported" (nreverse written)))))
 
 ;;;###autoload
 (defun office-reader-dired-template-merge (files)
   "Generate the documents the #+TEMPLATE: keywords of the Org FILES name."
   (interactive (list (office-reader-dired--marked #'office-reader-dired--org-p)))
   (require 'office-reader-org-template)
-  (let (written)
-    (dolist (file files)
-      (let* ((existing (find-buffer-visiting file))
-             (buffer (or existing (find-file-noselect file))))
-        (unwind-protect
-            (with-current-buffer buffer
-              (setq written (append written (office-reader-org-template-generate))))
-          (unless existing (kill-buffer buffer)))))
-    (office-reader-dired--report "Generated" written)))
+  (if (office-reader-dired--background-p (called-interactively-p 'any))
+      (progn
+        (office-reader-dired--org-background
+         files "Generated"
+         (lambda (callback errback)
+           (office-reader-org-template-generate-async nil nil nil callback errback)))
+        nil)
+    (let (written)
+      (dolist (file files)
+        (let* ((existing (find-buffer-visiting file))
+               (buffer (or existing (find-file-noselect file))))
+          (unwind-protect
+              (with-current-buffer buffer
+                (setq written (append written (office-reader-org-template-generate))))
+            (unless existing (kill-buffer buffer)))))
+      (office-reader-dired--report "Generated" written))))
 
 ;;;; Text
 

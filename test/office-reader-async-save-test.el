@@ -23,6 +23,7 @@
 (require 'office-reader-org-export)
 (require 'office-reader-org-template)
 (require 'office-reader-org-template-util)
+(require 'office-reader-dired-actions)
 
 (defvar image-types)
 
@@ -697,3 +698,77 @@ whose cdr is filled in when the job succeeds)."
               (should (= (length got) 1))
               (should (file-exists-p (car got))))
           (kill-buffer))))))
+
+;;;; Dired actions
+
+(defmacro oras--as-command (&rest body)
+  "Run BODY as if the commands in it were called from a live session."
+  (declare (indent 0))
+  `(let ((noninteractive nil) (office-reader-jobs-notify nil))
+     (cl-letf (((symbol-function 'called-interactively-p) (lambda (&rest _) t)))
+       ,@body)))
+
+(defun oras--wait-idle (&optional seconds)
+  "Wait until no job runs, at most SECONDS."
+  (let ((deadline (+ (float-time) (or seconds 90))))
+    (while (and (office-reader-jobs--running) (< (float-time) deadline))
+      (accept-process-output nil 0.05))
+    (should-not (office-reader-jobs--running))))
+
+(ert-deftest oras-dired-convert-works-in-the-background ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (docx (expand-file-name "sample.docx" dir))
+         (pdf (expand-file-name "sample.pdf" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) docx)
+    (let ((started (float-time)))
+      (should-not (oras--as-command (office-reader-dired-convert (list docx) 'word-pdf)))
+      (should (< (- (float-time) started) 1.0)))
+    (should (office-reader-jobs--running))
+    (oras--wait-idle)
+    (should (equal (oras--magic pdf 5) "%PDF-"))))
+
+(ert-deftest oras-dired-convert-of-a-batch-call-stays-synchronous ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (docx (expand-file-name "sample.docx" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) docx)
+    (should (equal (office-reader-dired-convert (list docx) 'word-pdf)
+                   (list (expand-file-name "sample.pdf" dir))))))
+
+(ert-deftest oras-dired-export-images-works-in-the-background ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (docx (expand-file-name "sample.docx" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) docx)
+    (should-not (oras--as-command (office-reader-dired-export-images (list docx) 400)))
+    (oras--wait-idle)
+    (should (directory-files (expand-file-name "sample-pages" dir) nil "\\.png\\'"))))
+
+(ert-deftest oras-dired-org-export-works-in-the-background ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (org (expand-file-name "note.org" dir)))
+    (with-temp-file org (insert "#+TITLE: Dired\n\n* Head\nDIREDMARK body.\n"))
+    (should-not (oras--as-command (office-reader-dired-org-export (list org) 'docx)))
+    (oras--wait-idle)
+    (should-not (find-buffer-visiting org))
+    (should (string-match-p "DIREDMARK"
+                            (office-reader-word-dyn-text
+                             (office-reader-word-dyn-open (expand-file-name "note.docx" dir)))))))
+
+(ert-deftest oras-dired-print-sends-the-pdf-from-a-child-emacs ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (docx (expand-file-name "sample.docx" dir))
+         (lpr-command (oras--stub-printer dir))
+         (lpr-switches nil)
+         (printer-name nil)
+         (job-pdf (expand-file-name "job.pdf" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) docx)
+    (should-not (oras--as-command (office-reader-dired-print (list docx) 1)))
+    (oras--wait-idle)
+    (should (equal (oras--magic job-pdf 5) "%PDF-"))))

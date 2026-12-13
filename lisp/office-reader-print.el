@@ -200,6 +200,15 @@ range is cut from the whole PDF once it is written."
       (error (delete-file pdf)
              (signal (car err) (cdr err))))))
 
+(defun office-reader-print-in-background (&optional pages copies options)
+  "Print the document like `office-reader-print' without blocking Emacs.
+The text of an EPUB goes to the printer at once."
+  (office-reader--require-doc)
+  (if (eq office-reader-format 'epub)
+      (office-reader-print pages copies options)
+    (office-reader-print--in-background
+     (make-temp-file "office-reader-print-" nil ".pdf") pages (max 1 (truncate (or copies 1))) options)))
+
 ;;;###autoload
 (defun office-reader-print (&optional pages copies options)
   "Print the document with the printer Emacs is set up for.
