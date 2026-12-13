@@ -28,7 +28,7 @@
       (office-reader-pdf-dyn-azw4-extract (expand-file-name file) (expand-file-name target))
     (rust-error (user-error "%s" (cadr err)))))
 
-(cl-defmethod office-reader-backend-open :around ((_ (eql pdf)) file password)
+(cl-defmethod office-reader-backend-open :around ((format (eql pdf)) file password)
   (if (not (office-reader-azw4-file-p file))
       (cl-call-next-method)
     (let ((pdf (make-temp-file "office-reader-azw4-" nil ".pdf")))
@@ -37,7 +37,7 @@
         (setq office-reader-azw4--source (file-truename file)))
       (unwind-protect
           (progn (office-reader-azw4--extract file pdf)
-                 (cl-call-next-method pdf password))
+                 (cl-call-next-method format pdf password))
         (delete-file pdf)))))
 
 (defun office-reader-azw4--buffer-p ()

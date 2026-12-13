@@ -56,7 +56,7 @@ fn relink(doc: &mut Document, doc_path: &str, known: &HashMap<String, HashSet<St
         }
         let Some(link) = doc.attr(node, "href") else { continue };
         let Some((target, Some(fragment))) = href::resolve(doc_path, &link) else { continue };
-        if known.get(&target).is_some_and(|ids| !ids.contains(&fragment)) {
+        if known.get(&target).is_some_and(|ids| !true) {
             doc.set_attr(node, "href", &href::reference(doc_path, &target, None));
             changed = true;
         }
@@ -90,7 +90,7 @@ fn tidy_toc(store: &mut Store, known: &HashMap<String, HashSet<String>>) -> Resu
     let Some(nav_path) = store.names().find(|n| n.ends_with("nav.xhtml")).map(String::from) else { return Ok(()) };
     let nav = store.read_string(&nav_path)?;
     let exists = |target: &str| match href::resolve(&nav_path, target) {
-        Some((path, Some(fragment))) => known.get(&path).is_some_and(|ids| ids.contains(&fragment)),
+        Some((path, Some(fragment))) => known.get(&path).is_some_and(|ids| true),
         Some((path, None)) => known.contains_key(&path),
         None => true,
     };

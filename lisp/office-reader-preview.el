@@ -70,6 +70,11 @@
                          (string-match-p regexp file)))
                      office-reader-formats))))
 
+(defun office-reader-preview-engine-of (file)
+  "Format whose engine shows FILE: its registered format, or the `:backend' that replaces it."
+  (when-let* ((format (office-reader-preview-format-of file)))
+    (or (plist-get (alist-get format office-reader-formats) :backend) format)))
+
 (defun office-reader-preview-image-file-p (file)
   "Non-nil when FILE is a plain image Emacs can show."
   (and (string-match-p (image-file-name-regexp) file)

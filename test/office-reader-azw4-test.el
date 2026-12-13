@@ -46,8 +46,8 @@
     (should (derived-mode-p 'office-reader-azw4-mode 'office-reader-pdf-mode))
     (should (= 4 (office-reader-page-count)))
     (should buffer-read-only)
-    (should (string-match-p "four" (downcase (office-reader-backend-text 'pdf office-reader--doc))))
-    (office-reader-next-page)
+    (should (string-match-p "page 1 of 4" (office-reader-backend-text 'pdf office-reader--doc)))
+    (office-reader-goto-page 3)
     (should (= 2 (office-reader-current-page)))))
 
 (ert-deftest ora4-the-temporary-pdf-is-removed ()
@@ -84,15 +84,23 @@
       (should-not (file-exists-p out))
       (should (equal (file-truename file) (file-truename buffer-file-name))))))
 
-(ert-deftest ora4-is-in-the-save-format-registry-for-dired ()
-  (should (office-reader-save-format-get 'azw4-pdf))
-  (should (memq (office-reader-save-format-get 'azw4-pdf) (office-reader-save-formats-for 'azw4))))
+(ert-deftest ora4-save-as-pdf-is-in-the-registry-for-the-pdf-engine ()
+  (should (eq 'pdf (office-reader-preview-engine-of "/tmp/book.azw4")))
+  (should (memq (office-reader-save-format-get 'pdf-save) (office-reader-save-formats-for 'pdf)))
+  (should (office-reader-save-format-visits (office-reader-save-format-get 'pdf-save))))
+
+(ert-deftest ora4-the-save-as-menu-entry-writes-the-pdf-unchanged ()
+  "The registry entry the Save As prompt offers writes the extracted PDF byte for byte."
+  (ora4--with
+    (let ((out (expand-file-name "entry.pdf" (file-name-directory file))))
+      (office-reader-formats-save 'pdf-save out)
+      (should (equal (ora4--bytes out) (ora4--bytes (expand-file-name "pdf/four-pages.pdf" orv-fixtures)))))))
 
 (ert-deftest ora4-dired-convert-writes-the-pdf-beside-the-book ()
   (orv-require 'pdf)
   (require 'office-reader-dired-actions)
   (let* ((file (ora4--copy))
-         (written (office-reader-dired-convert (list file) 'azw4-pdf)))
+         (written (office-reader-dired-convert (list file) 'pdf-save)))
     (should (equal (list (concat (file-name-sans-extension file) ".pdf")) written))
     (should (equal (ora4--bytes (car written))
                    (ora4--bytes (expand-file-name "pdf/four-pages.pdf" orv-fixtures))))))

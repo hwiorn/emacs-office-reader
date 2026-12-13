@@ -90,7 +90,7 @@ See `office-reader-dired-export-images'."
 
 (defun office-reader-dired--read-targets (files)
   "Ask for the target of each format among FILES; return an alist FORMAT -> id."
-  (cl-loop for format in (delete-dups (mapcar #'office-reader-preview-format-of files))
+  (cl-loop for format in (delete-dups (mapcar #'office-reader-preview-engine-of files))
            for entries = (office-reader-dired--targets format)
            collect (let* ((choices (mapcar (lambda (e) (cons (format "%s (%s)" (office-reader-save-format-name e)
                                                                    (office-reader-save-format-id e))
@@ -116,7 +116,7 @@ is kept unless OVERWRITE; interactively it is asked.  Return the files written."
                  (list files (office-reader-dired--read-targets files) nil nil)))
   (let (written)
     (dolist (file files)
-      (let* ((format (office-reader-preview-format-of file))
+      (let* ((format (office-reader-preview-engine-of file))
              (id (if (listp targets) (alist-get format targets) targets))
              (entry (and id (office-reader-save-format-get id))))
         (when (and entry (eq (office-reader-save-format-format entry) format))
