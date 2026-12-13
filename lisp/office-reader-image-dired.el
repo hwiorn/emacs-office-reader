@@ -18,7 +18,11 @@
 ;;
 ;; In the thumbnail buffer RET and SPC show the page image in the display
 ;; buffer; `o' (`office-reader-image-dired-open-document') opens the
-;; document.  The design is docs/specs/2026-12-13-dired-integration-design.md.
+;; document.  The display buffer remembers the document it shows (and the
+;; page), so its file commands act on the document and never on the cached
+;; page image; turning pages, gestures, the menus and the info line are in
+;; office-reader-image-dired-view.el and office-reader-image-dired-thumbs.el.
+;; The design is docs/specs/2026-12-13-dired-integration-design.md.
 
 ;;; Code:
 
@@ -26,6 +30,9 @@
 (require 'subr-x)
 (require 'image-dired)
 (require 'office-reader-preview)
+(require 'office-reader-image)
+(require 'office-reader-image-dired-view)
+(require 'office-reader-image-dired-thumbs)
 
 (defgroup office-reader-image-dired nil
   "Thumbnails of office-reader files in image-dired."
@@ -60,10 +67,11 @@
        (time-equal-p (file-attribute-modification-time (file-attributes target))
                      (file-attribute-modification-time (file-attributes file)))))
 
-(defun office-reader-image-dired--image-bytes (file size)
-  "Bytes of an image of FILE's first page, SIZE pixels; a tile on failure."
+(defun office-reader-image-dired--image-bytes (file size &optional page)
+  "Bytes of an image of FILE's PAGE (0-based, default the first), SIZE pixels.
+A tile on failure."
   (condition-case err
-      (cdr (office-reader-preview-render file 0 size))
+      (cdr (office-reader-preview-render file (or page 0) size))
     (error
      (setf (alist-get file office-reader-image-dired-failures nil nil #'equal)
            (error-message-string err))
@@ -71,12 +79,12 @@
       (upcase (symbol-name (office-reader-preview-format-of file)))
       (list (file-name-nondirectory file))))))
 
-(defun office-reader-image-dired--write (file target size)
-  "Write the image of FILE, SIZE pixels, to TARGET unless it is fresh.
+(defun office-reader-image-dired--write (file target size &optional page)
+  "Write the image of FILE's PAGE, SIZE pixels, to TARGET unless it is fresh.
 Return TARGET."
   (unless (office-reader-image-dired--fresh-p file target)
     (make-directory (file-name-directory target) t)
-    (let ((data (office-reader-image-dired--image-bytes file size))
+    (let ((data (office-reader-image-dired--image-bytes file size page))
           (coding-system-for-write 'binary))
       (with-temp-file target
         (set-buffer-multibyte nil)
@@ -93,11 +101,53 @@ THUMBNAIL names it, `image-dired-thumb-name' by default.  Return its name."
   (office-reader-image-dired--write
    file (or thumbnail (image-dired-thumb-name file)) (office-reader-image-dired--thumb-size)))
 
-(defun office-reader-image-dired--display-file (file)
-  "File holding the page image of the document FILE for the display buffer."
-  (office-reader-image-dired--write
-   file (concat (file-name-sans-extension (image-dired-thumb-name file)) "-display.png")
-   office-reader-image-dired-display-size))
+(defun office-reader-image-dired--display-file (file &optional page)
+  "File holding the image of PAGE (0-based) of the document FILE for the display buffer.
+The name holds page and size and the file the modification time of FILE, so a
+page is rendered once per document version and size."
+  (let ((page (or page 0)))
+    (office-reader-image-dired--write
+     file (format "%s-display-p%d-%d.png"
+                  (file-name-sans-extension (image-dired-thumb-name file))
+                  page office-reader-image-dired-display-size)
+     office-reader-image-dired-display-size page)))
+
+;;;; Document information
+
+(defvar office-reader-image-dired--info-cache (make-hash-table :test #'equal)
+  "(FILE . MODIFICATION-TIME) -> alist of `office-reader-preview-info-alist'.")
+
+(defun office-reader-image-dired-info (file)
+  "Facts about the document FILE (pages, title, author), cached by modification time."
+  (let ((key (cons file (file-attribute-modification-time (file-attributes file)))))
+    (or (gethash key office-reader-image-dired--info-cache)
+        (puthash key (office-reader-preview-info-alist file)
+                 office-reader-image-dired--info-cache))))
+
+(defun office-reader-image-dired-page-count (file)
+  "Number of pages of the document FILE, or nil when it cannot be read."
+  (alist-get 'pages (office-reader-image-dired-info file)))
+
+;;;; The display buffer
+
+(defvar-local office-reader-image-dired--source nil
+  "The file the display buffer shows: the original document or image.")
+(put 'office-reader-image-dired--source 'permanent-local t)
+
+(defvar-local office-reader-image-dired--page 0
+  "The 0-based page of the document the display buffer shows.")
+(put 'office-reader-image-dired--page 'permanent-local t)
+
+(defvar-local office-reader-image-dired--pages nil
+  "Number of pages of the document in the display buffer; nil for an image.")
+(put 'office-reader-image-dired--pages 'permanent-local t)
+
+(defvar office-reader-image-dired--requested-page 0
+  "The 0-based page the next `image-dired-display-image' of a document shows.")
+
+(defun office-reader-image-dired--step-file (delta)
+  "Show the file DELTA thumbnails on in image-dired's order."
+  (image-dired-display-next delta))
 
 ;;;; Advice
 
@@ -131,12 +181,29 @@ ORIGINAL is `image-dired-thumb-name'."
     (funcall original file thumbnail)))
 
 (defun office-reader-image-dired--around-display (original file &rest args)
-  "Show the page image of a document; call ORIGINAL with FILE and ARGS otherwise."
-  (apply original
-         (if (and (stringp file) (office-reader-image-dired-document-p (expand-file-name file)))
-             (office-reader-image-dired--display-file (expand-file-name file))
-           file)
-         args))
+  "Show FILE in the display buffer; call ORIGINAL with FILE and ARGS.
+A document is shown as the image of its page.  The buffer remembers FILE
+itself and steps through the files in image-dired's order."
+  (if (not (stringp file))
+      (apply original file args)
+    (let* ((source (expand-file-name file))
+           (pages (and (office-reader-image-dired-document-p source)
+                       (office-reader-image-dired-page-count source)))
+           (page (if pages (max 0 (min (1- pages) office-reader-image-dired--requested-page)) 0))
+           (buffer (get-buffer-create image-dired-display-image-buffer)))
+      (with-current-buffer buffer
+        (setq office-reader-image-dired--source source
+              office-reader-image-dired--page page
+              office-reader-image-dired--pages pages
+              office-reader-image-source source
+              office-reader-image-step-function #'office-reader-image-dired--step-file))
+      (prog1 (apply original
+                    (if (office-reader-image-dired-document-p source)
+                        (office-reader-image-dired--display-file source page)
+                      file)
+                    args)
+        (with-current-buffer buffer
+          (office-reader-image-dired-view-mode 1))))))
 
 (defconst office-reader-image-dired--advice
   '((image-dired--file-name-regexp :filter-return office-reader-image-dired--regexp)

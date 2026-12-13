@@ -234,8 +234,12 @@
 
 ;;;; Plain images
 
+(defvar office-reader-image-gesture-step-function)
+
 (cl-defmethod office-reader-gesture-step ((_ (eql image)) n)
-  (if (> n 0) (office-reader-image-next n) (office-reader-image-previous (- n))))
+  (cond (office-reader-image-gesture-step-function (funcall office-reader-image-gesture-step-function n))
+        ((> n 0) (office-reader-image-next n))
+        (t (office-reader-image-previous (- n)))))
 
 (cl-defmethod office-reader-gesture-text-view-p ((_ (eql image)))
   nil)
