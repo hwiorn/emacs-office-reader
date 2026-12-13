@@ -5,10 +5,10 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use office_common::job::{self, CANCELLED};
-use office_reader_deck_dyn::deck::{Deck, SaveSnapshot};
+use crate::deck::{Deck, SaveSnapshot};
 
 fn scratch(name: &str) -> String {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("deck-async-save");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/test-out/async-save");
     std::fs::create_dir_all(&dir).expect("tmp dir");
     dir.join(name).to_string_lossy().into_owned()
 }

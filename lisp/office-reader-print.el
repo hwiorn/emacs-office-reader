@@ -114,7 +114,7 @@ CALLBACK is called when it succeeds, ERRBACK with the message when it fails."
          :connection-type 'pipe
          :sentinel
          (lambda (process _event)
-           (unless (process-live-p process)
+           (when (and (not (process-live-p process)) (buffer-live-p out))
              (let ((status (process-exit-status process))
                    (text (string-trim (with-current-buffer out (buffer-string)))))
                (kill-buffer out)

@@ -616,21 +616,28 @@ the job with the child's message.  Cancelling kills the child."
 
 (defun office-reader-jobs--process-ended (job process output errors)
   "Settle JOB, whose child PROCESS ended, from its OUTPUT buffer.
-ERRORS is the buffer of the child's standard error."
-  (let ((text (with-current-buffer output (buffer-string))))
-    (kill-buffer output)
-    (when (buffer-live-p errors) (kill-buffer errors))
-    (cond
-     ((eq (office-reader-job-error job) 'cancelled)
-      (setf (office-reader-job-error job) nil)
-      (office-reader-jobs-cancelled job))
-     (t
-      (let ((parsed (condition-case nil (car (read-from-string text)) (error nil))))
-        (pcase parsed
-          (`(ok ,value) (office-reader-jobs-succeed job value))
-          (`(error ,message) (office-reader-jobs-fail job message))
-          (_ (office-reader-jobs-fail
-              job (format "the background Emacs ended with status %s" (process-exit-status process))))))))))
+ERRORS is the buffer of the child's standard error.  A sentinel can run twice
+for one process (an exit and a kill); the second call finds the buffers gone
+and does nothing."
+  (when (buffer-live-p output)
+    (let ((text (with-current-buffer output (buffer-string))))
+      (kill-buffer output)
+      (when (buffer-live-p errors) (kill-buffer errors))
+      (office-reader-jobs--settle-process job process text))))
+
+(defun office-reader-jobs--settle-process (job process text)
+  "End JOB from the TEXT its child PROCESS printed."
+  (if (eq (office-reader-job-error job) 'cancelled)
+      (progn
+        (setf (office-reader-job-error job) nil)
+        (office-reader-jobs-cancelled job))
+    (let ((parsed (condition-case nil (car (read-from-string text)) (error nil))))
+      (pcase parsed
+        (`(ok ,value) (office-reader-jobs-succeed job value))
+        (`(error ,message) (office-reader-jobs-fail job message))
+        (_ (office-reader-jobs-fail
+            job (format "the background Emacs ended with status %s"
+                        (process-exit-status process))))))))
 
 ;;;; Guards
 
