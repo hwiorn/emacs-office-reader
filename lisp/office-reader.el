@@ -80,7 +80,8 @@ nil uses the environment variable OFFICE_READER_GITHUB_TOKEN or GITHUB_TOKEN."
 (defvar office-reader-formats nil
   "Registered formats: alist of FORMAT symbol to a property list.
 Properties: `:regexp' (file name regexp), `:mode' (major mode),
-`:library' (feature that defines the mode), `:name' (display name).")
+`:library' (feature that defines the mode), `:name' (display name) and,
+when another format's engine shows the files, `:backend' (that format; AZW4 is a PDF).")
 
 ;;;###autoload
 (defun office-reader-register-format (format &rest props)
@@ -188,6 +189,7 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :regexp "\\.[aA][zZ][wW]4\\'"
                                :mode 'office-reader-azw4-mode
                                :library "office-reader-azw4"
+                               :backend 'pdf
                                :name "AZW4")
 
 ;;;###autoload
@@ -269,9 +271,10 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
 ;;;; Download and build
 
 (defun office-reader--read-format ()
-  "Read a registered format name."
-  (intern (completing-read "Format: " (mapcar (lambda (f) (symbol-name (car f)))
-                                              office-reader-formats)
+  "Read the name of a registered format that has a module of its own."
+  (intern (completing-read "Format: " (cl-loop for (format . props) in office-reader-formats
+                                               unless (plist-get props :backend)
+                                               collect (symbol-name format))
                            nil t)))
 
 (defun office-reader--release-url (asset)
