@@ -4,7 +4,11 @@
 
 use craft_geom::Affine;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorcraft_engine::{Session, UiRequest, ViewInfo};
+use vectorcraft_tools::catalog::all_tools;
+pub use vectorcraft_tools::Mods;
+use vectorcraft_tools::{PointerEvent, PointerKind};
+use craft_geom::Point;
 use vectorcraft_render::{RenderOptions, Renderer};
 
 pub type R<T> = Result<T, String>;
@@ -68,6 +72,41 @@ impl Vector {
         self.renderer.render(&doc, width, height, view, &opts).to_png()
     }
 
+    /// Every engine tool as JSON: [{id, label, shortcut, icon}].
+    pub fn tools(&self) -> R<String> {
+        let all: Vec<_> = all_tools().collect();
+        engine(serde_json::to_string(&all))
+    }
+
+    pub fn tool(&self) -> String {
+        self.session.tool_id().to_string()
+    }
+
+    pub fn select_tool(&mut self, id: &str, zoom: f64) -> R<()> {
+        if !all_tools().any(|t| t.id == id) {
+            return Err(format!("unknown tool `{id}`"));
+        }
+        engine(self.session.select_tool(id, view(zoom)))
+    }
+
+    /// One mouse step (down, drag, up, move, double-click, triple-click) at document point (X, Y).
+    /// Returns what the engine asks of the host as JSON: [{kind, ...}].
+    pub fn pointer(&mut self, kind: &str, x: f64, y: f64, mods: Mods, zoom: f64) -> R<String> {
+        let kind = match kind {
+            "down" => PointerKind::Down,
+            "drag" => PointerKind::Drag,
+            "up" => PointerKind::Up,
+            "move" => PointerKind::Move,
+            "double-click" => PointerKind::DoubleClick,
+            "triple-click" => PointerKind::TripleClick,
+            other => return Err(format!("unknown pointer step `{other}`")),
+        };
+        let ev = PointerEvent { kind, pos: Point::new(x, y), mods, backquote: false, pressure: 1.0, pen: None };
+        let requests = engine(self.session.pointer(&ev, view(zoom)))?;
+        let out: Vec<Value> = requests.iter().map(ui_request).collect();
+        engine(serde_json::to_string(&out))
+    }
+
     pub fn undo(&mut self) -> R<bool> {
         self.history_step("edit.undo")
     }
@@ -95,4 +134,25 @@ impl Vector {
         }
         self.exec("file.saveCopy", params).map(|_| ())
     }
+}
+
+fn view(zoom: f64) -> ViewInfo {
+    ViewInfo { zoom, ..ViewInfo::default() }
+}
+
+fn ui_request(r: &UiRequest) -> Value {
+    match r {
+        UiRequest::Dialog(id, params) => json!({"kind": "dialog", "id": id, "params": params}),
+        UiRequest::Panel(id) => json!({"kind": "panel", "id": id}),
+        UiRequest::SwitchTool(id) => json!({"kind": "tool", "id": id}),
+        UiRequest::Status(text) => json!({"kind": "status", "text": text}),
+        UiRequest::Place(params) => json!({"kind": "place", "params": params}),
+        UiRequest::HeldPress { .. } => json!({"kind": "held"}),
+    }
+}
+
+/// Modifier flags from the names `event-modifiers` gives.
+pub fn mods_from_names(names: &[String]) -> Mods {
+    let has = |n: &str| names.iter().any(|m| m == n);
+    Mods { shift: has("shift"), alt: has("meta") || has("alt"), cmd: has("super") || has("control"), ctrl: false, space: false }
 }

@@ -4,6 +4,8 @@
 //! one per buffer. Engine errors and panics signal `rust-error` with a message.
 
 mod vector;
+#[cfg(test)]
+mod tests;
 
 use emacs::{Env, Result, defun};
 use vector::{R, Vector};
@@ -61,6 +63,34 @@ fn fit_view<'e>(env: &'e Env, doc: &mut Vector, width: i64, height: i64) -> Resu
 fn render(doc: &mut Vector, width: i64, height: i64, zoom: f64, cx: f64, cy: f64) -> Result<Vec<u8>> {
     let (w, h) = (pixels(width)?, pixels(height)?);
     with(doc, |d| d.render(w, h, zoom, cx, cy))
+}
+
+/// Every engine tool as a JSON string: [{id, label, shortcut, icon}].
+#[defun]
+fn tools(doc: &mut Vector) -> Result<String> {
+    with(doc, |d| d.tools())
+}
+
+/// Id of the active tool.
+#[defun]
+fn tool(doc: &mut Vector) -> Result<String> {
+    with(doc, |d| Ok(d.tool()))
+}
+
+/// Make tool ID active; ZOOM is the view's pixels per point.
+#[defun]
+fn select_tool(doc: &mut Vector, id: String, zoom: f64) -> Result<()> {
+    with(doc, |d| d.select_tool(&id, zoom))
+}
+
+/// Mouse step KIND (down, drag, up, move, double-click, triple-click) at document point X, Y with
+/// MODS (`event-modifiers` names joined by spaces) at ZOOM pixels per point. Returns the requests
+/// the engine makes of the host as a JSON string: [{kind, ...}].
+#[defun]
+fn pointer(doc: &mut Vector, kind: String, x: f64, y: f64, mods: String, zoom: f64) -> Result<String> {
+    let names: Vec<String> = mods.split_whitespace().map(str::to_string).collect();
+    let m = vector::mods_from_names(&names);
+    with(doc, |d| d.pointer(&kind, x, y, m, zoom))
 }
 
 /// Undo one step; nil when there is nothing to undo.

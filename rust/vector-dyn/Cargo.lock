@@ -3187,9 +3187,11 @@ dependencies = [
  "craft-geom",
  "emacs",
  "office-common",
+ "png",
  "serde_json",
  "vectorcraft-engine",
  "vectorcraft-render",
+ "vectorcraft-tools",
 ]
 
 [[package]]
