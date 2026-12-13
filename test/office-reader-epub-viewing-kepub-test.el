@@ -190,13 +190,13 @@
                        (regexp-quote scheme))
                (cadr err)))
       (should (string-match-p (regexp-quote scheme)
-                              (office-reader-epub-dyn-drm-refusal file))))))
+                              (office-reader-epub-dyn-refusal file))))))
 
 (ert-deftest orek-font-obfuscation-is-not-drm ()
   (orep-test--require-module)
   (dolist (algorithm '("http://www.idpf.org/2008/embedding" "http://ns.adobe.com/pdf/enc#RC"))
     (let ((file (orek-test--with-marker "META-INF/encryption.xml" (format orek-test--aes algorithm))))
-      (should-not (office-reader-epub-dyn-drm-refusal file))
+      (should-not (office-reader-epub-dyn-refusal file))
       (should (office-reader-backend-open 'epub file nil)))))
 
 (ert-deftest orek-visiting-a-protected-book-refuses-instead-of-showing-it ()

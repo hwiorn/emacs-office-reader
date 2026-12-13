@@ -29,7 +29,8 @@
     (epub . ("epub/epub3-ko.epub" . office-reader-epub))
     (comic . ("comic/sample.cbz" . office-reader-comic))
     (photo . ("photo/small.psd" . office-reader-photo))
-    (vector . ("vector/dusk-poster.vectorcraft" . office-reader-vector)))
+    (vector . ("vector/dusk-poster.vectorcraft" . office-reader-vector))
+    (djvu . ("djvu/in-flanders-fields-1921.djvu" . office-reader-djvu)))
   "Format symbol -> (FIXTURE . FEATURE).")
 
 (defun orv-require (format)

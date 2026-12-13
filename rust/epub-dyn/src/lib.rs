@@ -15,6 +15,7 @@
 pub mod book;
 pub mod cfi;
 pub mod chapter;
+pub mod convert;
 pub mod drm;
 pub mod href;
 pub mod relink;
@@ -69,7 +70,7 @@ fn bool_value(env: &Env, b: bool) -> Result<Value<'_>> {
 }
 
 /// Decode standard base64 (as produced by `base64-encode-string`).
-fn base64_decode(text: &str) -> std::result::Result<Vec<u8>, String> {
+pub(crate) fn base64_decode(text: &str) -> std::result::Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() / 4 * 3);
     let (mut acc, mut bits) = (0u32, 0u32);
     for c in text.bytes() {
@@ -79,7 +80,7 @@ fn base64_decode(text: &str) -> std::result::Result<Vec<u8>, String> {
             b'0'..=b'9' => c - b'0' + 52,
             b'+' => 62,
             b'/' => 63,
-            b'=' | b'\n' | b'\r' => continue,
+            b'=' | b'\n' | b'\r' | b' ' | b'\t' => continue,
             _ => return Err(format!("invalid base64 byte {c:#x}")),
         };
         acc = (acc << 6) | u32::from(v);
@@ -102,18 +103,25 @@ fn string_bytes(env: &Env, data: Value<'_>) -> Result<Vec<u8>> {
     guard(|| base64_decode(&encoded))
 }
 
-/// Open the EPUB file PATH and return a document handle.
+/// Open the EPUB, MOBI, AZW3 or FB2 file PATH and return a document handle.
 #[defun(user_ptr)]
 fn open(path: String) -> Result<Book> {
     guard(|| Book::open(Path::new(&path)))
 }
 
-/// The message refusing the book at PATH when it is DRM-protected, else nil.
-/// DRM is never removed.
+/// The message refusing the book at PATH by name (DRM of any scheme, KFX, Topaz, a Kindle
+/// print replica), else nil.  DRM is never removed.
 #[defun]
-fn drm_refusal<'e>(env: &'e Env, path: String) -> Result<Value<'e>> {
+fn refusal<'e>(env: &'e Env, path: String) -> Result<Value<'e>> {
     let message = guard(|| drm::refusal(Path::new(&path)))?;
     opt_string(env, message.as_deref())
+}
+
+/// The format DOC was read from: "epub", "mobi", "azw3" or "fb2".  Anything but "epub" is read-only
+/// until it is saved as an EPUB.
+#[defun]
+fn origin(doc: Value<'_>) -> Result<String> {
+    with_ref(handle(doc)?, |b| Ok(b.origin().name().to_string()))
 }
 
 /// The strings of the Lisp list LIST.

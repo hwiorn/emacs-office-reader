@@ -8,10 +8,11 @@
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::path::Path as FsPath;
+use std::path::{Path as FsPath, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use office_common::job::JobCtx;
 use office_common::text::{byte_to_char, char_to_byte};
 use serde_json::{Value, json};
 use wordcraft_doc::{Document, InlineObject, Paragraph, Path, PartKind, Pos, StoryRef, para_block};
@@ -19,6 +20,7 @@ use wordcraft_doc::props::Rgb;
 use wordcraft_engine::cmd::table_mouse::Spot;
 use wordcraft_engine::cmd::table_resize::Edge;
 use wordcraft_engine::cmd::view::ReadPageColor;
+use wordcraft_engine::io::ExportOptions;
 use wordcraft_engine::{Registry, Selection, Session};
 use wordcraft_layout::{DocLayout, Page, ParaLayout, Placed};
 use wordcraft_render::RenderOptions;
@@ -220,6 +222,38 @@ fn equation_route(id: &str, params: &Value) -> Option<(&'static str, Value)> {
 pub fn registry() -> &'static Registry {
     static REGISTRY: OnceLock<Registry> = OnceLock::new();
     REGISTRY.get_or_init(wordcraft_engine::cmd::registry)
+}
+
+/// Formats a background save writes itself; the engine's `file.saveAs` handles the rest.
+const BACKGROUND_SAVE_EXTENSIONS: [&str; 7] = ["docx", "docm", "dotx", "dotm", "odt", "ott", "rtf"];
+
+/// What a save changes in the document besides writing it: the zoom, author and dates it records.
+fn stamp_of(doc: &Document) -> (Option<wordcraft_doc::Zoom>, String, String, String, u32) {
+    (doc.settings.zoom, doc.core.last_modified_by.clone(), doc.core.created.clone(), doc.core.modified.clone(), doc.core.revision)
+}
+
+fn apply_stamp(doc: &mut Document, stamp: (Option<wordcraft_doc::Zoom>, String, String, String, u32)) {
+    (doc.settings.zoom, doc.core.last_modified_by, doc.core.created, doc.core.modified, doc.core.revision) = stamp;
+}
+
+/// A document taken for a background save: owned, so a worker thread can write it while the
+/// session goes on.
+pub struct SaveSnapshot {
+    doc: Document,
+    path: PathBuf,
+    opts: ExportOptions,
+}
+
+impl SaveSnapshot {
+    /// Serialise the snapshot and replace its file; runs on a worker thread.
+    pub fn write(&self, ctx: &JobCtx) -> Result<()> {
+        ctx.progress(0.05, "encode");
+        ctx.check()?;
+        let name = self.path.to_string_lossy();
+        let bytes = wordcraft_engine::io::save_bytes_opts(&name, &self.doc, &self.opts)?;
+        ctx.progress(0.7, "encode");
+        office_common::atomic::write_atomic(&self.path, &bytes, Some(ctx), 0.7, 1.0)
+    }
 }
 
 pub struct WordDoc {
@@ -731,6 +765,32 @@ impl WordDoc {
         }
         self.saved = self.session.doc.clone();
         Ok(())
+    }
+
+    /// Take what a background save needs, on the calling thread: the document stamped as a save
+    /// stamps it, and how to write it.  The live document keeps its own stamps until
+    /// [`WordDoc::finish_save`], so a save that fails changes nothing.  `None` for a save the
+    /// engine's own `file.saveAs` must do (another format, a password).
+    pub fn begin_save(&mut self, path: &FsPath) -> Result<Option<SaveSnapshot>> {
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+        if self.session.password.is_some() || !BACKGROUND_SAVE_EXTENSIONS.contains(&ext.as_str()) {
+            return Ok(None);
+        }
+        let live = stamp_of(&self.session.doc);
+        self.session.stamp_save();
+        let doc = self.session.doc.clone();
+        apply_stamp(&mut self.session.doc, live);
+        let opts = wordcraft_engine::cmd::file::export_options(&self.session, &json!({}));
+        Ok(Some(SaveSnapshot { doc, path: path.to_path_buf(), opts }))
+    }
+
+    /// The save ended: the file holds the snapshot.  The document is clean again unless it was
+    /// edited since [`WordDoc::begin_save`].
+    pub fn finish_save(&mut self, snapshot: SaveSnapshot) {
+        apply_stamp(&mut self.session.doc, stamp_of(&snapshot.doc));
+        self.session.path = Some(snapshot.path);
+        self.saved = snapshot.doc;
+        self.session.dirty = self.session.doc != self.saved;
     }
 
     fn para_text(&self, story: StoryRef, path: &Path) -> Option<&str> {

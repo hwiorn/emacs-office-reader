@@ -107,7 +107,8 @@
 (defconst orft--fixture
   '((hwp . "hwp/multipage3.hwpx") (pdf . "pdf/multipage4.pdf") (word . "word/sample.docx")
     (grid . "grid/multisheet.xlsx") (deck . "deck/sample.pptx") (epub . "epub/epub3-ko.epub")
-    (comic . "comic/sample.cbr") (photo . "photo/small.psd")))
+    (comic . "comic/sample.cbr") (photo . "photo/small.psd")
+    (djvu . "djvu/in-flanders-fields-1921.djvu")))
 
 (defconst orft--options
   '((pdf-pages :pages "2-3")
@@ -122,12 +123,13 @@
     (deck-gif :seconds 1.0)
     (word-png :pages "1-2")
     (word-pdf :pages "1-2")
+    (djvu-png :pages "1-2" :dpi 20)
     (grid-pdf :sheets all))
   "Options a test gives an entry whose defaults write everything or nothing useful.")
 
 (defconst orft--counts
   '((pdf-pages . 2) (pdf-png . 2) (pdf-jpeg . 1) (pdf-tiff . 1) (deck-png . 2) (deck-jpeg . 1)
-    (word-png . 2) (comic-images . 5))
+    (word-png . 2) (comic-images . 5) (djvu-png . 2))
   "Files an entry writes, or pages of the PDF it writes, for `orft--options'.")
 
 (defun orft--pdf-pages (file &optional password)

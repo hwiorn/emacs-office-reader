@@ -16,6 +16,20 @@ Document engines
   https://github.com/storytold/photocraft  -- MIT OR Apache-2.0; used by rust/photo-dyn at
   a pinned revision (v0.24.6), with the craft-libs and egui forks its [patch.crates-io] needs.
 - rbook (EPUB) -- Apache-2.0.
+- boko 0.6.0 (https://github.com/zacharydenton/boko, https://crates.io/crates/boko) --
+  GPL-3.0-or-later, pure Rust; reads MOBI, PRC, AZW and AZW3 (KF8) for rust/epub-dyn
+  (pinned `=0.6.0`, default features off, so its command line tool and image optimizer are not
+  built). Its output is converted to EPUB in memory and repaired in rust/epub-dyn/src/convert/.
+- encoding_rs (https://github.com/hsivonen/encoding_rs, (Apache-2.0 OR MIT) AND BSD-3-Clause):
+  FB2 files in legacy encodings (rust/epub-dyn).
+- FB2 (FictionBook 2.x) is read by rust/epub-dyn/src/convert/fb2.rs, written for this project on
+  quick-xml's parser (through the module's own XML tree); the format is described at
+  http://www.fictionbook.org/index.php/Eng:FictionBook_description.
+- Kindle Print Replica (AZW4): the `%MOP` structure follows KindleUnpack
+  (https://github.com/kevinhendricks/KindleUnpack, GPL-3.0); no code was copied
+  (rust/office-common/src/kindle.rs). KFX, KPF and Topaz books are detected and refused, never read.
+- djvu-rs 1.0.0-rc.2 (DjVu) https://github.com/matyushkin/djvu-rs -- MIT; used by rust/djvu-dyn
+  (pinned with `=` in its Cargo.toml).
 - Comic books (rust/comic-dyn): zip crate (MIT) for CBZ, tar crate (MIT OR
   Apache-2.0) for CBT, sevenz-rust2 (Apache-2.0) for CB7, rars
   (https://crates.io/crates/rars, Apache-2.0) for CBR (RAR 2 to 5), unarc-rs
@@ -48,11 +62,24 @@ Code carried over
 
 Test fixtures
 -------------
+- test/fixtures/mobi/, test/fixtures/azw3/, test/fixtures/fb2/, test/fixtures/kepub/: real public-domain
+  books downloaded for the tests: Project Gutenberg #1952 (https://www.gutenberg.org/ebooks/1952, public
+  domain in the USA), Standard Ebooks "Short Works" by Epictetus
+  (https://standardebooks.org/ebooks/epictetus/short-works/george-long, CC0 1.0 dedication over a public
+  domain text), Skaryna's Ecclesiastes of 1518 from the Internet Archive item skorina-eklesiastes-1518
+  (Public Domain Mark 1.0), and epictetus.mobi of https://github.com/zacharydenton/boko (GPL-3.0-or-later
+  repository, same Standard Ebooks text); URL, date and sha256 of each in the SOURCES.md of the directory.
+- test/fixtures/azw4/four-pages.azw4 -- synthetic (no free AZW4 exists), built by
+  tools/make-azw4-fixture.py around test/fixtures/pdf/four-pages.pdf; see test/fixtures/azw4/SOURCES.md.
 - test/fixtures/hwp/sample.hwpx -- from emacs-hwp-reader's test suite.
 - test/fixtures/hwp/blank2010.hwp -- the blank HWP 2010 document from the
   rhwp repository (MIT).
 - test/fixtures/hwp/upstream/ -- documents from the rhwp repository (MIT; one HML
   from osk_filter, Unlicense); origin of every file in test/fixtures/hwp/SOURCES.md.
+- test/fixtures/djvu/in-flanders-fields-1921.djvu -- John McCrae, In Flanders Fields (1921), Internet
+  Archive scan on Wikimedia Commons, public domain; ghostscript-example.djvu -- Wikimedia Commons
+  File:Example.djvu, AGPL-3.0 (Ghostscript authors); ghostscript-example-outline.djvu is the same
+  file with an outline added; URL, date and sha256 of each in test/fixtures/djvu/SOURCES.md.
 - test/fixtures/word/upstream/ -- the validator calibration corpus of wordcraft
   (MIT OR Apache-2.0); see test/fixtures/word/SOURCES.md.
 - test/fixtures/vector/ -- examples and a DXF sample from the vectorcraft repository

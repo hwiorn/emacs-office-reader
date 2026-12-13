@@ -26,6 +26,8 @@
 (require 'office-reader-word-results)
 
 (declare-function office-reader-word-dyn-open "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-save-async "office-reader-word-dyn")
+(declare-function office-reader-word-dyn-save-commit "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-size "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-render-page-view "office-reader-word-dyn")
@@ -333,6 +335,12 @@ It holds the changed pages, the page count and the edit state."
   (office-reader-word-dyn-modified-p doc))
 (cl-defmethod office-reader-backend-save ((_ (eql word)) doc file _save-format)
   (office-reader-word-dyn-save doc (expand-file-name file)))
+(cl-defmethod office-reader-backend-async-save-p ((_ (eql word)) file)
+  (member (downcase (or (file-name-extension file) ""))
+          '("docx" "docm" "dotx" "dotm" "odt" "ott" "rtf")))
+(cl-defmethod office-reader-backend-save-async ((_ (eql word)) doc file _save-format)
+  (when-let* ((id (office-reader-word-dyn-save-async doc (expand-file-name file))))
+    (cons id (lambda () (office-reader-word-dyn-save-commit doc id)))))
 
 ;;;; Caret, clipboard and search commands
 

@@ -49,6 +49,7 @@
 (require 'ox-html)
 (require 'org-id)
 (require 'office-reader)
+(require 'office-reader-jobs)
 (require 'office-reader-org-export-targets)
 (require 'office-reader-org-export-controls)
 
@@ -921,10 +922,23 @@ The extension picks the format: DOCX, PDF, ODT, OTT, FODT or RTF."
 (defun office-reader-org-export-to-file (format &optional _async subtreep visible-only _body-only ext-plist)
   "Export the current Org buffer to FORMAT and return the file name.
 FORMAT is a symbol of `office-reader-org-export-formats'.  SUBTREEP,
-VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
+VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'.  Called as a
+command, the export runs in the background (see
+`office-reader-org-export-to-file-async'); called from Lisp it returns when
+the file is written."
   (interactive (list (intern (completing-read "Format: " (mapcar (lambda (f) (symbol-name (car f)))
                                                                  office-reader-org-export-formats)
                                               nil t))))
+  (if (called-interactively-p 'any)
+      (progn
+        (office-reader-org-export-to-file-async
+         format subtreep visible-only ext-plist
+         (lambda (file) (message "Exported %s" (abbreviate-file-name file))))
+        nil)
+    (office-reader-org-export--to-file-now format subtreep visible-only ext-plist)))
+
+(defun office-reader-org-export--to-file-now (format subtreep visible-only ext-plist)
+  "Export the current Org buffer to FORMAT, wait for it and return the file name."
   (let ((ext (nth 1 (office-reader-org-export--target format))))
     (let* ((file (expand-file-name (org-export-output-file-name (concat "." ext) subtreep)))
            (office-reader-org-export--format format)
@@ -948,6 +962,78 @@ VISIBLE-ONLY and EXT-PLIST are as for `org-export-to-file'."
       (when (equal ext "pdf")
         (mapc #'office-reader-org-export--apply-pdf-controls office-reader-org-export-last-files))
       (car office-reader-org-export-last-files))))
+
+;;;; Background export
+
+(defun office-reader-org-export-copy-form (text-file source position &rest body)
+  "A form for a child Emacs that evaluates BODY in an Org copy of TEXT-FILE.
+SOURCE is the file (or directory) the Org buffer visits: relative links and
+includes resolve from there, and its file-local variables apply.  POSITION is
+the point in the copy."
+  `(progn
+     (require 'office-reader-org-export)
+     (with-temp-buffer
+       (let ((coding-system-for-read 'utf-8-unix))
+         (insert-file-contents ,text-file))
+       (setq default-directory ,(file-name-directory source)
+             buffer-file-name ,(and (not (file-directory-p source)) source))
+       (let ((org-inhibit-startup t))
+         (org-mode))
+       (when buffer-file-name
+         (let ((enable-local-variables :safe) (enable-local-eval nil))
+           (hack-local-variables)))
+       (goto-char ,position)
+       ,@body)))
+
+(defun office-reader-org-export-run-in-copy (name file buffer body-fn &rest keys)
+  "Run in a child Emacs the form BODY-FN builds for a copy of BUFFER's Org text.
+NAME and FILE label the job; BODY-FN is called with the temporary text file,
+the source, and the position and returns the form to evaluate there.  KEYS are
+those of `office-reader-jobs-run'.  Return the job."
+  (let* ((dir (make-temp-file "office-reader-org-" t))
+         (text-file (expand-file-name "source.org" dir))
+         (job nil))
+    (with-current-buffer buffer
+      (let ((coding-system-for-write 'utf-8-unix))
+        (write-region (point-min) (point-max) text-file nil 'silent))
+      (let ((form (funcall body-fn text-file (or buffer-file-name default-directory) (point))))
+        (setq job
+              (apply #'office-reader-jobs-run
+                     name
+                     (lambda (job) (office-reader-jobs-run-emacs job form))
+                     :buffer buffer :file file keys))))
+    (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
+    job))
+
+(defun office-reader-org-export-to-file-async (format &optional subtreep visible-only ext-plist callback errback)
+  "Export the current Org buffer to FORMAT in a child Emacs; return the job.
+SUBTREEP, VISIBLE-ONLY and EXT-PLIST are as for `office-reader-org-export-to-file'.
+CALLBACK is called with the main file name (and `office-reader-org-export-last-files'
+is set) when the file is written, ERRBACK with the message when the export fails.
+The buffer is copied when this is called, so editing it meanwhile does not
+change the export.  When the export cannot run in the background (the
+export of the visible part only, a batch session, `office-reader-synchronous',
+options a child cannot read) it runs now, CALLBACK is called, and the value is nil."
+  (let ((file (expand-file-name
+               (org-export-output-file-name
+                (concat "." (nth 1 (office-reader-org-export--target format))) subtreep))))
+    (if (or visible-only noninteractive office-reader-synchronous (not office-reader-async-save)
+            (not (office-reader-jobs-printable-p ext-plist)))
+        (let ((main (office-reader-org-export--to-file-now format subtreep visible-only ext-plist)))
+          (when callback (funcall callback main))
+          nil)
+      (office-reader-org-export-run-in-copy
+       (format "Export %s: %s" format (file-name-nondirectory file)) file (current-buffer)
+       (lambda (text-file source position)
+         (office-reader-org-export-copy-form
+          text-file source position
+          `(office-reader-org-export-to-file ',format nil ,subtreep nil nil ',ext-plist)
+          'office-reader-org-export-last-files))
+       :key file
+       :callback (lambda (files)
+                   (setq office-reader-org-export-last-files files)
+                   (when callback (funcall callback (car files))))
+       :errback (lambda (message _job) (when errback (funcall errback message)))))))
 
 ;;;; Block list (PPTX, XLSX and HWPX)
 
@@ -2119,10 +2205,13 @@ Return the pictures RUNS refer to."
 
 (defun office-reader-org-export--menu-function (format open)
   "A function for the export dispatcher that exports to FORMAT, and opens the file when OPEN."
-  (lambda (async subtreep visible-only body-only &optional ext-plist)
-    (let ((file (office-reader-org-export-to-file
-                 format async subtreep visible-only body-only ext-plist)))
-      (when open (org-open-file file))
+  (lambda (_async subtreep visible-only _body-only &optional ext-plist)
+    (let ((file nil))
+      (office-reader-org-export-to-file-async
+       format subtreep visible-only ext-plist
+       (lambda (main)
+         (setq file main)
+         (when open (org-open-file main))))
       file)))
 
 (defun office-reader-org-export--choose-function (open)

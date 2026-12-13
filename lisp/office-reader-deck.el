@@ -67,6 +67,8 @@
 (declare-function office-reader-deck-dyn-redo "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-modified-p "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-save "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-save-async "office-reader-deck-dyn")
+(declare-function office-reader-deck-dyn-save-commit "office-reader-deck-dyn")
 
 
 (defgroup office-reader-deck nil
@@ -301,6 +303,13 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
                   (file-name-nondirectory visited))))
   (office-reader-deck-dyn-save doc (expand-file-name file))
   (office-reader-deck--refresh-modeline))
+(cl-defmethod office-reader-backend-async-save-p ((_ (eql deck)) file)
+  (equal (downcase (or (file-name-extension file) "")) "pptx"))
+(cl-defmethod office-reader-backend-save-async ((_ (eql deck)) doc file _save-format)
+  (when-let* ((id (office-reader-deck-dyn-save-async doc (expand-file-name file))))
+    (cons id (lambda ()
+               (office-reader-deck-dyn-save-commit doc id)
+               (office-reader-deck--refresh-modeline)))))
 (cl-defmethod office-reader-backend-save-format ((_ (eql deck)) _file)
   "pptx")
 

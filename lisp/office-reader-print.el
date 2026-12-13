@@ -103,6 +103,60 @@ workbook, the layout of a presentation).  An EPUB has no PDF."
           (delete-file whole))))
     file))
 
+(defun office-reader-print-send-async (file copies callback errback)
+  "Send the PDF FILE to the printer without waiting for the print command.
+CALLBACK is called when it succeeds, ERRBACK with the message when it fails."
+  (let* ((line (office-reader-print--command-line file copies))
+         (out (generate-new-buffer " *office-reader-print*")))
+    (condition-case nil
+        (make-process
+         :name "office-reader-print" :buffer out :command line :noquery t
+         :connection-type 'pipe
+         :sentinel
+         (lambda (process _event)
+           (when (and (not (process-live-p process)) (buffer-live-p out))
+             (let ((status (process-exit-status process))
+                   (text (string-trim (with-current-buffer out (buffer-string)))))
+               (kill-buffer out)
+               (if (eql status 0)
+                   (funcall callback)
+                 (funcall errback (format "%s failed (status %s): %s" (car line) status text)))))))
+      (file-missing
+       (kill-buffer out)
+       (user-error "Print command %s not found: set `lpr-command'" (car line))))))
+
+(defun office-reader-print--pdf-async (file pages options callback errback)
+  "Make the print PDF of the document in FILE in the background.
+PAGES and OPTIONS are as for `office-reader-print-pdf'.  CALLBACK is called
+when FILE is ready, ERRBACK with the message when it cannot be made.  A page
+range is cut from the whole PDF once it is written."
+  (office-reader--require-doc)
+  (let ((id (or (alist-get office-reader-format office-reader-print--entries)
+                (user-error "%s documents have no PDF to print; use the text print"
+                            office-reader-format))))
+    (if (string-blank-p (or pages ""))
+        (office-reader-formats-save-async id file options (lambda (_files) (funcall callback)) errback)
+      (let ((whole (make-temp-file "office-reader-print-whole-" nil ".pdf")))
+        (office-reader-formats-save-async
+         id whole options
+         (lambda (_files)
+           (unwind-protect
+               (condition-case err
+                   (progn
+                     (office-reader-formats-call-with-pdf
+                      whole
+                      (lambda (doc)
+                        (office-reader-formats-pdf-extract
+                         whole file
+                         (office-reader-formats-parse-pages
+                          pages (office-reader-pdf-dyn-page-count doc)))))
+                     (funcall callback))
+                 (error (funcall errback (error-message-string err))))
+             (delete-file whole)))
+         (lambda (message)
+           (delete-file whole)
+           (funcall errback message)))))))
+
 (defun office-reader-print--read-options ()
   "Ask for the options of the format's PDF writer when a prefix argument asks."
   (when current-prefix-arg
@@ -123,6 +177,37 @@ workbook, the layout of a presentation).  An EPUB has no PDF."
       (with-temp-buffer
         (insert text)
         (lpr-region (point-min) (point-max))))))
+
+(defun office-reader-print--in-background (pdf pages copies options)
+  "Make PDF in the background, then hand it to the printer; delete it afterwards."
+  (let ((name (buffer-name)))
+    (condition-case err
+        (office-reader-print--pdf-async
+         pdf pages options
+         (lambda ()
+           (condition-case err
+               (office-reader-print-send-async
+                pdf copies
+                (lambda ()
+                  (delete-file pdf)
+                  (message "Sent %s to %s" name (office-reader-print--target-name)))
+                (lambda (message)
+                  (delete-file pdf)
+                  (display-warning 'office-reader (format "Print failed: %s" message))))
+             (error (delete-file pdf)
+                    (signal (car err) (cdr err)))))
+         (lambda (_message) (delete-file pdf)))
+      (error (delete-file pdf)
+             (signal (car err) (cdr err))))))
+
+(defun office-reader-print-in-background (&optional pages copies options)
+  "Print the document like `office-reader-print' without blocking Emacs.
+The text of an EPUB goes to the printer at once."
+  (office-reader--require-doc)
+  (if (eq office-reader-format 'epub)
+      (office-reader-print pages copies options)
+    (office-reader-print--in-background
+     (make-temp-file "office-reader-print-" nil ".pdf") pages (max 1 (truncate (or copies 1))) options)))
 
 ;;;###autoload
 (defun office-reader-print (&optional pages copies options)
@@ -146,12 +231,14 @@ from `lpr-command' and `lpr-switches'."
           (office-reader-print--text copies)
           (message "Sent the text of %s to %s" (buffer-name) (office-reader-print--target-name)))
       (let ((pdf (make-temp-file "office-reader-print-" nil ".pdf")))
-        (unwind-protect
-            (progn
-              (office-reader-print-pdf pdf pages options)
-              (office-reader-print-send pdf copies)
-              (message "Sent %s to %s" (buffer-name) (office-reader-print--target-name)))
-          (delete-file pdf))))))
+        (if (called-interactively-p 'any)
+            (office-reader-print--in-background pdf pages copies options)
+          (unwind-protect
+              (progn
+                (office-reader-print-pdf pdf pages options)
+                (office-reader-print-send pdf copies)
+                (message "Sent %s to %s" (buffer-name) (office-reader-print--target-name)))
+            (delete-file pdf)))))))
 
 ;;;###autoload
 (defun office-reader-print-preview (&optional pages options)
@@ -167,8 +254,11 @@ PAGES and OPTIONS as for `office-reader-print'.  The PDF is a temporary file."
                                          (file-name-base buffer-file-name)
                                        "document"))
                              nil ".pdf")))
-    (office-reader-print-pdf pdf pages options)
-    (find-file pdf)))
+    (if (called-interactively-p 'any)
+        (office-reader-print--pdf-async
+         pdf pages options (lambda () (find-file pdf)) (lambda (_message) (delete-file pdf)))
+      (office-reader-print-pdf pdf pages options)
+      (find-file pdf))))
 
 (defconst office-reader-print--command-ids
   '((hwp "file:print") (word "file.print") (grid "file.print") (pdf "print.dialog"))

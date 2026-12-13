@@ -5,6 +5,7 @@
 //! down. Structured results are JSON strings (read them with `json-parse-string`). Errors and
 //! engine panics signal `rust-error` with a message.
 
+pub mod azw4;
 pub mod fonts;
 pub mod session;
 
@@ -39,6 +40,13 @@ fn to_json(value: &serde_json::Value) -> std::result::Result<String, String> {
 #[defun(user_ptr)]
 fn open(path: String) -> Result<Doc> {
     guard(|| PdfSession::open(Path::new(&path), None).map(RefCell::new))
+}
+
+/// Write the PDF inside the Kindle Print Replica (AZW4) file PATH to the file OUT.  A protected
+/// book is refused with the DRM scheme named; DRM is never removed.
+#[defun]
+fn azw4_extract(path: String, out: String) -> Result<()> {
+    guard(|| azw4::extract_to(Path::new(&path), Path::new(&out)))
 }
 
 /// Open the encrypted PDF file PATH with PASSWORD; return a document.

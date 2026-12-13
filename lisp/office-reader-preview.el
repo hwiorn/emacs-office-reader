@@ -70,6 +70,11 @@
                          (string-match-p regexp file)))
                      office-reader-formats))))
 
+(defun office-reader-preview-engine-of (file)
+  "Format whose engine shows FILE: its registered format, or the `:backend' that replaces it."
+  (when-let* ((format (office-reader-preview-format-of file)))
+    (or (plist-get (alist-get format office-reader-formats) :backend) format)))
+
 (defun office-reader-preview-image-file-p (file)
   "Non-nil when FILE is a plain image Emacs can show."
   (and (string-match-p (image-file-name-regexp) file)
@@ -78,11 +83,14 @@
 (defun office-reader-preview-open (file)
   "Open FILE with its module and return (FORMAT . DOC).
 Signal a `user-error' when the format's Lisp or module is missing."
-  (let* ((format (or (office-reader-preview-format-of file)
-                     (user-error "%s is not an office-reader document" (file-name-nondirectory file))))
-         (library (plist-get (alist-get format office-reader-formats) :library)))
+  (let* ((registered (or (office-reader-preview-format-of file)
+                         (user-error "%s is not an office-reader document" (file-name-nondirectory file))))
+         (entry (alist-get registered office-reader-formats))
+         (library (plist-get entry :library))
+         ;; A format may be shown by another one's engine (AZW4 is a PDF).
+         (format (or (plist-get entry :backend) registered)))
     (unless (or (null library) (require (intern library) nil t))
-      (user-error "Library %s of the %s format is missing" library format))
+      (user-error "Library %s of the %s format is missing" library registered))
     (office-reader-require-module format)
     (cons format (office-reader-backend-open format (file-truename file) nil))))
 

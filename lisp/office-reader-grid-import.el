@@ -29,6 +29,7 @@
 (require 'calendar)
 (require 'office-reader-core)
 (require 'office-reader-formats)
+(require 'office-reader-jobs)
 
 (declare-function office-reader-require-module "office-reader")
 (declare-function office-reader-grid-dyn-new "office-reader-grid-dyn")
@@ -349,16 +350,20 @@ One engine command, so one undo step.  Return the engine result."
     (office-reader--require-editing)
     (office-reader-execute "range.setValues" (list :range cell :values matrix :parse t))))
 
-(defun office-reader-grid-import-into-new-workbook (file matrix)
-  "Write MATRIX into a new workbook saved as FILE and visit it."
+(defun office-reader-grid-import--write-new-workbook (file matrix)
+  "Write MATRIX into a new workbook saved as FILE."
   (office-reader-grid-import--check-size matrix)
   (office-reader-require-module 'grid)
   (let ((doc (office-reader-grid-dyn-new)))
     (office-reader-grid-dyn-execute
      doc "range.setValues"
      (json-serialize (list :range "A1" :values matrix :parse t)))
-    (office-reader-grid-dyn-save doc file "xlsx")
-    (find-file file)))
+    (office-reader-grid-dyn-save doc file "xlsx")))
+
+(defun office-reader-grid-import-into-new-workbook (file matrix)
+  "Write MATRIX into a new workbook saved as FILE and visit it."
+  (office-reader-grid-import--write-new-workbook file matrix)
+  (find-file file))
 
 ;;;; The wizard buffer
 
@@ -511,27 +516,103 @@ Keys: :encoding :delimiter :consecutive :qualifier :header :skip :default-format
          (formats (assq-delete-all column (copy-sequence (plist-get settings :formats)))))
     (office-reader-grid-import-set :formats (if format (cons (cons column format) formats) formats))))
 
+(defun office-reader-grid-import--child-form (text-file settings target out)
+  "The form a child Emacs evaluates to build the matrix of TEXT-FILE under SETTINGS.
+TARGET `sheet' leaves the matrix as JSON in OUT, `workbook' a new workbook
+saved as OUT.  The value is (ROWS . COLUMNS)."
+  `(progn
+     (require 'office-reader-grid-import)
+     (let* ((text (with-temp-buffer
+                    (let ((coding-system-for-read 'utf-8-unix))
+                      (insert-file-contents ,text-file))
+                    (buffer-string)))
+            (matrix (office-reader-grid-import-matrix text ',settings)))
+       (when (zerop (length matrix))
+         (user-error "The file has no rows to import"))
+       ,(if (eq target 'sheet)
+            `(progn
+               (office-reader-grid-import--check-size matrix)
+               (let ((coding-system-for-write 'no-conversion))
+                 (write-region (json-serialize matrix) nil ,out nil 'silent)))
+          `(office-reader-grid-import--write-new-workbook ,out matrix))
+       (cons (length matrix) (length (aref matrix 0))))))
+
+(defun office-reader-grid-import--read-matrix (file)
+  "The matrix the child Emacs left as JSON in FILE."
+  (with-temp-buffer
+    (set-buffer-multibyte nil)
+    (insert-file-contents-literally file)
+    (json-parse-string (buffer-string) :object-type 'plist :array-type 'array
+                       :null-object :null :false-object :false)))
+
+(defun office-reader-grid-import--finish-in-background (state settings wizard)
+  "Import STATE's text under SETTINGS in a child Emacs; close WIZARD on success.
+Parsing and converting a large file takes tens of seconds, so a child does it;
+this Emacs only reads the result into the engine."
+  (when (office-reader-jobs-buffer-jobs wizard)
+    (user-error "This import is already running"))
+  (let* ((sheet (eq (plist-get state :target) 'sheet))
+         (dir (make-temp-file "office-reader-import-" t))
+         (text-file (expand-file-name "text" dir))
+         (out (if sheet (expand-file-name "matrix.json" dir) (plist-get state :output)))
+         (grid (plist-get state :grid))
+         (cell (plist-get state :cell)))
+    (let ((coding-system-for-write 'utf-8-unix))
+      (write-region (office-reader-grid-import--text state) nil text-file nil 'silent))
+    (let ((job (office-reader-jobs-run
+                (format "Import %s" (file-name-nondirectory (or (plist-get state :file) "text")))
+                (lambda (job)
+                  (office-reader-jobs-run-emacs
+                   job (office-reader-grid-import--child-form
+                        text-file settings (if sheet 'sheet 'workbook) out)))
+                :buffer wizard :file (and (not sheet) out)
+                :callback
+                (lambda (size)
+                  (unwind-protect
+                      (progn
+                        (if sheet
+                            (office-reader-grid-import-into-sheet
+                             grid cell (office-reader-grid-import--read-matrix out))
+                          (find-file out))
+                        (message "Imported %d rows × %d columns" (car size) (cdr size))
+                        (when (buffer-live-p wizard) (kill-buffer wizard)))
+                    (delete-directory dir t))))))
+      (setf (office-reader-job-cleanup-fn job)
+            (lambda ()
+              (unless (eq (office-reader-job-state job) 'done)
+                (delete-directory dir t))))
+      job)))
+
 (defun office-reader-grid-import-finish ()
-  "Import the text into the chosen target and close the wizard."
+  "Import the text into the chosen target and close the wizard.
+Run interactively, a child Emacs does the parsing and Emacs stays usable; the
+wizard closes when the import is done."
   (interactive)
   (let* ((state office-reader-grid-import--state)
          (settings (plist-put (copy-sequence (office-reader-grid-import-settings state))
                               :delimiter (or (plist-get (plist-get state :settings) :delimiter)
                                              (office-reader-grid-import-detect-delimiter
                                               (office-reader-grid-import--text state)))))
-         (matrix (office-reader-grid-import-matrix (office-reader-grid-import--text state) settings))
-         (wizard (current-buffer)))
-    (when (zerop (length matrix))
-      (user-error "The file has no rows to import"))
-    (if (eq (plist-get state :target) 'sheet)
-        (office-reader-grid-import-into-sheet (plist-get state :grid) (plist-get state :cell) matrix)
-      (when (and (file-exists-p (plist-get state :output))
-                 (not (y-or-n-p (format "%s exists; replace it? "
-                                        (abbreviate-file-name (plist-get state :output))))))
-        (user-error "Not imported"))
-      (office-reader-grid-import-into-new-workbook (plist-get state :output) matrix))
-    (message "Imported %d rows × %d columns" (length matrix) (length (aref matrix 0)))
-    (when (buffer-live-p wizard) (kill-buffer wizard))))
+         (wizard (current-buffer))
+         (sheet (eq (plist-get state :target) 'sheet)))
+    (when (and (not sheet)
+               (file-exists-p (plist-get state :output))
+               (not (y-or-n-p (format "%s exists; replace it? "
+                                      (abbreviate-file-name (plist-get state :output))))))
+      (user-error "Not imported"))
+    (if (and (called-interactively-p 'any)
+             office-reader-async-save
+             (not noninteractive)
+             (not office-reader-synchronous))
+        (office-reader-grid-import--finish-in-background state settings wizard)
+      (let ((matrix (office-reader-grid-import-matrix (office-reader-grid-import--text state) settings)))
+        (when (zerop (length matrix))
+          (user-error "The file has no rows to import"))
+        (if sheet
+            (office-reader-grid-import-into-sheet (plist-get state :grid) (plist-get state :cell) matrix)
+          (office-reader-grid-import-into-new-workbook (plist-get state :output) matrix))
+        (message "Imported %d rows × %d columns" (length matrix) (length (aref matrix 0)))
+        (when (buffer-live-p wizard) (kill-buffer wizard))))))
 
 (defun office-reader-grid-import-cancel ()
   "Close the wizard without importing."

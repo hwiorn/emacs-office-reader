@@ -55,6 +55,9 @@
 (declare-function office-reader-run-command "office-reader-commands")
 (declare-function office-reader-grid-dyn-charts "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-save "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-save-copy-async "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-save-async "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-save-commit "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-modified-p "office-reader-grid-dyn")
 
 (defcustom office-reader-grid-formula-bar t
@@ -131,6 +134,14 @@ nil follows Excel, where Enter moves to the next cell."
   (office-reader-grid-dyn-modified-p doc))
 (cl-defmethod office-reader-backend-save ((_ (eql grid)) doc file save-format)
   (office-reader-grid-dyn-save doc (expand-file-name file) save-format))
+(cl-defmethod office-reader-backend-async-save-p ((_ (eql grid)) file)
+  (member (downcase (or (file-name-extension file) "")) '("xlsx" "csv")))
+(cl-defmethod office-reader-backend-snapshot-async ((_ (eql grid)) doc file)
+  (let ((copy (concat (file-name-sans-extension file) ".xlsx")))
+    (cons (office-reader-grid-dyn-save-copy-async doc copy) copy)))
+(cl-defmethod office-reader-backend-save-async ((_ (eql grid)) doc file save-format)
+  (when-let* ((id (office-reader-grid-dyn-save-async doc (expand-file-name file) save-format)))
+    (cons id (lambda () (office-reader-grid-dyn-save-commit doc id)))))
 (cl-defmethod office-reader-backend-editable-p ((_ (eql grid)) _doc)
   (not (and buffer-file-name
             (member (downcase (or (file-name-extension buffer-file-name) ""))

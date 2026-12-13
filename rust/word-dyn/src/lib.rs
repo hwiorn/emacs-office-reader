@@ -382,6 +382,33 @@ fn modified_p(doc: &Doc) -> Result<bool> {
     with_ref(doc, |d| Ok(d.modified()))
 }
 
+office_common::job_defuns!();
+
+/// Start saving DOC to PATH on a worker thread and return the job id; nil when the format needs
+/// the engine's own save (use `office-reader-word-dyn-save`).  The document is snapshotted
+/// here, so edits made while the job runs are not in the file and leave DOC modified.
+#[defun]
+fn save_async(doc: &Doc, path: String) -> Result<Option<i64>> {
+    let snapshot = with_mut(doc, |d| d.begin_save(FsPath::new(&path)))?;
+    Ok(snapshot.map(|snapshot| {
+        office_common::job::spawn(move |ctx| {
+            snapshot.write(ctx)?;
+            Ok(snapshot)
+        }) as i64
+    }))
+}
+
+/// Collect the finished job ID of `save-async` and mark DOC saved at its snapshot.  Signals the
+/// job's error when it failed or was cancelled.
+#[defun]
+fn save_commit(doc: &Doc, id: i64) -> Result<()> {
+    let snapshot = office_common::job::take::<word::SaveSnapshot>(id as u64).map_err(emacs::Error::msg)?;
+    with_mut(doc, |d| {
+        d.finish_save(snapshot);
+        Ok(())
+    })
+}
+
 /// Save DOC to PATH (`.docx` writes Word) and make PATH its file.
 #[defun]
 fn save(doc: &Doc, path: String) -> Result<()> {

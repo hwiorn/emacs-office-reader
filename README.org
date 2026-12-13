@@ -9,11 +9,14 @@ document engine:
 | HWP / HWPX                   | =office-reader-hwp-mode=   | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2                                    | =office-reader-hwp-dyn=  | on the page; saves HWP or HWPX                             |
 | PDF                          | =office-reader-pdf-mode=   | [[https://github.com/hwiorn/pdfcraft/tree/office-reader][pdfcraft]] (fork with Korean text editing patches) | =office-reader-pdf-dyn=  | text (incl. existing Korean), annotations, forms, pages    |
 | EPUB 2/3, KEPUB              | =office-reader-epub-mode=  | [[https://crates.io/crates/rbook][rbook]] + own CFI/archive code                  | =office-reader-epub-dyn= | XHTML source with live preview; metadata, chapters, assets |
+| MOBI, PRC, AZW, AZW3 (KF8), FB2, FB2.zip | =office-reader-epub-mode= | [[https://crates.io/crates/boko][boko]] (Kindle) and an own FB2 converter, then the EPUB code | =office-reader-epub-dyn= | read-only; Save As EPUB gives a book that edits |
+| AZW4 (Kindle Print Replica)  | =office-reader-azw4-mode=  | the PDF inside, shown by the PDF code           | =office-reader-pdf-dyn=  | read-only; Save As PDF writes the PDF out                  |
 | XLSX, XLSM, CSV, TSV         | =office-reader-grid-mode=  | [[https://github.com/storytold/gridcraft][gridcraft]]                                      | =office-reader-grid-dyn= | spreadsheet: cells, formulas, rows/columns, formats        |
 | PPTX                         | =office-reader-deck-mode=  | [[https://github.com/storytold/deckcraft][deckcraft]]                                      | =office-reader-deck-dyn= | shapes with the mouse, slide text, notes, slide order      |
 | DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
 | PSD, PSB, PCRAFT, ORA, TIFF, PNG, JPEG and other images | =office-reader-photo-mode= | [[https://github.com/storytold/photocraft][photocraft]] | =office-reader-photo-dyn= | layers, selections, brush, crop, adjustments, filters |
 | CBZ, CBT, CB7, CBR, CBA      | =office-reader-comic-mode= | own code on the zip, tar, sevenz-rust2, rars and unarc-rs crates | =office-reader-comic-dyn= | pages (reorder, insert, replace, cover, rotate, crop), ComicInfo; CBZ, CBT and CB7 save in place |
+| DjVu (view only)             | =office-reader-djvu-mode=  | [[https://crates.io/crates/djvu-rs][djvu-rs]] 1.0.0-rc.2                            | =office-reader-djvu-dyn= | none: paging, zoom, rotation, OCR text search and copy, outline, thumbnails; export pages as PNG |
 
 XLS, XLSB, ODS, PPT, PPS and DOC open read-only (save as the modern format
 with =C-x C-w=).
@@ -308,6 +311,34 @@ or resources encrypted by anything but font obfuscation fails to open with
 "DRM-protected (scheme); office-reader does not remove DRM".  Only DRM-free
 books can be read.
 
+*** Kindle and FictionBook books
+
+=.mobi=, =.prc=, =.azw=, =.azw3= (=.kf8=), =.fb2= and =.fb2.zip= open in the EPUB
+mode: the file is converted to an EPUB in memory (Kindle books by the pure-Rust
+[[https://crates.io/crates/boko][boko]] crate, GPL-3.0-or-later, pinned at 0.6.0; FictionBook by an own converter),
+so reading, search, the table of contents, footnote popups, the saved position, bookmarks
+and annotations work as for any EPUB.  The converted book is *read-only*: editing, saving in
+place and saving under another extension are refused with a hint; =C-x C-w= (Save As) to a
+name ending in =.epub= writes an EPUB 3 package and the buffer continues as that editable
+book.  Dired's convert action offers the same.
+
+What the conversion fixes: the numbered table of contents of a Mobipocket book, a flat list in
+which the numerals of every part sit side by side (243 top-level entries for one book), becomes
+a tree under the part titles; contents entries and links to anchors the KF8 conversion lost
+point at their chapter; Mobipocket's HTML is repaired into XHTML.  FictionBook sections become
+chapters (titled sub-sections are nested contents entries), the notes body becomes
+popup footnotes, =binary= elements become images and the cover, and poems, epigraphs,
+citations, tables, styles, sub/superscripts and links are kept.
+
+Kindle books that cannot be read are refused by name and never decrypted: a Mobipocket book
+with an encryption field (=DRM-protected (Mobipocket encryption); office-reader does not
+remove DRM=), a DRMION wrapper or a Topaz (=.tpz=, =.azw1=) book, which is always protected; KFX
+(=.kfx=, =.kpf=, =.azw8=, or KFX in a =.azw=) says =KFX is not supported; convert it to EPUB or
+AZW3 first=.  A =.azw= file is recognised by its header, whatever it holds.
+
+=.azw4= (Kindle Print Replica) is a PDF inside the Kindle container: it opens in the PDF
+mode (read-only), and Save As PDF writes the PDF out.  An encrypted one is refused.
+
 ** Comic books
 
 CBZ (zip), CBT (tar), CB7 (7-Zip), CBR (RAR 2 to 5) and CBA (ACE) open in
@@ -355,6 +386,36 @@ written beside the original and renamed over it, so a failed write keeps the ori
 CBR and CBA cannot be written, so =C-x C-s= says so and =C-x C-w= (Save As)
 offers CBZ, CB7 and CBT; the edits made so far go into the copy.  Export
 writes the original page images, numbered, for a page range.
+
+** DjVu
+
+=.djvu= and =.djv= files open in =office-reader-djvu-mode=, a view-only page
+viewer (nothing edits or saves DjVu; =C-x C-q= says so).  Pages are rendered by
+djvu-rs (JB2 text masks, IW44 backgrounds) with Lanczos resampling and cached
+per zoom.  The fit (width by default) follows every page; the last page read
+returns with =office-reader-saveplace-mode=.
+
+| Keys                                   | Action                                                                          |
+|----------------------------------------+---------------------------------------------------------------------------------|
+| =n= =p= =SPC= =DEL= =<= =>= =G=        | next, previous, scroll then turn, first, last page, go to page                  |
+| =a=, =w=, =H=                          | cycle the fit (width, height, page, original), fit width, fit page              |
+| =+= =-= =0=, =C-wheel=                 | zoom, original size                                                             |
+| =l= =r=, =I=                           | rotate left, right; dark pages                                                  |
+| =s=, =o=                               | thumbnails (click or =RET= shows a page), outline                               |
+| =C-s= =C-r=, =M-n= =M-p=, =S=          | find in the text layer (all matches highlighted), next, previous, list matches  |
+| mouse drag, =M-w=                      | select words on the page, copy them (without a selection: the page text)        |
+| =t=, =C-c C-w=                         | image/text view, copy the page text                                             |
+| =C-m=, =M=, =C-x r b=                  | bookmark this page, list this document's bookmarks, any Emacs bookmark          |
+| =i=, =f=, =h=, =C=, =q=                | document info, full screen, tool strip, options, quit                           |
+
+Search, text view and copy need an OCR text layer; a scan without one still
+pages, zooms and exports.  The outline comes from the file's NAVM bookmarks
+(a link to =#N= or to a page's name; other targets are left out).  Export
+(=M-x office-reader-export=, File menu) writes the pages as =BASE-N.png= at a chosen DPI
+(150 by default; a DjVu scan is usually 300 to 600 dpi) for a page range, or the
+text layer as a text file.  The key table of every command is in
+docs/command-map/djvu.org.  Tested with a 28-page 500 dpi scan with OCR text
+and a three-page colour document (test/fixtures/djvu).
 
 ** Org export
 
@@ -503,6 +564,42 @@ printer through =lpr-command=, =lpr-switches= and =printer-name= (copies use
 =-n= for lp and =-#= for lpr).  An EPUB's text goes through =lpr-region=.  A
 prefix argument also asks the PDF options (which sheets, which slide layout).
 =M-x office-reader-print-preview= opens the same PDF.
+
+** Saving and exporting without freezing Emacs
+
+Saving, Save As, exporting, printing and importing run as background jobs
+when you use them from a live Emacs, so you can keep reading and editing.
+
+- =C-x C-s= and =write-file= on Word, Excel, CSV and PowerPoint documents
+  return at once.  The engine takes a snapshot, a worker thread encodes it
+  and writes a temporary file beside the original, then renames it, so a
+  failed or cancelled save keeps the old file.  The buffer is marked saved
+  only when the job succeeds, and stays modified if you edited meanwhile (the
+  file has the text as it was when you pressed save).  A second save of the
+  same file waits for the first.  HWP, PDF and EPUB keep saving as before.
+- =office-reader-save-as=, =office-reader-export=, =office-reader-print=,
+  =office-reader-print-preview=, the text import wizard (=RET=), Org export
+  (=office-reader-org-export-to-file=, the Org export menu), Org template
+  generation (also after a save with =office-reader-org-template-auto-mode=)
+  and the dired commands (convert, page images, print, Org export, template
+  merge) start a job.  Work the engine does inside its session runs in a child
+  =emacs --batch= that reads the document from disk, or from a scratch copy of
+  your unsaved state, and inherits the =office-reader-*=, =org-export-*= and
+  printer settings you customized (=office-reader-jobs-child-variables=).
+- The mode line of the buffer shows the job (spinner, name, percentage).
+  =M-x office-reader-jobs-list= lists the jobs with their progress and elapsed
+  time (=c= cancels, =RET= visits the document); =M-x office-reader-jobs-cancel=
+  cancels the job of the current buffer.  Emacs asks before it is killed, or a
+  buffer is killed, while a job runs.  =office-reader-jobs-notify= chooses
+  the finish message (echo area, desktop notification, failures only).
+- =office-reader-async-save= (default =t=) turns the background saving off.
+  Batch Emacs, calls from Lisp (=office-reader-formats-save=, =office-reader-save=
+  outside =save-buffer=, =office-reader-dired-convert= and the others), the
+  command line tool and the automation API are always synchronous; bind
+  =office-reader-synchronous= to =t= to make =save-buffer= wait too.
+
+docs/specs/2026-12-13-async-jobs-design.md has the measurements and the
+limits.
 
 ** Dired, image-dired, previews and images
 

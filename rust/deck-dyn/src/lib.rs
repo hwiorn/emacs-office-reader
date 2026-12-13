@@ -9,6 +9,8 @@ mod odp;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_async_save;
+#[cfg(test)]
 mod tests_upstream;
 #[cfg(test)]
 mod upstream;
@@ -338,6 +340,30 @@ fn redo(doc: &mut Deck) -> Result<bool> {
 #[defun]
 fn modified_p(doc: &mut Deck) -> Result<bool> {
     with(doc, |d| d.modified_p())
+}
+
+office_common::job_defuns!();
+
+/// Start saving DOC to PATH on a worker thread and return the job id; nil when the format needs
+/// the engine's own save (use `office-reader-deck-dyn-save`).  DOC is snapshotted here, so
+/// edits made while the job runs are not in the file and leave DOC modified.
+#[defun]
+fn save_async(doc: &mut Deck, path: String) -> Result<Option<i64>> {
+    let snapshot = with(doc, |d| d.begin_save(&path))?;
+    Ok(snapshot.map(|snapshot| {
+        office_common::job::spawn(move |ctx| {
+            snapshot.write(ctx)?;
+            Ok(snapshot)
+        }) as i64
+    }))
+}
+
+/// Collect the finished job ID of `save-async` and mark DOC saved at its snapshot.  Signals the
+/// job's error when it failed or was cancelled.
+#[defun]
+fn save_commit(doc: &mut Deck, id: i64) -> Result<()> {
+    let snapshot = office_common::job::take::<deck::SaveSnapshot>(id as u64).map_err(emacs::Error::msg)?;
+    with(doc, |d| d.finish_save(snapshot))
 }
 
 /// Save DOC to PATH as PPTX.

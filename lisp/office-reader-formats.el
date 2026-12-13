@@ -26,6 +26,7 @@
 (require 'subr-x)
 (require 'json)
 (require 'office-reader-core)
+(require 'office-reader-jobs)
 
 (declare-function office-reader-require-module "office-reader")
 (declare-function office-reader-hwp-dyn-execute "office-reader-hwp-dyn")
@@ -46,11 +47,16 @@
 (declare-function office-reader-deck-dyn-save-odp "office-reader-deck-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-chapter-xhtml "office-reader-epub-dyn")
+(declare-function office-reader-azw4--extract "office-reader-azw4")
+(defvar office-reader-azw4--source)
 (declare-function office-reader-comic-dyn-save-as "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-data "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-name "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-count "office-reader-comic-dyn")
 (declare-function office-reader-comic--refresh-info "office-reader-comic")
+(declare-function office-reader-djvu-dyn-render "office-reader-djvu-dyn")
+(declare-function office-reader-djvu-dyn-page-text "office-reader-djvu-dyn")
+(declare-function office-reader-djvu-dyn-info "office-reader-djvu-dyn")
 (defvar shr-use-fonts)
 (defvar shr-inhibit-images)
 (defvar shr-width)
@@ -250,9 +256,10 @@ the keyword `:false' stands for JSON false."
            collect key
            collect (plist-get opt :default)))
 
-(defun office-reader-save-format-write (entry file &optional options)
-  "Write the current document through ENTRY to FILE with OPTIONS.
-Return the list of files written.  Run in the document's buffer."
+(defun office-reader-save-format-check (entry file options)
+  "Check that ENTRY can write the current document to FILE; return OPTIONS merged
+with the entry's defaults.  Signal a `user-error' when the entry belongs to
+another format, a required option is blank or FILE's folder is missing."
   (office-reader--require-doc)
   (unless (eq (office-reader-save-format-format entry) office-reader-format)
     (user-error "%s writes %s documents, not %s"
@@ -267,14 +274,20 @@ Return the list of files written.  Run in the document's buffer."
     (let ((dir (file-name-directory (expand-file-name file))))
       (unless (file-directory-p dir)
         (user-error "No folder %s" dir)))
-    (let ((files (funcall (office-reader-save-format-writer entry)
-                          (expand-file-name file) merged)))
-      (unless files
-        (error "office-reader: %s wrote no file" (office-reader-save-format-id entry)))
-      (dolist (f files)
-        (unless (file-exists-p f)
-          (error "office-reader: %s did not write %s" (office-reader-save-format-id entry) f)))
-      files)))
+    merged))
+
+(defun office-reader-save-format-write (entry file &optional options)
+  "Write the current document through ENTRY to FILE with OPTIONS.
+Return the list of files written.  Run in the document's buffer."
+  (let* ((merged (office-reader-save-format-check entry file options))
+         (files (funcall (office-reader-save-format-writer entry)
+                         (expand-file-name file) merged)))
+    (unless files
+      (error "office-reader: %s wrote no file" (office-reader-save-format-id entry)))
+    (dolist (f files)
+      (unless (file-exists-p f)
+        (error "office-reader: %s did not write %s" (office-reader-save-format-id entry) f)))
+    files))
 
 (defun office-reader-formats--with-extension (entry file)
   "FILE, with ENTRY's first extension added when it ends in none of them."
@@ -300,6 +313,105 @@ An entry that visits leaves the buffer visiting FILE.  Return the files written.
     (when (office-reader-save-format-visits entry)
       (office-reader-formats--rebind file))
     files))
+
+;;;; Background writing
+
+(defun office-reader-formats--async-plan (entry file options)
+  "How the interactive write of ENTRY to FILE can run in the background, or nil.
+`native' when the engine saves a snapshot on a worker thread (an entry that
+leaves the buffer visiting FILE); `file' when a child Emacs can read the
+document from disk because the buffer holds no unsaved change; `snapshot' when
+the engine can first save the unsaved state to a scratch copy for the child."
+  (and office-reader-async-save
+       (not noninteractive)
+       (not office-reader-synchronous)
+       (null office-reader--password)
+       buffer-file-name
+       (office-reader-jobs-printable-p options)
+       (if (office-reader-save-format-visits entry)
+           (and (office-reader-backend-async-save-p office-reader-format file) 'native)
+         (cond ((and (not (buffer-modified-p)) (file-exists-p buffer-file-name)) 'file)
+               ((office-reader-backend-async-save-p office-reader-format buffer-file-name)
+                'snapshot)))))
+
+(defun office-reader-formats--child-form (entry source file options)
+  "The form a child Emacs evaluates to write SOURCE through ENTRY to FILE."
+  `(progn
+     (require 'office-reader)
+     (with-current-buffer (find-file-noselect ,source)
+       (office-reader-save-format-write
+        (office-reader-save-format-get ',(office-reader-save-format-id entry))
+        ,file ',options))))
+
+(defun office-reader-formats--run-child (job entry source file options)
+  "Start the child Emacs of JOB that writes SOURCE through ENTRY to FILE."
+  (office-reader-jobs-run-emacs
+   job (office-reader-formats--child-form entry source file options)))
+
+(defun office-reader-formats--snapshot-then (job buffer entry file options)
+  "Save BUFFER's unsaved state to a scratch copy on a worker, then run the child.
+The scratch copy keeps the document's own file name inside a private folder."
+  (let* ((dir (make-temp-file "office-reader-snapshot-" t))
+         (copy (expand-file-name (file-name-nondirectory (buffer-local-value 'buffer-file-name buffer))
+                                 dir))
+         (format (buffer-local-value 'office-reader-format buffer))
+         (doc (buffer-local-value 'office-reader--doc buffer))
+         (started (office-reader-backend-snapshot-async format doc copy)))
+    (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
+    (unless started
+      (error "office-reader: %s cannot be saved in the background" format))
+    (office-reader-jobs-attach
+     job format (car started) nil
+     (lambda (job) (office-reader-formats--run-child job entry (cdr started) file options)))))
+
+(defun office-reader-formats--native-then (job buffer file)
+  "Save BUFFER's document to FILE on a worker and leave the buffer visiting it."
+  (let* ((format (buffer-local-value 'office-reader-format buffer))
+         (doc (buffer-local-value 'office-reader--doc buffer))
+         (started (office-reader-backend-save-async
+                   format doc file (office-reader-backend-save-format format file))))
+    (unless started
+      (error "office-reader: %s cannot be saved in the background" format))
+    (office-reader-jobs-attach
+     job format (car started)
+     (lambda (_job)
+       (funcall (cdr started))
+       (with-current-buffer buffer
+         (let ((change-major-mode-with-file-name nil))
+           (set-visited-file-name file t t))
+         (office-reader--saved buffer (file-truename file) doc format))))))
+
+(defun office-reader-formats-save-async (id file &optional options callback errback)
+  "Write the current document as registry entry ID to FILE without blocking Emacs.
+OPTIONS is as for `office-reader-formats-save'.  CALLBACK is called with the
+list of files written, ERRBACK with the error message.  Return the job, or nil
+when this entry or document cannot run in the background; the write then
+happens at once (and CALLBACK is called before this returns).
+
+The engine snapshots the document here, on the main thread.  A format whose
+Save As is its own save (DOCX, XLSX, PPTX) is written by a worker thread; any
+other entry runs in a child Emacs that reads the document from disk, or from a
+scratch copy of the unsaved state."
+  (let* ((entry (office-reader-save-format-get id))
+         (file (office-reader-formats--with-extension entry (expand-file-name file)))
+         (plan (office-reader-formats--async-plan entry file options))
+         (buffer (current-buffer)))
+    (if (null plan)
+        (let ((files (office-reader-formats-save id file options)))
+          (when callback (funcall callback files))
+          nil)
+      (office-reader--require-doc)
+      (office-reader-save-format-check entry file options)
+      (office-reader-jobs-run
+       (format "%s: %s" (office-reader-save-format-name entry) (file-name-nondirectory file))
+       (lambda (job)
+         (pcase plan
+           ('native (office-reader-formats--native-then job buffer file))
+           ('file (office-reader-formats--run-child job entry buffer-file-name file options))
+           ('snapshot (office-reader-formats--snapshot-then job buffer entry file options))))
+       :key file :buffer buffer :file file
+       :callback (lambda (result) (when callback (funcall callback (if (eq plan 'native) (list file) result))))
+       :errback (lambda (message _job) (when errback (funcall errback message)))))))
 
 ;;;; Prompts
 
@@ -394,16 +506,21 @@ An entry that visits leaves the buffer visiting FILE.  Return the files written.
                (format "%d files, from %s" (length files) (abbreviate-file-name (car files)))
              (abbreviate-file-name (or (car files) "nothing written")))))
 
-(defun office-reader-formats--command (kind id file options)
-  "Shared body of the two commands: write as ID (a symbol, or nil to ask)."
-  (let ((entry (if id (office-reader-save-format-get id)
-                 (office-reader-formats--read-entry kind "Format: "))))
-    (office-reader-formats--report
-     entry
-     (office-reader-formats-save (office-reader-save-format-id entry)
-                                 (or file (office-reader-formats--read-file entry))
-                                 (if (or options id) options
-                                   (office-reader-formats--read-options entry))))))
+(defun office-reader-formats--command (kind id file options interactive)
+  "Shared body of the two commands: write as ID (a symbol, or nil to ask).
+INTERACTIVE non-nil lets the write run in the background; a call from Lisp
+returns after the file is written."
+  (let* ((entry (if id (office-reader-save-format-get id)
+                  (office-reader-formats--read-entry kind "Format: ")))
+         (file (or file (office-reader-formats--read-file entry)))
+         (options (if (or options id) options
+                    (office-reader-formats--read-options entry))))
+    (if interactive
+        (office-reader-formats-save-async
+         (office-reader-save-format-id entry) file options
+         (lambda (files) (office-reader-formats--report entry files)))
+      (office-reader-formats--report
+       entry (office-reader-formats-save (office-reader-save-format-id entry) file options)))))
 
 ;;;###autoload
 (defun office-reader-save-as (&optional id file options)
@@ -414,7 +531,7 @@ ID, FILE and OPTIONS (a plist keyed by the option keys) make it
 non-interactive.  Formats marked as copies leave this buffer on its own
 file; the others leave it visiting the new one."
   (interactive)
-  (office-reader-formats--command 'save id file options))
+  (office-reader-formats--command 'save id file options (called-interactively-p 'any)))
 
 ;;;###autoload
 (defun office-reader-export (&optional id file options)
@@ -424,7 +541,7 @@ the format, answer its options (page range, DPI, ...) and name the file; a
 format that writes one file per page or slide takes a base name and adds
 -N.  ID, FILE and OPTIONS make it non-interactive."
   (interactive)
-  (office-reader-formats--command 'export id file options))
+  (office-reader-formats--command 'export id file options (called-interactively-p 'any)))
 
 ;;;; Shared engine helpers
 
@@ -542,10 +659,13 @@ Edits made to the copy never reach the buffer's document."
 ;;;; PDF
 
 (defun office-reader-formats--pdf-save (file options)
-  "Save the PDF to FILE: the engine appends or rewrites as :mode says."
-  (office-reader-pdf-dyn-save office-reader--doc file
-                              (pcase (plist-get options :mode)
-                                ('incremental t) ('full 'full) (_ nil)))
+  "Save the PDF to FILE: the engine appends or rewrites as :mode says.
+A Kindle Print Replica book (AZW4) is read-only: its PDF is written out as it is."
+  (if office-reader-azw4--source
+      (office-reader-azw4--extract office-reader-azw4--source file)
+    (office-reader-pdf-dyn-save office-reader--doc file
+                                (pcase (plist-get options :mode)
+                                  ('incremental t) ('full 'full) (_ nil))))
   (list file))
 
 (defun office-reader-formats--pdf-copy (file _options)
@@ -872,6 +992,47 @@ Printing, changes and copying limits apply when a permissions password is given.
  :options (list office-reader-formats--pages-option)
  :writer #'office-reader-formats--comic-images)
 
+;;;; DjVu
+
+(defun office-reader-formats--djvu-images (file options)
+  "Write the selected pages as PNG images at the DPI of OPTIONS to BASE-N.png beside FILE."
+  (let* ((doc office-reader--doc)
+         (dpi (plist-get options :dpi))
+         (page-info (plist-get (json-parse-string (office-reader-djvu-dyn-info doc)
+                                                  :object-type 'plist :array-type 'list)
+                               :pageInfo)))
+    (mapcar (lambda (n)
+              (let ((target (office-reader-formats--numbered file n))
+                    (page-dpi (plist-get (nth (1- n) page-info) :dpi)))
+                (office-reader-formats-write-bytes
+                 (office-reader-djvu-dyn-render doc (1- n) (/ (float dpi) page-dpi) 0 nil)
+                 target)
+                target))
+            (office-reader-formats-parse-pages (plist-get options :pages)
+                                               (office-reader-page-count)))))
+
+(defun office-reader-formats--djvu-text (file options)
+  "Write the text layer of the selected pages to FILE, pages apart by a form feed."
+  (office-reader-formats--write-text-with-options
+   (mapconcat (lambda (n) (office-reader-djvu-dyn-page-text office-reader--doc (1- n)))
+              (office-reader-formats-parse-pages (plist-get options :pages) (office-reader-page-count))
+              "\f")
+   file options))
+
+(office-reader-register-save-format
+ :id 'djvu-png :format 'djvu :output 'numbered :extensions '("png")
+ :label '("쪽별 PNG 이미지" . "PNG image per page")
+ :description '("파일 이름 뒤에 -번호를 붙입니다" . "numbered -N")
+ :options (list office-reader-formats--dpi-option office-reader-formats--pages-option)
+ :writer #'office-reader-formats--djvu-images)
+
+(office-reader-register-save-format
+ :id 'djvu-text :format 'djvu :extensions '("txt")
+ :label '("텍스트" . "Plain text")
+ :description '("OCR 텍스트 층, 쪽 사이는 폼 피드" . "the OCR text layer, pages separated by form feeds")
+ :options (append (list office-reader-formats--pages-option) (office-reader-formats--text-options))
+ :writer #'office-reader-formats--djvu-text)
+
 ;;;; Grid
 
 (defun office-reader-formats--grid-save-xlsx (file _options)
@@ -1145,12 +1306,12 @@ The engine cannot open ODP, so the buffer stays on its own file."
 (defun office-reader-formats-export-hwp-html ()
   "Export a copy of the HWP document as HTML (asks for the file name)."
   (interactive)
-  (office-reader-formats--command 'export 'hwp-html nil nil))
+  (office-reader-formats--command 'export 'hwp-html nil nil (called-interactively-p 'any)))
 
 (defun office-reader-formats-export-hwp-pdf ()
   "Export a copy of the HWP document as PDF (asks for the file name)."
   (interactive)
-  (office-reader-formats--command 'export 'hwp-pdf nil nil))
+  (office-reader-formats--command 'export 'hwp-pdf nil nil (called-interactively-p 'any)))
 
 ;;;; Photo
 

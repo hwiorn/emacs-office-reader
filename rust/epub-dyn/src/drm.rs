@@ -3,6 +3,7 @@
 //! a `rights.xml` license (Adobe ADEPT, Kobo) and `encryption.xml` entries
 //! whose algorithm is not one of the two font-obfuscation ones.
 
+use crate::convert;
 use crate::store::Store;
 use crate::xml::Document;
 use std::path::Path;
@@ -24,7 +25,7 @@ pub struct Drm {
 
 impl Drm {
     pub fn message(&self) -> String {
-        format!("DRM-protected ({}); office-reader does not remove DRM", self.scheme)
+        office_common::kindle::drm_message(&self.scheme)
     }
 }
 
@@ -71,9 +72,13 @@ pub fn detect(store: &Store) -> Option<Drm> {
     None
 }
 
-/// The refusal message for the book at `path`, `None` when it is not DRM-protected.
+/// The refusal message for the book at `path`, `None` when it is not refused by name: DRM of
+/// any scheme, KFX, Topaz or a print replica.
 pub fn refusal(path: &Path) -> Result<Option<String>, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    if let Some(message) = convert::refusal(&bytes) {
+        return Ok(Some(message));
+    }
     let store = Store::new(bytes.into())?;
     Ok(detect(&store).map(|drm| drm.message()))
 }
