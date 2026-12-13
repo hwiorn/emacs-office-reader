@@ -1,0 +1,26 @@
+[package]
+name = "office-reader-djvu-dyn"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Emacs dynamic module for viewing DjVu documents via djvu-rs"
+publish = false
+
+[lib]
+name = "office_reader_djvu_dyn"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+emacs = { version = "0.23", features = ["emacs-28"] }
+office-common = { path = "../office-common" }
+djvu-rs = "=1.0.0-rc.2"
+serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+debug = 0
+strip = true
