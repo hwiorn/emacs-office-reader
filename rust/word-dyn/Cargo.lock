@@ -2115,7 +2115,7 @@ dependencies = [
 
 [[package]]
 name = "office-common"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "emacs",
  "png",
@@ -2125,7 +2125,7 @@ dependencies = [
 
 [[package]]
 name = "office-reader-word-dyn"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "emacs",
  "office-common",

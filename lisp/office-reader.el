@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026  The emacs-office-reader authors
 ;; Author: hwiorn
 ;; URL: https://github.com/hwiorn/emacs-office-reader
-;; Version: 0.1.0
+;; Version: 0.2.0
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: files, docs, hwp, hwpx, office
 ;; SPDX-License-Identifier: GPL-3.0-or-later
@@ -62,7 +62,7 @@ Downloads go here.  nil means \"office-reader/\" in `user-emacs-directory'."
 nil uses the environment variable OFFICE_READER_GITHUB_TOKEN or GITHUB_TOKEN."
   :type '(choice (const nil) string))
 
-(defconst office-reader-version "0.1.0"
+(defconst office-reader-version "0.2.0"
   "Version of the emacs-office-reader package.")
 
 (defconst office-reader-lisp-directory
@@ -355,7 +355,8 @@ and addr2line).  The module itself is unchanged.  Return the folder."
   (require 'office-reader-annotate)
   (require 'office-reader-formats)
   (require 'office-reader-grid-import)
-  (require 'office-reader-print))
+  (require 'office-reader-print)
+  (require 'office-reader-dired-nav))
 
 ;;;###autoload
 (autoload 'office-reader-save-as "office-reader-formats" "Save the document in another format." t)
@@ -364,7 +365,17 @@ and addr2line).  The module itself is unchanged.  Return the folder."
 ;;;###autoload
 (autoload 'office-reader-print "office-reader-print" "Print the document." t)
 ;;;###autoload
+(autoload 'office-reader-preview-file "office-reader-preview" "Preview image spec (or text) of a file page.")
+;;;###autoload
+(autoload 'office-reader-preview-buffer "office-reader-preview" "Fill the preview buffer with a file page.")
+;;;###autoload
+(autoload 'office-reader-preview-display "office-reader-preview" "Show a file page in the preview window.")
+;;;###autoload
 (autoload 'office-reader-grid-import-text "office-reader-grid-import" "Import a CSV/TSV file." t)
 
 (provide 'office-reader)
+
+(with-eval-after-load 'dired (require 'office-reader-dired))
+(with-eval-after-load 'image-dired (require 'office-reader-image-dired))
+(with-eval-after-load 'image-mode (require 'office-reader-image))
 ;;; office-reader.el ends here
