@@ -33,7 +33,7 @@
   :prefix "office-reader-print-")
 
 (defconst office-reader-print--entries
-  '((hwp . hwp-pdf) (word . word-pdf) (grid . grid-pdf) (deck . deck-pdf) (pdf . pdf-copy))
+  '((hwp . hwp-pdf) (word . word-pdf) (grid . grid-pdf) (deck . deck-pdf) (pdf . pdf-copy) (photo . photo-pdf))
   "Registry entry that makes the print PDF of each format.")
 
 (defun office-reader-print--copies-switches (copies)

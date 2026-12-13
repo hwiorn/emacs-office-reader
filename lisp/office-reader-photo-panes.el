@@ -102,7 +102,6 @@
   "M-<up>" #'office-reader-photo-layers-raise
   "M-<down>" #'office-reader-photo-layers-lower
   "g" #'office-reader-photo-layers-refresh
-  "n" #'office-reader-photo-layers-new
   "q" #'quit-window)
 
 (define-derived-mode office-reader-photo-layers-mode special-mode "Layers"
@@ -282,7 +281,7 @@
             (row "Resolution" (format "%s ppi" (plist-get info :resolution)))
             (row "Layers" (length (plist-get info :layers)))
             (row "Selection" (if-let* ((b (plist-get info :selectionBounds)))
-                                 (format "%d,%d  %d x %d" (nth 0 b) (nth 1 b) (- (nth 2 b) (nth 0 b)) (- (nth 3 b) (nth 1 b)))
+                                 (format "%d,%d  %d x %d" (nth 0 b) (nth 1 b) (nth 2 b) (nth 3 b))
                                "none"))
             (when layer
               (insert "\n" (propertize "Active layer\n" 'face 'underline))
@@ -291,7 +290,7 @@
               (row "Opacity" (format "%d%%" (round (* 100 (or (plist-get layer :opacity) 1)))))
               (row "Blend" (plist-get layer :blend))
               (row "Bounds" (let ((b (plist-get layer :bounds)))
-                              (format "%d,%d  %d x %d" (nth 0 b) (nth 1 b) (- (nth 2 b) (nth 0 b)) (- (nth 3 b) (nth 1 b))))))
+                              (format "%d,%d  %d x %d" (nth 0 b) (nth 1 b) (nth 2 b) (nth 3 b)))))
             (insert "\n" (propertize "History\n" 'face 'underline))
             (let ((steps (plist-get info :history)))
               (cl-loop for step in steps for i from 1

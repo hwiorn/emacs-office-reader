@@ -263,7 +263,7 @@ Unlike `office-reader-execute' this does not refresh the buffer."
   (when-let* ((win (or window (office-reader-photo--window))))
     (let* ((edges (window-inside-pixel-edges win))
            (w (max 16 (- (nth 2 edges) (nth 0 edges))))
-           (h (max 16 (- (nth 3 edges) (nth 1 edges) (* 2 (default-line-height win))))))
+           (h (max 16 (- (nth 3 edges) (nth 1 edges) (* 2 (frame-char-height (window-frame win)))))))
       (if (memq (mod office-reader-photo--rotation 360) '(90 270))
           (cons h w)
         (cons w h)))))
@@ -317,29 +317,38 @@ Unlike `office-reader-execute' this does not refresh the buffer."
     (270 (cons (- lw y) x))
     (_ (cons x y))))
 
+(defun office-reader-photo--raster-point (sx sy &optional view)
+  "Image point (X . Y) of the point SX, SY of the rendered (rotated) raster of VIEW.
+VIEW is a plist like `office-reader-photo--view'; SX and SY are in raster pixels."
+  (let* ((view (or view office-reader-photo--view))
+         (l (office-reader-photo--unrotate sx sy (plist-get view :width) (plist-get view :height)))
+         (zoom (* (plist-get view :zoom) (plist-get view :backing))))
+    (cons (+ (plist-get view :x0) (/ (car l) zoom))
+          (+ (plist-get view :y0) (/ (cdr l) zoom)))))
+
 (defun office-reader-photo--point-at (event)
   "Image point (X . Y) under mouse EVENT, in pixels, or nil off the picture."
   (let* ((posn (event-start event))
-         (win (posn-window posn))
-         (view office-reader-photo--view))
-    (when (and (windowp win) view)
+         (win (posn-window posn)))
+    (when (and (windowp win) office-reader-photo--view)
       (let* ((origin (posn-x-y (posn-at-point (point-min) win)))
              (xy (posn-x-y posn)))
         (when (and origin xy)
-          (let* ((sx (* (- (car xy) (car origin)) (plist-get view :backing)))
-                 (sy (* (- (cdr xy) (cdr origin)) (plist-get view :backing)))
-                 (zoom (plist-get view :zoom))
-                 (l (office-reader-photo--unrotate sx sy (plist-get view :width)
-                                                   (plist-get view :height))))
-            (cons (+ (plist-get view :x0) (/ (car l) (* zoom (plist-get view :backing))))
-                  (+ (plist-get view :y0) (/ (cdr l) (* zoom (plist-get view :backing)))))))))))
+          (let ((backing (plist-get office-reader-photo--view :backing)))
+            (office-reader-photo--raster-point (* (- (car xy) (car origin)) backing)
+                                               (* (- (cdr xy) (cdr origin)) backing))))))))
 
 ;;;; Overlays and drawing
+
+(defun office-reader-photo--box-rect (box)
+  "The corners [X0 Y0 X1 Y1] of BOX, the engine's (X Y WIDTH HEIGHT) bounds."
+  (vector (float (nth 0 box)) (float (nth 1 box))
+          (float (+ (nth 0 box) (nth 2 box))) (float (+ (nth 1 box) (nth 3 box)))))
 
 (defun office-reader-photo--selection-shapes ()
   "Overlay shape of the engine's selection bounds."
   (when-let* ((b (office-reader-photo--info :selectionBounds)))
-    (list (list :rect (vconcat (mapcar #'float b)) :dash t))))
+    (list (list :rect (office-reader-photo--box-rect b) :dash t))))
 
 (defun office-reader-photo--overlay-json (&optional extra)
   "JSON text of the overlay shapes: selection, crop frame, and EXTRA."
@@ -647,23 +656,31 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
         ('move (office-reader-photo--drag-move event start))
         ((or 'marquee 'ellipse) (office-reader-photo--drag-marquee event start (eq tool 'ellipse)))
         ('lasso (office-reader-photo--drag-lasso event))
-        ('wand (let ((p (office-reader-photo--image-point start)))
-                 (office-reader-execute "select.magicWand"
-                                        (list :x (car p) :y (cdr p)
-                                              :tolerance office-reader-photo-wand-tolerance
-                                              :mode (office-reader-photo--select-mode event)))))
+        ('wand (office-reader-photo--click-wand start (office-reader-photo--select-mode event)))
         ('crop (office-reader-photo--drag-crop event start))
         ((or 'brush 'eraser) (office-reader-photo--drag-stroke event (eq tool 'eraser)))
-        ('bucket (let ((p (office-reader-photo--image-point start)))
-                   (office-reader-execute "paint.bucket"
-                                          (list :x (car p) :y (cdr p)
-                                                :tolerance office-reader-photo-wand-tolerance))))
+        ('bucket (office-reader-photo--click-bucket start))
         ('eyedropper (office-reader-photo--pick-color start))))))
 
 (defun office-reader-photo--select-mode (event)
   "Selection mode for EVENT: shift adds, meta subtracts."
   (let ((mods (event-modifiers event)))
     (cond ((memq 'shift mods) "add") ((memq 'meta mods) "subtract") (t "replace"))))
+
+(defun office-reader-photo--click-wand (point mode)
+  "Select the area of similar colour at the image POINT in MODE."
+  (let ((p (office-reader-photo--image-point point)))
+    (office-reader-execute "select.magicWand"
+                           (list :x (car p) :y (cdr p)
+                                 :tolerance office-reader-photo-wand-tolerance :mode mode))))
+
+(defun office-reader-photo--click-bucket (point)
+  "Fill the area of similar colour at the image POINT with the foreground colour."
+  (let ((p (office-reader-photo--image-point point)))
+    (office-reader-execute "paint.bucket"
+                           (list :x (car p) :y (cdr p)
+                                 :tolerance office-reader-photo-wand-tolerance
+                                 :color office-reader-photo--foreground))))
 
 (defun office-reader-photo--drag-pan (event)
   "Pan by dragging from EVENT."
@@ -706,11 +723,14 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
    (lambda (p) (office-reader-photo--redisplay
                 (list (list :poly (vector (vector (car start) (cdr start)) (vector (car p) (cdr p)))
                             :color office-reader-photo-selection-color))))
-   (lambda (p)
-     (let ((dx (round (- (car p) (car start)))) (dy (round (- (cdr p) (cdr start)))))
-       (if (and (zerop dx) (zerop dy))
-           (office-reader-photo--redisplay)
-         (office-reader-execute "layer.translate" (list :dx dx :dy dy)))))))
+   (lambda (p) (office-reader-photo--finish-move start p))))
+
+(defun office-reader-photo--finish-move (start end)
+  "Move the active layer by the distance from START to END."
+  (let ((dx (round (- (car end) (car start)))) (dy (round (- (cdr end) (cdr start)))))
+    (if (and (zerop dx) (zerop dy))
+        (office-reader-photo--redisplay)
+      (office-reader-execute "layer.translate" (list :dx dx :dy dy)))))
 
 (defun office-reader-photo--drag-marquee (event start ellipse)
   "Select the rectangle (or ellipse) dragged from EVENT at START."
@@ -720,16 +740,19 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
      (lambda (p) (office-reader-photo--redisplay
                   (list (list :rect (vconcat (mapcar #'float (office-reader-photo--rect-from start p)))
                               :ellipse (and ellipse t) :dash t))))
-     (lambda (p)
-       (let ((r (office-reader-photo--rect-from start p)))
-         (if (or (< (- (nth 2 r) (nth 0 r)) 2) (< (- (nth 3 r) (nth 1 r)) 2))
-             (if (equal mode "replace")
-                 (office-reader-execute "select.deselect")
-               (office-reader-photo--redisplay))
-           (office-reader-execute "select.rect"
-                                  (list :x (nth 0 r) :y (nth 1 r)
-                                        :width (- (nth 2 r) (nth 0 r)) :height (- (nth 3 r) (nth 1 r))
-                                        :ellipse (if ellipse t :false) :mode mode))))))))
+     (lambda (p) (office-reader-photo--finish-marquee start p ellipse mode)))))
+
+(defun office-reader-photo--finish-marquee (start end ellipse mode)
+  "Select the rectangle (or ELLIPSE) from START to END in MODE; a click clears the selection."
+  (let ((r (office-reader-photo--rect-from start end)))
+    (if (or (< (- (nth 2 r) (nth 0 r)) 2) (< (- (nth 3 r) (nth 1 r)) 2))
+        (if (equal mode "replace")
+            (office-reader-execute "select.deselect")
+          (office-reader-photo--redisplay))
+      (office-reader-execute "select.rect"
+                             (list :x (nth 0 r) :y (nth 1 r)
+                                   :width (- (nth 2 r) (nth 0 r)) :height (- (nth 3 r) (nth 1 r))
+                                   :ellipse (if ellipse t :false) :mode mode)))))
 
 (defun office-reader-photo--drag-lasso (event)
   "Select the outline dragged from EVENT."
@@ -739,13 +762,16 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
      (lambda (p) (push (vector (car p) (cdr p)) points)
        (office-reader-photo--redisplay
         (list (list :poly (vconcat (reverse points)) :closed t :dash t))))
-     (lambda (_)
-       (if (< (length points) 3)
-           (office-reader-photo--redisplay)
-         (office-reader-execute "select.lasso"
-                                (list :points (vconcat (mapcar (lambda (p) (vector (round (aref p 0)) (round (aref p 1))))
-                                                               (reverse points)))
-                                      :mode mode)))))))
+     (lambda (_) (office-reader-photo--finish-lasso (reverse points) mode)))))
+
+(defun office-reader-photo--finish-lasso (points mode)
+  "Select the outline POINTS (vectors [X Y] in image pixels) in MODE."
+  (if (< (length points) 3)
+      (office-reader-photo--redisplay)
+    (office-reader-execute "select.lasso"
+                           (list :points (vconcat (mapcar (lambda (p) (vector (round (aref p 0)) (round (aref p 1))))
+                                                          points))
+                                 :mode mode))))
 
 (defun office-reader-photo--drag-crop (event start)
   "Draw the crop frame by dragging from EVENT at START."
@@ -753,14 +779,17 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
    event
    (lambda (p) (setq office-reader-photo--crop (office-reader-photo--rect-from start p))
      (office-reader-photo--redisplay))
-   (lambda (p)
-     (let ((r (office-reader-photo--rect-from start p)))
-       (if (or (< (- (nth 2 r) (nth 0 r)) 2) (< (- (nth 3 r) (nth 1 r)) 2))
-           (setq office-reader-photo--crop nil)
-         (setq office-reader-photo--crop r)
-         (message "Crop %dx%d: RET applies, ESC cancels"
-                  (- (nth 2 r) (nth 0 r)) (- (nth 3 r) (nth 1 r))))
-       (office-reader-photo--redisplay)))))
+   (lambda (p) (office-reader-photo--finish-crop start p))))
+
+(defun office-reader-photo--finish-crop (start end)
+  "Keep the frame from START to END as the crop frame."
+  (let ((r (office-reader-photo--rect-from start end)))
+    (if (or (< (- (nth 2 r) (nth 0 r)) 2) (< (- (nth 3 r) (nth 1 r)) 2))
+        (setq office-reader-photo--crop nil)
+      (setq office-reader-photo--crop r)
+      (message "Crop %dx%d: RET applies, ESC cancels"
+               (- (nth 2 r) (nth 0 r)) (- (nth 3 r) (nth 1 r))))
+    (office-reader-photo--redisplay)))
 
 (defun office-reader-photo--drag-stroke (event erase)
   "Paint (or ERASE) along the path dragged from EVENT."
@@ -770,14 +799,16 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
      (lambda (p) (push (vector (round (car p)) (round (cdr p))) points)
        (office-reader-photo--redisplay
         (list (list :poly (vconcat (reverse points)) :color (if erase "#ff5555" office-reader-photo--foreground)))))
-     (lambda (_)
-       (let ((path (reverse points)))
-         (when (= (length path) 1) (push (car path) path))
-         (office-reader-execute "paint.stroke"
-                                (append (list :points (vconcat path)
-                                              :size (office-reader-photo--stroke-size)
-                                              :color office-reader-photo--foreground)
-                                        (when erase (list :mode "clear")))))))))
+     (lambda (_) (office-reader-photo--finish-stroke (reverse points) erase)))))
+
+(defun office-reader-photo--finish-stroke (path erase)
+  "Paint (or ERASE) the stroke PATH, a list of vectors [X Y] in image pixels."
+  (when (= (length path) 1) (setq path (list (car path) (car path))))
+  (office-reader-execute "paint.stroke"
+                         (append (list :points (vconcat path)
+                                       :size (office-reader-photo--stroke-size)
+                                       :color office-reader-photo--foreground)
+                                 (when erase (list :mode "clear")))))
 
 (defun office-reader-photo--pick-color (point)
   "Make the colour of the pixel at POINT the foreground colour."
@@ -945,7 +976,8 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
   (let ((table (office-reader-commands-table 'photo)))
     (dolist (entry (plist-get table :entries))
       (let ((id (plist-get entry :id)))
-        (unless (string-prefix-p "ui." id)
+        (unless (or (string-prefix-p "ui." id)
+                    (alist-get id (alist-get 'photo office-reader-engine-overrides) nil nil #'equal))
           (setf (alist-get id (alist-get 'photo office-reader-engine-overrides) nil nil #'equal)
                 (let ((id id))
                   (lambda () (interactive) (office-reader-photo--run-engine-command id)))))))
@@ -1004,7 +1036,8 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
   (let* ((event last-input-event)
          (p (and (mouse-event-p event) (ignore-errors (office-reader-photo--point-at event))))
          (b (office-reader-photo--info :selectionBounds)))
-    (if (and p b (>= (car p) (nth 0 b)) (< (car p) (nth 2 b)) (>= (cdr p) (nth 1 b)) (< (cdr p) (nth 3 b)))
+    (if (and p b (>= (car p) (nth 0 b)) (< (car p) (+ (nth 0 b) (nth 2 b)))
+             (>= (cdr p) (nth 1 b)) (< (cdr p) (+ (nth 1 b) (nth 3 b))))
         'selection
       'canvas)))
 

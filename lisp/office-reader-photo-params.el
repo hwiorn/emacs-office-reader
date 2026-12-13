@@ -35,6 +35,40 @@
   '("str" "string" "text" "name" "path" "color")
   "Type words naming strings.")
 
+;;; Scanning
+
+(defun office-reader-photo-params--scan (string start stop-at)
+  "Index in STRING of the first top-level character in STOP-AT at or after START.
+Quoted strings and brackets nest, and so does prose in parentheses, inside which
+quotes and braces mean nothing (\"(the dialog's list: {a)\" is one comment).  A
+`}' that closes more than was opened also stops the scan; nil when nothing does."
+  (let ((i start) (n (length string)) (parens 0) (depth 0) found)
+    (while (and (< i n) (not found))
+      (let ((c (aref string i)))
+        (cond
+         ((> parens 0)
+          (cond ((eq c ?\() (cl-incf parens)) ((eq c ?\)) (cl-decf parens))))
+         ((eq c ?\") (setq i (1- (office-reader-params--skip-string string i))))
+         ((eq c ?\() (cl-incf parens))
+         ((and (memq c stop-at) (zerop depth)) (setq found i))
+         ((memq c '(?\[ ?{)) (cl-incf depth))
+         ((memq c '(?\] ?})) (if (zerop depth) (setq found i) (cl-decf depth)))))
+      (cl-incf i))
+    found))
+
+(defun office-reader-photo-params--close (signature)
+  "Index of the `}' closing the `{' that starts SIGNATURE, or nil."
+  (let ((i (office-reader-photo-params--scan signature 1 '(?})))) 
+    (and i (eq (aref signature i) ?}) i)))
+
+(defun office-reader-photo-params--split (body)
+  "The comma-separated top-level parts of BODY."
+  (let ((start 0) parts at)
+    (while (setq at (office-reader-photo-params--scan body start '(?,)))
+      (push (substring body start at) parts)
+      (setq start (1+ at)))
+    (nreverse (cons (substring body start) parts))))
+
 (defun office-reader-photo-params--strip-comment (text)
   "TEXT without the parenthesised prose that follows the type."
   (let ((text (string-trim text)))
@@ -132,12 +166,12 @@
   "Parse the photocraft parameter SIGNATURE string into a schema plist."
   (let* ((signature (string-trim (or signature "")))
          (close (and (string-prefix-p "{" signature)
-                     (office-reader-params--close signature 0))))
+                     (office-reader-photo-params--close signature))))
     (if (not close)
         (list :fields nil :note (and (not (string-empty-p signature)) signature))
       (list :fields (delq nil (mapcar (lambda (part)
                                         (office-reader-photo-params--field (string-trim part)))
-                                      (office-reader-params--split (substring signature 1 close) ?,)))
+                                      (office-reader-photo-params--split (substring signature 1 close))))
             :note (let ((rest (string-trim (substring signature (1+ close)))))
                     (and (not (string-empty-p rest)) rest))))))
 

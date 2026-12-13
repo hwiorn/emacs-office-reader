@@ -37,6 +37,8 @@
 (declare-function office-reader-pdf-dyn-page-count "office-reader-pdf-dyn")
 (declare-function office-reader-word-dyn-execute "office-reader-word-dyn")
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
+(declare-function office-reader-photo-dyn-save "office-reader-photo-dyn")
+(declare-function office-reader-photo--sync "office-reader-photo")
 (declare-function office-reader-deck-dyn-execute "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
 (declare-function office-reader-grid-dyn-execute "office-reader-grid-dyn")
@@ -1105,6 +1107,68 @@ The engine cannot open ODP, so the buffer stays on its own file."
   (interactive)
   (office-reader-formats--command 'export 'hwp-pdf nil nil))
 
+;;;; Photo
+
+(defun office-reader-formats--photo-write (copy)
+  "A writer that saves the image to FILE; COPY non-nil leaves the buffer's file alone."
+  (lambda (file options)
+    (office-reader-require-module 'photo)
+    (let ((json (json-serialize
+                 (cl-loop for (key value) on options by #'cddr
+                          append (list key (if value value :false))))))
+      (office-reader-photo-dyn-save office-reader--doc file nil json (and copy t)))
+    (unless copy
+      (when (fboundp 'office-reader-photo--sync) (office-reader-photo--sync)))
+    (list file)))
+
+(defconst office-reader-formats--photo-quality
+  '(:key :quality :type integer :default 90 :label ("품질 (1-100)" . "Quality (1-100)")))
+
+(dolist (spec '((photo-psd "psd" t ("Photoshop 문서 (레이어 유지)" . "Photoshop document (keeps layers)"))
+                (photo-psb "psb" t ("Photoshop 대용량 문서" . "Photoshop large document"))
+                (photo-pcraft "pcraft" t ("PhotoCraft 고유 형식 (레이어 유지)" . "PhotoCraft native (keeps layers)"))
+                (photo-ora "ora" t ("OpenRaster (레이어 유지)" . "OpenRaster (keeps layers)"))))
+  (pcase-let ((`(,id ,ext ,visits ,label) spec))
+    (office-reader-register-save-format
+     :id id :format 'photo :kind 'save :visits visits :extensions (list ext) :label label
+     :writer (office-reader-formats--photo-write (not visits)))))
+
+(office-reader-register-save-format
+ :id 'photo-tiff :format 'photo :kind 'save :extensions '("tif" "tiff")
+ :label '("TIFF" . "TIFF")
+ :description '("레이어를 유지하거나 하나로 합쳐 저장합니다. 사본으로 저장됩니다"
+                . "keeps the layers or flattens them; saved as a copy")
+ :options '((:key :layers :type boolean :default t :label ("레이어 유지" . "Keep layers")))
+ :writer (office-reader-formats--photo-write t))
+
+(dolist (spec '((photo-png "png" ("PNG 이미지" . "PNG image") nil)
+                (photo-jpg "jpg" ("JPEG 이미지" . "JPEG image") quality)
+                (photo-webp "webp" ("WebP 이미지" . "WebP image") webp)
+                (photo-gif "gif" ("GIF 이미지" . "GIF image") nil)
+                (photo-bmp "bmp" ("BMP 이미지" . "BMP image") nil)
+                (photo-tga "tga" ("Targa 이미지" . "Targa image") nil)
+                (photo-ico "ico" ("아이콘 (ICO)" . "Icon (ICO)") nil)
+                (photo-qoi "qoi" ("QOI 이미지" . "QOI image") nil)
+                (photo-ppm "ppm" ("PNM 이미지" . "PNM image") nil)
+                (photo-exr "exr" ("OpenEXR 이미지" . "OpenEXR image") nil)
+                (photo-hdr "hdr" ("Radiance HDR 이미지" . "Radiance HDR image") nil)))
+  (pcase-let ((`(,id ,ext ,label ,options) spec))
+    (office-reader-register-save-format
+     :id id :format 'photo :kind 'export :extensions (list ext) :label label
+     :options (pcase options
+                ('quality (list office-reader-formats--photo-quality))
+                ('webp '((:key :webpLossless :type boolean :default t :label ("무손실" . "Lossless"))
+                         (:key :webpQuality :type integer :default 80
+                               :label ("손실 압축 품질 (0-100)" . "Lossy quality (0-100)"))))
+                (_ nil))
+     :writer (office-reader-formats--photo-write t))))
+
+(office-reader-register-save-format
+ :id 'photo-pdf :format 'photo :kind 'export :extensions '("pdf")
+ :label '("PDF" . "PDF")
+ :description '("이미지 한 장을 PDF로 내보냅니다 (인쇄에도 사용)" . "the flattened image as a PDF (also used for printing)")
+ :writer (office-reader-formats--photo-write t))
+
 ;; The formats' own Save As and Export rows run the format picker.
 (defconst office-reader-formats--menu-ids
   '((hwp ("file:save-as" . office-reader-save-as)
@@ -1114,7 +1178,8 @@ The engine cannot open ODP, so the buffer stays on its own file."
     (word ("file.saveAs" . office-reader-save-as) ("file.exportPng" . office-reader-export))
     (grid ("file.saveAs" . office-reader-save-as) ("file.exportCsv" . office-reader-export)
           ("file.exportHtml" . office-reader-export) ("file.exportPdf" . office-reader-export))
-    (deck ("file.saveAs" . office-reader-save-as) ("file.export" . office-reader-export)))
+    (deck ("file.saveAs" . office-reader-save-as) ("file.export" . office-reader-export))
+    (photo ("file.saveACopy" . office-reader-export)))
   "Engine command ids of each format that run the format picker instead.")
 
 (defun office-reader-formats--install (format)
@@ -1123,7 +1188,7 @@ The engine cannot open ODP, so the buffer stays on its own file."
     (setf (alist-get id (alist-get format office-reader-engine-overrides) nil nil #'equal)
           command)))
 
-(dolist (format '(hwp pdf word grid deck))
+(dolist (format '(hwp pdf word grid deck photo))
   (with-eval-after-load (intern (format "office-reader-%s" format))
     (office-reader-formats--install format)))
 
