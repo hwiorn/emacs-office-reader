@@ -15,6 +15,7 @@
 pub mod book;
 pub mod cfi;
 pub mod chapter;
+pub mod convert;
 pub mod drm;
 pub mod href;
 pub mod relink;
