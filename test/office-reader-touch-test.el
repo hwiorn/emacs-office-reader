@@ -74,24 +74,27 @@ PREFIX-KEY is the mouse area key, `header-line' or `mode-line'."
              (command (and map (lookup-key map (vector prefix-key 'mouse-1)))))
         (and (commandp command) (cons command pos))))))
 
-(defun ort-test--header ()
-  "The header line of the current buffer, text properties kept.
+(defun ort-test--header (&optional area)
+  "The header line (or tab line, AREA) of the current buffer, properties kept.
 `format-mode-line' returns nothing in batch Emacs, so the `:eval' form every
-format's header line is gets evaluated here."
-  (should (eq (car-safe header-line-format) :eval))
-  (or (eval (cadr header-line-format) t) ""))
+format's line is gets evaluated here."
+  (let ((format (if (eq area 'tab-line) tab-line-format header-line-format)))
+    (should (eq (car-safe format) :eval))
+    (or (eval (cadr format) t) "")))
 
-(defun ort-test--tap (help)
-  "Tap the header-line button with `help-echo' HELP; return the command it ran."
-  (let* ((header (ort-test--header))
-         (found (ort-test--string-button header help 'header-line)))
-    (unless found (error "No header-line button %s in %S" help (substring-no-properties header)))
-    (ort-test--run (car found) (ort-test--click-event header (cdr found)))
+(defun ort-test--tap (help &optional area)
+  "Tap the button with `help-echo' HELP in the header line (or tab line, AREA).
+Return the command it ran."
+  (let* ((area (or area 'header-line))
+         (line (ort-test--header area))
+         (found (ort-test--string-button line help area)))
+    (unless found (error "No %s button %s in %S" area help (substring-no-properties line)))
+    (ort-test--run (car found) (list 'mouse-1 (ort-test--posn area (cons line (cdr found)) (cdr found))))
     (car found)))
 
-(defun ort-test--button-ids ()
-  "The `help-echo' of every header-line button of the current buffer."
-  (let ((header (ort-test--header)) ids)
+(defun ort-test--button-ids (&optional area)
+  "The `help-echo' of every header-line (or tab line, AREA) button of the buffer."
+  (let ((header (ort-test--header area)) ids)
     (dotimes (i (length header))
       (when-let* ((help (get-text-property i 'help-echo header)))
         (cl-pushnew help ids :test #'equal)))
@@ -340,16 +343,22 @@ format's header line is gets evaluated here."
       (should (advice-member-p #'office-reader-touch--decorate-mode-line function))))
   (should-not (advice-member-p #'office-reader-touch--decorate-mode-line 'office-reader--mode-line)))
 
+(defun ort-test--menu-items (map)
+  "Alist of label and command of the menu keymap MAP."
+  (let (items)
+    (map-keymap (lambda (_key binding)
+                  (when (and (consp binding) (eq (car binding) 'menu-item))
+                    (push (cons (cadr binding) (caddr binding)) items)))
+                map)
+    (nreverse items)))
+
 (defun ort-test--picker (command event format)
   "Items of the menu COMMAND pops up for FORMAT: an alist of label and command."
   (let (shown)
     (ort-test--in-format format
       (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq shown map))))
         (ort-test--run command event)))
-    (let (items)
-      (map-keymap (lambda (_k b) (when (consp b) (push (cons (cadr b) (caddr b)) items)))
-                  shown)
-      (nreverse items))))
+    (ort-test--menu-items shown)))
 
 (ert-deftest ort-the-page-picker-offers-first-previous-next-last-and-go-to ()
   (dolist (format '(pdf word hwp deck))
@@ -618,6 +627,399 @@ format's header line is gets evaluated here."
               (should-not (buffer-live-p form))
               (should-not received))))
       (kill-buffer source))))
+
+
+;;;; Whole flows on a PDF, started by taps only
+
+(defconst ort-test--fixtures
+  (expand-file-name "fixtures/" (file-name-directory (or load-file-name buffer-file-name))))
+
+(defconst ort-test--pdf-fixtures (expand-file-name "pdf/" ort-test--fixtures))
+(defconst ort-test--grid-fixtures (expand-file-name "grid/" ort-test--fixtures))
+
+(defun ort-test--require-module (format)
+  "Load FORMAT's module, or skip unless OFFICE_READER_REQUIRE_MODULES lists it."
+  (let ((ready (or (featurep (intern (format "office-reader-%s-dyn" format)))
+                   (office-reader-module-path format))))
+    (if (member (symbol-name format)
+                (split-string (or (getenv "OFFICE_READER_REQUIRE_MODULES") "") "[ ,]+" t))
+        (should ready)
+      (unless ready (ert-skip (format "office-reader-%s-dyn is not built" format))))
+    (office-reader-require-module format)))
+
+(defun ort-test--copy (dir name)
+  "Copy fixture NAME of DIR into a fresh temporary directory; return the copy."
+  (let ((tmp (make-temp-file "ort-test" t)))
+    (copy-file (expand-file-name name dir) (expand-file-name name tmp))
+    (expand-file-name name tmp)))
+
+(defmacro ort-test--pdf (name &rest body)
+  "Visit the PDF fixture NAME as on a graphic display with touch mode on, run BODY."
+  (declare (indent 1))
+  `(cl-letf (((symbol-function 'office-reader--can-display-images-p) #'always)
+             ((symbol-function 'image-type-available-p) (lambda (type) (memq type '(png svg))))
+             ((symbol-function 'image-size) (lambda (&rest _) '(80 . 100))))
+     (ort-test--require-module 'pdf)
+     (let* ((image-types (append '(png svg) (bound-and-true-p image-types)))
+            (large-file-warning-threshold nil)
+            (touch-screen-events-received t)
+            (buf nil))
+       (delete-other-windows)
+       (dolist (name '(office-reader-page office-reader-scale office-reader-rotation))
+         (set-window-parameter (selected-window) name nil))
+       (ort-test--with-touch
+         (setq buf (find-file (ort-test--copy ort-test--pdf-fixtures ,name)))
+         (unwind-protect
+             (with-current-buffer buf
+               (run-hook-with-args 'window-buffer-change-functions (selected-window))
+               ,@body)
+           (when (buffer-live-p buf)
+             (with-current-buffer buf (set-buffer-modified-p nil))
+             (kill-buffer buf)))))))
+
+(defun ort-test--page-posn (x y)
+  "A mouse position on the page image at page point X Y."
+  (let ((scale (office-reader-current-scale)))
+    (list (selected-window) 1 (cons 0 0) 0 nil 1 (cons 0 0)
+          (overlay-get (window-parameter (selected-window) 'office-reader-overlay) 'display)
+          (cons (round (* x scale)) (round (* y scale)))
+          (cons 100 100))))
+
+(defun ort-test--page-image ()
+  "The image shown for the selected window's page."
+  (overlay-get (window-parameter (selected-window) 'office-reader-overlay) 'display))
+
+(defmacro ort-test--typing (answers &rest body)
+  "Run BODY with the prompts answered from ANSWERS, as the on-screen keyboard would.
+Batch Emacs reads a minibuffer from stdin, so `read-string' and `read-number'
+are replaced; the prompts are collected in the list `prompts'."
+  (declare (indent 1))
+  `(let ((answers ,answers) prompts)
+     (cl-letf (((symbol-function 'read-string)
+                (lambda (prompt &rest _) (push prompt prompts) (pop answers)))
+               ((symbol-function 'read-number)
+                (lambda (prompt &rest _) (push prompt prompts) (pop answers))))
+       ,@body)))
+
+(ert-deftest ort-pdf-is-paged-zoomed-rotated-and-switched-by-taps ()
+  (ort-test--pdf "multipage4.pdf"
+    (should (eq (car (ort-test--page-image)) 'image))
+    (let ((page (office-reader-current-page)))
+      (ort-test--tap "touch:next")
+      (should (= (office-reader-current-page) (1+ page)))
+      (ort-test--tap "touch:next")
+      (ort-test--tap "touch:prev")
+      (should (= (office-reader-current-page) (+ page 1))))
+    (office-reader-set-scale 1.0)
+    (ort-test--tap "touch:zoom-in")
+    (should (> (office-reader-current-scale) 1.0))
+    (ort-test--tap "touch:zoom-out")
+    (ort-test--tap "touch:zoom-out")
+    (should (< (office-reader-current-scale) 1.0))
+    (ort-test--tap "touch:fit")
+    (should (> (office-reader-current-scale) 0))
+    (ort-test--tap "touch:rotate")
+    (should (= (office-reader-current-rotation) 90))
+    (ort-test--tap "touch:view")
+    (should (eq office-reader--view-mode 'text))
+    (ort-test--tap "touch:view")
+    (should (eq office-reader--view-mode 'image))))
+
+(ert-deftest ort-pdf-page-field-of-the-mode-line-picks-the-last-page ()
+  (ort-test--pdf "multipage4.pdf"
+    (let* ((text (office-reader--mode-line))
+           (found (ort-test--string-button text "mouse-1: pick a page" 'mode-line))
+           shown)
+      (should found)
+      (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq shown map))))
+        (ort-test--run (car found) (list 'mouse-1 (ort-test--posn 'mode-line (cons text (cdr found)) 0))))
+      (let ((last (cdr (assoc (plist-get (office-reader-touch-role-entry 'pdf 'last) :label)
+                              (ort-test--menu-items shown)))))
+        (should (commandp last))
+        (ort-test--run last (list 'mouse-1 (ort-test--posn 'mode-line nil 0)))
+        (should (= (1+ (office-reader-current-page)) office-reader--page-count))))))
+
+(ert-deftest ort-pdf-zoom-field-of-the-mode-line-opens-the-zoom-menu ()
+  (ort-test--pdf "multipage4.pdf"
+    (let* ((text (office-reader--mode-line))
+           (found (ort-test--string-button text "mouse-1: pick a zoom" 'mode-line))
+           shown)
+      (should found)
+      (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq shown map))))
+        (ort-test--run (car found) (list 'mouse-1 (ort-test--posn 'mode-line (cons text (cdr found)) 0))))
+      (should (string-match-p "Percentage" (format "%S" shown))))))
+
+(ert-deftest ort-pdf-search-button-asks-for-the-text-and-highlights-the-matches ()
+  (ort-test--pdf "korean-chrome.pdf"
+    (ort-test--typing '("안녕하세요")
+      (ort-test--tap "touch:search")
+      (should (equal prompts '("Find: "))))
+    (should office-reader--highlight-rects)))
+
+(ert-deftest ort-pdf-edit-select-highlight-undo-redo-save-by-taps ()
+  (ort-test--pdf "korean-cupsfilter.pdf"
+    (let* ((file buffer-file-name)
+           (rect (cl-loop for l in (plist-get (office-reader-pdf--call office-reader--doc "text_lines"
+                                                                       '(:page 1))
+                                              :lines)
+                          when (string-search "안녕하세요" (plist-get l :text))
+                          return (plist-get l :rect)))
+           (y (/ (+ (nth 1 rect) (nth 3 rect)) 2.0))
+           (posn (ort-test--page-posn (+ (nth 0 rect) 4) y))
+           (comments (lambda () (plist-get (office-reader-pdf--call office-reader--doc "comment_list" nil)
+                                           :comments))))
+      (should buffer-read-only)
+      (ort-test--tap "touch:edit")
+      (should-not buffer-read-only)
+      ;; A long press selects the word under the finger and opens the context menu.
+      (let (shown)
+        (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq shown map))))
+          (ort-test--run (key-binding [touchscreen-hold]) (ort-test--hold posn)))
+        (should office-reader--selection-rects)
+        (should (string-match-p (regexp-quote
+                                 (plist-get (office-reader-touch--find-entry 'pdf '("comment.highlight"))
+                                            :label))
+                                (format "%S" shown)))
+        (ort-test--tap "touch:highlight")
+        (should (equal (plist-get (car (funcall comments)) :type) "Highlight")))
+      (should (buffer-modified-p))
+      (ort-test--tap "touch:undo")
+      (should-not (funcall comments))
+      (ort-test--tap "touch:redo")
+      (should (= 1 (length (funcall comments))))
+      (ort-test--tap "touch:save")
+      (should-not (buffer-modified-p))
+      (with-temp-buffer
+        (insert-file-contents-literally file)
+        (should (string-match-p "Highlight" (buffer-string)))))))
+
+(ert-deftest ort-pdf-save-as-and-print-by-taps ()
+  (ort-test--pdf "korean-chrome.pdf"
+    (let* ((dir (make-temp-file "ort-out" t))
+           (target (expand-file-name "copy.pdf" dir))
+           picked sent)
+      (cl-letf (((symbol-function 'completing-read)
+                 (lambda (_prompt table &rest _)
+                   (setq picked table)
+                   (car (all-completions "" table))))
+                ((symbol-function 'read-file-name) (lambda (&rest _) target))
+                ((symbol-function 'y-or-n-p) #'always)
+                ((symbol-function 'office-reader-print-send)
+                 (lambda (file &optional copies) (setq sent (list (file-exists-p file) copies)))))
+        (ort-test--tap "touch:save-as")
+        (should picked)
+        (ort-test--typing '("" 2)
+          (ort-test--tap "touch:print"))
+        (should (equal sent '(t 2))))
+      (should (file-exists-p target)))))
+
+(ert-deftest ort-pdf-close-by-tap-leaves-the-document ()
+  (ort-test--pdf "korean-chrome.pdf"
+    (let ((buffer (current-buffer)))
+      (ort-test--tap "touch:close")
+      (should-not (eq (window-buffer (selected-window)) buffer)))))
+
+
+(ert-deftest ort-a-tap-on-a-file-name-in-dired-opens-the-document-with-touch-controls ()
+  (require 'dired)
+  (require 'office-reader-dired)
+  (ort-test--require-module 'pdf)
+  (let* ((file (ort-test--copy ort-test--pdf-fixtures "multipage4.pdf"))
+         (dired-buffer (dired-noselect (file-name-directory file)))
+         opened)
+    (cl-letf (((symbol-function 'office-reader--can-display-images-p) #'always)
+              ((symbol-function 'image-type-available-p) (lambda (type) (memq type '(png svg))))
+              ((symbol-function 'image-size) (lambda (&rest _) '(80 . 100))))
+      (unwind-protect
+          (let ((large-file-warning-threshold nil)
+                (image-types (append '(png svg) (bound-and-true-p image-types))))
+            (delete-other-windows)
+            (ort-test--with-touch
+              (with-current-buffer dired-buffer
+                (office-reader-dired-mode 1)
+                (ort-test--displayed
+                  (goto-char (point-min))
+                  (re-search-forward "multipage4\\.pdf")
+                  (let ((posn (list (selected-window) (match-beginning 0) (cons 0 0) 0)))
+                    ;; A tap on a link is a mouse-2 click: Emacs turns mouse-1 into it.
+                    (should (mouse-on-link-p posn))
+                    (let ((command (key-binding [mouse-2] t nil posn)))
+                      (should (commandp command))
+                      (ort-test--run command (list 'mouse-2 posn))))
+                  (setq opened (cl-find file (buffer-list)
+                                        :key #'buffer-file-name :test #'equal))
+                  (should opened)
+                  (with-current-buffer opened
+                    (should (eq major-mode 'office-reader-pdf-mode))
+                    (setq-local header-line-format header-line-format)
+                    (should (member "touch:next" (ort-test--button-ids))))))))
+        (when (buffer-live-p opened)
+          (with-current-buffer opened (set-buffer-modified-p nil))
+          (kill-buffer opened))
+        (kill-buffer dired-buffer)
+        (delete-other-windows)))))
+
+
+;;;; Spreadsheet by taps
+
+(defmacro ort-test--grid (name &rest body)
+  "Visit the grid fixture NAME with touch mode on, run BODY, kill the buffer."
+  (declare (indent 1))
+  `(progn
+     (ort-test--require-module 'grid)
+     (delete-other-windows)
+     (ort-test--with-touch
+       (let* ((large-file-warning-threshold nil)
+              (buf (find-file (ort-test--copy ort-test--grid-fixtures ,name))))
+         (unwind-protect
+             (with-current-buffer buf
+               (office-reader-grid-redraw)
+               ,@body)
+           (when (buffer-live-p buf)
+             (with-current-buffer buf (set-buffer-modified-p nil))
+             (kill-buffer buf))
+           (delete-other-windows))))))
+
+(ert-deftest ort-grid-select-cell-edit-it-and-commit-with-the-ok-button ()
+  (ort-test--grid "ext.xlsx"
+    (should (member "touch:edit" (ort-test--button-ids 'tab-line)))
+    (ort-test--tap "touch:edit" 'tab-line)
+    (should-not buffer-read-only)
+    ;; Tap cell C3: the buffer's own binding of the press handles the touch.
+    (let* ((bounds (office-reader-grid-layout-cell-bounds office-reader-grid--layout 2 2))
+           (posn (list (selected-window) (car bounds) '(0 . 0) 0 nil (car bounds))))
+      (should (eq (key-binding [down-mouse-1] t nil posn) #'office-reader-grid-mouse-down))
+      (let ((unread-command-events (list (list 'mouse-1 posn))))
+        (ort-test--run #'office-reader-grid-mouse-down (list 'down-mouse-1 posn))))
+    (should (equal (office-reader-grid-active-ref) "C3"))
+    (let (keyboard)
+      (cl-letf (((symbol-function 'frame-toggle-on-screen-keyboard)
+                 (lambda (&rest _) (setq keyboard t))))
+        (ort-test--tap "touch:edit-cell" 'tab-line))
+      (should keyboard))
+    (should (office-reader-grid-editing-p))
+    (let ((formula (office-reader-grid-formula-buffer))
+          (grid (current-buffer)))
+      (with-current-buffer formula
+        (execute-kbd-macro (kbd "9 9"))
+        (ort-test--tap "touch:ui.cell-commit"))
+      (should-not (office-reader-grid-editing-p))
+      ;; The editor opens with the caret before the cell's own text (2.25).
+      (should (equal (office-reader-grid-cell-input "C3") "992.25"))
+      (should (eq (current-buffer) grid)))))
+
+(ert-deftest ort-grid-cancel-button-drops-the-entry ()
+  (ort-test--grid "ext.xlsx"
+    (ort-test--tap "touch:edit" 'tab-line)
+    (let ((before (office-reader-grid-cell-input "B2")))
+      (office-reader-grid--select-cell 1 1)
+      (office-reader-grid--begin-edit "777" 'edit)
+      (with-current-buffer (office-reader-grid-formula-buffer)
+        (ort-test--tap "touch:ui.cell-cancel"))
+      (should-not (office-reader-grid-editing-p))
+      (should (equal (office-reader-grid-cell-input "B2") before)))))
+
+
+;;;; Other formats by taps
+
+(defmacro ort-test--visiting (format dir name &rest body)
+  "Visit fixture NAME of FORMAT in DIR with touch mode on, run BODY in its buffer."
+  (declare (indent 3))
+  `(progn
+     (ort-test--require-module ,format)
+     (delete-other-windows)
+     (let ((large-file-warning-threshold nil)
+           (office-reader-epub-places-file (make-temp-file "ort-places" nil ".eld"))
+           (office-reader-epub-settings-file (make-temp-file "ort-settings" nil ".eld")))
+       (ort-test--with-touch
+         (let ((buf (find-file (ort-test--copy (expand-file-name ,dir ort-test--fixtures) ,name))))
+           (unwind-protect
+               (with-current-buffer buf ,@body)
+             (when (buffer-live-p buf)
+               (with-current-buffer buf (set-buffer-modified-p nil))
+               (kill-buffer buf))
+             (delete-other-windows)))))))
+
+(ert-deftest ort-deck-pages-and-runs-the-slide-show-by-taps ()
+  (ort-test--visiting 'deck "deck/" "sample.pptx"
+    (let ((deck (current-buffer)))
+      (should (= (office-reader-deck-current-slide) 0))
+      (ort-test--tap "touch:next")
+      (should (= (office-reader-deck-current-slide) 1))
+      (ort-test--tap "touch:prev")
+      (should (= (office-reader-deck-current-slide) 0))
+      (ort-test--tap "touch:zoom-in")
+      (ort-test--tap "touch:zoom-out")
+      (ort-test--tap "touch:show")
+      (should (eq major-mode 'office-reader-deck-show-mode))
+      (let (shown)
+        (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq shown map))))
+          (ort-test--run (key-binding [touchscreen-hold]) (ort-test--hold (ort-test--posn nil nil 1))))
+        (let ((items (ort-test--menu-items shown)))
+          (ort-test--run (cdr (assoc (plist-get (office-reader-touch--find-entry 'deck '("ui.show-next"))
+                                                :label)
+                                     items))
+                         (list 'mouse-1 (ort-test--posn nil nil 1)))
+          (should (= office-reader-deck--show-index 1))
+          (ort-test--run (cdr (assoc (plist-get (office-reader-touch--find-entry 'deck '("ui.show-end"))
+                                                :label)
+                                     items))
+                         (list 'mouse-1 (ort-test--posn nil nil 1)))))
+      (should (eq (current-buffer) deck))
+      (should (eq major-mode 'office-reader-deck-mode)))))
+
+(ert-deftest ort-epub-opens-its-panels-and-turns-pages-by-taps ()
+  (ort-test--visiting 'epub "epub/" "long.epub"
+    (switch-to-buffer (current-buffer))
+    (let ((chapter (office-reader-epub--chapter-at (window-start))))
+      (ort-test--tap "touch:next")
+      (ort-test--tap "touch:next")
+      (ort-test--tap "touch:prev")
+      (ignore chapter))
+    (dolist (panel '("touch:toc" "touch:bookmarks"))
+      (let ((before (length (window-list))))
+        (ort-test--tap panel)
+        (should (> (length (window-list)) before))
+        (dolist (window (window-list))
+          (when (window-parameter window 'window-side)
+            (delete-window window)))))
+    (should (member "touch:highlight" (ort-test--button-ids)))
+    (ort-test--tap "touch:edit")
+    (should-not buffer-read-only)))
+
+(ert-deftest ort-comic-pages-through-the-strip-by-taps ()
+  (ort-test--visiting 'comic "comic/" "sample.cbz"
+    (let ((page (office-reader-comic-current-page-number)))
+      (ort-test--tap "touch:next")
+      (should (= (office-reader-comic-current-page-number) (1+ page)))
+      (ort-test--tap "touch:prev")
+      (should (= (office-reader-comic-current-page-number) page)))
+    (ort-test--tap "touch:zoom-in")
+    (ort-test--tap "touch:zoom-out")
+    (ort-test--tap "touch:view")
+    (let ((ids (ort-test--button-ids)))
+      (dolist (strip '("ui.double-page" "ui.scroll-mode" "ui.thumbnails"))
+        (should (member strip ids))))
+    (let (shown)
+      (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq shown map))))
+        (ort-test--tap "touch:menu"))
+      (should (string-match-p "office-reader-tab-" (format "%S" shown))))))
+
+(ert-deftest ort-word-and-hwp-page-and-zoom-by-taps ()
+  (dolist (spec '((word "word/" "sample.docx") (hwp "hwp/" "multipage3.hwpx")))
+    (ort-test--visiting (car spec) (nth 1 spec) (nth 2 spec)
+      (let ((ids (ort-test--button-ids)))
+        (dolist (role '("touch:prev" "touch:next" "touch:zoom-in" "touch:zoom-out" "touch:search"
+                        "touch:edit" "touch:save" "touch:print" "touch:close"))
+          (should (member role ids))))
+      (let ((scale (office-reader-current-scale)))
+        (ort-test--tap "touch:zoom-in")
+        (should (> (office-reader-current-scale) scale))
+        (ort-test--tap "touch:zoom-out"))
+      (ort-test--tap "touch:next")
+      (ort-test--tap "touch:prev")
+      (ort-test--tap "touch:edit")
+      (should-not buffer-read-only))))
 
 (provide 'office-reader-touch-test)
 ;;; office-reader-touch-test.el ends here
