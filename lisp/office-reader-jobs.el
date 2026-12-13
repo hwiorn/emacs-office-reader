@@ -61,6 +61,15 @@ about successes (failures are always reported)."
   :type 'file
   :group 'office-reader-jobs)
 
+(defcustom office-reader-jobs-child-variables
+  '("\\`office-reader-" "\\`org-export-" "\\`org-html-" "\\`org-odt-")
+  "Regexps of the customizable variables a child Emacs inherits.
+A subprocess job starts with `-Q', so a variable you customized would be back
+at its default there; those matching one of these regexps whose value differs
+from the default and prints readably are set in the child before its work."
+  :type '(repeat regexp)
+  :group 'office-reader-jobs)
+
 (defcustom office-reader-jobs-chunk-seconds 0.03
   "Seconds of Lisp work a chunked job does before it yields to the user."
   :type 'number
@@ -544,6 +553,32 @@ dropped and THEN starts the next phase (which ends the job or attaches again)."
 
 ;;;; Subprocess jobs
 
+(defun office-reader-jobs-printable-p (value)
+  "Non-nil when VALUE survives being printed and read back by a child Emacs."
+  (condition-case nil
+      (let ((text (prin1-to-string value)))
+        (and (not (string-search "#<" text))
+             (equal (read text) value)))
+    (error nil)))
+
+(defun office-reader-jobs--variable-forms ()
+  "`setq' forms giving a child Emacs the customizations of `office-reader-jobs-child-variables'."
+  (let (forms)
+    (mapatoms
+     (lambda (symbol)
+       (when (and (boundp symbol)
+                  (custom-variable-p symbol)
+                  (cl-some (lambda (regexp) (string-match-p regexp (symbol-name symbol)))
+                           office-reader-jobs-child-variables))
+         (let ((value (default-value symbol))
+               (standard (get symbol 'standard-value)))
+           (when (and standard
+                      (not (equal value (condition-case nil (eval (car standard) t)
+                                          (error value))))
+                      (office-reader-jobs-printable-p value))
+             (push `(setq ,symbol ',value) forms))))))
+    forms))
+
 (defun office-reader-jobs-run-emacs (job form &optional load-path-dirs)
   "Run FORM in a child `emacs --batch' for JOB and succeed with what it returns.
 The child loads the package from LOAD-PATH-DIRS (default `load-path' entries
@@ -559,7 +594,8 @@ the job with the child's message.  Cancelling kills the child."
                              (lambda (dir) (file-exists-p (expand-file-name "office-reader.el" dir)))
                              load-path)))))
          (script `(condition-case err
-                      (progn (prin1 (list 'ok ,form)))
+                      (progn ,@(office-reader-jobs--variable-forms)
+                             (prin1 (list 'ok ,form)))
                     (error (prin1 (list 'error (error-message-string err))))))
          (command (append (list office-reader-jobs-emacs-program "--batch" "-Q")
                           (apply #'append (mapcar (lambda (d) (list "-L" d)) dirs))

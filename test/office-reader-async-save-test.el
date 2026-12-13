@@ -20,6 +20,9 @@
 (require 'office-reader-jobs)
 (require 'office-reader-print)
 (require 'office-reader-grid-import)
+(require 'office-reader-org-export)
+(require 'office-reader-org-template)
+(require 'office-reader-org-template-util)
 
 (defvar image-types)
 
@@ -593,3 +596,104 @@ whose cdr is filled in when the job succeeds)."
         (let ((cells (aref (office-reader-grid-dyn-viewport office-reader--doc 0 4 3 2 2) 4)))
           (should (equal (aref (aref (aref cells 0) 0) 0) "id"))
           (should (equal (aref (aref (aref cells 1) 1) 0) "name 0")))))))
+
+;;;; Org export
+
+(defmacro oras--with-org (text &rest body)
+  "Run BODY in an Org buffer holding TEXT that visits a file in a temporary folder."
+  (declare (indent 1))
+  `(let* ((dir (make-temp-file "oras" t))
+          (org (expand-file-name "note.org" dir))
+          (office-reader-jobs-notify nil)
+          (noninteractive nil))
+     (with-temp-file org (insert ,text))
+     (with-current-buffer (find-file-noselect org)
+       (unwind-protect (progn ,@body)
+         (set-buffer-modified-p nil)
+         (kill-buffer)))))
+
+(ert-deftest oras-an-org-export-runs-in-a-child-emacs-from-a-copy-of-the-buffer ()
+  (oras--require-module 'word)
+  (oras--with-org "#+TITLE: Async note\n\n* Heading\nBody ORGMARK text.\n"
+    (let* ((out (expand-file-name "note.docx" default-directory))
+           (got nil)
+           (started (float-time))
+           (job (office-reader-org-export-to-file-async 'docx nil nil nil
+                                                         (lambda (file) (setq got file)))))
+      (should job)
+      (should (< (- (float-time) started) 1.0))
+      ;; Editing the buffer meanwhile does not change the export.
+      (insert "EDITEDLATER")
+      (should (eq (office-reader-jobs-wait job 60) 'done))
+      (should (equal got out))
+      (should (equal office-reader-org-export-last-files (list out)))
+      (let ((text (office-reader-word-dyn-text (office-reader-word-dyn-open out))))
+        (should (string-match-p "ORGMARK" text))
+        (should-not (string-match-p "EDITEDLATER" text))))))
+
+(ert-deftest oras-an-org-export-error-reaches-the-errback ()
+  (oras--require-module 'word)
+  (oras--with-org "#+TITLE: x\n\n#+INCLUDE: \"missing-file.org\"\n"
+    (let* ((message nil)
+           (job (office-reader-org-export-to-file-async 'docx nil nil nil nil
+                                                         (lambda (m) (setq message m)))))
+      (should job)
+      (office-reader-jobs-wait job 60)
+      (should (eq (office-reader-job-state job) 'failed))
+      (should (stringp message))
+      (should-not (file-exists-p (expand-file-name "note.docx" default-directory))))))
+
+(ert-deftest oras-an-org-export-from-batch-or-for-the-visible-part-is-synchronous ()
+  (oras--require-module 'word)
+  (oras--with-org "#+TITLE: x\n\nBody.\n"
+    (let ((got nil))
+      (should-not (office-reader-org-export-to-file-async 'docx nil t nil (lambda (f) (setq got f))))
+      (should (equal got (expand-file-name "note.docx" default-directory)))
+      (should (file-exists-p got)))))
+
+(ert-deftest oras-a-child-emacs-inherits-customized-variables ()
+  (let ((office-reader-org-export-text-width 321))
+    (should (member '(setq office-reader-org-export-text-width '321)
+                    (office-reader-jobs--variable-forms))))
+  (let ((office-reader-org-export-text-width (default-value 'office-reader-org-export-text-width)))
+    (should-not (assq 'office-reader-org-export-text-width
+                      (mapcar (lambda (form) (list (cadr form)))
+                              (office-reader-jobs--variable-forms))))))
+
+;;;; Org template merge
+
+(ert-deftest oras-a-template-merge-runs-in-a-child-emacs ()
+  (oras--require-module 'word)
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Tags: {{#tags}}[{{.}}] {{/tags}}done")
+    (let* ((file (ort-test--org "t.org" "#+TEMPLATE: tpl.docx\n#+NAME: tags\n- x\n- y\n"))
+           (office-reader-jobs-notify nil)
+           (noninteractive nil)
+           (got nil))
+      (with-current-buffer (find-file-noselect file)
+        (unwind-protect
+            (let* ((started (float-time))
+                   (job (office-reader-org-template-generate-async
+                         nil nil nil (lambda (files) (setq got files)))))
+              (should job)
+              (should (< (- (float-time) started) 1.0))
+              (should (eq (office-reader-jobs-wait job 60) 'done))
+              (should (= (length got) 1))
+              (should (string-prefix-p "Tags: [x] [y] done"
+                                       (office-reader-word-dyn-text
+                                        (office-reader-word-dyn-open (car got))))))
+          (kill-buffer))))))
+
+(ert-deftest oras-a-template-merge-in-batch-is-synchronous ()
+  (oras--require-module 'word)
+  (ort-test--with-dir
+    (ort-test--make-docx (ort-test--file "tpl.docx") "Hello")
+    (let ((file (ort-test--org "t.org" "#+TEMPLATE: tpl.docx\n")) (got nil))
+      (with-current-buffer (find-file-noselect file)
+        (unwind-protect
+            (progn
+              (should-not (office-reader-org-template-generate-async
+                           nil nil nil (lambda (files) (setq got files))))
+              (should (= (length got) 1))
+              (should (file-exists-p (car got))))
+          (kill-buffer))))))

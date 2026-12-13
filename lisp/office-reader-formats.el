@@ -304,14 +304,6 @@ An entry that visits leaves the buffer visiting FILE.  Return the files written.
 
 ;;;; Background writing
 
-(defun office-reader-formats--printable-p (options)
-  "Non-nil when OPTIONS survive being printed and read back by a child Emacs."
-  (condition-case nil
-      (let ((text (prin1-to-string options)))
-        (and (not (string-search "#<" text))
-             (equal (read text) options)))
-    (error nil)))
-
 (defun office-reader-formats--async-plan (entry file options)
   "How the interactive write of ENTRY to FILE can run in the background, or nil.
 `native' when the engine saves a snapshot on a worker thread (an entry that
@@ -323,7 +315,7 @@ the engine can first save the unsaved state to a scratch copy for the child."
        (not office-reader-synchronous)
        (null office-reader--password)
        buffer-file-name
-       (office-reader-formats--printable-p options)
+       (office-reader-jobs-printable-p options)
        (if (office-reader-save-format-visits entry)
            (and (office-reader-backend-async-save-p office-reader-format file) 'native)
          (cond ((and (not (buffer-modified-p)) (file-exists-p buffer-file-name)) 'file)

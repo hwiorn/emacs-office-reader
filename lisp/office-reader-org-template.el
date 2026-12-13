@@ -1886,10 +1886,61 @@ PROMPT, ask for a template and for a source of records (a merge)."
               (and source (not (string-empty-p source))
                    (append (list :source source)
                            (if (string-empty-p output) (list :combine t) (list :output output)))))))
-    (let ((files (office-reader-org-template--written
-                  (office-reader-org-template--run-plan ctx (office-reader-org-template--plan ctx) nil))))
-      (message "Generated %s" (mapconcat #'abbreviate-file-name files ", "))
-      files)))
+    (if (called-interactively-p 'any)
+        (progn
+          (office-reader-org-template-generate-async
+           (office-reader-org-template-ctx-jobs ctx) (office-reader-org-template-ctx-merge ctx) nil
+           (lambda (files) (message "Generated %s" (mapconcat #'abbreviate-file-name files ", "))))
+          nil)
+      (let ((files (office-reader-org-template--written
+                    (office-reader-org-template--run-plan ctx (office-reader-org-template--plan ctx) nil))))
+        (message "Generated %s" (mapconcat #'abbreviate-file-name files ", "))
+        files))))
+
+(defun office-reader-org-template--babel-p ()
+  "Non-nil when the current buffer evaluates Babel blocks while collecting."
+  (or office-reader-org-template-babel
+      (save-excursion
+        (goto-char (point-min))
+        (re-search-forward "^#\\+TEMPLATE_BABEL:" nil t))))
+
+(defun office-reader-org-template-generate-async (jobs merge only-stale &optional callback errback)
+  "Generate the documents of the current Org buffer in a child Emacs; return the job.
+JOBS and MERGE replace the buffer's #+TEMPLATE: jobs and merge when JOBS is
+non-nil (what the prompts of `office-reader-org-template-generate' chose);
+ONLY-STALE skips outputs newer than the Org file and the template.  CALLBACK is
+called with the files written, ERRBACK with the message on failure.  Babel
+blocks may ask for confirmation, so a buffer that evaluates them, a batch
+session and `office-reader-synchronous' generate now instead: CALLBACK is
+called and the value is nil."
+  (if (or noninteractive office-reader-synchronous (not office-reader-async-save)
+          (office-reader-org-template--babel-p)
+          (not (office-reader-jobs-printable-p (list jobs merge))))
+      (let ((ctx (office-reader-org-template-collect)))
+        (when jobs
+          (setf (office-reader-org-template-ctx-jobs ctx) jobs
+                (office-reader-org-template-ctx-merge ctx) merge))
+        (let ((files (office-reader-org-template--written
+                      (office-reader-org-template--run-plan
+                       ctx (office-reader-org-template--plan ctx) only-stale))))
+          (when callback (funcall callback files))
+          nil))
+    (office-reader-org-export-run-in-copy
+     (format "Generate %s" (file-name-nondirectory (or buffer-file-name (buffer-name))))
+     nil (current-buffer)
+     (lambda (text-file source position)
+       (office-reader-org-export-copy-form
+        text-file source position
+        '(require 'office-reader-org-template)
+        `(let ((ctx (office-reader-org-template-collect)))
+           (when ',jobs
+             (setf (office-reader-org-template-ctx-jobs ctx) ',jobs
+                   (office-reader-org-template-ctx-merge ctx) ',merge))
+           (office-reader-org-template--written
+            (office-reader-org-template--run-plan
+             ctx (office-reader-org-template--plan ctx) ,only-stale)))))
+     :callback callback
+     :errback (lambda (message _job) (when errback (funcall errback message))))))
 
 (defun office-reader-org-template--batch-options ()
   "Pop the options of `office-reader-org-template-batch' off the command line."
@@ -1936,8 +1987,11 @@ is 1 when anything failed or, with --dry-run, when a placeholder is unfilled."
              (save-excursion (goto-char (point-min))
                              (re-search-forward "^#\\+TEMPLATE:" nil t)))
     (condition-case err
-        (let ((files (office-reader-org-template-generate-buffer)))
-          (message "Org template: wrote %s" (mapconcat #'abbreviate-file-name files ", ")))
+        (office-reader-org-template-generate-async
+         nil nil nil
+         (lambda (files)
+           (message "Org template: wrote %s" (mapconcat #'abbreviate-file-name files ", ")))
+         (lambda (text) (message "Org template: %s" text)))
       (error (message "Org template: %s" (error-message-string err))))))
 
 ;;;###autoload
