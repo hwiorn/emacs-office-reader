@@ -186,7 +186,7 @@ fn saving_a_copy_leaves_the_document_unchanged_and_edits_survive_the_round_trip(
 fn dxf_and_png_export_commands_write_files() {
     let mut v = Vector::open(&fixture("dusk-poster.vectorcraft")).unwrap_or_else(|e| panic!("{e}"));
     let dxf = scratch("out.dxf");
-    v.exec("document.exportDxf", json!({"path": dxf})).unwrap_or_else(|e| panic!("{e}"));
+    v.save(&dxf, "dxf").unwrap_or_else(|e| panic!("{e}"));
     assert!(std::fs::metadata(&dxf).map(|m| m.len() > 100).unwrap_or(false));
     let mut back = Vector::open(&dxf).unwrap_or_else(|e| panic!("{e}"));
     assert!(objects(&mut back) > 0);

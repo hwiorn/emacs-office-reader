@@ -126,8 +126,11 @@ impl Vector {
         Ok(engine(self.session.doc())?.is_dirty())
     }
 
-    /// Write the drawing to PATH in FORMAT (`vectorcraft`, `svg`, `svgz`, `pdf`, `ai`).
+    /// Write the drawing to PATH in FORMAT (`vectorcraft`, `svg`, `svgz`, `pdf`, `ai`, `eps`, `dxf`).
     pub fn save(&mut self, path: &str, format: &str) -> R<()> {
+        if format == "dxf" {
+            return self.exec("document.exportDxf", json!({ "path": path })).map(|_| ());
+        }
         let mut params = json!({ "path": path, "format": format });
         if format == "svg" || format == "svgz" {
             params["svg"] = json!({});

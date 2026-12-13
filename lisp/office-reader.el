@@ -168,6 +168,20 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-epub"
                                :name "EPUB")
 
+;;;###autoload
+(add-to-list 'auto-mode-alist
+             '("\\.\\(?:vectorcraft\\|ai\\|eps\\|cdr\\|cmx\\|dxf\\|emf\\|wmf\\)\\'" . office-reader-vector-mode))
+;;;###autoload
+(autoload 'office-reader-vector-mode "office-reader-vector" "Major mode for vector drawings." t)
+;;;###autoload
+(autoload 'office-reader-vector-open-svg "office-reader-vector" "Open an SVG file for editing in vector mode." t)
+
+(office-reader-register-format 'vector
+                               :regexp "\\.\\(?:vectorcraft\\|ai\\|eps\\|cdr\\|cmx\\|dxf\\|emf\\|wmf\\)\\'"
+                               :mode 'office-reader-vector-mode
+                               :library "office-reader-vector"
+                               :name "Vector drawings")
+
 ;;;; Module files
 
 (defun office-reader-module-feature (format)

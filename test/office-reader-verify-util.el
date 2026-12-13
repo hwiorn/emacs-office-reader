@@ -26,7 +26,8 @@
     (word . ("word/sample.docx" . office-reader-word))
     (grid . ("grid/multisheet.xlsx" . office-reader-grid))
     (deck . ("deck/sample.pptx" . office-reader-deck))
-    (epub . ("epub/epub3-ko.epub" . office-reader-epub)))
+    (epub . ("epub/epub3-ko.epub" . office-reader-epub))
+    (vector . ("vector/dusk-poster.vectorcraft" . office-reader-vector)))
   "Format symbol -> (FIXTURE . FEATURE).")
 
 (defun orv-require (format)
