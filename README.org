@@ -12,6 +12,7 @@ document engine:
 | XLSX, XLSM, CSV, TSV         | =office-reader-grid-mode=  | [[https://github.com/storytold/gridcraft][gridcraft]]                                      | =office-reader-grid-dyn= | spreadsheet: cells, formulas, rows/columns, formats        |
 | PPTX                         | =office-reader-deck-mode=  | [[https://github.com/storytold/deckcraft][deckcraft]]                                      | =office-reader-deck-dyn= | shapes with the mouse, slide text, notes, slide order      |
 | DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
+| CBZ, CBT, CB7, CBR, CBA      | =office-reader-comic-mode= | own code on the zip, tar, sevenz-rust2, rars and unarc-rs crates | =office-reader-comic-dyn= | pages (reorder, insert, replace, cover, rotate, crop), ComicInfo; CBZ, CBT and CB7 save in place |
 
 XLS, XLSB, ODS, PPT, PPS and DOC open read-only (save as the modern format
 with =C-x C-w=).
@@ -229,6 +230,54 @@ left at =office-reader-epub-reading-speed=) and =M-,= opens the settings menu.
 =C-c C-o= or a double click opens a picture in a viewer with zoom.  Every
 setting is kept per book.  Page-turn animation does not apply to text drawn in
 an Emacs buffer.
+
+** Comic books
+
+CBZ (zip), CBT (tar), CB7 (7-Zip), CBR (RAR 2 to 5) and CBA (ACE) open in
+=office-reader-comic-mode=, whatever the case of the extension.  Pages are
+sorted naturally (=page2= before =page10=); hidden and =__MACOSX= entries are
+ignored; JPEG, PNG, WebP, GIF, BMP and JPEG XL pages decode.  The last page
+read, the layout, the fit and the image adjustment come back when the comic
+is reopened (turn on =office-reader-saveplace-mode=).
+
+| Keys                                   | Action                                                                          |
+|----------------------------------------+---------------------------------------------------------------------------------|
+| =n= =p= =SPC= =DEL= =<= =>= =G=        | next, previous, scroll then turn, first, last page, go to page                  |
+| =<left>= =<right>=                     | turn towards the left or right edge (reversed in a manga)                       |
+| =<up>= =<down>=, wheel                 | scroll; a second wheel tick at the page edge turns the page                     |
+| =C-<left>= =C-<right>=                 | previous, next comic in the folder (natural order); =o= picks one               |
+| at the first or last page              | "Cover!" or "Last page!", the same key again opens the neighbouring comic        |
+| =d=                                    | double page; a page flagged DoublePage, or wider than tall, stands alone        |
+| =j=                                    | manga (right to left); starts on when ComicInfo says =YesAndRightToLeft=        |
+| =C-S-<left>= =C-S-<right>=             | move the double-page pairing by one page                                        |
+| =v=                                    | continuous vertical scroll (webtoon)                                            |
+| =a=, =w=, =H=                          | cycle the fit (width, height, page, original), fit width, fit page              |
+| =+= =-= =0=, =C-wheel=                 | zoom (10 % a wheel step), original size                                         |
+| =l= =r=                                | rotate left, right                                                              |
+| =I=, =e=, =E=                          | dark pages, brightness / contrast / gamma form, reset them                      |
+| =z=, =]= =[=, =*= =_=, =/=             | magnifier (follows the mouse), lens size, magnification, reset                  |
+| =C-SPC=, =b=                           | auto-scroll forward, backward (again to stop)                                   |
+| =s=                                    | thumbnails; click or =RET= shows a page, in edit mode drag or =M-<up>= / =M-<down>= reorder |
+| =C-m=, =M=, =C-x r b=                  | bookmark this page, list this comic's bookmarks, any Emacs bookmark             |
+| =i=                                    | ComicInfo and archive description                                               |
+| =f=, =h=, =C=, =q=                     | full screen, tool strip, options, quit                                          |
+| edit: =M-<up>= =M-<down>=              | move the page                                                                   |
+| edit: =C-c C-d= =C-c C-i= =C-c C-r= =C-c C-f= | delete, insert images, replace image, set as cover                       |
+| edit: =C-c C-e=, =C-c C-j=, =C-c C-w=  | ComicInfo form, manga flag, double-page flag of the page                        |
+| edit: =C-c C-t r= =l= =d= =c=          | rotate the page's pixels clockwise, counter-clockwise, 180 degrees; crop         |
+| edit: =C-/= =C-?= =C-c C-/=            | undo, redo, undo history                                                        |
+
+Evil motion state: =j= =k= =h= =l= scroll, =J= =K= page, =gg= =G= first and last,
+=g p= go to page, =] c= =[ c= neighbouring comics, =z d= double page, =z m= manga,
+=z v= webtoon, =z a= fit, =z z= magnifier, =z s= thumbnails, =m= and ='=
+bookmarks.  The key table of every command is in docs/command-map/comic.org.
+
+Editing is on the page: =C-x C-q=, then the edit keys above.  Every edit is
+one undo step.  CBZ, CBT and CB7 save in place with =C-x C-s= (the archive is
+written beside the original and renamed over it, so a failed write keeps the original).
+CBR and CBA cannot be written, so =C-x C-s= says so and =C-x C-w= (Save As)
+offers CBZ, CB7 and CBT; the edits made so far go into the copy.  Export
+writes the original page images, numbered, for a page range.
 
 ** Org export
 

@@ -168,6 +168,17 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-epub"
                                :name "EPUB")
 
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[cC][bB][zZtTrR7aA]\\'" . office-reader-comic-mode))
+;;;###autoload
+(autoload 'office-reader-comic-mode "office-reader-comic" "Major mode for comic books." t)
+
+(office-reader-register-format 'comic
+                               :regexp "\\.[cC][bB][zZtTrR7aA]\\'"
+                               :mode 'office-reader-comic-mode
+                               :library "office-reader-comic"
+                               :name "CBZ/CBT/CB7/CBR/CBA")
+
 ;;;; Module files
 
 (defun office-reader-module-feature (format)
