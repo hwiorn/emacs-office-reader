@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026  The emacs-office-reader authors
 ;; Author: hwiorn
 ;; URL: https://github.com/hwiorn/emacs-office-reader
-;; Version: 0.1.0
+;; Version: 0.2.0
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: files, docs, hwp, hwpx, office
 ;; SPDX-License-Identifier: GPL-3.0-or-later
@@ -62,7 +62,7 @@ Downloads go here.  nil means \"office-reader/\" in `user-emacs-directory'."
 nil uses the environment variable OFFICE_READER_GITHUB_TOKEN or GITHUB_TOKEN."
   :type '(choice (const nil) string))
 
-(defconst office-reader-version "0.1.0"
+(defconst office-reader-version "0.2.0"
   "Version of the emacs-office-reader package.")
 
 (defconst office-reader-lisp-directory

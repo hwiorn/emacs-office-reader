@@ -1165,14 +1165,14 @@ dependencies = [
 
 [[package]]
 name = "odf-writer"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "zip",
 ]
 
 [[package]]
 name = "office-reader-grid-dyn"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "craft-ods",
  "emacs",
