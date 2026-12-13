@@ -517,6 +517,36 @@ Two kinds ([[file:docs/specs/2026-12-12-annotations-design.md][design]]):
   files listed in =office-reader-annotation-org-files= are shown too.
   Sidecars are parsed, never evaluated.
 
+** Touch screens and mouse-only machines
+
+=M-x office-reader-touch-mode= (a global minor mode, never switched on by
+itself) makes every workflow completable with a finger or a mouse and no
+keyboard ([[file:docs/specs/2026-12-13-touch-design.md][design]]).  When Emacs receives its first touch event, or runs on
+Android, the next document or Dired buffer offers it once (=office-reader-touch-suggest=
+nil stops the offer).  While it is on:
+
+- The header line (the tab line in a spreadsheet) gets large controls in
+  front of the tool strip, which is shown even when =office-reader-tool-strip= is
+  nil: menu bar, command palette, previous / next, zoom, fit, rotate, view
+  mode, contents / bookmarks, find, mark, edit / read, undo / redo, save,
+  save as, print, close and the context menu.  A format shows the controls it
+  has command map rows for.
+- A long press (=touchscreen-hold=) selects the word under the finger (or
+  extends the selection to it) and opens the format's context menu, the one
+  mouse-3 opens; in a slide show it opens the show controls, in Dired the
+  file's menu.
+- The page and zoom fields of the mode line open pickers.
+- Prompts show the on-screen keyboard where the system has one and list their
+  completions, which a tap chooses (Save As, the command palette).
+- The spreadsheet formula bar has OK, move and Cancel buttons.
+- Parameter forms get larger buttons, - and + next to numbers and radio
+  buttons for choices.
+- =office-reader-gesture-zone-width= grows to =office-reader-touch-zone-width= (0.4).
+
+=office-reader-touch-mouse-covered-p= and the command map tests hold every row
+of every format to a menu, context menu, tool strip, touch control or named
+pointer gesture.
+
 ** Evil
 
 With Evil loaded, view mode is motion state (=j= =k= scroll, =J= =K= pages,
