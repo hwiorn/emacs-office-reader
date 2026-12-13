@@ -135,7 +135,8 @@ Nil makes a one-finger drag on a PDF pan and swipe, like on the other viewers."
   "Format symbol the gestures of this buffer belong to, or nil."
   (cond ((derived-mode-p 'office-reader-deck-show-mode) 'deck-show)
         (office-reader-format)
-        ((derived-mode-p 'image-mode) 'image)))
+        ((derived-mode-p 'image-mode) 'image)
+        ((derived-mode-p 'image-dired-thumbnail-mode) 'image-dired-thumbs)))
 
 (defun office-reader-gesture--setting (key)
   "Setting KEY of this buffer's format: user override, built-in, then global."

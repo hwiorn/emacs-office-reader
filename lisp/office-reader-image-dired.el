@@ -211,7 +211,8 @@ itself and steps through the files in image-dired's order."
     (image-dired-thumb-name :around office-reader-image-dired--around-thumb-name)
     (image-dired--get-create-thumbnail-file :around office-reader-image-dired--around-get-create)
     (image-dired-create-thumb :around office-reader-image-dired--around-create-thumb)
-    (image-dired-display-image :around office-reader-image-dired--around-display))
+    (image-dired-display-image :around office-reader-image-dired--around-display)
+    (image-dired--update-header-line :after office-reader-image-dired-thumbs--info-line))
   "Functions of image-dired that get advice: (FUNCTION HOW ADVICE).")
 
 ;;;; Commands
@@ -240,7 +241,10 @@ itself and steps through the files in image-dired's order."
             (advice-add function how advice)
           (advice-remove function advice)))))
   (if office-reader-image-dired-mode
-      (keymap-set image-dired-thumbnail-mode-map "o" #'office-reader-image-dired-open-document)
+      (progn
+        (add-hook 'image-dired-thumbnail-mode-hook #'office-reader-image-dired-thumbs-mode)
+        (keymap-set image-dired-thumbnail-mode-map "o" #'office-reader-image-dired-open-document))
+    (remove-hook 'image-dired-thumbnail-mode-hook #'office-reader-image-dired-thumbs-mode)
     (keymap-unset image-dired-thumbnail-mode-map "o" t)))
 
 (when office-reader-image-dired-auto
