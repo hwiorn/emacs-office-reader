@@ -45,6 +45,7 @@
 (require 'office-reader-commands)
 
 (defvar office-reader-gesture-zone-width)
+(defvar office-reader-gesture--held)
 (defvar office-reader-dired-mode)
 (defvar office-reader-touch-mode)
 (defvar touch-screen-events-received)
@@ -424,6 +425,8 @@ alone."
          (window (posn-window posn)))
     (when (window-live-p window)
       (select-window window))
+    (when (boundp 'office-reader-gesture--held)
+      (setq office-reader-gesture--held t))
     (cond ((derived-mode-p 'office-reader-deck-show-mode)
            (office-reader-touch--show-menu event))
           ((bound-and-true-p office-reader-dired-mode)
@@ -441,6 +444,13 @@ alone."
            (derived-mode-p 'office-reader-deck-show-mode)
            (bound-and-true-p office-reader-dired-mode))
        #'office-reader-touch-hold))
+
+(defun office-reader-touch--long-press (event)
+  "Stand-in for `office-reader-gesture-long-press' while touch mode is on.
+The gesture layer reaches it from its keymaps and from the timer it arms for
+formats with their own press handler; both then select under the finger."
+  (interactive "e")
+  (office-reader-touch-hold event))
 
 (defvar office-reader-touch-mode-map
   (let ((map (make-sparse-keymap)))
@@ -590,10 +600,6 @@ alone."
     (setq office-reader-gesture-zone-width office-reader-touch--saved-zone-width))
   (setq office-reader-touch--saved-zone-width nil))
 
-(with-eval-after-load 'office-reader-gesture
-  (when office-reader-touch-mode
-    (office-reader-touch--apply-zone-width)))
-
 ;;;###autoload
 (define-minor-mode office-reader-touch-mode
   "Operate Office Reader with a finger or a mouse, no keyboard needed.
@@ -612,8 +618,10 @@ wider tap zones.  See the Commentary of office-reader-touch.el."
         (add-hook 'minibuffer-setup-hook #'office-reader-touch--minibuffer-setup)
         (add-hook 'office-reader-grid-formula-mode-hook #'office-reader-touch--formula-setup)
         (office-reader-touch--each-formula-bar #'office-reader-touch--formula-setup)
+        (advice-add 'office-reader-gesture-long-press :override #'office-reader-touch--long-press)
         (office-reader-touch--apply-zone-width))
     (setq office-reader-commands-strip-filter nil)
+    (advice-remove 'office-reader-gesture-long-press #'office-reader-touch--long-press)
     (dolist (function office-reader-touch--mode-line-functions)
       (advice-remove function #'office-reader-touch--decorate-mode-line))
     (remove-hook 'minibuffer-setup-hook #'office-reader-touch--minibuffer-setup)
@@ -621,6 +629,10 @@ wider tap zones.  See the Commentary of office-reader-touch.el."
     (office-reader-touch--each-formula-bar #'office-reader-touch--formula-teardown)
     (office-reader-touch--restore-zone-width))
   (force-mode-line-update t))
+
+(with-eval-after-load 'office-reader-gesture
+  (when office-reader-touch-mode
+    (office-reader-touch--apply-zone-width)))
 
 (provide 'office-reader-touch)
 ;;; office-reader-touch.el ends here
