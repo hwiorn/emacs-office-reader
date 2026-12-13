@@ -12,6 +12,9 @@ Document engines
 - pdfcraft (PDF), gridcraft (XLSX/CSV), deckcraft (PPTX), wordcraft (DOCX)
   https://github.com/storytold  -- MIT/Apache-2.0; used by the corresponding
   rust/<format>-dyn modules at pinned revisions (see each Cargo.toml).
+- photocraft (images and layered documents: PSD, PSB, TIFF, ORA, PNG, JPEG ...)
+  https://github.com/storytold/photocraft  -- MIT OR Apache-2.0; used by rust/photo-dyn at
+  a pinned revision (v0.24.6), with the craft-libs and egui forks its [patch.crates-io] needs.
 - rbook (EPUB) -- Apache-2.0.
 
 Emacs module support
@@ -42,6 +45,9 @@ Test fixtures
   test/office-reader-deck-upstream-test.el -- test cases taken from the gridcraft and deckcraft
   repositories (MIT OR Apache-2.0, https://github.com/storytold); the upstream file and test
   name of each is recorded in docs/plans/2026-12-12-upstream-test-port-grid-deck.md.
+
+- test/fixtures/photo/ -- generated with the photocraft engine by the steps in
+  test/fixtures/photo/SOURCES.md; no third-party image is included.
 
 Test material from the engines (EPUB and PDF)
 ---------------------------------------------

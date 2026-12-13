@@ -114,6 +114,21 @@ passes the format explicitly and never offers a name-driven save.
 | PNG page | .png | no | yes, copy | 1-based page, scale px per pt (default 2 = 1224x1584) | `file.exportPng` | IHDR size |
 | PDF/A, PDF/UA | - | no | no | no PDF/A in wordcraft; pass the exported PDF through the PDF engine's PDF/A conversion | - | grep over the crates |
 
+## Photo: PSD, PSB, PCRAFT, ORA, TIFF and flat images (photocraft f58d30c, `rust/photo-dyn`)
+
+| format | ext | read | write | variants / options | how | verified by |
+|---|---|---|---|---|---|---|
+| Photoshop | .psd .psb | yes | yes, **visits** | layers, masks, blend modes kept; `.psd` over 30000 px becomes PSB | `photo-dyn-save` | test/office-reader-photo-test.el, rust/photo-dyn/tests/photo.rs: reopen, 4 layers, hidden layer stays hidden |
+| PhotoCraft native | .pcraft | yes | yes, **visits** | layers, smart objects, adjustment layers | same | same |
+| OpenRaster | .ora | yes | yes, **visits** | layers | same | same |
+| TIFF | .tif .tiff | yes | yes, copy | `layers` keeps the Photoshop layer data (tag 37724) or flattens | same | layered.tif reopens as 4 layers; flat as 1 |
+| PNG, JPEG, WebP, GIF, BMP, TGA, QOI, PNM | .png .jpg .webp .gif .bmp .tga .qoi .ppm | yes | yes, copy | JPEG quality, WebP lossless or lossy quality; the visible layers are flattened | same | reopened size 320x240 and the red square within 6 (40 for lossy) |
+| ICO | .ico | yes | yes, copy | the engine refuses an image over 256 px (`rust-error`) | same | crop to 64x64 then reopen |
+| OpenEXR, Radiance HDR | .exr .hdr | yes | yes, copy | scene-linear: the engine shows the stored values unconverted, so sRGB 221 reads back as 184 | same | reopened pixel |
+| PDF | .pdf | no | yes, copy | the flattened image on one page; also what `office-reader-print` sends | `photo-dyn-save` | test |
+| XCF, KRA, PDN, SVG, Affinity, camera RAW | | yes | no | the engine imports them; saving asks for another format | - | `source-read-only-p` |
+| AVIF, HEIC, JPEG XL | | no | no | AVIF is write-only in the engine (not offered); HEIC needs the `heif` feature (not built); no JPEG XL | - | - |
+
 ## ODS writer
 
 `office-reader-grid-dyn-save-ods DOC PATH` builds `.ods` (ODF 1.2 package: `mimetype` stored first,

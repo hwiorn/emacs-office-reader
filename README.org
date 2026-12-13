@@ -12,6 +12,7 @@ document engine:
 | XLSX, XLSM, CSV, TSV         | =office-reader-grid-mode=  | [[https://github.com/storytold/gridcraft][gridcraft]]                                      | =office-reader-grid-dyn= | spreadsheet: cells, formulas, rows/columns, formats        |
 | PPTX                         | =office-reader-deck-mode=  | [[https://github.com/storytold/deckcraft][deckcraft]]                                      | =office-reader-deck-dyn= | shapes with the mouse, slide text, notes, slide order      |
 | DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
+| PSD, PSB, PCRAFT, ORA, TIFF, PNG, JPEG and other images | =office-reader-photo-mode= | [[https://github.com/storytold/photocraft][photocraft]] | =office-reader-photo-dyn= | layers, selections, brush, crop, adjustments, filters |
 
 XLS, XLSB, ODS, PPT, PPS and DOC open read-only (save as the modern format
 with =C-x C-w=).
@@ -190,6 +191,47 @@ places the caret; =Tab= cycles shapes, arrows nudge them; thumbnails
 reorder by dragging or =M-up= / =M-down=.  =F5= / =S-F5= start the slide
 show with PowerPoint keys (=SPC=, =N=, =P=, number + =RET=, =B=, =W=,
 =Esc=).
+
+** Images and layered documents
+
+=office-reader-photo-mode= opens PSD, PSB, PCRAFT, ORA, XCF, KRA, PDN and
+layered TIFF files (XCF, KRA and PDN read-only).  Plain PNG, JPEG, WebP, GIF,
+BMP and flat TIFF files keep opening in Emacs's =image-mode=; =M-x
+office-reader-photo-open= opens one in photo mode (also from an =image-mode=
+buffer, which it replaces), and =office-reader-photo-takeover-extensions=
+(for example =("png" "jpg")=) makes those extensions always open there.
+
+The window shows the part of the picture in view, rendered by the engine at
+the zoom you chose, so zooming and panning work on gigapixel files.
+=+= / =-= / =1= zoom (=C-wheel= about the pointer), =0= fits the window, =W= the
+width, =h= =j= =k= =l= and the wheel pan, =r= / =R= rotate the view by quarter
+turns and =C-c C-b= shows the picture on a dark desk.  =C-c C-l= opens the layers pane (thumbnails,
+visibility, opacity, blend mode, reorder, rename, add, delete, select), =C-c
+C-e= the properties pane, and the histogram pane appears with =M-x
+office-reader-photo-show-layout=.
+
+In edit mode (=C-x C-q=) the tool keys (=m= marquee, =e= ellipse, =l= lasso,
+=w= wand, =c= crop, =b= brush, =E= eraser, =g= bucket, =i= eyedropper, =v=
+move, =z= zoom, =h= pan) pick what the mouse does: selections, a crop box that
+=RET= applies, the brush and eraser send the stroke as a point list, the bucket
+fills, the eyedropper sets the colour, and move shifts the active layer.
+Image adjustments (Levels, Curves, Brightness/Contrast, Hue/Saturation and
+the rest) and the 124 filters open the engine's own parameter form with live
+preview; every other engine command (1056 in all) is available through =M-x
+office-reader-photo-run-command= (=C-c C-a=).  Undo and redo go to the engine's history.
+Saving writes the opened format; =office-reader-save-as= and
+=office-reader-export= write PSD, PSB, PCRAFT, ORA, TIFF (layered or flat),
+PNG, JPEG, WebP, GIF, BMP, TGA, ICO, QOI, PNM, EXR, HDR and PDF
+(docs/save-formats.md).
+
+Programs can correct a picture without a buffer:
+=(office-reader-photo-process-image BYTES EXT OPS)= applies =rotate=,
+=crop=, =levels=, =curves=, =brightness-contrast=, =sharpen= and =auto-levels=
+through the engine and returns the bytes in the same format; see
+lisp/office-reader-photo-process.el.  The keys are Photoshop's on the
+=:mac=, =:cua= and =:office= layers (=s-l= Levels, =s-m= Curves, =s-u= Hue/Saturation,
+=s-d= Deselect); the module is large (about 70 MB) because it links the whole
+engine.
 
 ** EPUB
 

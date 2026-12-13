@@ -813,7 +813,7 @@
  (:id "select.deselect"
    :ko "선택 해제"
    :menu ("Select")
-   :keys (:emacs "C-g" :mac "s-d" :cua "C-d")
+   :keys (:emacs "C-c C-j" :mac "s-d" :cua "C-d")
    :context (selection)
    :mode both)
  (:id "select.reselect"
