@@ -114,6 +114,14 @@ passes the format explicitly and never offers a name-driven save.
 | PNG page | .png | no | yes, copy | 1-based page, scale px per pt (default 2 = 1224x1584) | `file.exportPng` | IHDR size |
 | PDF/A, PDF/UA | - | no | no | no PDF/A in wordcraft; pass the exported PDF through the PDF engine's PDF/A conversion | - | grep over the crates |
 
+## DjVu (djvu-rs 1.0.0-rc.2, `rust/djvu-dyn`)
+
+| format | ext | read | write | variants / options | how | verified by |
+|---|---|---|---|---|---|---|
+| DjVu (bundled, indirect pages are not read) | .djvu, .djv | yes | no | view only: djvu-rs can write DjVu, the viewer does not | - | - |
+| PNG per page | .png | no | yes, copy | `:dpi` (default 150, scaled from each page's own dpi), `:pages`; files `BASE-N.png` | `djvu-dyn-render` | `test/office-reader-djvu-test.el` `ord-export-writes-numbered-pngs-of-the-chosen-pages`: PNG magic and size a tenth of the page at 50 dpi |
+| Text | .txt | no | yes, copy | `:pages`, encoding, line ends; pages apart by a form feed | `djvu-dyn-page-text` | `ord-export-text-writes-the-text-layer`: "FLANDERS FIELDS" in the file |
+
 ## ODS writer
 
 `office-reader-grid-dyn-save-ods DOC PATH` builds `.ods` (ODF 1.2 package: `mimetype` stored first,

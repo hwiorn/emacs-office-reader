@@ -13,6 +13,8 @@ Document engines
   https://github.com/storytold  -- MIT/Apache-2.0; used by the corresponding
   rust/<format>-dyn modules at pinned revisions (see each Cargo.toml).
 - rbook (EPUB) -- Apache-2.0.
+- djvu-rs 1.0.0-rc.2 (DjVu) https://github.com/matyushkin/djvu-rs -- MIT; used by rust/djvu-dyn
+  (pinned with `=` in its Cargo.toml).
 - Comic books (rust/comic-dyn): zip crate (MIT) for CBZ, tar crate (MIT OR
   Apache-2.0) for CBT, sevenz-rust2 (Apache-2.0) for CB7, rars
   (https://crates.io/crates/rars, Apache-2.0) for CBR (RAR 2 to 5), unarc-rs
@@ -41,6 +43,10 @@ Test fixtures
   rhwp repository (MIT).
 - test/fixtures/hwp/upstream/ -- documents from the rhwp repository (MIT; one HML
   from osk_filter, Unlicense); origin of every file in test/fixtures/hwp/SOURCES.md.
+- test/fixtures/djvu/in-flanders-fields-1921.djvu -- John McCrae, In Flanders Fields (1921), Internet
+  Archive scan on Wikimedia Commons, public domain; ghostscript-example.djvu -- Wikimedia Commons
+  File:Example.djvu, AGPL-3.0 (Ghostscript authors); ghostscript-example-outline.djvu is the same
+  file with an outline added; URL, date and sha256 of each in test/fixtures/djvu/SOURCES.md.
 - test/fixtures/word/upstream/ -- the validator calibration corpus of wordcraft
   (MIT OR Apache-2.0); see test/fixtures/word/SOURCES.md.
 - test/fixtures/grid/upstream-formulas.json, rust/grid-dyn/tests/upstream/,
