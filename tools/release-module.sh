@@ -13,6 +13,10 @@ out=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 root=$(cd "$(dirname "$0")/.." && pwd)
 manifest="$root/rust/$format-dyn/Cargo.toml"
 release="$root/rust/$format-dyn/target/release"
+# A module can pin its Rust release in rust/FORMAT-dyn/rust-toolchain.toml; cargo is run from
+# elsewhere, so name the pin.
+pinned=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$root/rust/$format-dyn/rust-toolchain.toml" 2>/dev/null || true)
+[ -z "$pinned" ] || export RUSTUP_TOOLCHAIN=$pinned
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

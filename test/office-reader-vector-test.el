@@ -209,7 +209,7 @@
 (defconst orvt--registry-checks
   '((vector-vectorcraft . "vectorcraft") (vector-svg . "svg") (vector-svgz . "svgz")
     (vector-ai . "ai") (vector-eps . "eps") (vector-dxf . "dxf")
-    (vector-pdf . "pdf") (vector-png . "png") (vector-jpeg . "jpg") (vector-webp . "webp"))
+    (vector-pdf . "pdf") (vector-emf . "emf") (vector-wmf . "wmf") (vector-png . "png") (vector-jpeg . "jpg") (vector-webp . "webp"))
   "Registry entry -> file extension its file carries.")
 
 (defun orvt--magic (file n)

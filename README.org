@@ -191,6 +191,30 @@ reorder by dragging or =M-up= / =M-down=.  =F5= / =S-F5= start the slide
 show with PowerPoint keys (=SPC=, =N=, =P=, number + =RET=, =B=, =W=,
 =Esc=).
 
+** Vector drawings
+
+=.vectorcraft=, =.ai=, =.eps=, =.cdr=, =.cmx=, =.dxf=, =.emf= and =.wmf= open in
+=office-reader-vector-mode= (engine: [[https://github.com/storytold/vectorcraft][vectorcraft]]).  The artboard is rendered at the window's size;
+=+= / =-= / =0= / =1= (=ui.zoom-*=, =s-+= / =s--= / =s-0= / =s-1= on macOS) zoom, arrows and the wheel pan,
+the mouse drags the view while the buffer is read-only.  =C-x C-q= edits: the mouse then drives the engine's
+tools (selection, direct selection, pen, shapes, brush, transform ...; 112 in all, =M-x office-reader-vector-tool=
+lists them, 48 have a command and a menu entry, and Illustrator's single-letter keys such as =V=, =A=, =P=, =M=, =L=,
+=H=, =Z= choose the common ones).
+=M-x office-reader-vector-layers= and =office-reader-vector-properties= show the layer tree and the selected
+object in a side window.  Undo, redo, Save, Save As (VectorCraft, SVG, SVGZ, AI, EPS, DXF) and Export (PDF, PNG,
+JPEG, WebP, EMF, WMF) go through the engine; Print makes a PDF.  Illustrator's default shortcuts are on the macOS
+(=s-=) and CUA (=C-=) layers, see [[file:docs/command-map/vector.org][docs/command-map/vector.org]].
+
+SVG keeps Emacs's own image mode.  =M-x office-reader-vector-open-svg= edits one SVG file here;
+=(setopt office-reader-vector-svg-in-vector-mode t)= makes every =.svg= open in this mode.
+
+Limits: DWG is refused (the engine converts it in a helper process of its own binary, which Emacs is not);
+CDR, CMX, EMF and WMF are read-only formats (Save As offers others); the type tool does not receive keyboard
+input, so text objects are edited through engine commands only; 1,041 of the engine's 1,143 commands have no
+menu, key or palette row yet (=docs/command-map/vector.org= lists each with its reason).  The module is about
+118 MiB stripped because the engine carries a JavaScript interpreter, 3D, CAD, tracing and PDF/EPS/AI writers;
+it builds only with Rust 1.100 (pinned in =rust/vector-dyn/rust-toolchain.toml=).
+
 ** EPUB
 
 Reflowable books render with shr, paginated or continuous; fixed-layout

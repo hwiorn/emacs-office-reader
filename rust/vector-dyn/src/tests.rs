@@ -194,3 +194,28 @@ fn dxf_and_png_export_commands_write_files() {
     v.exec("document.export", json!({"path": png, "format": "png"})).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(&std::fs::read(&png).unwrap_or_default()[..4], b"\x89PNG");
 }
+
+#[test]
+fn emf_and_wmf_written_by_the_engine_open_and_render() {
+    let mut v = Vector::open(&fixture("bracket-drawing.vectorcraft")).unwrap_or_else(|e| panic!("{e}"));
+    for ext in ["emf", "wmf"] {
+        let path = scratch(&format!("meta.{ext}"));
+        v.exec("document.export", json!({"path": path, "format": ext})).unwrap_or_else(|e| panic!("{ext}: {e}"));
+        let mut again = Vector::open(&path).unwrap_or_else(|e| panic!("reopen {ext}: {e}"));
+        let (z, cx, cy) = again.fit_view(300, 300).unwrap_or_else(|e| panic!("{e}"));
+        let png = again.render(300, 300, z, cx, cy).unwrap_or_else(|e| panic!("{e}"));
+        assert!(dark_pixels(&png) > 300, "{ext} reopened blank");
+    }
+}
+
+#[test]
+fn cdr_synthesised_by_the_reader_crate_opens_with_its_page_size() {
+    let path = scratch("sample.cdr");
+    std::fs::write(&path, craft_cdr::synth::sample_file(1600, true)).unwrap_or_else(|e| panic!("{e}"));
+    let mut v = Vector::open(&path).unwrap_or_else(|e| panic!("{e}"));
+    let [x0, y0, x1, y1] = v.bounds().unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(((x1 - x0).round(), (y1 - y0).round()), (612.0, 792.0));
+    let (z, cx, cy) = v.fit_view(300, 400).unwrap_or_else(|e| panic!("{e}"));
+    let png = v.render(300, 400, z, cx, cy).unwrap_or_else(|e| panic!("{e}"));
+    assert!(dark_pixels(&png) > 300);
+}

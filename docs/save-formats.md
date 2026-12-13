@@ -114,6 +114,22 @@ passes the format explicitly and never offers a name-driven save.
 | PNG page | .png | no | yes, copy | 1-based page, scale px per pt (default 2 = 1224x1584) | `file.exportPng` | IHDR size |
 | PDF/A, PDF/UA | - | no | no | no PDF/A in wordcraft; pass the exported PDF through the PDF engine's PDF/A conversion | - | grep over the crates |
 
+## Vector: VectorCraft, SVG, AI, EPS, DXF and more (vectorcraft 8a701bd, `rust/vector-dyn`)
+
+| format | ext | read | write | variants / options | how | verified by |
+|---|---|---|---|---|---|---|
+| VectorCraft document | .vectorcraft | yes | yes, **visits** | | `file.saveCopy format vectorcraft` | Rust round trip: reopened, 600x800 pt artboard, renders non-blank; ERT reopen |
+| SVG | .svg (read: any) | yes | yes, **visits** | saved with the engine's default SVG options (`svg: {}`), so no options dialog | `file.saveCopy format svg` | Rust round trip; ERT reopen |
+| Compressed SVG | .svgz | yes | yes, copy | | `file.saveCopy format svgz` | Rust round trip; ERT reopen |
+| PDF-compatible AI | .ai | yes | yes, **visits** | carries the native document, so editing data survives | `file.saveCopy format ai` | Rust round trip; ERT reopen |
+| EPS | .eps | yes | yes, **visits** | | `file.saveCopy format eps` | Rust round trip; ERT reopen |
+| DXF | .dxf | yes | yes, copy | | `document.exportDxf` | Rust: exported and reopened; ERT reopen |
+| PDF | .pdf | no (use the PDF mode) | yes, copy; also the print path | | `file.saveCopy format pdf` | `%PDF` magic; Rust reopen of the PDF through the engine's own importer |
+| PNG, JPEG, WebP | .png .jpg .webp | no | yes, copy | resolution (ppi, default 144), background white / transparent / black | `document.export` | magic bytes |
+| EMF, WMF | .emf .wmf | yes (reader) | yes, copy (export) | | `document.export format emf|wmf` | Rust: exported, reopened, renders non-blank |
+| CorelDRAW | .cdr .cmx | yes (CDR: Rust test on a file synthesised by the reader crate; CMX: engine tests only) | no | "The engine reads .cdr but cannot write it; use Save As with another format" | - | error text |
+| DWG | .dwg | no | no | the engine converts DWG in a child process of its own executable, which would be Emacs; no worker is configured | - | Rust: opening a DWG fails |
+
 ## ODS writer
 
 `office-reader-grid-dyn-save-ods DOC PATH` builds `.ods` (ODF 1.2 package: `mimetype` stored first,

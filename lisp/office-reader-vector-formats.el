@@ -65,5 +65,18 @@
      :options office-reader-vector-formats--raster-options
      :writer (office-reader-vector-formats--raster engine))))
 
+(defun office-reader-vector-formats--metafile (engine-format)
+  "Writer exporting the artboard as the metafile ENGINE-FORMAT (emf or wmf)."
+  (lambda (file _options)
+    (office-reader-formats--exec 'vector "document.export" :path file :format engine-format)
+    (list file)))
+
+(dolist (spec '((vector-emf "emf" ("EMF 메타파일" . "EMF metafile"))
+                (vector-wmf "wmf" ("WMF 메타파일" . "WMF metafile"))))
+  (pcase-let ((`(,id ,ext ,label) spec))
+    (office-reader-register-save-format
+     :id id :format 'vector :kind 'export :extensions (list ext) :label label
+     :writer (office-reader-vector-formats--metafile ext))))
+
 (provide 'office-reader-vector-formats)
 ;;; office-reader-vector-formats.el ends here
