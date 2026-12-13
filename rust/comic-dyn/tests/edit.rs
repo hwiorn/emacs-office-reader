@@ -324,3 +324,36 @@ fn encrypted_archives_ask_for_a_password() {
         c.render(&[0], 1.0, 0, false).unwrap();
     }
 }
+
+#[test]
+fn rotating_and_cropping_a_page_rewrites_its_pixels_and_undoes() {
+    for ext in WRITABLE {
+        let dir = tmpdir(&format!("transform-{ext}"));
+        let path = standard(&dir, &format!("a.{ext}"));
+        let mut c = Comic::open(&path, None).unwrap();
+        assert_eq!(c.page_size(0).unwrap(), (40, 60));
+        c.transform_page(0, 90, None).unwrap();
+        assert_eq!(c.page_size(0).unwrap(), (60, 40), "{ext}: a quarter turn swaps the sides");
+        let turned = image::load_from_memory(&c.render(&[0], 1.0, 0, false).unwrap()).unwrap().to_rgb8();
+        assert_eq!(turned.get_pixel(58, 1).0, [255, 0, 0], "{ext}: the top-left marker is now top-right");
+        c.transform_page(0, 0, Some((10, 5, 30, 20))).unwrap();
+        assert_eq!(c.page_size(0).unwrap(), (30, 20), "{ext}: cropped");
+        assert!(c.transform_page(0, 0, Some((10, 5, 300, 20))).is_err(), "{ext}: crop beyond the page");
+        assert!(c.transform_page(0, 45, None).is_err(), "{ext}: only quarter turns");
+        c.save().unwrap();
+        let mut again = Comic::open(&path, None).unwrap();
+        assert_eq!(again.page_size(0).unwrap(), (30, 20), "{ext}: saved");
+        c.undo().unwrap();
+        c.undo().unwrap();
+        assert_eq!(c.page_size(0).unwrap(), (40, 60), "{ext}: undo restores");
+    }
+}
+
+#[test]
+fn read_only_archives_refuse_to_transform_a_page() {
+    let dir = tmpdir("transform-cbr");
+    let path = dir.join("a.cbr");
+    write_rar(&path, &standard_entries(), rars::ArchiveVersion::Rar50, false, None);
+    let mut c = Comic::open(&path, None).unwrap();
+    assert!(c.transform_page(0, 90, None).unwrap_err().contains("read-only"));
+}

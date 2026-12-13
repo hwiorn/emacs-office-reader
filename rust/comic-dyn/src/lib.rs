@@ -181,6 +181,23 @@ fn replace_page(doc: &Doc, page: i64, file: String) -> Result<()> {
     with_mut(doc, |s| s.replace_page(index(page, "page")?, Path::new(&file)))
 }
 
+/// Turn PAGE clockwise by ROTATION degrees (a multiple of 90) and, when the
+/// four numbers X Y WIDTH HEIGHT are given, keep that rectangle of the result.
+#[defun]
+fn transform_page(doc: &Doc, page: i64, rotation: i64, x: Option<i64>, y: Option<i64>, width: Option<i64>, height: Option<i64>) -> Result<()> {
+    with_mut(doc, |s| {
+        let crop = match (x, y, width, height) {
+            (Some(x), Some(y), Some(w), Some(h)) => {
+                let to = |n: i64| u32::try_from(n).map_err(|_| format!("crop value {n} is out of range"));
+                Some((to(x)?, to(y)?, to(w)?, to(h)?))
+            }
+            (None, None, None, None) => None,
+            _ => return Err("a crop needs X, Y, WIDTH and HEIGHT".to_string()),
+        };
+        s.transform_page(index(page, "page")?, rotation, crop)
+    })
+}
+
 /// Make PAGE the front cover.
 #[defun]
 fn set_cover(doc: &Doc, page: i64) -> Result<()> {

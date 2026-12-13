@@ -487,6 +487,57 @@ impl Comic {
         })
     }
 
+    /// Turn PAGE clockwise by ROTATION degrees (a multiple of 90), then keep
+    /// the rectangle (x, y, width, height) of the turned image when given.
+    /// JPEG pages are written as JPEG, every other format as PNG.
+    pub fn transform_page(&mut self, page: usize, rotation: i64, crop: Option<(u32, u32, u32, u32)>) -> Result<(), String> {
+        self.require_writable()?;
+        self.page(page)?;
+        if rotation % 90 != 0 {
+            return Err(format!("{rotation} degrees is not a quarter turn"));
+        }
+        let mut img = pixels::decode(&self.page_bytes(page)?).map_err(|e| format!("{}: {e}", self.pages[page].name))?;
+        img = match rotation.rem_euclid(360) {
+            90 => image::imageops::rotate90(&img),
+            180 => image::imageops::rotate180(&img),
+            270 => image::imageops::rotate270(&img),
+            _ => img,
+        };
+        if let Some((x, y, w, h)) = crop {
+            if w == 0 || h == 0 || x.checked_add(w).is_none_or(|e| e > img.width()) || y.checked_add(h).is_none_or(|e| e > img.height()) {
+                return Err(format!("the crop {w}x{h} at {x},{y} does not fit the {}x{} page", img.width(), img.height()));
+            }
+            img = image::imageops::crop_imm(&img, x, y, w, h).to_image();
+        }
+        let old_name = self.pages[page].name.clone();
+        let jpeg = matches!(extension(&old_name).as_deref(), Some("jpg" | "jpeg"));
+        let mut bytes = Vec::new();
+        if jpeg {
+            let rgb = image::DynamicImage::ImageRgba8(img).to_rgb8();
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 92)
+                .encode_image(&rgb)
+                .map_err(|e| format!("cannot encode {old_name}: {e}"))?;
+        } else {
+            img.write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
+                .map_err(|e| format!("cannot encode {old_name}: {e}"))?;
+        }
+        let bytes = Arc::new(bytes);
+        self.edit("Transform page", |c| {
+            let id = c.next_id;
+            c.next_id += 1;
+            let name = if jpeg || extension(&old_name).as_deref() == Some("png") {
+                old_name.clone()
+            } else {
+                let stem = old_name.rsplit_once('.').map_or(old_name.as_str(), |(s, _)| s);
+                let mut taken = c.all_names();
+                taken.retain(|n| *n != old_name);
+                unique_name(&taken, &format!("{stem}.png"))
+            };
+            c.pages[page] = Page { id, name, source: Source::Data(bytes), meta: c.pages[page].meta.clone(), dims: None };
+            Ok(())
+        })
+    }
+
     pub fn set_cover(&mut self, page: usize) -> Result<(), String> {
         self.require_writable()?;
         self.page(page)?;

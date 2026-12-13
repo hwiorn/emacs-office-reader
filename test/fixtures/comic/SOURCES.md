@@ -13,3 +13,15 @@ tools are kept here because no permissive writer of their own exists.
 
 Neither ACE archive holds images, so they exercise the ACE decoder only; the
 page-level ACE tests use stored archives built by the test helper.
+
+## Generated samples for the Emacs tests
+
+`sample.cbz`, `sample.cbt`, `sample.cb7`, `sample.cbr` and `sample.cba` hold the
+standard test comic (five numbered pages, the third a double page, ComicInfo.xml
+with `Manga` set to `YesAndRightToLeft`) in each container.  They are written by
+`rust/comic-dyn/tests/fixtures.rs`:
+
+```
+COMIC_FIXTURE_DIR=$PWD/test/fixtures/comic cargo test --release \
+  --manifest-path rust/comic-dyn/Cargo.toml --test fixtures -- --ignored
+```
