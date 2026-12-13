@@ -7,9 +7,14 @@ functions, so an AI assistant can use them.
 Three layers, each on top of the one before:
 
 1. **Elisp API** `lisp/office-reader-api.el` (namespace `office-reader-api-`).
-2. **CLI** `tools/office-reader` (POSIX sh) running the API in `emacs --batch`.
+2. **CLI** `tools/office-reader` (POSIX sh) running `lisp/office-reader-cli.el`
+   in `emacs --batch`.
 3. **MCP server** `lisp/office-reader-mcp.el` (JSON-RPC 2.0 over stdio),
    started with `tools/office-reader mcp`.
+
+CLI and MCP share one table of named operations, `lisp/office-reader-ops.el`
+(name, description, JSON Schema, handler); the MCP tools are that table, the
+CLI subcommands call it, and `--server` runs the same call in another Emacs.
 
 Nothing here adds Rust. Every call goes through what the package already has:
 the backend generics (`office-reader-backend-*`), the engine command
@@ -119,7 +124,7 @@ open documents; `--buffer NAME` addresses an open buffer.
 
 ## MCP server
 
-Protocol version `2025-06-18` (negotiated: the server answers with the
+Protocol versions `2025-06-18`, `2025-03-26`, `2024-11-05` (negotiated: the server answers with the
 client's version when it knows it, else its own). JSON-RPC 2.0, one message per
 line on stdin/stdout (stdio transport). Handled: `initialize`,
 `notifications/initialized`, `ping`, `tools/list`, `tools/call`,
@@ -130,8 +135,9 @@ standard codes (-32700 parse, -32600 invalid request, -32601 method not found,
 
 Tools (mirror the API): `open_document close_document list_documents
 document_info get_text get_structure render search list_commands
-execute_command undo redo history save save_as export list_formats annotations
-annotate query org_export org_template print_pdf`. The command catalogs hold
+execute_command undo redo history save save_as export list_formats
+list_document_formats annotations annotate list_queries query org_export
+org_template print_pdf set_edit_mode attach_buffer`. The command catalogs hold
 thousands of commands, so they are not one tool each: `list_commands` filters
 by text, menu and enabled state and returns parameter schemas parsed from the
 catalog signatures; `execute_command` takes the id and a params object.
