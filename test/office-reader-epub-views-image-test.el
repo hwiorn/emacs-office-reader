@@ -2,13 +2,13 @@
 
 ;; The picture at point opens in a full window and can be zoomed and closed.
 ;; Uses long.epub (a picture in the first chapter); helpers come from
-;; office-reader-epub-test.el and office-reader-epub-views-location-test.el.
+;; office-reader-epub-test.el and office-reader-epub-views-util.el.
 
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-epub)
 (require 'office-reader-epub-test)
-(require 'office-reader-epub-views-location-test)
+(require 'office-reader-epub-views-util)
 
 (defun orepv--mark-picture ()
   "Mark the text at point as the picture of the book, as the renderer does in a GUI."

@@ -3,13 +3,13 @@
 ;; Columns, maximum width, justification, hyphenation, custom colours, full
 ;; screen and the settings menu, each remembered with the book's other view
 ;; settings.  Uses long.epub; helpers come from office-reader-epub-test.el
-;; and office-reader-epub-views-location-test.el.
+;; and office-reader-epub-views-util.el.
 
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-epub)
 (require 'office-reader-epub-test)
-(require 'office-reader-epub-views-location-test)
+(require 'office-reader-epub-views-util)
 
 (defun orepv--windows-of-book ()
   "Windows of the selected frame showing the current book, left to right."

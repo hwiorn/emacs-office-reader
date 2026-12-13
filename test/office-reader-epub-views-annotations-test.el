@@ -9,6 +9,7 @@
 (require 'cl-lib)
 (require 'office-reader-epub)
 (require 'office-reader-epub-test)
+(require 'office-reader-epub-views-util)
 (require 'office-reader-epub-viewing-test)
 
 (ert-deftest orepv-annotation-styles-are-stored-and-drawn ()

@@ -3,13 +3,13 @@
 ;; Every Foliate shortcut that has a meaning in Emacs is pressed in a book
 ;; buffer and must run the command (and have the effect) the command map
 ;; promises.  Uses long.epub; helpers come from office-reader-epub-test.el and
-;; office-reader-epub-views-location-test.el.
+;; office-reader-epub-views-util.el.
 
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-epub)
 (require 'office-reader-epub-test)
-(require 'office-reader-epub-views-location-test)
+(require 'office-reader-epub-views-util)
 
 (defconst orepv--foliate-keys
   '(("n" . office-reader-epub-next-page) ("p" . office-reader-epub-previous-page)

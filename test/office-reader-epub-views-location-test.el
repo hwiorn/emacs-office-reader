@@ -9,15 +9,7 @@
 (require 'cl-lib)
 (require 'office-reader-epub)
 (require 'office-reader-epub-test)
-
-(defmacro orepv--with-long-book (&rest body)
-  "Visit a copy of long.epub with fresh places and settings, then run BODY."
-  (declare (indent 0))
-  `(let ((office-reader-epub-settings-file (make-temp-file "orepv-settings" nil ".eld")))
-     (unwind-protect
-         (orep-test--with-places
-           (orep-test--visiting (orep-test--copy "long.epub") ,@body))
-       (delete-file office-reader-epub-settings-file))))
+(require 'office-reader-epub-views-util)
 
 ;;;; Location
 

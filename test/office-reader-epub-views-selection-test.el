@@ -3,14 +3,14 @@
 ;; Copy, copy with citation, search for and print the selected text.
 ;; Helpers come from office-reader-epub-test.el,
 ;; office-reader-epub-viewing-test.el and
-;; office-reader-epub-views-location-test.el.
+;; office-reader-epub-views-util.el.
 
 (require 'ert)
 (require 'cl-lib)
 (require 'office-reader-epub)
 (require 'office-reader-epub-test)
 (require 'office-reader-epub-viewing-test)
-(require 'office-reader-epub-views-location-test)
+(require 'office-reader-epub-views-util)
 
 (ert-deftest orepv-copy-puts-the-plain-selected-text-on-the-kill-ring ()
   (orep-test--require-module)

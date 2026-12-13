@@ -2,7 +2,7 @@
 
 ;; The sidebar showing the contents, the annotations, the bookmarks and the
 ;; search results beside the page, and the bookmark toggle.  Helpers come from
-;; office-reader-epub-test.el and office-reader-epub-views-location-test.el.
+;; office-reader-epub-test.el and office-reader-epub-views-util.el.
 
 (require 'ert)
 (require 'cl-lib)
@@ -10,7 +10,7 @@
 (require 'office-reader-epub)
 (require 'office-reader-epub-test)
 (require 'office-reader-epub-viewing-test)
-(require 'office-reader-epub-views-location-test)
+(require 'office-reader-epub-views-util)
 
 (defmacro orepv--with-panels (file &rest body)
   "Visit FILE with fresh annotations, settings, places and bookmarks, then run BODY."
