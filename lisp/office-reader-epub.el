@@ -38,6 +38,7 @@
 (require 'office-reader-core)
 (require 'office-reader-commands)
 
+(declare-function office-reader-epub-dyn-drm-refusal "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-open "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-metadata "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
@@ -322,6 +323,47 @@ ENTITIES, STRING is raw XML text and each entity counts as one character."
     (insert xhtml)
     (libxml-parse-html-region (point-min) (point-max))))
 
+;;;; KEPUB
+
+;; A Kobo book wraps each sentence in <span class="koboSpan" id="kobo.N.M">.
+;; The wrappers stay in the file (Kobo's reading position and highlights use
+;; their ids); reading ignores them where they would split text.
+
+(defun office-reader-epub--kobo-span-p (node)
+  "Non-nil when DOM NODE is a `koboSpan' wrapper."
+  (and (consp node) (eq (dom-tag node) 'span)
+       (string-match-p "\\(?:\\`\\|[ \t\n]\\)koboSpan\\(?:[ \t\n]\\|\\'\\)" (or (dom-attr node 'class) ""))))
+
+(defun office-reader-epub--unwrap-kobo-spans (node)
+  "DOM NODE with every `koboSpan' replaced by its content, adjacent text merged."
+  (if (not (consp node))
+      node
+    (let (out)
+      (dolist (child (dom-children node))
+        (let ((child (office-reader-epub--unwrap-kobo-spans child)))
+          (dolist (piece (if (office-reader-epub--kobo-span-p child) (dom-children child) (list child)))
+            (if (and (stringp piece) (stringp (car out)))
+                (setcar out (concat (car out) piece))
+              (push piece out)))))
+      `(,(dom-tag node) ,(dom-attributes node) ,@(nreverse out)))))
+
+(defun office-reader-epub--kobo-parent (path)
+  "CFI path of the element holding the `koboSpan' text piece PATH, or nil."
+  (and (string-match "\\`\\(.*\\)/[0-9]+\\[kobo\\.[^]/]*\\]/[0-9]+\\'" path)
+       (match-string 1 path)))
+
+(defun office-reader-epub--join-nodes (nodes)
+  "Text of the chapter pieces NODES, one line per element.
+Sentences wrapped in `koboSpan's of one element run on, as in the plain book."
+  (let (out parent)
+    (dolist (node nodes)
+      (let ((this (office-reader-epub--kobo-parent (car node))))
+        (when out
+          (push (if (and this (equal this parent)) "" "\n") out))
+        (push (nth 2 node) out)
+        (setq parent this)))
+    (apply #'concat (nreverse out))))
+
 (defun office-reader-epub--insert-fixed-page (index)
   "Insert the image of fixed-layout page INDEX."
   (let* ((path (office-reader-epub--path index))
@@ -593,12 +635,18 @@ Insertion stays possible at both ends of every piece."
 ;;;; Backend
 
 (cl-defmethod office-reader-backend-open ((_ (eql epub)) file _password)
-  (office-reader-epub-dyn-open (expand-file-name file)))
+  (let ((file (expand-file-name file)))
+    (condition-case err
+        (office-reader-epub-dyn-open file)
+      (rust-error
+       (if-let* ((refusal (office-reader-epub-dyn-drm-refusal file)))
+           (user-error "%s" refusal)
+         (signal (car err) (cdr err)))))))
 (cl-defmethod office-reader-backend-page-count ((_ (eql epub)) doc)
   (length (office-reader-epub-dyn-spine doc)))
 (cl-defmethod office-reader-backend-text ((_ (eql epub)) doc)
-  (mapconcat (lambda (i) (mapconcat (lambda (node) (nth 2 node))
-                                    (cdr (office-reader-epub-dyn-chapter-annotated doc i)) "\n"))
+  (mapconcat (lambda (i) (office-reader-epub--join-nodes
+                          (cdr (office-reader-epub-dyn-chapter-annotated doc i))))
              (number-sequence 0 (1- (length (office-reader-epub-dyn-spine doc)))) "\n\n"))
 (cl-defmethod office-reader-backend-outline ((_ (eql epub)) doc)
   (let (out)
@@ -1260,8 +1308,9 @@ In a two-page spread the whole spread turns."
   "Text of the element TARGET (PATH . FRAGMENT) points to."
   (let* ((index (or (office-reader-epub--index-of-path (car target))
                     (user-error "%s is not in the book's spine" (car target))))
-         (dom (office-reader-epub--parse-html
-               (office-reader-epub-dyn-chapter-xhtml office-reader--doc index)))
+         (dom (office-reader-epub--unwrap-kobo-spans
+               (office-reader-epub--parse-html
+                (office-reader-epub-dyn-chapter-xhtml office-reader--doc index))))
          (el (and (cdr target) (car (dom-by-id dom (concat "\\`" (regexp-quote (cdr target)) "\\'"))))))
     (unless el
       (user-error "No element %s in %s" (cdr target) (car target)))
@@ -1909,7 +1958,7 @@ Printable keys in EDIT insert text, as typing in the preview should."
   (let ((file (buffer-file-name)))
     (unless (and file (file-exists-p file))
       (user-error "Buffer is not visiting an existing file"))
-    (setq office-reader--doc (office-reader-epub-dyn-open (file-truename file))
+    (setq office-reader--doc (office-reader-backend-open 'epub (file-truename file) nil)
           office-reader-epub--spine (vconcat (office-reader-epub-dyn-spine office-reader--doc))
           office-reader-epub--toc (office-reader-epub-dyn-toc office-reader--doc)
           office-reader-epub--fixed (eq (plist-get (office-reader-epub-dyn-rendition office-reader--doc)

@@ -8,7 +8,7 @@ document engine:
 |------------------------------+----------------------------+------------------------------------------------+--------------------------+------------------------------------------------------------|
 | HWP / HWPX                   | =office-reader-hwp-mode=   | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2                                    | =office-reader-hwp-dyn=  | on the page; saves HWP or HWPX                             |
 | PDF                          | =office-reader-pdf-mode=   | [[https://github.com/hwiorn/pdfcraft/tree/office-reader][pdfcraft]] (fork with Korean text editing patches) | =office-reader-pdf-dyn=  | text (incl. existing Korean), annotations, forms, pages    |
-| EPUB 2/3                     | =office-reader-epub-mode=  | [[https://crates.io/crates/rbook][rbook]] + own CFI/archive code                  | =office-reader-epub-dyn= | XHTML source with live preview; metadata, chapters, assets |
+| EPUB 2/3, KEPUB              | =office-reader-epub-mode=  | [[https://crates.io/crates/rbook][rbook]] + own CFI/archive code                  | =office-reader-epub-dyn= | XHTML source with live preview; metadata, chapters, assets |
 | XLSX, XLSM, CSV, TSV         | =office-reader-grid-mode=  | [[https://github.com/storytold/gridcraft][gridcraft]]                                      | =office-reader-grid-dyn= | spreadsheet: cells, formulas, rows/columns, formats        |
 | PPTX                         | =office-reader-deck-mode=  | [[https://github.com/storytold/deckcraft][deckcraft]]                                      | =office-reader-deck-dyn= | shapes with the mouse, slide text, notes, slide order      |
 | DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
@@ -205,6 +205,17 @@ cover image), Chapter (title, file, spine linear flag and properties) and
 Element (tag, id, class, style and language of the XHTML element at point in
 the preview or in the chapter source; a change edits the start tag in the
 source).  All changes undo with =office-reader-epub-undo=.
+
+Kobo KEPUB books (=.kepub.epub=, or a bare =.kepub=) open like any EPUB.
+The =koboSpan= sentence wrappers stay in the file, including on save, so a
+Kobo device keeps its reading position and highlights; reading, search,
+text export, footnotes and annotations ignore them.
+
+DRM-protected books are refused, never decrypted: a book with Adobe ADEPT or
+Kobo =rights.xml=, Apple FairPlay =sinf.xml=, a Readium LCP =license.lcpl=,
+or resources encrypted by anything but font obfuscation fails to open with
+"DRM-protected (scheme); office-reader does not remove DRM".  Only DRM-free
+books can be read.
 
 ** Org export
 
