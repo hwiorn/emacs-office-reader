@@ -512,6 +512,11 @@ pub fn page_operation(op: &Value) -> R<(&'static str, Value)> {
                 ("image.rotation.arbitrary", json!({"angle": degrees.min(359.99), "direction": "cw"}))
             }
         }
+        "flip" => match op.get("axis").and_then(Value::as_str) {
+            Some("horizontal") => ("image.imageRotation.flipCanvasHorizontal", json!({})),
+            Some("vertical") => ("image.imageRotation.flipCanvasVertical", json!({})),
+            _ => return Err("operation flip needs \"axis\": \"horizontal\" or \"vertical\"".into()),
+        },
         "crop" => {
             for key in ["x", "y", "width", "height"] {
                 number(key)?;

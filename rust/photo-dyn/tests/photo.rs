@@ -183,6 +183,12 @@ fn process_image_rotates_crops_and_adjusts() {
     let out = process_image(&src, "png", &json!([{"op": "rotate", "degrees": 90}])).unwrap();
     let img = office_common::image::decode_png(&out).unwrap();
     assert_eq!((img.width, img.height), (30, 40), "rotated a quarter turn");
+    let out = process_image(&src, "png", &json!([{"op": "flip", "axis": "horizontal"}])).unwrap();
+    let img = office_common::image::decode_png(&out).unwrap();
+    assert_eq!(&img.pixels[0..3], &[39 * 6, 0, 100], "the first pixel of a flipped row is the old last one");
+    let out = process_image(&src, "png", &json!([{"op": "flip", "axis": "vertical"}])).unwrap();
+    assert_eq!(&office_common::image::decode_png(&out).unwrap().pixels[0..3], &[0, 29 * 8, 100]);
+    assert!(process_image(&src, "png", &json!([{"op": "flip"}])).is_err());
     let out = process_image(&src, "png", &json!([{"op": "crop", "x": 10, "y": 5, "width": 20, "height": 10}])).unwrap();
     let img = office_common::image::decode_png(&out).unwrap();
     assert_eq!((img.width, img.height), (20, 10));

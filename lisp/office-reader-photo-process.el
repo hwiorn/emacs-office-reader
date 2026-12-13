@@ -20,6 +20,7 @@
 ;; Operations run in order.  Each is a plist whose `:op' is one of:
 ;;
 ;;   "rotate"               :degrees (a number; quarter turns are lossless)
+;;   "flip"                 :axis "horizontal" or "vertical"
 ;;   "crop"                 :x :y :width :height (pixels)
 ;;   "levels"               :inBlack 0-253 :gamma 0.01-9.99 :inWhite 2-255
 ;;                          :outBlack :outWhite (all optional)
@@ -40,7 +41,7 @@
 (declare-function office-reader-photo-dyn-process-image "office-reader-photo-dyn")
 
 (defconst office-reader-photo-process-operations
-  '("rotate" "crop" "levels" "curves" "brightness-contrast" "sharpen" "auto-levels")
+  '("rotate" "flip" "crop" "levels" "curves" "brightness-contrast" "sharpen" "auto-levels")
   "The operations `office-reader-photo-process-image' knows.")
 
 (defun office-reader-photo-process--ops-json (ops)

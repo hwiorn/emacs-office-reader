@@ -200,6 +200,7 @@ here, or open a single file with \\[office-reader-photo-open]."
 ;;;###autoload
 (autoload 'office-reader-photo-open "office-reader-photo" "Open an image file in photo mode." t)
 
+
 (defun office-reader-photo--layered-tiff-p (file)
   "Non-nil when the TIFF FILE holds Photoshop layers (tag 37724, ImageSourceData)."
   (ignore-errors
@@ -320,6 +321,12 @@ here, or open a single file with \\[office-reader-photo-open]."
 (defun office-reader-module-path (format)
   "Path of FORMAT's module file, or nil when none is installed."
   (cl-find-if #'file-exists-p (office-reader--module-candidates format)))
+
+;; `office-reader-image' rotates and flips through this function when it is defined, so it
+;; is defined only when the module is there to run it.
+(when (office-reader-module-path 'photo)
+  (autoload 'office-reader-photo-process-image "office-reader-photo-process"
+    "Apply a list of operations to image bytes with the photo engine."))
 
 (defun office-reader-require-module (format)
   "Load FORMAT's dynamic module unless it is loaded; signal when missing."
