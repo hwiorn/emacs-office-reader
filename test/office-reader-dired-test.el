@@ -197,8 +197,17 @@
   (require 'office-reader-dired-menu)
   (dolist (key '("v" "n" "p" "i" "c" "l" "s" "e" "P" "T" "/" "m" "x" "o" "t" "a" "O"))
     (should (transient-get-suffix 'office-reader-dired-menu key))
-    (should (eq (plist-get (cdr (transient-get-suffix 'office-reader-dired-menu key)) :command)
+    (should (eq (ordd--suffix-command (transient-get-suffix 'office-reader-dired-menu key))
                 (lookup-key office-reader-dired-command-map key)))))
+
+(defun ordd--suffix-command (suffix)
+  "The :command of the transient layout entry SUFFIX.
+Transient 0.7 (Emacs 30) stores (LEVEL CLASS PLIST), later versions (CLASS
+. PLIST): take the plist wherever it is."
+  (let ((parts (append suffix nil)))
+    (plist-get (or (cl-find-if (lambda (part) (and (consp part) (keywordp (car part)))) parts)
+                   (cl-member-if #'keywordp parts))
+               :command)))
 
 (provide 'office-reader-dired-test)
 ;;; office-reader-dired-test.el ends here

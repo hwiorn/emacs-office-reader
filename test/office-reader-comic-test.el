@@ -140,6 +140,8 @@ BODY runs with `ext' bound to it."
     (orv-keys "<left>") (should (= 0 (office-reader-current-page)))))
 
 (ert-deftest orc-evil-motion-keys-are-registered-for-the-view-keymap ()
+  ;; The rows name the mode's own commands only once the mode's library is loaded.
+  (require 'office-reader-comic)
   (let ((evil (plist-get (office-reader-commands-build 'comic) :evil)))
     (dolist (want '((motion "J" office-reader-comic-next-page)
                     (motion "K" office-reader-comic-previous-page)
