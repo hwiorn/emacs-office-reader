@@ -1,5 +1,7 @@
 //! Helpers shared by every emacs-office-reader dynamic module.
 //!
+//! - [`job`]: worker-thread jobs with progress, cancellation and a completion
+//!   channel that wakes Emacs without polling; [`atomic`]: replace a file safely.
 //! - [`guard`]: run engine code so that panics and errors become `rust-error`
 //!   signals instead of unwinding across the module boundary.
 //! - [`session`]: the `RefCell` user-pointer pattern for document sessions.
@@ -8,7 +10,9 @@
 //! - [`json`]: JSON parameter parsing and result serialisation.
 //! - [`lisp`]: conversions to Emacs values that every module needs.
 
+pub mod atomic;
 pub mod guard;
+pub mod job;
 pub mod image;
 pub mod json;
 pub mod lisp;
