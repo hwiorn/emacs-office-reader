@@ -39,7 +39,7 @@
 (require 'office-reader)
 (dolist (feature '(office-reader-core office-reader-hwp office-reader-pdf office-reader-word
                    office-reader-grid office-reader-deck office-reader-epub office-reader-comic
-                   office-reader-touch office-reader-dialog dired office-reader-dired))
+                   office-reader-photo office-reader-vector office-reader-touch office-reader-dialog dired office-reader-dired))
   (require feature))
 
 (defun orv-log (fmt &rest args)
@@ -145,6 +145,30 @@ keymap included, and run with the click as its event."
     (let* ((label (plist-get (office-reader-touch-role-entry office-reader-format role) :label))
            (command (cdr (assoc label (orv-items orv-gui-menu)))))
       (unless command (error "%s is neither on the line nor behind More: %S" role (orv-items orv-gui-menu)))
+      (call-interactively command nil (vector (list 'mouse-1 (posn-at-point (point)))))
+      (redisplay t))))
+
+(defun orv-all-items (map)
+  "Alist of label and command of every item of the menu keymap MAP, submenus included."
+  (let (items)
+    (map-keymap (lambda (_k b)
+                  (when (and (consp b) (eq (car b) 'menu-item))
+                    (if (keymapp (caddr b))
+                        (setq items (append (orv-all-items (caddr b)) items))
+                      (push (cons (cadr b) (caddr b)) items))))
+                map)
+    items))
+
+(defun orv-tap-tool (id)
+  "Tap the tool strip button ID, or pick it from More, Tools when it was pushed off."
+  (if (orv-line-posn 'header-line id)
+      (orv-tap id)
+    (setq orv-gui-menu nil)
+    (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq orv-gui-menu map))))
+      (orv-tap "touch:more"))
+    (let* ((label (plist-get (office-reader-touch--find-entry office-reader-format (list id)) :label))
+           (command (cdr (assoc label (orv-all-items orv-gui-menu)))))
+      (unless command (error "%s is neither on the line nor under More: %S" id (orv-all-items orv-gui-menu)))
       (call-interactively command nil (vector (list 'mouse-1 (posn-at-point (point)))))
       (redisplay t))))
 
@@ -456,6 +480,45 @@ keymap included, and run with the click as its event."
                    (posn (orv-center-posn from to window)))
               (orv-run-events (list (list 'down-mouse-1 posn) (list 'mouse-1 posn))))))
         (orv-check "received" (equal received '(:size 12 :align "center")) received)))))
+
+
+;;;; Photo, vector and Word
+
+(orv-step "photo: tap zoom, edit and a tool of the strip"
+  (orv-visit "photo/" "sample.psd")
+  (orv-check "photo mode" (eq major-mode 'office-reader-photo-mode) major-mode)
+  (let ((zoom (office-reader-photo--current-zoom)))
+    (orv-tap "touch:zoom-in")
+    (orv-check "zoom-in" (> (office-reader-photo--current-zoom) zoom) (office-reader-photo--current-zoom)))
+  (orv-tap "touch:edit")
+  (orv-check "editing" (not buffer-read-only))
+  (orv-tap-tool "ui.tool-brush")
+  (orv-check "tool" (eq office-reader-photo--tool 'brush) office-reader-photo--tool)
+  (set-buffer-modified-p nil)
+  (kill-buffer (current-buffer)))
+
+(orv-step "vector: tap zoom, edit, a tool and save"
+  (orv-visit "vector/" "dusk-poster.vectorcraft")
+  (orv-check "vector mode" (eq major-mode 'office-reader-vector-mode) major-mode)
+  (orv-tap "touch:zoom-in")
+  (orv-check "zoomed" office-reader-vector--zoom office-reader-vector--zoom)
+  (orv-tap "touch:edit")
+  (orv-tap-tool "ui.tool-rectangle")
+  (orv-check "tool" (equal office-reader-vector--tool "rectangle") office-reader-vector--tool)
+  (orv-tap-or-more "save")
+  (orv-check "saved" (not (buffer-modified-p)))
+  (kill-buffer (current-buffer)))
+
+(orv-step "word: tap next page, zoom and edit"
+  (orv-visit "word/" "sample.docx")
+  (let ((scale (office-reader-current-scale)))
+    (orv-tap "touch:zoom-in")
+    (orv-check "zoom-in" (> (office-reader-current-scale) scale) (office-reader-current-scale)))
+  (orv-tap "touch:next")
+  (orv-tap "touch:edit")
+  (orv-check "editing" (not buffer-read-only))
+  (set-buffer-modified-p nil)
+  (kill-buffer (current-buffer)))
 
 (orv-log "failures: %d" orv-gui-failures)
 (kill-emacs (if (zerop orv-gui-failures) 0 1))

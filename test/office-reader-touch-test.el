@@ -293,12 +293,23 @@ Return the command it ran."
           (let (menu)
             (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq menu map))))
               (otch-test--tap "touch:more"))
-            (should (= (length (otch-test--menu-items menu)) (length hidden)))))))))
+            ;; The hidden controls, then the tools of the strip as a submenu.
+            (should (= (length (otch-test--menu-items menu)) (1+ (length hidden))))
+            (should (string-match-p "Tools" (format "%S" menu)))))))))
 
-(ert-deftest otch-no-more-control-when-everything-fits ()
+(ert-deftest otch-more-lists-the-tools-of-the-strip-the-controls-push-out-of-sight ()
   (otch-test--with-touch
     (otch-test--in-format 'pdf
-      (should-not (member "touch:more" (otch-test--button-ids))))))
+      (should (member "touch:more" (otch-test--button-ids)))
+      (let (menu)
+        (cl-letf (((symbol-function 'popup-menu) (lambda (map &rest _) (setq menu map))))
+          (otch-test--tap "touch:more"))
+        ;; Reading, the strip offers the edit switch; it is reachable behind More.
+        (should (string-match-p
+                 (regexp-quote (plist-get (office-reader-touch--find-entry 'pdf '("ui.toggle-read-only"))
+                                          :label))
+                 (format "%S" menu)))
+        (should (string-match-p "Tools" (format "%S" menu)))))))
 
 (ert-deftest otch-the-essential-controls-come-first ()
   (otch-test--with-touch

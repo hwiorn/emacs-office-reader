@@ -269,13 +269,22 @@ DISABLED shades it."
 (defconst office-reader-touch--more-label "≫"
   "Label of the control that opens the controls that did not fit.")
 
+(defun office-reader-touch--strip-entries ()
+  "The entries of the format's tool strip that apply to the buffer's state."
+  (cl-remove-if-not (lambda (entry)
+                      (and (plist-get entry :strip)
+                           (office-reader-commands--offered-p (plist-get entry :mode))))
+                    (office-reader-commands-entries office-reader-format)))
+
 (defun office-reader-touch--split-roles (roles)
   "Split ROLES into the ones that fit the window and the rest, as (SHOWN . HIDDEN).
-The \"More\" control is left room whenever something does not fit."
+The \"More\" control is left room whenever something does not fit, and
+whenever the format has a tool strip, which the controls push out of sight."
   (let* ((width (office-reader-touch--available-width))
          (more (office-reader-touch--pixel-width office-reader-touch--more-label))
-         (total (apply #'+ (mapcar (lambda (r) (office-reader-touch--pixel-width (nth 1 r)))
-                                   roles))))
+         (total (+ (apply #'+ (mapcar (lambda (r) (office-reader-touch--pixel-width (nth 1 r)))
+                                      roles))
+                   (if (office-reader-touch--strip-entries) more 0))))
     (if (<= total width)
         (cons roles nil)
       (let ((room (- width more)) shown)
@@ -294,7 +303,7 @@ The \"More\" control is left room whenever something does not fit."
                                 shown)))
     (mapconcat #'identity
                (append buttons
-                       (and hidden
+                       (and (or hidden (office-reader-touch--strip-entries))
                             (list (office-reader-touch--button
                                    office-reader-touch--more-label "touch:more"
                                    #'office-reader-touch-more-menu))))
@@ -382,17 +391,23 @@ The \"More\" control is left room whenever something does not fit."
        event))))
 
 (defun office-reader-touch-more-menu (&optional event)
-  "Pop up the controls that did not fit in the header line."
+  "Pop up the controls that did not fit in the header line, then the tools."
   (interactive (list (and (mouse-event-p last-input-event) last-input-event)))
   (office-reader-touch--in-event-window event
     (let ((hidden (cdr (office-reader-touch--split-roles (office-reader-touch--roles)))))
       (popup-menu
        (easy-menu-create-menu
         "More"
-        (mapcar (lambda (r)
-                  (let ((entry (office-reader-touch-role-entry office-reader-format (car r))))
-                    (vector (or (nth 3 r) (plist-get entry :label) (nth 1 r)) (nth 2 r))))
-                hidden))
+        (append
+         (mapcar (lambda (r)
+                   (let ((entry (office-reader-touch-role-entry office-reader-format (car r))))
+                     (vector (or (nth 3 r) (plist-get entry :label) (nth 1 r)) (nth 2 r))))
+                 hidden)
+         (when-let* ((tools (office-reader-touch--strip-entries)))
+           (list (cons "Tools"
+                       (mapcar (lambda (entry)
+                                 (vector (plist-get entry :label) (plist-get entry :command)))
+                               tools))))))
        event))))
 
 (defun office-reader-touch-edit-cell ()
