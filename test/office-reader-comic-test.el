@@ -349,6 +349,20 @@ BODY runs with `ext' bound to it."
       (should (eq 'space (car (get-text-property (office-reader-comic--page-position 0) 'display))))
       (should (eq 'image (car (get-text-property (office-reader-comic--page-position 4) 'display)))))))
 
+(ert-deftest orc-webtoon-keeps-one-scale-for-every-page-and-redraws-after-an-adjustment ()
+  (orc--with "cbz"
+    (orv-keys "v")
+    (let ((scale (office-reader-current-scale))
+          (tops (copy-sequence office-reader-comic--page-tops))
+          (before (plist-get (cdr (get-text-property (office-reader-comic--page-position 0) 'display)) :data)))
+      (office-reader-goto-page 3)
+      (should (= scale (office-reader-current-scale)))
+      (should (equal tops office-reader-comic--page-tops))
+      (office-reader-goto-page 1)
+      (office-reader-comic--apply-adjust '(0.4 1.0 1.0))
+      (should-not (equal before (plist-get (cdr (get-text-property (office-reader-comic--page-position 0) 'display))
+                                           :data))))))
+
 (ert-deftest orc-webtoon-zoom-rebuilds-the-strip ()
   (orc--with "cbz"
     (orv-keys "v")
@@ -681,6 +695,13 @@ BODY runs with `ext' bound to it."
           (should (equal "Renamed" (office-reader-comic--field "Title")))
           (should (equal "Press" (office-reader-comic--field "Publisher")))
           (should-not (office-reader-comic-rtl-p)))))
+
+(ert-deftest orc-unchanged-metadata-is-not-an-edit ()
+  (orc--with "cbz"
+    (orc--edit)
+    (office-reader-comic-set-metadata (office-reader-comic--metadata-defaults))
+    (should-not (buffer-modified-p))
+    (should-not (office-reader-comic--undo-labels))))
 
 (ert-deftest orc-undo-history-lists-the-edits ()
   (orc--with "cbz"
