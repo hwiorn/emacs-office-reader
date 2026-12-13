@@ -1,0 +1,332 @@
+;;; office-reader-async-save-test.el --- Saving without freezing Emacs  -*- lexical-binding: t; -*-
+
+;;; Commentary:
+
+;; A save of a large workbook runs as a background job: `save-buffer' returns
+;; at once, timers keep running, and the file appears when the worker ends.
+;; The tests drive real documents through `find-file' and `save-buffer' with
+;; `noninteractive' bound to nil around the save (batch Emacs saves
+;; synchronously by design).  Module tests skip when a module is not built
+;; unless OFFICE_READER_REQUIRE_MODULES lists it.
+
+;;; Code:
+
+(require 'ert)
+(require 'cl-lib)
+(require 'office-reader)
+(require 'office-reader-grid)
+(require 'office-reader-word)
+(require 'office-reader-deck)
+(require 'office-reader-jobs)
+
+(defvar image-types)
+
+(defconst oras--fixtures
+  (expand-file-name "fixtures/" (file-name-directory (or load-file-name buffer-file-name))))
+
+(defconst oras--rows 120000 "Rows of the large workbook.")
+
+(defun oras--require-module (format)
+  "Load FORMAT's module, or skip unless OFFICE_READER_REQUIRE_MODULES lists it."
+  (let ((ready (or (featurep (intern (format "office-reader-%s-dyn" format)))
+                   (office-reader-module-path format))))
+    (if (member (symbol-name format)
+                (split-string (or (getenv "OFFICE_READER_REQUIRE_MODULES") "") "[ ,]+" t))
+        (should ready)
+      (unless ready
+        (ert-skip (format "office-reader-%s-dyn is not built" format))))
+    (office-reader-require-module format)))
+
+(defvar oras--large nil "Path of the shared large workbook, built on first use.")
+
+(defun oras--large-workbook ()
+  "A fresh copy of a workbook with `oras--rows' rows, in its own folder."
+  (unless (and oras--large (file-exists-p oras--large))
+    (let ((csv (make-temp-file "oras-large" nil ".csv"))
+          (xlsx (make-temp-file "oras-large" nil ".xlsx")))
+      (with-temp-file csv
+        (dotimes (i oras--rows)
+          (insert (format "%d,%s,%d,name %d\n" i (md5 (number-to-string i)) (* i 3) i))))
+      (office-reader-grid-dyn-save (office-reader-grid-dyn-open csv) xlsx "xlsx")
+      (delete-file csv)
+      (setq oras--large xlsx)))
+  (let* ((dir (make-temp-file "oras" t))
+         (copy (expand-file-name "large.xlsx" dir)))
+    (copy-file oras--large copy)
+    copy))
+
+(defmacro oras--visiting (file &rest body)
+  "Visit FILE in edit mode, run BODY there, then discard the buffer and its jobs."
+  (declare (indent 1))
+  `(let* ((large-file-warning-threshold nil)
+          (office-reader-jobs-notify nil)
+          (buf (find-file ,file)))
+     (unwind-protect
+         (with-current-buffer buf
+           (office-reader-toggle-read-only 1)
+           ,@body)
+       (when (buffer-live-p buf)
+         (with-current-buffer buf
+           (dolist (job (office-reader-jobs-buffer-jobs))
+             (ignore-errors (office-reader-jobs-cancel job)))
+           (dolist (job (office-reader-jobs-buffer-jobs))
+             (office-reader-jobs-wait job 30))
+           (set-buffer-modified-p nil))
+         (kill-buffer buf)))))
+
+(defmacro oras--without-display (&rest body)
+  "Run BODY as on a graphic display: batch Emacs shows no images, the engine still draws."
+  (declare (indent 0))
+  `(cl-letf (((symbol-function 'office-reader--can-display-images-p) #'always)
+             ((symbol-function 'image-type-available-p)
+              (lambda (type) (memq type '(png svg))))
+             ((symbol-function 'image-size) (lambda (&rest _) '(80 . 100))))
+     (let ((image-types (append '(png svg) (bound-and-true-p image-types))))
+       ,@body)))
+
+(defun oras--edit (cell text)
+  "Type TEXT into CELL of the grid buffer through the engine."
+  (office-reader-execute "cell.set" (list :cell cell :input text)))
+
+(defun oras--cell (file cell)
+  "The input of CELL of the first sheet of the workbook FILE, read fresh from disk."
+  (let ((doc (office-reader-grid-dyn-open file)))
+    (plist-get (json-parse-string (office-reader-grid-dyn-cell-get doc cell nil)
+                                  :object-type 'plist :null-object nil)
+               :input)))
+
+(defun oras--save-in-session ()
+  "`save-buffer' as an interactive session does it, and the seconds it took."
+  (let ((started (float-time)))
+    (let ((noninteractive nil))
+      (save-buffer))
+    (- (float-time) started)))
+
+(defun oras--temp-files (file)
+  "Temporary files left beside FILE by a write."
+  (directory-files (file-name-directory file) nil "\\.tmp\\'\\|office-reader-safety"))
+
+(defun oras--save-job ()
+  "The unfinished job of the current buffer."
+  (car (office-reader-jobs-buffer-jobs)))
+
+;;;; Grid
+
+(ert-deftest oras-save-returns-at-once-and-emacs-keeps-running ()
+  (oras--require-module 'grid)
+  (let ((file (oras--large-workbook)) (ticks 0))
+    (oras--visiting file
+      (oras--edit "A1" "changed")
+      (should (buffer-modified-p))
+      (let* ((timer (run-with-timer 0 0.01 (lambda () (cl-incf ticks))))
+             (elapsed (unwind-protect (oras--save-in-session) (ignore))))
+        (unwind-protect
+            (let ((job (oras--save-job)))
+              (should job)
+              (should (memq (office-reader-job-state job) '(running queued)))
+              (should (< elapsed 0.25))
+              ;; The buffer stays modified until the file is written.
+              (should (buffer-modified-p))
+              (let ((before ticks))
+                (should (eq (office-reader-jobs-wait job 60) 'done))
+                (should (> ticks before)))
+              (should-not (buffer-modified-p))
+              (should (verify-visited-file-modtime (current-buffer))))
+          (cancel-timer timer))))
+    (should (equal (oras--cell file "A1") "changed"))
+    (should (equal (oras--cell file "A120000") "119999"))
+    (should-not (oras--temp-files file))))
+
+(ert-deftest oras-an-edit-made-while-saving-is-not-in-the-file-and-stays-modified ()
+  (oras--require-module 'grid)
+  (let ((file (oras--large-workbook)))
+    (oras--visiting file
+      (oras--edit "A1" "before")
+      (oras--save-in-session)
+      (let ((job (oras--save-job)))
+        (oras--edit "A1" "after")
+        (should (eq (office-reader-jobs-wait job 60) 'done)))
+      (should (buffer-modified-p))
+      (should (equal (oras--cell file "A1") "before"))
+      ;; The next save writes the newer state.
+      (oras--save-in-session)
+      (office-reader-jobs-wait (oras--save-job) 60)
+      (should-not (buffer-modified-p))
+      (should (equal (oras--cell file "A1") "after")))))
+
+(ert-deftest oras-cancelling-a-save-leaves-the-file-as-it-was ()
+  (oras--require-module 'grid)
+  (let* ((file (oras--large-workbook))
+         (before (with-temp-buffer (set-buffer-multibyte nil)
+                                   (insert-file-contents-literally file)
+                                   (md5 (current-buffer)))))
+    (oras--visiting file
+      (oras--edit "A1" "never saved")
+      (oras--save-in-session)
+      (let ((job (oras--save-job)))
+        (office-reader-jobs-cancel job)
+        (should (memq (office-reader-jobs-wait job 60) '(cancelled done))))
+      (let ((state (office-reader-job-state (car office-reader-jobs--all))))
+        (if (eq state 'cancelled)
+            (progn
+              (should (buffer-modified-p))
+              (should (equal before (with-temp-buffer (set-buffer-multibyte nil)
+                                                      (insert-file-contents-literally file)
+                                                      (md5 (current-buffer))))))
+          ;; The worker was past its last check: the save completed whole.
+          (should (equal (oras--cell file "A1") "never saved"))))
+      (should-not (oras--temp-files file)))))
+
+(ert-deftest oras-a-failed-write-reports-and-leaves-no-temporary-file ()
+  (oras--require-module 'grid)
+  (let* ((file (oras--large-workbook))
+         (dir (file-name-directory file))
+         (messages nil))
+    (oras--visiting file
+      (oras--edit "A1" "lost")
+      (unwind-protect
+          (progn
+            (set-file-modes dir #o555)
+            (cl-letf (((symbol-function 'message)
+                       (lambda (fmt &rest args) (push (apply #'format fmt args) messages))))
+              (oras--save-in-session)
+              (let ((job (oras--save-job)))
+                (should (eq (office-reader-jobs-wait job 60) 'failed))
+                (should (string-match-p "cannot create a temporary file" (office-reader-job-error job)))))
+            (should (cl-some (lambda (m) (string-match-p "Save large.xlsx failed" m)) messages))
+            (should (buffer-modified-p)))
+        (set-file-modes dir #o755))
+      (should-not (oras--temp-files file))
+      (should-not (equal (oras--cell file "A1") "lost")))))
+
+(ert-deftest oras-two-quick-saves-of-one-file-queue ()
+  (oras--require-module 'grid)
+  (let ((file (oras--large-workbook)))
+    (oras--visiting file
+      (oras--edit "A1" "one")
+      (oras--save-in-session)
+      (oras--edit "A1" "two")
+      (oras--save-in-session)
+      (let ((jobs (reverse (office-reader-jobs-buffer-jobs))))
+        (should (= (length jobs) 2))
+        (should (equal (mapcar #'office-reader-job-state jobs) '(running queued)))
+        (dolist (job jobs) (should (eq (office-reader-jobs-wait job 60) 'done))))
+      (should-not (buffer-modified-p))
+      (should (equal (oras--cell file "A1") "two")))))
+
+(ert-deftest oras-killing-emacs-asks-while-a-save-runs ()
+  (oras--require-module 'grid)
+  (let ((file (oras--large-workbook)) (asked nil))
+    (oras--visiting file
+      (oras--edit "A1" "x")
+      (oras--save-in-session)
+      (cl-letf (((symbol-function 'yes-or-no-p) (lambda (prompt) (setq asked prompt) nil)))
+        (should-not (run-hook-with-args-until-failure 'kill-emacs-query-functions)))
+      (should (string-match-p "Save large.xlsx" asked))
+      (office-reader-jobs-wait (oras--save-job) 60))))
+
+(ert-deftest oras-batch-emacs-saves-synchronously ()
+  (oras--require-module 'grid)
+  (should noninteractive)
+  (let ((file (oras--large-workbook)))
+    (oras--visiting file
+      (oras--edit "A1" "sync")
+      (save-buffer)
+      (should-not (office-reader-jobs-buffer-jobs))
+      (should-not (buffer-modified-p)))
+    (should (equal (oras--cell file "A1") "sync"))))
+
+(ert-deftest oras-the-switches-make-a-save-synchronous ()
+  (oras--require-module 'grid)
+  (let ((file (oras--large-workbook)))
+    (oras--visiting file
+      (oras--edit "A1" "off")
+      (let ((office-reader-async-save nil))
+        (oras--save-in-session))
+      (should-not (office-reader-jobs-buffer-jobs))
+      (should-not (buffer-modified-p))
+      (oras--edit "A1" "bound")
+      (let ((office-reader-synchronous t))
+        (oras--save-in-session))
+      (should-not (office-reader-jobs-buffer-jobs))
+      (should (equal (oras--cell file "A1") "bound")))))
+
+(ert-deftest oras-a-save-keeps-the-file-permissions ()
+  (oras--require-module 'grid)
+  (let ((file (oras--large-workbook)))
+    (set-file-modes file #o640)
+    (oras--visiting file
+      (oras--edit "A1" "perm")
+      (oras--save-in-session)
+      (office-reader-jobs-wait (oras--save-job) 60))
+    (should (= (file-modes file) #o640))))
+
+(ert-deftest oras-a-csv-saves-in-the-background-too ()
+  (oras--require-module 'grid)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "table.csv" dir)))
+    (with-temp-file file (insert "a,b\n1,2\n"))
+    (oras--visiting file
+      (oras--edit "A2" "9")
+      (oras--save-in-session)
+      (let ((job (oras--save-job)))
+        (should job)
+        (should (eq (office-reader-jobs-wait job 30) 'done)))
+      (should-not (buffer-modified-p)))
+    (should (string-match-p "^9,2$" (with-temp-buffer (insert-file-contents file) (buffer-string))))))
+
+;;;; Word and deck
+
+(ert-deftest oras-a-word-document-saves-in-the-background ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (office-reader-insert-text "ASYNCMARK ")
+        (should (buffer-modified-p))
+        (oras--save-in-session)
+        (let ((job (oras--save-job)))
+          (should job)
+          (should (eq (office-reader-jobs-wait job 30) 'done)))
+        (should-not (buffer-modified-p))))
+    (should (string-match-p "ASYNCMARK"
+                            (office-reader-word-dyn-text (office-reader-word-dyn-open file))))
+    (should-not (oras--temp-files file))))
+
+(ert-deftest oras-a-deck-saves-in-the-background ()
+  (oras--require-module 'deck)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.pptx" dir)))
+    (copy-file (expand-file-name "deck/sample.pptx" oras--fixtures) file)
+    (let ((count (office-reader-deck-dyn-slide-count (office-reader-deck-dyn-open file))))
+      (oras--without-display
+        (oras--visiting file
+          (office-reader-execute "slide.duplicate" (list :index 0))
+          (should (buffer-modified-p))
+          (oras--save-in-session)
+          (let ((job (oras--save-job)))
+            (should job)
+            (should (eq (office-reader-jobs-wait job 30) 'done)))
+          (should-not (buffer-modified-p))))
+      (should (= (office-reader-deck-dyn-slide-count (office-reader-deck-dyn-open file))
+                 (1+ count))))))
+
+(ert-deftest oras-save-as-to-another-name-saves-in-the-background ()
+  (oras--require-module 'grid)
+  (let* ((file (oras--large-workbook))
+         (other (expand-file-name "other.xlsx" (file-name-directory file))))
+    (oras--visiting file
+      (oras--edit "A1" "moved")
+      (let ((noninteractive nil))
+        (office-reader-write-file other))
+      (let ((job (oras--save-job)))
+        (should job)
+        (should (eq (office-reader-jobs-wait job 60) 'done)))
+      (should (equal buffer-file-name other))
+      (should-not (buffer-modified-p)))
+    (should (equal (oras--cell other "A1") "moved"))))
+
+(provide 'office-reader-async-save-test)
+;;; office-reader-async-save-test.el ends here

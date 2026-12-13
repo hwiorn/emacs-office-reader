@@ -35,6 +35,7 @@
 (require 'bookmark)
 (require 'autorevert)
 (require 'office-reader)
+(require 'office-reader-jobs)
 
 (declare-function image-size "image.c")
 (defvar save-place-alist)
@@ -133,6 +134,19 @@
   "Colour of the selection drawn on edited pages (drawn translucent)."
   :type 'color :group 'office-reader)
 
+(defcustom office-reader-async-save t
+  "Non-nil saves in the background so Emacs stays responsive.
+`save-buffer' then returns at once; the file is replaced when the job ends
+(the buffer shows the progress and stays modified until then).  Saving from a
+script (`noninteractive') or with `office-reader-synchronous' bound to t always
+waits for the write.  Formats whose engine cannot save from a snapshot (PDF,
+HWP, EPUB, a Word file with a password) save as they always did."
+  :type 'boolean :group 'office-reader)
+
+(defvar office-reader-synchronous nil
+  "When non-nil, saving waits for the write instead of running a background job.
+Bind it to t around code that needs the file on return.")
+
 ;;;; Backend protocol
 
 (defun office-reader--unsupported (format operation)
@@ -183,6 +197,17 @@ Return a result plist.")
 (office-reader--defbackend modified-p (format doc) "Non-nil when unsaved.")
 (office-reader--defbackend save (format doc file save-format)
   "Write the document to FILE in SAVE-FORMAT (a string or nil).")
+
+(cl-defgeneric office-reader-backend-async-save-p (format file)
+  "Non-nil when FORMAT can save to FILE from a snapshot in the background.")
+(cl-defmethod office-reader-backend-async-save-p (_format _file) nil)
+
+(cl-defgeneric office-reader-backend-save-async (format doc file save-format)
+  "Start saving DOC to FILE on a worker thread; return (JOB-ID . COMMIT) or nil.
+JOB-ID is the module job; COMMIT, a function of no arguments, runs on the main
+thread when the worker succeeded and marks DOC saved at the snapshot.  Nil
+means this save must run synchronously through `office-reader-backend-save'.")
+(cl-defmethod office-reader-backend-save-async (_format _doc _file _save-format) nil)
 
 (cl-defgeneric office-reader-backend-editable-p (format doc)
   "Non-nil when FORMAT's document DOC can be edited.")
@@ -1556,8 +1581,8 @@ Keys are read through `office-reader-commands--toggles'; nil when unknown."
 
 ;;;; Saving
 
-(defun office-reader--write-contents ()
-  "Write the document through its engine (`write-contents-functions').
+(defun office-reader--write-contents-sync ()
+  "Write the document through its engine and wait for it.
 The engine writes the real file (symbolic links are followed, so links stay
 links) at the path it opened, which keeps incremental updates (PDF
 signatures stay valid).  The save format comes from the visited name, so a
@@ -1567,41 +1592,104 @@ restored afterwards; hard links to the old file are not kept.  The original
 is first copied aside, beside it, and copied back if the engine fails, so a
 refused or failed save never loses it.  Backups copy rather than rename for
 the same reason."
-  (when office-reader--doc
-    (let* ((file (file-truename buffer-file-name))
-           (exists (file-exists-p file))
-           (modes (and exists (file-modes file)))
-           (safety nil)
-           (done nil))
-      (unwind-protect
-          (progn
-            (when exists
-              (setq safety
-                    (condition-case nil
-                        (make-temp-file (expand-file-name ".office-reader-safety-"
-                                                          (file-name-directory file)))
-                      (file-error
-                       (user-error "office-reader: cannot save in %s: the folder does not allow new files"
-                                   (abbreviate-file-name (file-name-directory file))))))
-              (copy-file file safety t t t t))
-            (let ((backup-by-copying t))
-              (backup-buffer))
-            (office-reader-backend-save office-reader-format office-reader--doc file
-                                        (office-reader-backend-save-format
-                                         office-reader-format buffer-file-name))
-            (setq done t)
-            ;; Some mounts (SMB, FUSE, cloud drives) refuse chmod; the save
-            ;; itself succeeded, so only report it.
-            (when modes
-              (with-demoted-errors "office-reader: keeping file permissions: %S"
-                (set-file-modes file modes))))
-        (when (and safety (file-exists-p safety))
-          (unless done
-            (copy-file safety file t t t t))
-          (delete-file safety))))
-    (set-visited-file-modtime)
-    (set-buffer-modified-p nil)
+  (let* ((file (file-truename buffer-file-name))
+         (exists (file-exists-p file))
+         (modes (and exists (file-modes file)))
+         (safety nil)
+         (done nil))
+    (unwind-protect
+        (progn
+          (when exists
+            (setq safety
+                  (condition-case nil
+                      (make-temp-file (expand-file-name ".office-reader-safety-"
+                                                        (file-name-directory file)))
+                    (file-error
+                     (user-error "office-reader: cannot save in %s: the folder does not allow new files"
+                                 (abbreviate-file-name (file-name-directory file))))))
+            (copy-file file safety t t t t))
+          (let ((backup-by-copying t))
+            (backup-buffer))
+          (office-reader-backend-save office-reader-format office-reader--doc file
+                                      (office-reader-backend-save-format
+                                       office-reader-format buffer-file-name))
+          (setq done t)
+          ;; Some mounts (SMB, FUSE, cloud drives) refuse chmod; the save
+          ;; itself succeeded, so only report it.
+          (when modes
+            (with-demoted-errors "office-reader: keeping file permissions: %S"
+              (set-file-modes file modes))))
+      (when (and safety (file-exists-p safety))
+        (unless done
+          (copy-file safety file t t t t))
+        (delete-file safety))))
+  (set-visited-file-modtime)
+  (set-buffer-modified-p nil)
+  t)
+
+(defun office-reader--async-save-p ()
+  "Non-nil when saving the current buffer should run as a background job."
+  (and office-reader-async-save
+       (not noninteractive)
+       (not office-reader-synchronous)
+       (office-reader-backend-async-save-p office-reader-format buffer-file-name)))
+
+(defun office-reader--saved (buffer file doc format)
+  "Record that the save of DOC to FILE ended: refresh BUFFER, if it still shows it."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (when (and buffer-file-name (equal (file-truename buffer-file-name) file))
+        (set-visited-file-modtime))
+      (set-buffer-modified-p (office-reader-backend-modified-p format doc)))))
+
+(defun office-reader--start-save (job buffer doc format file save-format)
+  "Start JOB, the save of DOC (shown by BUFFER) to FILE.
+The engine snapshots the document here, on the main thread; a worker encodes
+and replaces the file, leaving the original in place when it fails or is
+cancelled.  A format that cannot save from a snapshot saves right here."
+  (let ((started (office-reader-backend-save-async format doc file save-format)))
+    (cond
+     (started
+      (office-reader-jobs-attach
+       job format (car started)
+       (lambda (_job)
+         (funcall (cdr started))
+         (office-reader--saved buffer file doc format))))
+     (t
+      (with-current-buffer buffer
+        (office-reader--write-contents-sync))
+      (office-reader-jobs-succeed job)))))
+
+(defun office-reader--write-contents-async ()
+  "Save the current buffer's document in the background (see `office-reader-async-save').
+The buffer is backed up as a normal save does, then a job writes the file
+beside it and renames it over the original, so a failed or cancelled save
+keeps the original.  The buffer stays modified until the job ends, and stays
+modified after it when the document was edited meanwhile: the file then holds
+the document as it was when the save started.  A second save of the same file
+waits for the first."
+  (let* ((buffer (current-buffer))
+         (doc office-reader--doc)
+         (format office-reader-format)
+         (file (file-truename buffer-file-name))
+         (save-format (office-reader-backend-save-format format buffer-file-name)))
+    (let ((backup-by-copying t))
+      (backup-buffer))
+    (office-reader-jobs-run
+     (format "Save %s" (file-name-nondirectory file))
+     (lambda (job) (office-reader--start-save job buffer doc format file save-format))
+     :key file :buffer buffer :file file)
     t))
+
+(defun office-reader--write-contents ()
+  "Write the document through its engine (`write-contents-functions').
+In an interactive session the write is a background job (see
+`office-reader--write-contents-async'); otherwise it waits (see
+`office-reader--write-contents-sync')."
+  (when office-reader--doc
+    (if (office-reader--async-save-p)
+        (office-reader--write-contents-async)
+      (office-reader--write-contents-sync))))
 
 (defun office-reader-save ()
   "Save the document to its file in the format its name says."
