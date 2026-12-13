@@ -1623,8 +1623,13 @@ the same reason."
   "Save the document to its file in the format its name says."
   (interactive)
   (office-reader--require-doc)
-  (set-buffer-modified-p t)
-  (save-buffer))
+  (let ((was-modified (buffer-modified-p))
+        (saved nil))
+    (set-buffer-modified-p t)
+    (unwind-protect
+        (progn (save-buffer) (setq saved t))
+      (unless saved
+        (set-buffer-modified-p was-modified)))))
 
 (defun office-reader-write-file (file)
   "Save the document to FILE and visit it."
@@ -1632,9 +1637,14 @@ the same reason."
                                      (and buffer-file-name
                                           (file-name-nondirectory buffer-file-name)))))
   (office-reader--require-doc)
-  (let ((change-major-mode-with-file-name nil))
-    (set-visited-file-name (expand-file-name file) t t))
-  (office-reader-save))
+  (let ((change-major-mode-with-file-name nil)
+        (previous buffer-file-name)
+        (saved nil))
+    (set-visited-file-name (expand-file-name file) t t)
+    (unwind-protect
+        (progn (office-reader-save) (setq saved t))
+      (unless saved
+        (set-visited-file-name previous t t)))))
 
 ;;;; Mouse
 

@@ -715,6 +715,8 @@ Insertion stays possible at both ends of every piece."
     (if (buffer-live-p buf)
         buf
       (when create
+        (when (office-reader-epub--converted-p office-reader--doc)
+          (user-error "%s" (office-reader-backend-uneditable-reason 'epub office-reader--doc)))
         (let ((book (current-buffer))
               (xhtml (office-reader-epub-dyn-chapter-xhtml office-reader--doc index)))
           (setq buf (generate-new-buffer (format "*EPUB source: %s %s*" (buffer-name) path)))
