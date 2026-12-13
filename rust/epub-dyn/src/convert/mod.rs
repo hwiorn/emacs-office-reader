@@ -2,7 +2,9 @@
 //! FB2 are converted in memory and then opened like any EPUB. Files the
 //! module will not read (KFX, Topaz, DRM) are refused here with the reason.
 
+mod fb2;
 mod kindle;
+mod pack;
 mod toc;
 mod xhtml;
 
@@ -66,6 +68,20 @@ pub fn refusal(bytes: &[u8]) -> Option<String> {
     None
 }
 
+/// The FB2 inside a zip: its only entry named `*.fb2`.
+fn zipped_fb2(store: &Store) -> Option<Vec<u8>> {
+    let names: Vec<&str> = store.names().filter(|n| n.to_ascii_lowercase().ends_with(".fb2")).collect();
+    match names.as_slice() {
+        [only] if !store.contains("META-INF/container.xml") => store.read(only).ok(),
+        _ => None,
+    }
+}
+
+fn is_fb2_text(bytes: &[u8]) -> bool {
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(2048)]).to_ascii_lowercase();
+    head.contains("<fictionbook")
+}
+
 /// `bytes` as an EPUB: Kindle books are converted, refused files give their reason, anything
 /// else (an EPUB) passes through unchanged.
 pub fn to_epub(bytes: Vec<u8>) -> Result<Converted, String> {
@@ -77,6 +93,16 @@ pub fn to_epub(bytes: Vec<u8>) -> Result<Converted, String> {
             epub: kindle::to_epub(&bytes, &sniffed)?,
             origin: if sniffed.format == Format::Azw3 { Origin::Azw3 } else { Origin::Mobi },
         }),
-        None => Ok(Converted { epub: bytes, origin: Origin::Epub }),
+        None => {
+            let fb2 = if bytes.starts_with(b"PK") {
+                Store::new(bytes.clone().into()).ok().and_then(|store| zipped_fb2(&store))
+            } else {
+                is_fb2_text(&bytes).then(|| bytes.clone())
+            };
+            match fb2 {
+                Some(fb2) => Ok(Converted { epub: fb2::to_epub(&fb2)?, origin: Origin::Fb2 }),
+                None => Ok(Converted { epub: bytes, origin: Origin::Epub }),
+            }
+        }
     }
 }

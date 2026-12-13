@@ -70,7 +70,7 @@ fn bool_value(env: &Env, b: bool) -> Result<Value<'_>> {
 }
 
 /// Decode standard base64 (as produced by `base64-encode-string`).
-fn base64_decode(text: &str) -> std::result::Result<Vec<u8>, String> {
+pub(crate) fn base64_decode(text: &str) -> std::result::Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() / 4 * 3);
     let (mut acc, mut bits) = (0u32, 0u32);
     for c in text.bytes() {
@@ -80,7 +80,7 @@ fn base64_decode(text: &str) -> std::result::Result<Vec<u8>, String> {
             b'0'..=b'9' => c - b'0' + 52,
             b'+' => 62,
             b'/' => 63,
-            b'=' | b'\n' | b'\r' => continue,
+            b'=' | b'\n' | b'\r' | b' ' | b'\t' => continue,
             _ => return Err(format!("invalid base64 byte {c:#x}")),
         };
         acc = (acc << 6) | u32::from(v);

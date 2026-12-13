@@ -125,7 +125,7 @@ fn navigation(seed: &Seed) -> String {
 }
 
 /// UTC time as `CCYY-MM-DDThh:mm:ssZ`, the form `dcterms:modified` requires.
-fn modified_stamp() -> String {
+pub(crate) fn modified_stamp() -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
