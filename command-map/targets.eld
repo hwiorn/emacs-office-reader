@@ -47,4 +47,7 @@
   :embark (office-page office-bookmark))
  (vector
   :context (object canvas)
-  :embark (office-object)))
+  :embark (office-object))
+ (djvu
+  :context (page page-thumbnail selection bookmark outline-entry)
+  :embark (office-text-range office-page office-bookmark)))

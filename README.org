@@ -14,6 +14,7 @@ document engine:
 | DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
 | PSD, PSB, PCRAFT, ORA, TIFF, PNG, JPEG and other images | =office-reader-photo-mode= | [[https://github.com/storytold/photocraft][photocraft]] | =office-reader-photo-dyn= | layers, selections, brush, crop, adjustments, filters |
 | CBZ, CBT, CB7, CBR, CBA      | =office-reader-comic-mode= | own code on the zip, tar, sevenz-rust2, rars and unarc-rs crates | =office-reader-comic-dyn= | pages (reorder, insert, replace, cover, rotate, crop), ComicInfo; CBZ, CBT and CB7 save in place |
+| DjVu (view only)             | =office-reader-djvu-mode=  | [[https://crates.io/crates/djvu-rs][djvu-rs]] 1.0.0-rc.2                            | =office-reader-djvu-dyn= | none: paging, zoom, rotation, OCR text search and copy, outline, thumbnails; export pages as PNG |
 
 XLS, XLSB, ODS, PPT, PPS and DOC open read-only (save as the modern format
 with =C-x C-w=).
@@ -355,6 +356,36 @@ written beside the original and renamed over it, so a failed write keeps the ori
 CBR and CBA cannot be written, so =C-x C-s= says so and =C-x C-w= (Save As)
 offers CBZ, CB7 and CBT; the edits made so far go into the copy.  Export
 writes the original page images, numbered, for a page range.
+
+** DjVu
+
+=.djvu= and =.djv= files open in =office-reader-djvu-mode=, a view-only page
+viewer (nothing edits or saves DjVu; =C-x C-q= says so).  Pages are rendered by
+djvu-rs (JB2 text masks, IW44 backgrounds) with Lanczos resampling and cached
+per zoom.  The fit (width by default) follows every page; the last page read
+returns with =office-reader-saveplace-mode=.
+
+| Keys                                   | Action                                                                          |
+|----------------------------------------+---------------------------------------------------------------------------------|
+| =n= =p= =SPC= =DEL= =<= =>= =G=        | next, previous, scroll then turn, first, last page, go to page                  |
+| =a=, =w=, =H=                          | cycle the fit (width, height, page, original), fit width, fit page              |
+| =+= =-= =0=, =C-wheel=                 | zoom, original size                                                             |
+| =l= =r=, =I=                           | rotate left, right; dark pages                                                  |
+| =s=, =o=                               | thumbnails (click or =RET= shows a page), outline                               |
+| =C-s= =C-r=, =M-n= =M-p=, =S=          | find in the text layer (all matches highlighted), next, previous, list matches  |
+| mouse drag, =M-w=                      | select words on the page, copy them (without a selection: the page text)        |
+| =t=, =C-c C-w=                         | image/text view, copy the page text                                             |
+| =C-m=, =M=, =C-x r b=                  | bookmark this page, list this document's bookmarks, any Emacs bookmark          |
+| =i=, =f=, =h=, =C=, =q=                | document info, full screen, tool strip, options, quit                           |
+
+Search, text view and copy need an OCR text layer; a scan without one still
+pages, zooms and exports.  The outline comes from the file's NAVM bookmarks
+(a link to =#N= or to a page's name; other targets are left out).  Export
+(=M-x office-reader-export=, File menu) writes the pages as =BASE-N.png= at a chosen DPI
+(150 by default; a DjVu scan is usually 300 to 600 dpi) for a page range, or the
+text layer as a text file.  The key table of every command is in
+docs/command-map/djvu.org.  Tested with a 28-page 500 dpi scan with OCR text
+and a three-page colour document (test/fixtures/djvu).
 
 ** Org export
 

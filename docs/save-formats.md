@@ -145,6 +145,14 @@ passes the format explicitly and never offers a name-driven save.
 | CorelDRAW | .cdr .cmx | yes (CDR: Rust test on a file synthesised by the reader crate; CMX: engine tests only) | no | "The engine reads .cdr but cannot write it; use Save As with another format" | - | error text |
 | DWG | .dwg | no | no | the engine converts DWG in a child process of its own executable, which would be Emacs; no worker is configured | - | Rust: opening a DWG fails |
 
+## DjVu (djvu-rs 1.0.0-rc.2, `rust/djvu-dyn`)
+
+| format | ext | read | write | variants / options | how | verified by |
+|---|---|---|---|---|---|---|
+| DjVu (bundled, indirect pages are not read) | .djvu, .djv | yes | no | view only: djvu-rs can write DjVu, the viewer does not | - | - |
+| PNG per page | .png | no | yes, copy | `:dpi` (default 150, scaled from each page's own dpi), `:pages`; files `BASE-N.png` | `djvu-dyn-render` | `test/office-reader-djvu-test.el` `ord-export-writes-numbered-pngs-of-the-chosen-pages`: PNG magic and size a tenth of the page at 50 dpi |
+| Text | .txt | no | yes, copy | `:pages`, encoding, line ends; pages apart by a form feed | `djvu-dyn-page-text` | `ord-export-text-writes-the-text-layer`: "FLANDERS FIELDS" in the file |
+
 ## ODS writer
 
 `office-reader-grid-dyn-save-ods DOC PATH` builds `.ods` (ODF 1.2 package: `mimetype` stored first,
