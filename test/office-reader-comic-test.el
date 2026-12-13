@@ -99,6 +99,14 @@ BODY runs with `ext' bound to it."
           (should (eq 'image (car (overlay-get overlay 'display)))))))
    t))
 
+(ert-deftest orc-every-command-map-row-runs-a-real-command ()
+  (orv-require 'comic)
+  (let ((rows (cl-remove-if (lambda (row) (plist-get row :hidden))
+                            (office-reader-command-map-rows 'comic))))
+    (should (> (length rows) 60))
+    (dolist (row rows)
+      (should (commandp (office-reader-commands-ui-command 'comic (plist-get row :id)))))))
+
 (ert-deftest orc-the-registry-knows-the-comic-format ()
   (should (assq 'comic office-reader-formats))
   (should (memq 'comic office-reader-command-map-formats)))
