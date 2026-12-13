@@ -44,6 +44,8 @@
 (declare-function office-reader-deck-dyn-save-odp "office-reader-deck-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-chapter-xhtml "office-reader-epub-dyn")
+(declare-function office-reader-azw4--extract "office-reader-azw4")
+(defvar office-reader-azw4--source)
 (declare-function office-reader-comic-dyn-save-as "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-data "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-name "office-reader-comic-dyn")
@@ -790,6 +792,19 @@ Printing, changes and copying limits apply when a permissions password is given.
  :options '((:key :what :type choice :default all :label ("내용" . "What")
                   :choices ((all . "all") (comments . "comments") (fields . "form fields"))))
  :writer #'office-reader-formats--pdf-data)
+
+;;;; AZW4
+
+(defun office-reader-formats--azw4-pdf (file _options)
+  "Write the PDF inside the Kindle Print Replica book to FILE."
+  (office-reader-azw4--extract office-reader-azw4--source file)
+  (list file))
+
+(office-reader-register-save-format
+ :id 'azw4-pdf :format 'azw4 :extensions '("pdf")
+ :label '("PDF" . "PDF")
+ :description '("책 안에 든 PDF를 그대로 꺼냅니다" . "the PDF inside the book, byte for byte")
+ :writer #'office-reader-formats--azw4-pdf)
 
 ;;;; EPUB
 

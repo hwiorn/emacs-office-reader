@@ -23,7 +23,7 @@ fn the_extracted_pdf_opens_with_all_its_pages() {
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("book.pdf");
     azw4::extract_to(&fixtures().join("azw4/four-pages.azw4"), &out).unwrap();
-    let mut session = PdfSession::open(&out, None).unwrap();
+    let session = PdfSession::open(&out, None).unwrap();
     assert_eq!(session.page_count().unwrap(), 4);
     std::fs::remove_dir_all(&dir).unwrap();
 }

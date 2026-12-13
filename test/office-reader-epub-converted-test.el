@@ -253,6 +253,18 @@
     (should (member "epub" (office-reader-save-format-extensions entry)))
     (should (office-reader-save-format-visits entry))))
 
+(ert-deftest orec-dired-convert-writes-an-epub-beside-the-book ()
+  (orep-test--require-module)
+  (require 'office-reader-dired-actions)
+  (dolist (spec '(("mobi" "yellow-wallpaper-gutenberg.mobi") ("azw3" "yellow-wallpaper-gutenberg.azw3")
+                  ("fb2" "skorina-ecclesiastes.fb2") ("fb2" "skorina-ecclesiastes.fb2.zip")))
+    (let* ((file (orec--copy (nth 0 spec) (nth 1 spec)))
+           (written (office-reader-dired-convert (list file) 'epub-save))
+           (doc (office-reader-backend-open 'epub (car written) nil)))
+      (should (equal "epub" (file-name-extension (car written))))
+      (should (equal "epub" (office-reader-epub-dyn-origin doc)))
+      (should (> (length (office-reader-epub-dyn-spine doc)) 3)))))
+
 ;;;; Refusals
 
 (defun orec--refused (bytes name message)
