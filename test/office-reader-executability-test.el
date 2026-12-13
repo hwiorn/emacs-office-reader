@@ -35,12 +35,14 @@
 (require 'office-reader-epub)
 (require 'office-reader-hwp)
 (require 'office-reader-pdf)
+(require 'office-reader-photo)
+(require 'office-reader-vector)
 (require 'office-reader-results)
 
 (defvar office-reader-executability-formats
   (if-let* ((env (getenv "OFFICE_READER_SWEEP_FORMATS")))
       (mapcar #'intern (split-string env "[ ,]+" t))
-    '(grid deck word epub hwp pdf))
+    '(grid deck word epub hwp pdf photo vector))
   "Formats whose sweep must pass; others only report their failing rows.")
 
 (defconst oex--fixtures
@@ -48,7 +50,9 @@
 
 (defconst oex--fixture-files
   '((grid . "grid/ext.xlsx") (deck . "deck/sample.pptx") (word . "word/sample.docx")
-    (epub . "epub/epub3-ko.epub") (hwp . "hwp/sample.hwpx") (pdf . "pdf/korean-chrome.pdf"))
+    (epub . "epub/epub3-ko.epub") (hwp . "hwp/sample.hwpx") (pdf . "pdf/korean-chrome.pdf")
+    (photo . "photo/sample.psd")
+    (vector . "vector/dusk-poster.vectorcraft"))
   "The fixture each format's sweep opens.")
 
 (defconst oex--failure-patterns
@@ -319,6 +323,8 @@ it cannot act in is a refusal, not a failure.")
 (oex--define-sweep epub)
 (oex--define-sweep hwp)
 (oex--define-sweep pdf)
+(oex--define-sweep photo)
+(oex--define-sweep vector)
 
 (provide 'office-reader-executability-test)
 ;;; office-reader-executability-test.el ends here

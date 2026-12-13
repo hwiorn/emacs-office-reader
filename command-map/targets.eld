@@ -39,6 +39,12 @@
   :embark (office-slide office-shape office-text-range office-table
            office-table-cell office-picture office-chart office-hyperlink
            office-section))
+ (photo
+  :context (canvas selection layer-row guide histogram)
+  :embark (office-image office-selection office-layer))
  (comic
   :context (page page-thumbnail bookmark)
-  :embark (office-page office-bookmark)))
+  :embark (office-page office-bookmark))
+ (vector
+  :context (object canvas)
+  :embark (office-object)))

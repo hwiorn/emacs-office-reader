@@ -1,0 +1,1312 @@
+#+TITLE: Command map — vector
+#+SUBTITLE: engine storytold/vectorcraft @ 8a701bd494a0065c315ce10c408819f61c104be1
+
+Summary: visible 170, hidden 1041, tool strip 11, with context menu 27
+
+* Commands
+** (no menu)
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 저장 | Save Document | =s-s= | =C-s= | | =C-x C-s= | | | | | ✓ | =document.save= |
+| 열기 | Open Document | =s-o= | =C-o= | | | | | | | | =document.open= |
+| 명령 검색 | | | =M-q= | | =C-c SPC= | | | normal: =g :=, motion: =g := | | | =ui.command-palette= |
+| 바로 가기 메뉴 | | | | =S-<f10>= | =<menu>= | | | normal: =g m=, motion: =g m= | | | =ui.context-menu= |
+| 리본 메뉴 | | | | | =C-c .= | | | normal: =g ?=, motion: =?= | | | =ui.ribbon= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | | ✓ | =edit.undo= |
+| 다시 실행 | Redo | =s-Z= | =C-S-z= | | =C-?= | | | normal: =C-r= | | ✓ | =edit.redo= |
+| 잘라내기 | Cut | =s-x= | =C-x= | | =C-w= | | | normal: =d d=, visual: =d= | object, canvas | | =edit.cut= |
+| 복사 | Copy | =s-c= | =C-c= | | =M-w= | | | normal: =y y=, visual: =y= | object, canvas | | =edit.copy= |
+| 붙여넣기 | Paste | =s-v= | =C-v= | | =C-y= | | | normal: =p= | object, canvas | ✓ | =edit.paste= |
+| 앞에 붙여넣기 | Paste in Front | =s-f= | =C-f= | | | | | | object, canvas | | =edit.pasteInFront= |
+| 뒤에 붙여넣기 | Paste in Back | =s-b= | =C-b= | | | | | | object, canvas | | =edit.pasteInBack= |
+| 같은 위치에 붙여넣기 | Paste in Place | =s-V= | =C-S-v= | | | | | | object, canvas | | =edit.pasteInPlace= |
+| 지우기 | Clear | =<backspace>= | | =<delete>= | =<deletechar>= | | | normal: =x= | object | | =edit.clear= |
+| 복제 | Duplicate | =M-s-d= | | | | | | | object | | =edit.duplicate= |
+| 찾기 및 바꾸기 | Find and Replace… | | | | | | | | | | =edit.findReplace= |
+| 다음 찾기 | Find Next | | | | | | | | | | =edit.findNext= |
+| 실행 취소 기록 | | | | | =C-c C-/= | | | normal: =g -= | | | =ui.undo-history= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다른 이름으로 저장 | Save As… | =s-S= | =C-S-s= | | =C-x C-w= | | | | | | =file.saveAs= |
+| 사본 저장 | Save a Copy… | =M-s-s= | =C-M-s= | | | | | | | | =file.saveCopy= |
+| 서식 파일로 저장 | Save as Template… | | | | | | | | | | =file.saveAsTemplate= |
+| 내보내기 | Export Document | | | | | | | | | | =document.export= |
+| PDF로 내보내기 | Export PDF | | | | | | | | | | =document.exportPdf= |
+| EPS로 내보내기 | Export EPS | | | | | | | | | | =document.exportEps= |
+| DXF로 내보내기 | Export DXF | | | | | | | | | | =document.exportDxf= |
+| 웹용으로 저장 | Save for Web | | | | | | | | | | =document.exportForWeb= |
+| 화면용으로 내보내기 | Export for Screens | | | | | | | | | | =document.exportForScreens= |
+| 새 도면 | New… | =s-n= | =C-n= | | | | | | | | =file.new= |
+| 닫기 | Close | =s-w= | =C-w= | | | | | | | | =file.close= |
+| 마지막으로 저장한 상태로 되돌리기 | Revert | =M-s-z= | | | =C-x x g= | | | | | | =file.revert= |
+| 가져오기(배치) | Place… | =s-P= | =C-S-p= | | | | | | | | =file.place= |
+| 문서 정보 | File Info… | | | | | | | | | | =file.info= |
+| 문서 설정 | Document Setup | =M-s-p= | =C-M-p= | | | | | | | | =document.setup= |
+| 인쇄 | Print… | =s-p= | =C-p= | | | | | | | | =ui.print= |
+| 인쇄 미리 보기 | Print Preview | | | | | | | | | | =ui.print-preview= |
+| SVG를 벡터 모드로 열기 | Open SVG in vector mode… | | | | | | | | | | =ui.open-svg= |
+
+** Layer
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 레이어 | New Layer… | | | | | | | | | | =layer.new= |
+| 새 하위 레이어 | New Sublayer… | | | | | | | | | | =layer.newSublayer= |
+| 선택 삭제 | Delete Selection | | | | | | | | | | =layer.delete= |
+| 선택 복제 | Duplicate Selection | | | | | | | | | | =layer.duplicate= |
+| 선택 병합 | Merge Selected | | | | | | | | | | =layer.merge= |
+| 아트웍 병합 | Flatten Artwork | | | | | | | | | | =layer.flatten= |
+| 모든 레이어 표시 | Show All Layers | | | | | | | | | | =layer.showAll= |
+| 모든 레이어 잠금 해제 | Unlock All Layers | | | | | | | | | | =layer.unlockAll= |
+| 다른 레이어 숨기기 | Hide Others | | | | | | | | | | =layer.hideOthers= |
+| 다른 레이어 잠그기 | Lock Others | | | | | | | | | | =layer.lockOthers= |
+| 레이어 옵션 | Layer Options… | | | | | | | | | | =layer.setProps= |
+
+** Object
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 그룹 | Group | =s-g= | =C-g= | | | | | | object | | =object.group= |
+| 그룹 해제 | Ungroup | =s-G= | =C-S-g= | | | | | | object | | =object.ungroup= |
+| 모두 잠금 해제 | Unlock All | =M-s-2= | =C-M-2= | | | | | | | | =object.unlockAll= |
+| 모두 표시 | Show All | =M-s-3= | =C-M-3= | | | | | | | | =object.showAll= |
+| 정렬 | Align | | | | | | | | | | =object.align= |
+| 간격 분포 | Distribute | | | | | | | | | | =object.distribute= |
+| 모양 확장 | Expand Shape | | | | | | | | | | =object.expandShape= |
+| 래스터화 | Rasterize… | | | | | | | | | | =object.rasterize= |
+| 개체 속성 | Object Properties | | | | | | | | | | =object.setProps= |
+
+** Object › Arrange
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 맨 앞으로 가져오기 | Bring to Front | =s-}= | =C-S-]= | | | | | | object | | =object.arrange.bringToFront= |
+| 앞으로 가져오기 | Bring Forward | =s-]= | =C-]= | | | | | | object | | =object.arrange.bringForward= |
+| 뒤로 보내기 | Send Backward | =s-[= | =C-[= | | | | | | object | | =object.arrange.sendBackward= |
+| 맨 뒤로 보내기 | Send to Back | =s-{= | =C-S-[= | | | | | | object | | =object.arrange.sendToBack= |
+
+** Object › Artboards
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 아트보드 | New Artboard | | | | | | | | | | =artboard.new= |
+| 아트보드 삭제 | Delete Artboard | | | | | | | | | | =artboard.delete= |
+| 아트보드 복제 | Duplicate Artboard | | | | | | | | | | =artboard.duplicate= |
+| 아트에 맞춤 | Fit to Artwork Bounds | | | | | | | | | | =artboard.fitToArt= |
+| 선택 영역에 맞춤 | Fit to Selected Art | | | | | | | | | | =artboard.fitToSelection= |
+| 아트보드 이름 바꾸기 | Rename Artboards | | | | | | | | | | =artboard.rename= |
+
+** Object › Clipping Mask
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 클리핑 마스크 만들기 | Make | =s-7= | =C-7= | | | | | | object | | =object.clippingMask.make= |
+| 클리핑 마스크 해제 | Release | =M-s-7= | =C-M-7= | | | | | | object | | =object.clippingMask.release= |
+
+** Object › Compound Path
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 컴파운드 패스 만들기 | Make | =s-8= | =C-8= | | | | | | object | | =object.compoundPath.make= |
+| 컴파운드 패스 해제 | Release | =M-s-8= | =C-M-8= | | | | | | object | | =object.compoundPath.release= |
+
+** Object › Hide
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 숨기기 | Selection | =s-3= | =C-3= | | | | | | object | | =object.hide= |
+
+** Object › Lock
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 잠금 | Selection | =s-2= | =C-2= | | | | | | object | | =object.lock= |
+
+** Object › Path
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 선의 윤곽선 | Outline Stroke | | | | | | | | | | =object.path.outlineStroke= |
+| 패스 이동 | Offset Path… | | | | | | | | | | =object.path.offsetPath= |
+| 단순화 | Simplify… | | | | | | | | | | =object.path.simplify= |
+
+** Object › Pathfinder
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 패스파인더: 합치기 | Unite | | | | | | | | | | =object.pathfinder.unite= |
+| 패스파인더: 앞면 빼기 | Minus Front | | | | | | | | | | =object.pathfinder.minusFront= |
+| 패스파인더: 교차 | Intersect | | | | | | | | | | =object.pathfinder.intersect= |
+| 패스파인더: 제외 | Exclude | | | | | | | | | | =object.pathfinder.exclude= |
+| 패스파인더: 분할 | Divide | | | | | | | | | | =object.pathfinder.divide= |
+| 패스파인더: 트림 | Trim | | | | | | | | | | =object.pathfinder.trim= |
+| 패스파인더: 병합 | Merge | | | | | | | | | | =object.pathfinder.merge= |
+| 패스파인더: 자르기 | Crop | | | | | | | | | | =object.pathfinder.crop= |
+| 패스파인더: 윤곽선 | Outline | | | | | | | | | | =object.pathfinder.outline= |
+| 패스파인더: 뒷면 빼기 | Minus Back | | | | | | | | | | =object.pathfinder.minusBack= |
+
+** Object › Transform
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 변형 반복 | Transform Again | =s-d= | =C-d= | | | | | | | | =object.transformAgain= |
+| 회전 | Rotate… | | | | | | | | object | | =object.rotate= |
+| 크기 조절 | Scale… | | | | | | | | object | | =object.scale= |
+| 반사 | Reflect… | | | | | | | | object | | =object.reflect= |
+| 기울이기 | Shear… | | | | | | | | object | | =object.shear= |
+| 이동 | Move… | =s-M= | =C-S-m= | | | | | | object | | =object.move= |
+| 미세 이동 | Nudge | | | | | | | | | | =object.nudge= |
+
+** Select
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 모두 선택 | All | =s-a= | =C-a= | | =C-x h= | | | normal: =g a= | object, canvas | | =select.all= |
+| 선택 해제 | Deselect | =s-A= | =C-S-a= | | | | | | object, canvas | | =select.none= |
+| 선택 영역 반전 | Inverse | | | | | | | | | | =select.inverse= |
+| 다시 선택 | Reselect | =s-6= | =C-6= | | | | | | | | =select.reselect= |
+| 위의 개체 선택 | Next Object Above | =M-s-]= | =C-M-]= | | | | | | | | =select.nextAbove= |
+| 아래의 개체 선택 | Next Object Below | =M-s-[= | =C-M-[= | | | | | | | | =select.nextBelow= |
+
+** Select › Object
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 문자 개체 | All Text Objects | | | | | | | | | | =select.object.textObjects= |
+| 클리핑 마스크 | Clipping Masks | | | | | | | | | | =select.object.clippingMasks= |
+
+** Select › Same
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 같은 칠 색상 | Fill Color | | | | | | | | | | =select.same.fillColor= |
+| 같은 선 색상 | Stroke Color | | | | | | | | | | =select.same.strokeColor= |
+| 같은 선 두께 | Stroke Weight | | | | | | | | | | =select.same.strokeWeight= |
+| 같은 모양 | Appearance | | | | | | | | | | =select.same.appearance= |
+
+** Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 선택 도구 | | | | =v= | | | | | | ✓ | =ui.tool-selection= |
+| 직접 선택 도구 | | | | =a= | | | | | | ✓ | =ui.tool-directSelection= |
+| 그룹 선택 도구 | | | | | | | | | | | =ui.tool-groupSelection= |
+| 패스로 선택 도구 | | | | | | | | | | | =ui.tool-selectByPath= |
+| 마술봉 도구 | | | | =y= | | | | | | | =ui.tool-magicWand= |
+| 올가미 도구 | | | | =q= | | | | | | | =ui.tool-lasso= |
+| 펜 도구 | | | | =p= | | | | | | ✓ | =ui.tool-pen= |
+| 기준점 추가 도구 | | | | =+= | | | | | | | =ui.tool-addAnchor= |
+| 기준점 삭제 도구 | | | | =-= | | | | | | | =ui.tool-deleteAnchor= |
+| 기준점 변환 도구 | | | | =C= | | | | | | | =ui.tool-anchorPoint= |
+| 곡률 도구 | | | | =~= | | | | | | | =ui.tool-curvature= |
+| 문자 도구 | | | | | | | | | | | =ui.tool-type= |
+| 선분 도구 | | | | =\= | | | | | | | =ui.tool-lineSegment= |
+| 호 도구 | | | | | | | | | | | =ui.tool-arc= |
+| 나선 도구 | | | | | | | | | | | =ui.tool-spiral= |
+| 사각형 도구 | | | | =m= | | | | | | ✓ | =ui.tool-rectangle= |
+| 둥근 사각형 도구 | | | | | | | | | | | =ui.tool-roundedRectangle= |
+| 원형 도구 | | | | =l= | | | | | | ✓ | =ui.tool-ellipse= |
+| 다각형 도구 | | | | | | | | | | | =ui.tool-polygon= |
+| 별 도구 | | | | | | | | | | | =ui.tool-star= |
+| 페인트브러시 도구 | | | | =b= | | | | | | | =ui.tool-paintbrush= |
+| 물방울 브러시 도구 | | | | =B= | | | | | | | =ui.tool-blobBrush= |
+| 연필 도구 | | | | =n= | | | | | | | =ui.tool-pencil= |
+| 매끄럽게 도구 | | | | | | | | | | | =ui.tool-smooth= |
+| 패스 지우개 도구 | | | | | | | | | | | =ui.tool-pathEraser= |
+| 지우개 도구 | | | | =E= | | | | | | | =ui.tool-eraser= |
+| 가위 도구 | | | | =c= | | | | | | | =ui.tool-scissors= |
+| 칼 도구 | | | | | | | | | | | =ui.tool-knife= |
+| 회전 도구 | | | | =r= | | | | | | | =ui.tool-rotate= |
+| 반사 도구 | | | | =o= | | | | | | | =ui.tool-reflect= |
+| 크기 조절 도구 | | | | =s= | | | | | | | =ui.tool-scale= |
+| 기울이기 도구 | | | | | | | | | | | =ui.tool-shear= |
+| 폭 도구 | | | | =W= | | | | | | | =ui.tool-width= |
+| 변형 도구 | | | | =R= | | | | | | | =ui.tool-warp= |
+| 자유 변형 도구 | | | | =e= | | | | | | | =ui.tool-freeTransform= |
+| 도형 구성 도구 | | | | =M= | | | | | | | =ui.tool-shapeBuilder= |
+| 라이브 페인트 통 도구 | | | | =k= | | | | | | | =ui.tool-livePaintBucket= |
+| 망 도구 | | | | =u= | | | | | | | =ui.tool-mesh= |
+| 그라디언트 도구 | | | | =g= | | | | | | | =ui.tool-gradient= |
+| 스포이트 도구 | | | | =i= | | | | | | | =ui.tool-eyedropper= |
+| 측정 도구 | | | | | | | | | | | =ui.tool-measure= |
+| 블렌드 도구 | | | | =w= | | | | | | | =ui.tool-blend= |
+| 심볼 분무기 도구 | | | | =S= | | | | | | | =ui.tool-symbolSprayer= |
+| 막대 그래프 도구 | | | | =j= | | | | | | | =ui.tool-columnGraph= |
+| 아트보드 도구 | | | | =O= | | | | | | | =ui.tool-artboard= |
+| 분할 도구 | | | | =K= | | | | | | | =ui.tool-slice= |
+| 손바닥 도구 | | | | =h= | | | | | | ✓ | =ui.tool-hand= |
+| 돋보기 도구 | | | | =z= | | | | | | ✓ | =ui.tool-zoom= |
+| 도구 선택… | | | | | | | | | | | =ui.tool= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 읽기 전용/편집 전환 | | | | | =C-x C-q= | | | | | | =ui.toggle-read-only= |
+| 눈금자 | Change to Global Rulers | | | | | | | | | | =view.globalRulers= |
+| 색상 교정 | Proof Colors | | | | | | | | | | =view.proofColors= |
+| 투명도 격자 | Show Transparency Grid | | | | | | | | | | =view.transparencyGrid= |
+| 오버프린트 미리 보기 | Overprint Preview | | | | | | | | | | =view.overprintPreview= |
+
+** View › Pan
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 왼쪽으로 이동 | | | | | | | | normal: =h=, motion: =h= | | | =ui.pan-left= |
+| 오른쪽으로 이동 | | | | | | | | normal: =l=, motion: =l= | | | =ui.pan-right= |
+| 위로 이동 | | | | | | | | normal: =k=, motion: =k= | | | =ui.pan-up= |
+| 아래로 이동 | | | | | | | | normal: =j=, motion: =j= | | | =ui.pan-down= |
+
+** View › Zoom
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확대 | | =s-== | =C-== | | =C-x C-+= | | | normal: =+=, motion: =+= | | | =ui.zoom-in= |
+| 축소 | | =s--= | =C--= | | =C-x C--= | | | normal: =-=, motion: =-= | | | =ui.zoom-out= |
+| 창에 맞춤 | | =s-0= | =C-0= | | =C-x C-0= | | | normal: =z ==, motion: === | | | =ui.zoom-fit= |
+| 실제 크기 | | =s-1= | =C-1= | | =C-x C-1= | | | | | | =ui.zoom-actual= |
+| 배율 지정 | | | | | | | | | | | =ui.zoom-set= |
+
+** Window
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이어 창 | | =<f7>= | =<f7>= | | | | | | | | =ui.layers= |
+| 속성 창 | | | | | | | | | | | =ui.properties= |
+
+** Window › Document Info
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 문서 정보 창 | Document Info | =M-s-I= | =C-M-S-i= | | | | | | | | =document.info= |
+
+* Hidden
+| id | Engine label | Reason |
+|-
+| =document.activate= | Activate Document | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.move= | Move Document | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.setSaved= | Set Saved State | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.inspect= | Inspect Document | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.node= | Inspect Object | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.find= | Find Objects | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.compare= | Compare with Image | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.json= | Document JSON | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.setUnits= | Units | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.switchUnits= | Switch Units | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.rulerOrigin= | Ruler Origin | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.setRulerOrigin= | Ruler Origin | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.resetRulerOrigin= | Reset Ruler Origin | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.dropSelection= | Drop Artwork | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.clearHistory= | Clear History | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.newDocumentFromState= | New Document from State | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.undoGroup.begin= | Begin Undo Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.undoGroup.end= | End Undo Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.pasteOnAllArtboards= | Paste on All Artboards | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.exportSvg= | Clipboard as SVG | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.importSvg= | Load SVG into Clipboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.conflicts= | Swatch Conflicts | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.profileMismatch= | Paste Profile Mismatch | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.exportPng= | Clipboard as PNG | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.exportPdf= | Clipboard as PDF | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.exportText= | Clipboard as Text | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.flavours= | Clipboard Formats | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.importImage= | Load Image into Clipboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.importText= | Load Text into Clipboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.importPdf= | Load PDF into Clipboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.importEmf= | Load Metafile into Clipboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.importEps= | Load EPS into Clipboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =clipboard.importCad= | Load CAD Drawing into Clipboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =recolor.colors= | Artwork Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.used= | Document Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =recolor.apply= | Recolor Artwork | no Emacs surface yet; run it with `office-reader-execute' |
+| =recolor.reduce= | Reduce Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =recolor.randomize= | Randomize Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =recolor.pickTheme= | Color Theme Picker | no Emacs surface yet; run it with `office-reader-execute' |
+| =recolor.weigh= | Prominent Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.list= | List Folder | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.serialize= | Serialize Document | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportSelection= | Export Selection… | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportPresets.list= | Export Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportPresets.save= | Save Export Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportPresets.delete= | Delete Export Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportPresets.import= | Import Export Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportPresets.export= | Export Export Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =command.batch= | Batch | no Emacs surface yet; run it with `office-reader-execute' |
+| =action.batch= | Batch… | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.formats= | File Formats | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.pdfInfo= | PDF Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.psdInfo= | PSD Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportForOffice= | Save for Office Documents… | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportSettings= | Export for Screens Settings | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newFromTemplate= | New from Template… | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.formatOptions= | Format Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.rectangle= | Rectangle | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.ellipse= | Ellipse | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.polygon= | Polygon | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.star= | Star | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.flare= | Flare | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.editFlare= | Edit Flare | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.circleThroughPoints= | Circle Through Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.curvatureCircle= | Curvature Circle | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.line= | Line Segment | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.spiral= | Spiral | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.arc= | Arc | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.threePointArc= | Three-Point Arc | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.rectangularGrid= | Rectangular Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =shape.polarGrid= | Polar Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.create= | Create Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.drawMode= | Drawing Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =text.create= | Create Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =dimension.create= | Create Dimension | no Emacs surface yet; run it with `office-reader-execute' |
+| =dimension.update= | Update Dimensions | no Emacs surface yet; run it with `office-reader-execute' |
+| =dimension.applyToAll= | Apply to All | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.transform= | Transform | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.arrange.sendToCurrentLayer= | Send to Current Layer | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.newGroup= | Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.clippingMask.editContents= | Edit Contents | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.clippingMask.editMask= | Edit Clipping Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.isolate= | Enter Isolation Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.exitIsolation= | Exit Isolation Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.distributeSpacing= | Distribute Spacing | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.setBounds= | Set Bounds | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.setLiveShape= | Live Shape Properties | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.setPixelAligned= | Align to Pixel Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.appendAnchor= | Add Anchor (Pen) | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.close= | Close Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.moveAnchors= | Move Anchors | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.setHandle= | Move Direction Handle | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.moveHandles= | Move Direction Handles | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.moveAnchor= | Move Anchor Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.setAnchors= | Set Anchors | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.reverse= | Reverse Path Direction | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.join= | Join | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.average= | Average… | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.averageJoin= | Average & Join… | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.convertAnchors= | Convert Anchor Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.deleteAnchors= | Delete Anchor Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.reshape= | Reshape | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.insertAnchor= | Add Anchor Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.cutAtAnchors= | Cut Path at Selected Anchor Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.allOnArtboard= | All on Active Artboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.set= | Select Objects | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.storedPath= | Select Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.add= | Add to Selection | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.toggle= | Toggle Selection | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.remove= | Remove from Selection | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.key= | Cancel Key Object | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.anchors= | Select Anchors | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.segments= | Select Segments | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.anchorsMany= | Select Anchors | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.color= | Select by Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.byNote= | Select by Note | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.fillAndStroke= | Fill & Stroke | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.opacity= | Opacity | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.blendingMode= | Blending Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.shapeType= | Shape | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.allOnSameLayers= | All on Same Layers | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.strayPoints= | Stray Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.hairlineSlivers= | Hairline Slivers… | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.openPaths= | Open Paths | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.notAlignedToPixelGrid= | Not Aligned to Pixel Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.graphicStyle= | Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.appearanceAttribute= | Appearance Attribute | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.similar= | Select Similar Objects | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.globalEdit= | Start Global Edit | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.globalEditOptions= | Global Edit Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.globalEditExclude= | Leave Out of Global Edit | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.magicWand= | Magic Wand | no Emacs surface yet; run it with `office-reader-execute' |
+| =magicWand.set= | Magic Wand Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =magicWand.options= | Magic Wand Settings | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.setFill= | Fill | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.setStroke= | Stroke | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.swap= | Swap Fill and Stroke | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.default= | Default Fill and Stroke | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.toggleActive= | Toggle Fill/Stroke Focus | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.none= | None | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.set= | Transparency | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.set= | Stroke Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.weightUp= | Stroke Weight Up | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.weightDown= | Stroke Weight Down | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.setAdvanced= | Stroke Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthProfile.add= | Add to Profiles | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthProfile.delete= | Delete Profile | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthProfile.rename= | Rename Profile | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthProfile.reset= | Reset Profiles | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthProfile.move= | Move Width Profile | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthProfile.list= | Width Profiles | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.arrowheads.list= | Arrowheads | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.arrowheads.edit= | Edit Arrowheads | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.arrowheads.reload= | Reload Arrowheads | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.addFill= | Add New Fill | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.addStroke= | Add New Stroke | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.clear= | Clear Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.reduceToBasic= | Reduce to Basic Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.setItem= | Appearance Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.removeItem= | Remove Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.addEffect= | Add Effect | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.duplicateItem= | Duplicate Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.moveItem= | Reorder Appearance Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.copyFrom= | Eyedropper | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.setActiveItem= | Select Appearance Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.showAllHidden= | Show All Hidden Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.targetContents= | Target Contents | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.transfer= | Move Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.apply= | Apply Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.new= | New Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.delete= | Delete Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.duplicate= | Duplicate Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.list= | List Graphic Styles | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.redefine= | Redefine Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.breakLink= | Break Link to Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.rename= | Rename Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.unused= | Select All Unused | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.sortByName= | Sort by Name | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.merge= | Merge Graphic Styles | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.move= | Move Graphic Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.setOptions= | Graphic Styles Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.new= | New Swatch | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.delete= | Delete Swatch | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.newGroup= | New Color Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.duplicate= | Duplicate Swatch | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.sortByName= | Sort by Name | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.edit= | Swatch Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.list= | Swatches | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.move= | Move Swatch | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.addUsedColors= | Add Used Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.unused= | Select All Unused | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.merge= | Merge Swatches | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.ungroup= | Ungroup Color Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.renameGroup= | Color Group Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.sortByKind= | Sort by Kind | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.spotOptions= | Spot Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.editGroup= | Edit Color Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.editGradient= | Gradient | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.setGradientGeom= | Gradient Vector | no Emacs surface yet; run it with `office-reader-execute' |
+| =gradient.selectStop= | Select Gradient Stop | no Emacs surface yet; run it with `office-reader-execute' |
+| =gradient.selectMidpoint= | Select Gradient Midpoint | no Emacs surface yet; run it with `office-reader-execute' |
+| =gradient.presets.list= | Gradient Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =gradient.presets.apply= | Apply Gradient Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =gradient.presets.save= | Save Gradient Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =gradient.presets.delete= | Delete Gradient Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.makeOpacityMask= | Make Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.releaseOpacityMask= | Release Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.disableOpacityMask= | Disable Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.enableOpacityMask= | Enable Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.unlinkOpacityMask= | Unlink Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.linkOpacityMask= | Link Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.setOpacityMask= | Opacity Mask Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.toggleNewMasksClipping= | New Opacity Masks Are Clipping | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.toggleNewMasksInverted= | New Opacity Masks Are Inverted | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.opacityMaskInfo= | Opacity Mask Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.info= | Transparency Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.togglePageIsolatedBlending= | Page Isolated Blending | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.togglePageKnockoutGroup= | Page Knockout Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.setCurrent= | Set Current Layer | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.highlight= | Highlight Rows | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.collectInNew= | Collect in New Layer | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.selectAll= | Select Art | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.selectHighlighted= | Select Art of Highlighted Rows | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.move= | Move Rows | no Emacs surface yet; run it with `office-reader-execute' |
+| =node.move= | Reorder | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.deleteEmpty= | Delete Empty Artboards | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.setProps= | Artboard Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.clippingMask.toggle= | Make/Release Clipping Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.target= | Target | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.pasteRemembersLayers= | Paste Remembers Layers | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.releaseToLayers= | Release to Layers (Sequence) | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.releaseToLayersBuild= | Release to Layers (Build) | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.reverse= | Reverse Order | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.template= | Template | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.outlineOthers= | Outline Others | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.previewAll= | Preview All Layers | no Emacs surface yet; run it with `office-reader-execute' |
+| =layer.locate= | Locate Object | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.freehand= | Pencil | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.curvature= | Curvature | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.curvatureEdit= | Curvature | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.quickPen= | Quick Pen | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.quickPenLength= | Quick Pen | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.removeAnchor= | Delete Anchor Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.removeAnchors= | Remove Anchor Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.convertAnchor= | Convert Anchor Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.reshapeSegment= | Reshape Segment | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.split= | Split Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.knife= | Knife | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.eraseRegion= | Eraser | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.eraseSegments= | Path Eraser | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.smoothRegion= | Smooth | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.joinScrub= | Join | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.blob= | Blob Brush | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.distort= | Free Distort | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.sampleColor= | Sample Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =eyedropper.setOptions= | Eyedropper Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.move= | Move Artboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.stepAndRepeat= | Step and Repeat… | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.apply= | Apply Effect | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.list= | Effects | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.remove= | Remove Effect | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.setParams= | Effect Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.lightingPreset= | 3D Lighting Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.expandAppearance= | Expand Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.duplicate= | Duplicate Effect | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.move= | Move Effect | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.deferredStatus= | Deferred Effects | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.refreshDeferred= | Refresh Deferred Effects | no Emacs surface yet; run it with `office-reader-execute' |
+| =threeD.addGraphic= | Add as Single Graphic | no Emacs surface yet; run it with `office-reader-execute' |
+| =threeD.mapGraphic= | Map Graphic | no Emacs surface yet; run it with `office-reader-execute' |
+| =threeD.mapArt= | Map Art | no Emacs surface yet; run it with `office-reader-execute' |
+| =threeD.bevels.list= | Bevels | no Emacs surface yet; run it with `office-reader-execute' |
+| =threeD.bevels.edit= | Edit Bevels | no Emacs surface yet; run it with `office-reader-execute' |
+| =threeD.bevels.reload= | Reload Bevels | no Emacs surface yet; run it with `office-reader-execute' |
+| =effect.expandAsWireframes= | Expand as Wireframes | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pathfinder.trap= | Trap… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pathfinder.options= | Pathfinder Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.path.smooth= | Smooth… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.path.addAnchorPoints= | Add Anchor Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.path.divideObjectsBelow= | Divide Objects Below | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.path.splitIntoGrid= | Split Into Grid… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.path.cleanUp= | Clean Up… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.compoundShape.make= | Make Compound Shape | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.compoundShape.setMode= | Shape Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.compoundShape.release= | Release Compound Shape | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.compoundShape.expand= | Expand Compound Shape | no Emacs surface yet; run it with `office-reader-execute' |
+| =type.orientation.vertical= | Vertical | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.orientation.horizontal= | Horizontal | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.createOutlines= | Create Outlines | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.scaleTextAttributes= | Scale Text Attributes | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.opticalMarginAlignment= | Optical Margin Alignment | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.systemLayout= | System Layout | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.fractionalWidths= | Fractional Widths | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.setText= | Set Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.areaOptions= | Area Type Options… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.reshapeArea= | Reshape Type Area | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.reshapePath= | Reshape Type Path | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.setPathHandle= | Move Type Path Handle | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.fitHeadline= | Fit Headline | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.setStyle= | Character | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.ruby= | Ruby… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.retype= | Retype | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.retypeFonts= | Find Matching Fonts | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =object.lock.above= | All Artwork Above | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.lock.otherLayers= | Other Layers | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.lock.unselected= | Unselected Artwork | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.hide.above= | All Artwork Above | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.hide.otherLayers= | Other Layers | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.hide.unselected= | Unselected Artwork | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.transformEach= | Transform Each… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.resetBoundingBox= | Reset Bounding Box | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.rotateBoundingBox= | Rotate Bounding Box… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.createObjectMosaic= | Create Object Mosaic… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.cropImage= | Crop Image | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.maskImage= | Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.createTrimMarks= | Create Trim Marks | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.shape.convertToShape= | Convert to Shape | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.convertToArtboards= | Convert to Artboards | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.rearrange= | Rearrange All Artboards… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.make= | Make | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.options= | Blend Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.createSpine= | Create Spine | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.setEasing= | Blend Easing | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.expand= | Expand | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.replaceSpine= | Replace Spine | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.reverseSpine= | Reverse Spine | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.info= | Blend Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.spine.moveAnchor= | Move Spine Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.spine.convertAnchor= | Convert Anchor Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.spine.reshapeSegment= | Reshape Spine Segment | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.spine.addAnchor= | Add Spine Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.spine.removeAnchor= | Delete Spine Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.blend.reverseFrontToBack= | Reverse Front to Back | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.makeWithWarp= | Make with Warp… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.makeWithMesh= | Make with Mesh… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.makeWithTopObject= | Make with Top Object | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.resetWithWarp= | Reset with Warp… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.resetWithMesh= | Reset with Mesh… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.info= | Envelope Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.options= | Envelope Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.expand= | Expand | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.editContents= | Edit Contents | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.envelope.setMeshPoint= | Move Envelope Mesh Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.mesh.create= | Create Gradient Mesh… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.mesh.setPointColor= | Set Mesh Point Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.mesh.movePoint= | Move Mesh Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.mesh.movePoints= | Move Mesh Points | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.mesh.addLine= | Add Mesh Line | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.mesh.deletePoint= | Delete Mesh Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.mesh.expand= | Expand Gradient Mesh | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.invert= | Invert Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.toCMYK= | Convert to CMYK | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.toGrayscale= | Convert to Grayscale | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.toRGB= | Convert to RGB | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.toIndexed= | Convert to Indexed Color… | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.saturate= | Saturate… | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.adjustBalance= | Adjust Color Balance… | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.blendFrontToBack= | Blend Front to Back | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.blendHorizontally= | Blend Horizontally | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.blendVertically= | Blend Vertically | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.harmony= | Color Guide | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.parse= | Parse Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.format= | Format Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.contrast= | Contrast | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colorSettings= | Color Settings… | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.loadProfile= | Load Color Profile… | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.removeProfile= | Remove Color Profile… | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.assignProfile= | Assign Profile… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.convertDocumentColorMode= | Convert Document Color Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.convert= | Convert Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.gamutCheck= | Gamut Warning | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.proofSetup= | Proof Setup | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.proofSetup.save= | Save Proof Setup… | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.proofSetup.load= | Load Proof Setup… | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.proofSetup.read= | Read Proof Setup | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.proofSetup.list= | Saved Proof Setups | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.separationsPreview= | Separations Preview | no Emacs surface yet; run it with `office-reader-execute' |
+| =color.plates= | Plates | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.colors.overprintBlack= | Overprint Black… | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.setSpot= | Spot Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =type.changeCase= | Change Case | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.smartPunctuation= | Smart Punctuation… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.convertToAreaType= | Convert To Area Type | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.convertToPointType= | Convert To Point Type | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.pathOptions= | Type on a Path Options… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.pathCenter.top= | Center on Top | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.pathCenter.bottom= | Center on Bottom | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.dynamicText= | Dynamic Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.dynamicTextPreset= | Dynamic Text Presets | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.fillPlaceholder= | Fill with Placeholder Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.insert= | Insert Character | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =edit.replaceMatch= | Replace | no Emacs surface yet; run it with `office-reader-execute' |
+| =edit.pasteWithoutFormatting= | Paste without Formatting | no Emacs surface yet; run it with `office-reader-execute' |
+| =text.editRange= | Edit Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.startList= | Bullets and Numbering | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.setRangeStyle= | Character | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.touchType= | Touch Type | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.setGlyphAlternate= | Glyphs | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.glyphAlternates= | Glyphs | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.getRange= | Get Text Range | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.createInPath= | Area / Path Type | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.fitHeadline= | Fit Headline | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.step= | Step Type | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.size.increase= | Increase Font Size | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.size.decrease= | Decrease Font Size | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.size.increaseByFive= | Increase Font Size by Five Steps | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.size.decreaseByFive= | Decrease Font Size by Five Steps | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.resetTracking= | Reset Tracking and Kerning | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.resetHorizontalScale= | Reset Horizontal Scale | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.discardEmpty= | Discard Empty Type | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.insertInline= | Insert Inline Symbol | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.list= | Character Styles | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.new= | New Character Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.apply= | Apply Character Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.redefine= | Redefine Character Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.setAttrs= | Character Style Options | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.duplicate= | Duplicate Character Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.rename= | Rename Character Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.delete= | Delete Character Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.unused= | Select All Unused | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.load= | Load Character Styles… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =charStyle.edit= | Edit Character Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.list= | Paragraph Styles | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.new= | New Paragraph Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.apply= | Apply Paragraph Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.redefine= | Redefine Paragraph Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.setAttrs= | Paragraph Style Options | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.duplicate= | Duplicate Paragraph Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.rename= | Rename Paragraph Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.delete= | Delete Paragraph Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.unused= | Select All Unused | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.load= | Load Paragraph Styles… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =paraStyle.edit= | Edit Paragraph Style | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =textStyle.loadAll= | Load All Styles… | no Emacs surface yet; run it with `office-reader-execute' |
+| =text.fonts= | Fonts in Document | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.replaceFont= | Replace Font | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =select.font= | Select Text by Font | no Emacs surface yet; run it with `office-reader-execute' |
+| =text.fontList= | Font List | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.similarFonts= | Show Similar Fonts | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.glyphCategories= | Glyph Categories | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.rescanFonts= | Refresh Font List | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.compositeFonts.list= | Composite Fonts | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.compositeFonts.set= | Composite Fonts… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.compositeFonts.export= | Export Composite Fonts | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.compositeFonts.import= | Import Composite Fonts | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.kinsokuSets.list= | Kinsoku Sets | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.kinsokuSets.base= | Kinsoku Set Base | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =type.kinsokuSets.set= | Kinsoku Shori Settings… | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.missingFonts= | Missing Fonts | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.findFontFiles= | Find Font Files | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.addFontFiles= | Add Font Files | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =help.discord= | Join Our Discord | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =help.website= | ArtCraft Website | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =help.appPage= | VectorCraft on getartcraft.com | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =help.github= | VectorCraft on GitHub | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =help.links= | Links | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =app.toast= | Show Message | no Emacs surface yet; run it with `office-reader-execute' |
+| =text.thread.create= | Create | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.thread.add= | Thread Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.thread.releaseSelection= | Release Selection | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.thread.remove= | Remove Threading | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.thread.break= | Break Thread | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.thread.setNeighbor= | Thread Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.thread.info= | Threads | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =object.textWrap.make= | Make | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.textWrap.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.textWrap.options= | Text Wrap Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =graph.create= | Create Graph | no Emacs surface yet; run it with `office-reader-execute' |
+| =graph.setData= | Data… | no Emacs surface yet; run it with `office-reader-execute' |
+| =graph.setType= | Type… | no Emacs surface yet; run it with `office-reader-execute' |
+| =graph.design= | Design… | no Emacs surface yet; run it with `office-reader-execute' |
+| =graph.column= | Column… | no Emacs surface yet; run it with `office-reader-execute' |
+| =graph.marker= | Marker… | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.rasterEffectsSettings= | Document Raster Effects Settings… | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.capsLock= | Caps Lock Cursor State | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.saved.new= | New View… | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.saved.edit= | Edit Views… | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.saved.list= | Saved Views | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.snapToGlyph.options= | Snap to Glyph Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.snapToPixel.options= | Pixel Snapping Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.editOpacityMask= | Edit Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.stopEditingOpacityMask= | Stop Editing Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =transparency.viewOpacityMask= | View Opacity Mask | no Emacs surface yet; run it with `office-reader-execute' |
+| =text.tabs.set= | Set Tab Stops | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.tabs.get= | Tab Stops | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.tabs.clear= | Clear All Tabs | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =select.same.symbolInstance= | Symbol Instance | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.linkBlockSeries= | Link Block Series | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.fontFamily= | Font Family | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.fontFamilyStyle= | Font Family & Style | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.fontFamilyStyleSize= | Font Family, Style & Size | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.fontSize= | Font Size | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.textFillColor= | Text Fill Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.textStrokeColor= | Text Stroke Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.same.textFillAndStrokeColor= | Text Fill & Stroke Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.directionHandles= | Direction Handles | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.pointText= | Point Text Objects | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.areaText= | Area Text Objects | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.brushStrokes= | Brush Strokes | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.bristleBrushStrokes= | Bristle Brush Strokes | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.save= | Save Selection… | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.update= | Update Selection | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.recall= | Recall Selection | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.editSaved= | Edit Selection… | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.savedList= | Saved Selections | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.guides.make= | Make Guides | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.guides.release= | Release Guides | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.guides.lock= | Lock Guides | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.guides.clear= | Clear Guides | no Emacs surface yet; run it with `office-reader-execute' |
+| =guide.add= | Add Guide | no Emacs surface yet; run it with `office-reader-execute' |
+| =guide.list= | Guides | no Emacs surface yet; run it with `office-reader-execute' |
+| =guide.select= | Select Guides | no Emacs surface yet; run it with `office-reader-execute' |
+| =guide.remove= | Remove Guide | no Emacs surface yet; run it with `office-reader-execute' |
+| =guide.move= | Move Guide | no Emacs surface yet; run it with `office-reader-execute' |
+| =guide.setLayer= | Move Guide to Layer | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.closeAll= | Close All | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.documentColorMode= | Document Color Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.info.saveTemplate= | Save Metadata Template… | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.info.applyTemplate= | Import Metadata Template… | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.info.templates= | Metadata Templates | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.define= | New Variable… | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.delete= | Delete Variable | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.rename= | Rename Variable | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.list= | List Variables | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.makeTextDynamic= | Make Text Dynamic | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.makeVisibilityDynamic= | Make Visibility Dynamic | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.makeImageDynamic= | Make Image Dynamic | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.makeGraphDynamic= | Make Graph Dynamic | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.bind= | Bind Variable | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.unbind= | Unbind Variable | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.setBinding= | Bind Variable | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.lock= | Lock Variables | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.highlight= | Highlight Variable | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.sort= | Sort Variables | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.new= | New Data Set… | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.set= | Edit Data Set… | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.rename= | Rename Data Set | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.capture= | Capture Data Set | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.update= | Update Data Set | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.delete= | Delete Data Set | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.list= | List Data Sets | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.select= | Select Data Set | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.next= | Next Data Set | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.prev= | Previous Data Set | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.import= | Import Data Sets… | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.import= | Import… | no Emacs surface yet; run it with `office-reader-execute' |
+| =dataset.export= | Export Data Sets… | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.loadLibrary= | Load Variable Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =variable.saveLibrary= | Save Variable Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.makePixelPerfect= | Make Pixel Perfect | no Emacs surface yet; run it with `office-reader-execute' |
+| =info.readout= | Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.reorder= | Move Artboard Up/Down | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.copy= | Copy Artboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.cut= | Cut Artboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.switchOrientation= | Switch Orientation | no Emacs surface yet; run it with `office-reader-execute' |
+| =text.setFormat= | Character / Paragraph | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.convertListToText= | Convert to Text | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =artboard.align= | Align | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.distribute= | Distribute | no Emacs surface yet; run it with `office-reader-execute' |
+| =artboard.distributeSpacing= | Distribute Spacing | no Emacs surface yet; run it with `office-reader-execute' |
+| =shapeBuilder.merge= | Shape Builder | no Emacs surface yet; run it with `office-reader-execute' |
+| =shapeBuilder.regions= | Shape Builder Regions | no Emacs surface yet; run it with `office-reader-execute' |
+| =shapeBuilder.copyRegion= | Fill Area | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.make= | Make | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.merge= | Merge | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.expand= | Expand | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.gapOptions= | Gap Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.fill= | Live Paint Bucket | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.strokeEdge= | Live Paint Bucket (Stroke) | no Emacs surface yet; run it with `office-reader-execute' |
+| =livePaint.info= | Live Paint Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.make= | Make | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.makeAndExpand= | Make and Expand | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.expand= | Expand | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.setView= | Image Trace View | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.presets= | Image Trace Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.presets.save= | Save Image Trace Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.presets.delete= | Delete Image Trace Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.presets.import= | Import Image Trace Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =imageTrace.presets.export= | Export Image Trace Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =conceptVector.providers= | Concept to Vector Providers | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =conceptVector.generate= | Generate Concept to Vector Styles | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =conceptVector.results= | Concept to Vector Results | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =conceptVector.cancel= | Cancel Concept to Vector Job | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =conceptVector.insert= | Insert Concept to Vector Styles | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =shaper.scribble= | Shaper | no Emacs surface yet; run it with `office-reader-execute' |
+| =shaper.select= | Select Shaper Face | no Emacs surface yet; run it with `office-reader-execute' |
+| =shaper.release= | Release Shaper Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =shaper.expand= | Expand Shaper Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =shaper.releaseSource= | Remove from Shaper Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.list= | Brushes | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.get= | Brush Definition | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.selectionArt= | Brush Art | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.placeArt= | Place Brush Art | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.replaceArt= | Replace Brush Art | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.apply= | Apply Brush | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.remove= | Remove Brush Stroke | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.setCurrent= | Current Brush | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.new= | New Brush… | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.delete= | Delete Brush | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.move= | Move Brush | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.duplicate= | Duplicate Brush | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.unused= | Select All Unused | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.options= | Brush Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.objectOptions= | Options of Selected Object… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.expandBrush= | Expand Brush Strokes | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.freehand= | Paintbrush | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.list= | Symbols | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.new= | New Symbol… | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.options= | Symbol Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.place= | Place Symbol Instance | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.breakLink= | Break Link to Symbol | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.edit= | Edit Symbol | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.exitEditing= | Exit Symbol Editing Mode | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.update= | Redefine Symbol | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.delete= | Delete Symbol | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.duplicate= | Duplicate Symbol | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.replace= | Replace Symbol | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.instance.setAppearance= | Symbol Instance Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.instance.selectPart= | Select Symbol Instance Part | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.instance.reset= | Reset Symbol Instance | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.instance.resetTransform= | Reset Transformation | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.setCurrent= | Current Symbol | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.unused= | Select All Unused | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.sortByName= | Sort by Name | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.selectInstances= | Select All Instances | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.spray= | Symbol Sprayer | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.setDensity= | Symbol Set Density | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.adjust= | Symbolism Tool | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pattern.make= | Make | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pattern.replaceArt= | Replace Pattern Art | no Emacs surface yet; run it with `office-reader-execute' |
+| =pattern.placeArt= | Place Pattern Art | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pattern.edit= | Edit Pattern | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pattern.done= | Done | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pattern.cancel= | Cancel | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.pattern.saveCopy= | Save a Copy | no Emacs surface yet; run it with `office-reader-execute' |
+| =pattern.options= | Pattern Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =pattern.delete= | Delete Pattern | no Emacs surface yet; run it with `office-reader-execute' |
+| =pattern.list= | List Patterns | no Emacs surface yet; run it with `office-reader-execute' |
+| =pattern.transform= | Transform Patterns | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.repeat.radial= | Radial | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.repeat.grid= | Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.repeat.mirror= | Mirror | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.repeat.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.repeat.options= | Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.repeat.expand= | Expand Repeat | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.intertwine.make= | Make | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.intertwine.edit= | Edit | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.intertwine.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.intertwine.arrange= | Arrange Intertwine Area | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.objectsOnPath.attach= | Attach | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.objectsOnPath.options= | Objects on Path Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.objectsOnPath.selectMember= | Select Object on Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.objectsOnPath.moveMember= | Move Object on Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.objectsOnPath.detach= | Detach Object from Path | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.objectsOnPath.expand= | Expand | no Emacs surface yet; run it with `office-reader-execute' |
+| =prefs.get= | Get Preferences | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =prefs.set= | Set Preference | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =prefs.reset= | Reset Preferences | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =prefs.list= | List Preferences | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =prefs.export= | Export Preferences | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =prefs.import= | Import Preferences | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =stroke.widthPoint.set= | Width Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthPoint.remove= | Delete Width Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthPoint.copy= | Copy Width Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =stroke.widthProfile.set= | Width Profile | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.liquify= | Liquify | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.puppetWarp= | Puppet Warp | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.puppetWarp.pins= | Puppet Warp Pins | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.set= | Define Perspective Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.preset= | Perspective Grid Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.show= | Show Perspective Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.plane.set= | Active Perspective Plane | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.attach= | Attach to Active Plane | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.release= | Release with Perspective | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.move= | Move in Perspective | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.draw= | Draw in Perspective | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.transform= | Transform in Perspective | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.nudge= | Nudge in Perspective | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.plane.move= | Move Plane | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.plane.matchObject= | Move Plane to Match Object | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.editText= | Edit Text | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.invert= | Invert | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.complement= | Complement | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.lastColor= | Apply Last Color | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.lastGradient= | Apply Last Gradient | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.recent= | Recent Colors | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.proxies= | Fill and Stroke | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.setOverprint= | Overprint | no Emacs surface yet; run it with `office-reader-execute' |
+| =attributes.info= | Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.library.list= | Swatch Libraries | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.library.get= | Swatch Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.library.add= | Add to Swatches | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.resetDefaults= | Default Swatches | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.library.save= | Save Swatch Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.library.load= | Other Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =swatch.library.copyToUser= | Copy to User Defined | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.freeform.addPoint= | Add Freeform Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.freeform.setPoint= | Edit Freeform Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.freeform.deletePoint= | Delete Freeform Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.freeform.addLine= | Add Freeform Line | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.freeform.splitLine= | Split Freeform Line | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.freeform.selectPoint= | Select Freeform Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =paint.freeform.get= | Freeform Gradient | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.flattenTransparency= | Flatten Transparency… | no Emacs surface yet; run it with `office-reader-execute' |
+| =flattener.presets.list= | Transparency Flattener Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =flattener.presets.save= | Save Transparency Flattener Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =flattener.presets.delete= | Delete Transparency Flattener Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =flattener.presets.import= | Import Transparency Flattener Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =flattener.presets.export= | Export Transparency Flattener Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =flattener.preview= | Flattener Preview | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.libraries= | Graphic Style Libraries | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.library= | Graphic Style Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.addFromLibrary= | Add to Graphic Styles | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.saveLibrary= | Save Graphic Style Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =graphicStyle.loadLibrary= | Other Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.libraries= | Symbol Libraries | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.library= | Symbol Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.addFromLibrary= | Add to Symbols | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.placeFromDocument= | Place Symbol Instance | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.saveLibrary= | Save Symbol Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =symbol.loadLibrary= | Other Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.libraries= | Brush Libraries | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.library= | Brush Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.addFromLibrary= | Add to Brushes | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.saveLibrary= | Save Brush Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =brush.loadLibrary= | Other Library… | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.list= | Libraries | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.get= | Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.setCurrent= | Show Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.create= | Create New Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.rename= | Rename Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.delete= | Delete Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.add= | Add to Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.use= | Use Library Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.removeItem= | Delete Library Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.renameItem= | Rename Library Item | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.addToCharacterStyles= | Add to Character Styles | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.createGroup= | New Library Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.renameGroup= | Rename Library Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.deleteGroup= | Delete Library Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.moveItem= | Move Library Item to Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.moveGroup= | Move Library Group | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.export= | Export Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =library.import= | Import Library | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.expand= | Expand… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.expand.info= | Expand Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =attributes.set= | Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.setFillRule= | Fill Rule | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.tags= | Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.tag.add= | Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.tag.set= | Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.tag.remove= | Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.tag.removeAll= | Attributes | no Emacs surface yet; run it with `office-reader-execute' |
+| =svgInteractivity.info= | SVG Interactivity | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =svgInteractivity.setEvent= | Add Event | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =svgInteractivity.removeEvent= | Remove Selected Entry | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =svgInteractivity.clearEvents= | Clear Events | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =svgInteractivity.addFile= | Add JavaScript File | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =svgInteractivity.removeFile= | Remove JavaScript File | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =text.spelling.check= | Check Spelling | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.change= | Change All | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.suggest= | Spelling Suggestions | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.dictionary= | Edit Custom Dictionary | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.addWord= | Add to Custom Dictionary | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.removeWord= | Delete from Custom Dictionary | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.changeWord= | Change in Custom Dictionary | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.editDictionary= | Edit Custom Dictionary | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.importDictionary= | Import Custom Dictionary | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.exportDictionary= | Export Custom Dictionary | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =text.spelling.ignoreAll= | Ignore All | text and type styling needs the type tool's keyboard input, which this mode does not forward |
+| =proof.packs= | Language Packs | no Emacs surface yet; run it with `office-reader-execute' |
+| =proof.installPack= | Install Language Pack | no Emacs surface yet; run it with `office-reader-execute' |
+| =proof.removePack= | Remove Language Pack | no Emacs surface yet; run it with `office-reader-execute' |
+| =svgFilter.list= | SVG Filters | no Emacs surface yet; run it with `office-reader-execute' |
+| =svgFilter.define= | New SVG Filter | no Emacs surface yet; run it with `office-reader-execute' |
+| =svgFilter.delete= | Delete SVG Filter | no Emacs surface yet; run it with `office-reader-execute' |
+| =svgFilter.import= | Import SVG Filter… | no Emacs surface yet; run it with `office-reader-execute' |
+| =svgFilter.apply= | Apply SVG Filter | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.setNewArtBasic= | New Art Has Basic Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.newArt= | New Art Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =appearance.setNewArt= | Set New Art Appearance | no Emacs surface yet; run it with `office-reader-execute' |
+| =colorTheme.list= | Color Themes | no Emacs surface yet; run it with `office-reader-execute' |
+| =colorTheme.save= | Save Theme | no Emacs surface yet; run it with `office-reader-execute' |
+| =colorTheme.delete= | Delete Theme | no Emacs surface yet; run it with `office-reader-execute' |
+| =colorTheme.addToSwatches= | Add to Swatches | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.pdfSettings= | PDF Settings | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newPresets= | New Document Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newPresets.save= | Save Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newPresets.delete= | Delete Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newProfiles= | New Document Profiles | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newProfiles.edit= | Edit Profile | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newProfiles.reset= | Reset Profile | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.newProfiles.applyDefaults= | Use Profile Defaults | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.place.info= | Placed File Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =image.info= | Image Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.place.queue= | Load Place Cursor | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.showMissingLinks= | Show Missing Links | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.marked= | Marked Missing Links | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.check= | Check Links | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.update= | Update Links | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.updateChanged= | Update Changed Links | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.relink= | Relink | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.replaceEmbedded= | Replace Image | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.list= | Links | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.goTo= | Go To Link | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.embed= | Embed Image | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.unembed= | Unembed | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.info= | Link Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.placementOptions= | Placement Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =links.findFiles= | Find Linked Files | no Emacs surface yet; run it with `office-reader-execute' |
+| =pdf.preset.list= | PDF Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =pdf.preset.save= | Save PDF Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =pdf.preset.delete= | Delete PDF Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =pdf.preset.export= | Export PDF Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =pdf.preset.import= | Import PDF Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.package= | Package | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.make= | Make | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.release= | Release | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.fromGuides= | Create from Guides | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.fromSelection= | Create from Selection | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.duplicate= | Duplicate Slice | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.combine= | Combine Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.divide= | Divide Slices… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.deleteAll= | Delete All | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.options= | Slice Options… | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.clipToArtboard= | Clip to Artboard | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.slices.hide= | Hide Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.slices.lock= | Lock Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =slice.list= | List Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =select.object.slices= | Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.create= | Create Slice | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.setRect= | Set Slice Rectangle | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.move= | Move Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.delete= | Delete Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.slice.select= | Select Slices | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.setup= | Print Setup | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.preview= | Print Preview | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.print= | Print | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.preflight= | Production Preflight | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.recovery.save= | Save Recovery Data | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.recovery.list= | Recovery Data | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.recovery.restore= | Restore Recovered Documents | no Emacs surface yet; run it with `office-reader-execute' |
+| =file.recovery.discard= | Discard Recovered Documents | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.dxfInfo= | DXF Info | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportForWeb.preview= | Save for Web Preview | no Emacs surface yet; run it with `office-reader-execute' |
+| =document.exportForWeb.saveColorTable= | Save Color Table | no Emacs surface yet; run it with `office-reader-execute' |
+| =webExport.loadColorTable= | Load Color Table | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =webExport.optimizeToFileSize= | Optimize to File Size | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =webExport.settings= | Save for Web Settings | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =webExport.presets.list= | Save for Web Presets | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =webExport.presets.save= | Save Save for Web Preset | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =webExport.presets.delete= | Delete Save for Web Preset | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =assets.add= | Collect for Export | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.remove= | Remove Asset | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.rename= | Rename Asset | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.list= | Assets | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.export= | Export Assets | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.add3D= | Export 3D Object | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.set3DFormat= | 3D Export Format | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.export3D= | Export 3D Assets | no Emacs surface yet; run it with `office-reader-execute' |
+| =assets.settings.set= | Asset Export Settings | no Emacs surface yet; run it with `office-reader-execute' |
+| =css.selection= | CSS Properties | no Emacs surface yet; run it with `office-reader-execute' |
+| =css.generate= | Generate CSS | no Emacs surface yet; run it with `office-reader-execute' |
+| =css.export= | Export CSS | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.presets.list= | Print Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.presets.save= | Save Print Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.presets.delete= | Delete Print Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.presets.export= | Export Print Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.presets.import= | Import Print Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =view.printTiling= | Show Print Tiling | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.tiling.set= | Print Tiling | no Emacs surface yet; run it with `office-reader-execute' |
+| =print.tiling= | Print Tiling Pages | no Emacs surface yet; run it with `office-reader-execute' |
+| =plugin.list= | List Plug-ins | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.info= | Plug-in Info | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.run= | Run Plug-in | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.panelEvent= | Plug-in Panel Event | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.install= | Install Plug-in | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.inspect= | Inspect Plug-in | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.remove= | Remove Plug-in | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.clearCache= | Clear Plug-in Cache | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.reload= | Reload Plug-ins | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.retry= | Retry Plug-in | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.safeMode= | Safe Mode | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.setEnabled= | Enable on Re-launch | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.generate= | Generate Art | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.editGenerated= | Edit Generated Art | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =plugin.generatedInfo= | Generated Art Info | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.run= | Run Script | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.stop= | Stop Script | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.engines= | List Script Engines | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.engine.drop= | Drop Script Engine | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.palettes= | List Script Palettes | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.palette.event= | Script Palette Event | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.console= | Script Console | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.console.clear= | Clear Script Console | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.listInstalled= | List Installed Scripts | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.startup.run= | Run Startup Scripts | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.grants= | List Script File Permissions | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.grants.revoke= | Revoke Script File Permissions | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =script.check= | Check Script | engine automation, plug-in, scripting or help surface; no Emacs surface |
+| =path.mirrorCut= | Mirror & Cut | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.lineCut= | Line Cut | no Emacs surface yet; run it with `office-reader-execute' |
+| =path.rectCut= | Rectangle Cut | no Emacs surface yet; run it with `office-reader-execute' |
+| =cut.machines= | Cutting Machines | no Emacs surface yet; run it with `office-reader-execute' |
+| =cut.preview= | Preview Cut | no Emacs surface yet; run it with `office-reader-execute' |
+| =cut.dryRun= | Dry Run Cut | no Emacs surface yet; run it with `office-reader-execute' |
+| =cut.export= | Export Cut File | no Emacs surface yet; run it with `office-reader-execute' |
+| =cut.marks= | Add Registration Marks | no Emacs surface yet; run it with `office-reader-execute' |
+| =object.vectorHalftone= | Vector Halftone… | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.get= | Perspective Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.define= | Define Perspective Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.presets.list= | Perspective Grid Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.presets.save= | Save Perspective Grid Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.presets.delete= | Delete Perspective Grid Preset | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.presets.export= | Export Perspective Grid Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.presets.import= | Import Perspective Grid Presets | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.widget.options= | Perspective Grid Options | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.plane.infer= | Automatic Plane Positioning | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.lock= | Lock Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.lockStation= | Lock Station Point | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.snap= | Snap to Grid | no Emacs surface yet; run it with `office-reader-execute' |
+| =perspective.grid.rulers= | Show Rulers | no Emacs surface yet; run it with `office-reader-execute' |
+| =shortcutSet.read= | Read Shortcut Set File | no Emacs surface yet; run it with `office-reader-execute' |
+| =actionSet.read= | Read Action Set File | no Emacs surface yet; run it with `office-reader-execute' |
+| =importMatches.list= | Import Matches | no Emacs surface yet; run it with `office-reader-execute' |
+| =importMatches.set= | Remember Import Matches | no Emacs surface yet; run it with `office-reader-execute' |
+| =importMatches.reset= | Forget Import Matches | no Emacs surface yet; run it with `office-reader-execute' |
+| =addon.arrange.grid= | Arrange in Grid | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.offset= | Offset Objects | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.swap= | Swap Objects | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.replace= | Replace with Top Object | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.size= | Set Size of Each | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.match= | Match Objects | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.groupOverlapping= | Group Overlapping Objects | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.groupRows= | Group by Row | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.randomizeOpacity= | Randomize Opacity | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.sort= | Sort Objects | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.artboardGuides= | Add Artboard Guides | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.arrange.markBounds= | Mark Bounds of Each | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.simplify= | Simplify Anchors (Keep Shape)… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.check= | Health Check | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.show= | Show Issue | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.fix= | Fix All Issues | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.deepUngroup= | Deep Ungroup… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.rejoin= | Rejoin Path Pieces… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.releaseAll= | Release All Containers… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.breakText= | Break Text | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.combineText= | Combine Point Text | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.joinText= | Join Point Text | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.removeBreaks= | Remove Breaks | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.splitText= | Split Text at Cursor | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.alignInPlace= | Set Alignment, Keep Position | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.resetTextTransform= | Reset Text Transform | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cleanup.replaceFonts= | Replace Missing Fonts… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.select= | Select by Color Kind | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.filter= | Apply as Filter | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.printFixes= | Print Ink Fixes | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.nearestSwatch= | Find Nearest Swatch | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.applyNearestSwatch= | Apply Nearest Swatch | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.fillToStroke= | Apply Fill to Stroke | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.strokeToFill= | Apply Stroke to Fill | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.randomFill= | Randomize Fill Colors | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.swatchLegend= | Create Swatch Legend | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.color.screenMarks= | Create Screen Print Marks | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.contour.set= | Contour | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cutting.bridges= | Stencil Bridges… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cutting.weed= | Weed Box and Lines… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cutting.banner= | Banner Hems and Grommets… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.cutting.nest= | Nest Shapes… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.document.saveTimestampedCopy= | Save a Timestamped Copy | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.document.exportAllOpen= | Export All Open Documents | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.document.batchTraceFolder= | Batch Trace Folder | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.document.symbolsFromLayers= | New Symbols from Layers | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.document.floodFillArtboards= | Flood Fill Artboards | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.image.removeBackground= | Remove Background… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.image.colorMask= | Color Mask… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.image.removeColorMask= | Remove Color Mask | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.image.applyColorMask= | Apply Color Mask | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.packaging.setRole= | Make Fold Line | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.packaging.roles= | Fold Lines | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.packaging.setRoleSwatch= | Role Swatches… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.packaging.check= | Check Fold Lines | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.packaging.setFoldAngle= | Set Fold Angle… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.packaging.fold= | Fold | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.erase= | Anchor Eraser Brush | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.extend= | Extend Path | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.inspect= | Measure & Inspect | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.setAnchor= | Set Anchor | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.smooth= | Make Smooth | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.corner= | Make Corner | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.equalize= | Equalize Handles | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.removeKeepShape= | Remove Points, Keep Shape | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.addPoints= | Add Points to Segments… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.close= | Close Path | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.crossings= | Add Points at Crossings | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.slideAnchor= | Slide Anchor Along Path | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.divideDashes= | Divide into Dashes | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.expandDashes= | Expand Dashes into Paths | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.shape.create= | Parametric Shape | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.shape.set= | Edit Parametric Shape | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.shape.convert= | Convert to Parametric Shape | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.cornerSet= | Set Corners | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.cornerRemove= | Remove Corners | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.mergeEdge= | Merge Shared Edge | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.movePointsTogether= | Keep Shared Points Together | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.trim= | Trim at Crossings | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.bridge= | Smooth Bridge | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.tangentCircle= | Tangent Circle | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.commonTangents= | Common Tangents | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.boundingRectangle= | Add Bounding Rectangle | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.boundingCircle= | Add Bounding Circle | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pathtools.inscribedCircle= | Add Inscribed Circle | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.append= | Smart Pen | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.close= | Close Path | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.segment= | Straight or Curved Segment | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.removePoint= | Remove Points, Keep Shape | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.togglePoint= | Convert Anchor Point | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.reshape= | Reshape Segment | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.nextSegment= | Next Segment | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.pen.closeJoin= | Close or Join | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.select.byArtboards= | Select by Artboards | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.select.byLinkStatus= | Select by Link Status | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.select.editPointsOnly= | Edit Points Only | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.shapes.rectangle= | Rectangle | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.shapes.ellipse= | Ellipse | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.shapes.polygon= | Polygon | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.shapes.star= | Star | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.shapes.spiral= | Spiral | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.shapes.box3d= | 3D Box | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.shapes.configure= | Configure Shape | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.type.textTweaker= | Text Tweaker | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.type.releasePath= | Release Type on a Path… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.type.numbers= | Make Numbers Sequence… | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.type.fontSheet= | Create Font Sheet | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.units.convert= | Convert Units | path-tool helper the drawing tools call while the mouse drives them |
+| =addon.units.selectionSize= | Selection Size in Units | path-tool helper the drawing tools call while the mouse drives them |
+| =engine.apiReference= | Command API Reference | no Emacs surface yet; run it with `office-reader-execute' |

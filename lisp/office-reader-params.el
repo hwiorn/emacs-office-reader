@@ -219,6 +219,16 @@ member has a type and the segment is a bare word."
 
 ;;;; Entry point
 
+(defvar office-reader-params-parsers nil
+  "Alist of format to the function that parses that engine's parameter signatures.
+A format without an entry uses `office-reader-params-parse'; photocraft's
+dialect (`\"x\":0..9=1') has its own in office-reader-photo-params.el.")
+
+(defun office-reader-params-parse-for (format signature)
+  "Parse SIGNATURE, a catalog parameter string of FORMAT's engine, into a schema plist."
+  (funcall (or (alist-get format office-reader-params-parsers) #'office-reader-params-parse)
+           signature))
+
 (defun office-reader-params-parse (signature)
   "Parse the catalog parameter SIGNATURE string into a schema plist."
   (let* ((signature (string-trim (or signature "")))

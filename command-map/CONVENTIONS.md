@@ -13,7 +13,7 @@ Spec: `docs/specs/2026-12-11-office-reader-design.md` (Interface decisions).
 | `command-map/<format>.eld` | The map rows for one format | hand-authored (this convention) |
 | `command-map/targets.eld` | Context/Embark target vocabulary per format | hand-authored |
 
-Formats: `hwp`, `word`, `pdf`, `epub`, `grid`, `deck`. `hwp` covers HWP and
+Formats: `hwp`, `word`, `pdf`, `epub`, `grid`, `deck`, `vector`. `hwp` covers HWP and
 HWPX; `word` covers DOCX (and read-only DOC); `grid` covers XLSX/CSV.
 
 ## Row schema (`<format>.eld`)
