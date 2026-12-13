@@ -57,10 +57,10 @@ fn zip_now() -> DateTime {
         .unwrap_or_default()
 }
 
-fn bytes_of(container: &mut Container, source: &Source) -> Result<Arc<Vec<u8>>, String> {
-    match source {
+fn bytes_of(container: &mut Container, entry: &OutEntry) -> Result<Arc<Vec<u8>>, String> {
+    match &entry.source {
         Source::Data(d) => Ok(d.clone()),
-        Source::Base(i) => container.read(*i).map(Arc::new),
+        Source::Base(i) => container.read(*i).map(Arc::new).map_err(|e| format!("{}: {e}", entry.name)),
     }
 }
 
@@ -78,7 +78,7 @@ fn write_zip<W: Write + Seek>(w: W, container: &mut Container, entries: &[OutEnt
             }
             continue;
         }
-        let data = bytes_of(container, &e.source)?;
+        let data = bytes_of(container, e)?;
         zw.start_file(&e.name, if e.image { stored } else { deflated }).map_err(zip_err(&e.name))?;
         zw.write_all(&data).map_err(io_err(&e.name))?;
     }
@@ -89,7 +89,7 @@ fn write_tar<W: Write>(w: W, container: &mut Container, entries: &[OutEntry]) ->
     let mut builder = tar::Builder::new(w);
     let mtime = unix_now();
     for e in entries {
-        let data = bytes_of(container, &e.source)?;
+        let data = bytes_of(container, e)?;
         let mut header = tar::Header::new_gnu();
         header.set_size(data.len() as u64);
         header.set_mode(0o644);
@@ -103,7 +103,7 @@ fn write_sevenz<W: Write + Seek>(w: W, container: &mut Container, entries: &[Out
     use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderConfiguration, EncoderMethod};
     let mut writer = ArchiveWriter::new(w).map_err(|e| format!("cannot start 7z archive: {e}"))?;
     for e in entries {
-        let data = bytes_of(container, &e.source)?;
+        let data = bytes_of(container, e)?;
         let method = if e.image { EncoderMethod::COPY } else { EncoderMethod::LZMA2 };
         writer.set_content_methods(vec![EncoderConfiguration::new(method)]);
         writer
