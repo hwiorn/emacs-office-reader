@@ -4,7 +4,7 @@
 
 ;; The job manager needs no dynamic module: module jobs are checked through a
 ;; fake module (the four `job-*' functions every module defines), subprocess
-;; jobs through a real child Emacs, chunked jobs through the idle timer.
+;; jobs through a real child Emacs.
 
 ;;; Code:
 
@@ -255,7 +255,7 @@
           (orj-test--send "D\t4\tcancelled\n")
           (should (eq (office-reader-job-state job) 'cancelled)))))))
 
-;;;; Subprocess and chunked jobs
+;;;; Subprocess jobs
 
 (ert-deftest orj-a-child-emacs-returns-its-value ()
   (orj-test--clean
@@ -297,52 +297,6 @@
             (orj-test--wait job)
             (should (> ticks 5)))
         (cancel-timer timer)))))
-
-(ert-deftest orj-a-chunked-job-works-in-slices-and-reports-progress ()
-  (orj-test--clean
-    (let* ((n 0) (seen-progress nil)
-           (job (office-reader-jobs-run
-                 "chunked"
-                 (lambda (job)
-                   (office-reader-jobs-run-chunked
-                    job
-                    (lambda ()
-                      (cl-incf n)
-                      (sleep-for 0.004)
-                      (if (>= n 50)
-                          (list 'done n)
-                        (when (zerop (% n 10))
-                          (list 'progress (/ n 50.0) "rows"))))))
-                 :on-progress (lambda (job) (push (office-reader-job-progress job) seen-progress)))))
-      (orj-test--wait job)
-      (should (eq (office-reader-job-state job) 'done))
-      (should (= (office-reader-job-result job) 50))
-      (should (member 0.2 seen-progress)))))
-
-(ert-deftest orj-a-chunked-job-error-fails-the-job ()
-  (orj-test--clean
-    (let* (message-seen
-           (job (office-reader-jobs-run
-                 "chunked"
-                 (lambda (job)
-                   (office-reader-jobs-run-chunked job (lambda () (error "bad row 7"))))
-                 :errback (lambda (message _) (setq message-seen message)))))
-      (orj-test--wait job)
-      (should (equal message-seen "bad row 7")))))
-
-(ert-deftest orj-cancelling-a-chunked-job-stops-the-work ()
-  (orj-test--clean
-    (let* ((n 0)
-           (job (office-reader-jobs-run
-                 "chunked"
-                 (lambda (job)
-                   (office-reader-jobs-run-chunked job (lambda () (cl-incf n) nil))))))
-      (accept-process-output nil 0.1)
-      (office-reader-jobs-cancel job)
-      (let ((at-cancel n))
-        (accept-process-output nil 0.1)
-        (should (= n at-cancel)))
-      (should (eq (office-reader-job-state job) 'cancelled)))))
 
 (provide 'office-reader-jobs-test)
 ;;; office-reader-jobs-test.el ends here

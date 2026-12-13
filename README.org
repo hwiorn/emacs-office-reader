@@ -535,6 +535,42 @@ printer through =lpr-command=, =lpr-switches= and =printer-name= (copies use
 prefix argument also asks the PDF options (which sheets, which slide layout).
 =M-x office-reader-print-preview= opens the same PDF.
 
+** Saving and exporting without freezing Emacs
+
+Saving, Save As, exporting, printing and importing run as background jobs
+when you use them from a live Emacs, so you can keep reading and editing.
+
+- =C-x C-s= and =write-file= on Word, Excel, CSV and PowerPoint documents
+  return at once.  The engine takes a snapshot, a worker thread encodes it
+  and writes a temporary file beside the original, then renames it, so a
+  failed or cancelled save keeps the old file.  The buffer is marked saved
+  only when the job succeeds, and stays modified if you edited meanwhile (the
+  file has the text as it was when you pressed save).  A second save of the
+  same file waits for the first.  HWP, PDF and EPUB keep saving as before.
+- =office-reader-save-as=, =office-reader-export=, =office-reader-print=,
+  =office-reader-print-preview=, the text import wizard (=RET=), Org export
+  (=office-reader-org-export-to-file=, the Org export menu), Org template
+  generation (also after a save with =office-reader-org-template-auto-mode=)
+  and the dired commands (convert, page images, print, Org export, template
+  merge) start a job.  Work the engine does inside its session runs in a child
+  =emacs --batch= that reads the document from disk, or from a scratch copy of
+  your unsaved state, and inherits the =office-reader-*=, =org-export-*= and
+  printer settings you customized (=office-reader-jobs-child-variables=).
+- The mode line of the buffer shows the job (spinner, name, percentage).
+  =M-x office-reader-jobs-list= lists the jobs with their progress and elapsed
+  time (=c= cancels, =RET= visits the document); =M-x office-reader-jobs-cancel=
+  cancels the job of the current buffer.  Emacs asks before it is killed, or a
+  buffer is killed, while a job runs.  =office-reader-jobs-notify= chooses
+  the finish message (echo area, desktop notification, failures only).
+- =office-reader-async-save= (default =t=) turns the background saving off.
+  Batch Emacs, calls from Lisp (=office-reader-formats-save=, =office-reader-save=
+  outside =save-buffer=, =office-reader-dired-convert= and the others), the
+  command line tool and the automation API are always synchronous; bind
+  =office-reader-synchronous= to =t= to make =save-buffer= wait too.
+
+docs/specs/2026-12-13-async-jobs-design.md has the measurements and the
+limits.
+
 ** Dired, image-dired, previews and images
 
 Everything here goes through the format registry, so a format that registers

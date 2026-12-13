@@ -16,8 +16,6 @@
 ;;   for the state.
 ;; - A subprocess job (`office-reader-jobs-run-emacs') evaluates a form in a
 ;;   child `emacs --batch' with the modules loaded and returns what it prints.
-;; - A chunked job (`office-reader-jobs-run-chunked') does Lisp work in slices
-;;   when idle, for tasks that must run in this Emacs.
 ;;
 ;; `office-reader-jobs-run' is the entry point of all three: it names the job,
 ;; runs one job per key at a time (a second save of the same file waits for the
@@ -68,11 +66,6 @@ A subprocess job starts with `-Q', so a variable you customized would be back
 at its default there; those matching one of these regexps whose value differs
 from the default and prints readably are set in the child before its work."
   :type '(repeat regexp)
-  :group 'office-reader-jobs)
-
-(defcustom office-reader-jobs-chunk-seconds 0.03
-  "Seconds of Lisp work a chunked job does before it yields to the user."
-  :type 'number
   :group 'office-reader-jobs)
 
 (cl-defstruct (office-reader-job (:constructor office-reader-job--make)
@@ -638,51 +631,6 @@ ERRORS is the buffer of the child's standard error."
           (`(error ,message) (office-reader-jobs-fail job message))
           (_ (office-reader-jobs-fail
               job (format "the background Emacs ended with status %s" (process-exit-status process))))))))))
-
-;;;; Chunked jobs
-
-(defun office-reader-jobs--later (function)
-  "Call FUNCTION once Emacs is idle for a moment; return the timer.
-A session with no command loop (batch) has no idle time, so the timer is an
-ordinary one there.  Being one-shot, each slice of work leaves a gap in which
-input and process output are handled."
-  (if noninteractive
-      (run-with-timer 0.01 nil function)
-    (run-with-idle-timer 0.01 nil function)))
-
-(defun office-reader-jobs-run-chunked (job step)
-  "Drive JOB by calling STEP until it is finished, without blocking input.
-STEP is a function of no arguments that does a little work and returns nil to
-be called again, `(progress FRACTION LABEL)' to report how far it is and be
-called again, or `(done RESULT)' when finished.  Work runs from an idle timer
-in slices of `office-reader-jobs-chunk-seconds', and a slice ends early when
-input is pending."
-  (let (timer slice)
-    (setq slice
-          (lambda ()
-            (let ((limit (+ (float-time) office-reader-jobs-chunk-seconds))
-                  (outcome nil))
-              (condition-case err
-                  (while (and (null outcome)
-                              (< (float-time) limit)
-                              (not (input-pending-p)))
-                    (pcase (funcall step)
-                      ('nil nil)
-                      (`(progress ,fraction ,label)
-                       (office-reader-jobs-progress job fraction label))
-                      ((and `(done ,_) value) (setq outcome value))))
-                (error
-                 (setq outcome (list 'failed (error-message-string err)))))
-              (pcase outcome
-                (`(done ,result) (office-reader-jobs-succeed job result))
-                (`(failed ,message) (office-reader-jobs-fail job message))
-                (_ (when (eq (office-reader-job-state job) 'running)
-                     (setq timer (office-reader-jobs--later slice))))))))
-    (setf (office-reader-job-cancel-fn job)
-          (lambda (job)
-            (when timer (cancel-timer timer))
-            (office-reader-jobs-cancelled job)))
-    (setq timer (office-reader-jobs--later slice))))
 
 ;;;; Guards
 
