@@ -354,6 +354,65 @@ printer through =lpr-command=, =lpr-switches= and =printer-name= (copies use
 prefix argument also asks the PDF options (which sheets, which slide layout).
 =M-x office-reader-print-preview= opens the same PDF.
 
+** Dired, image-dired, previews and images
+
+Everything here goes through the format registry, so a format that registers
+itself (comics, layered images, ...) appears without a change
+([[file:docs/specs/2026-12-13-dired-integration-design.md][design]]).
+
+*Preview API* (=office-reader-preview.el=), usable from any code, no buffer
+needed:
+
+#+begin_src emacs-lisp
+(office-reader-preview-file FILE &optional PAGE WIDTH HEIGHT)
+;; => an image spec, or a text string on a terminal / when it cannot be
+;;    read; cached by file name, mtime, page and size.  PAGE is 0-based.
+(office-reader-preview-buffer FILE &optional PAGE)   ; fills *Office Reader Preview*
+(office-reader-preview-display FILE &optional PAGE ACTION) ; display-buffer, side window by default
+(office-reader-preview-render FILE &optional PAGE MAX-PX) ; => (TYPE . BYTES)
+(office-reader-preview-register FORMAT :render FN :text FN :pages FN) ; per-format hook
+#+end_src
+
+Documents with pages use the backend's page renderer; a spreadsheet previews
+as an SVG of its first rows (one page per sheet), an EPUB as its cover (or a
+title tile).  Integrations load only when the package is present: dired
+(below), dirvish (a =office-reader= preview dispatcher), consult
+(=office-reader-preview-consult-state= as a =:state=, and
+=M-x office-reader-preview-find-file=) and embark (=P= in the file map).
+
+*Dired*: =(add-hook 'dired-mode-hook #'office-reader-dired-mode)= (or
+=office-reader-dired-auto=).  Keys under =;= or =C-c o= (both unbound in dired,
+dired-x and image-dired; Evil users keep =;= for repeat-find and use =C-c o=):
+=v= preview side window that follows point (=n= / =p= pages), =i= info
+(format, size, pages, title, author), =c= metadata columns, =l= office lock
+files (=~$name=, =.~lock.name#=) shown/hidden, =s= convert marked files (the
+target is asked per format from the save-format registry), =e= export every
+page as an image, =P= print, =m= merge marked PDFs, =x= extract pages,
+=o= / =t= Org export or template merge of marked =.org= files, =T= extract text,
+=/= search text across the marked documents (RET jumps to the page), =a= open
+with their annotation sidecars listed, =O= open (=C-u= external), =?= transient
+menu.  The dired context menu has the same actions.  Annotation sidecars are
+dimmed and the document is marked with =✎=.
+
+*image-dired*: thumbnails of every registered format (first page; the cover
+of an EPUB or comic; an SVG tile where a module is missing or the file is
+unreadable) are written through the module with the document's mtime, so
+changed documents are thumbnailed again.  The documents are added to
+image-dired's regexp only; Emacs does not treat them as images elsewhere.
+=RET= / =SPC= in the thumbnail buffer show the page image, =o= opens the
+document.
+
+*Images*: =office-reader-image-mode= (=office-reader-image-auto= for every
+image) adds =C-c C-i n p= next / previous image of the folder (dired order),
+=s= slideshow, =f= fit, =r l= rotate, =h v= flip, =+ - 0= zoom, =i= EXIF and
+file info, =c m d= copy / move / delete (dired buffers are refreshed), =e=
+photo editor, =b= dark background.  Rotate and flip rewrite the file through
+=office-reader-photo-process-image= when it is defined.
+
+*Round trips*: =C-x C-j= (=dired-jump=) lands on the file from a document,
+=C-c M-n= / =C-c M-p= open the next / previous document of the folder, and
+dired buffers are reverted after a save or conversion.
+
 ** Highlights and annotations
 
 Two kinds ([[file:docs/specs/2026-12-12-annotations-design.md][design]]):

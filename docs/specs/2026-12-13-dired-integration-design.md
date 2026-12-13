@@ -22,7 +22,8 @@ module) are used behind `fboundp`.
 
 | File | Contents |
 |---|---|
-| `lisp/office-reader-dired.el` | document access without a buffer (`office-reader-dired-render`, `-info`), the minor mode `office-reader-dired-mode`, preview side window, info, metadata columns, lock/sidecar display, key map |
+| `lisp/office-reader-preview.el` | the public preview API (`office-reader-preview-file`, `-buffer`, `-display`, `-render`, `-register`), documents read without a buffer, the dirvish, consult and embark hooks |
+| `lisp/office-reader-dired.el` | the minor mode `office-reader-dired-mode`: preview side window that follows point, info, metadata columns, lock/sidecar display, key map |
 | `lisp/office-reader-dired-actions.el` | commands on marked files: convert, export pages, print, merge/extract PDF, Org export, template merge, text extract, search, sidecar listing, open |
 | `lisp/office-reader-dired-menu.el` | transient menu and dired context menu |
 | `lisp/office-reader-dired-nav.el` | round trips from a document buffer: `dired-jump`, neighbouring documents, dired refresh after save/convert |
@@ -62,14 +63,39 @@ Hook points (checked in Emacs 31.1 `lisp/image/image-dired*.el`):
   XDG directories, or per-directory).
 - Module missing, encrypted or unreadable: an SVG tile with the format name
   and file name is written instead and the reason is kept in
-  `office-reader-image-dired-failures`.  Without SVG support the error is
-  signalled.
+  `office-reader-image-dired-failures`.  Spreadsheets (an SVG of the first
+  rows) and EPUBs without a cover (a title tile) are thumbnailed as SVG too:
+  a graphical Emacs shows them, batch cannot.
 - `image-dired-display-image` (RET, SPC in the thumbnail buffer) gets an
   `:around` advice: the display buffer shows a rendered page image of the
   document (`office-reader-image-dired-display-size`) instead of the raw
   bytes in `normal-mode`.  `C-RET`-style opening is
-  `office-reader-image-dired-open-document` (`o` in the thumbnail buffer,
-  `C-t o` in dired), which visits the document with office-reader.
+  `office-reader-image-dired-open-document` (`o` in the thumbnail buffer), which visits the document with office-reader.
+
+## Preview API
+
+`office-reader-preview-file FILE &optional PAGE WIDTH HEIGHT` returns an image
+spec (or a text string on a terminal, or the reason a file cannot be read),
+cached by file name, mtime, page, size and display capability
+(`office-reader-preview-cache-size` entries).  `office-reader-preview-buffer`
+fills the reusable buffer `*Office Reader Preview*` (an
+`office-reader-preview-mode` buffer: `n` `p` turn pages) and returns it, so any
+`display-buffer` action can show it; `office-reader-preview-display` does that
+with `office-reader-preview-display-action`.  A format whose backend has no
+page renderer registers its own with `office-reader-preview-register` (a
+spreadsheet previews as an SVG of its first rows, one page per sheet; an EPUB
+as its cover).
+
+Integrations, each loaded only when the package is:
+
+| Package | Hook |
+|---|---|
+| dirvish | the dispatcher `office-reader` (`dirvish-define-preview`), answering `(buffer . BUFFER)`; added to `dirvish-preview-dispatchers` |
+| consult | `office-reader-preview-consult-state`, a `:state` function for `consult--read` (preview on candidate, closed on exit); `office-reader-preview-find-file` uses it |
+| embark | `P` in `embark-file-map` |
+
+The dirvish and consult hooks follow those packages' documented extension
+points and are tested against stand-ins (neither is installed here).
 
 ## Dired
 
