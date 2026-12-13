@@ -149,6 +149,21 @@ The longer side is MAX-PX pixels when given.  OPENED, a (FORMAT . DOC) from
         (office-reader-preview--excerpt text)
       (format "(%s has no text to show)" (file-name-nondirectory file)))))
 
+;;;; Full text
+
+(defun office-reader-preview-document-text (opened file)
+  "Whole text of the document OPENED (a (FORMAT . DOC)) read from FILE.
+Formats whose backend has no text answer with the text of each page."
+  (condition-case nil
+      (office-reader-backend-text (car opened) (cdr opened))
+    (user-error
+     (mapconcat (lambda (page)
+                  (if-let* ((fn (office-reader-preview--hook opened :text)))
+                      (funcall fn opened file page)
+                    ""))
+                (number-sequence 0 (1- (office-reader-preview-page-count opened)))
+                "\n\n"))))
+
 ;;;; Tiles and the formats the backends do not render
 
 (defun office-reader-preview--bytes (string)
