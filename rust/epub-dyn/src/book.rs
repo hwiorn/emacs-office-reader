@@ -6,6 +6,7 @@
 //! nav, NCX, container) changed; any failure restores the snapshot.
 
 use crate::chapter;
+use crate::convert::{self, Converted, Origin};
 use crate::drm;
 use crate::cfi::{self, Cfi};
 use crate::href;
@@ -16,7 +17,7 @@ use crate::xml::{Document, NodeId, strip_bom};
 use rbook::Epub;
 use std::collections::HashMap;
 use std::io::Cursor;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const CONTAINER: &str = "META-INF/container.xml";
 const APPLE_OPTIONS: &str = "META-INF/com.apple.ibooks.display-options.xml";
@@ -92,6 +93,9 @@ struct Step {
 }
 
 pub struct Book {
+    origin: Origin,
+    /// The file the book was opened from, when it was opened from one.
+    source: Option<PathBuf>,
     store: Store,
     epub: Epub,
     opf_path: String,
@@ -151,18 +155,27 @@ fn is_markup(media_type: &str) -> bool {
 impl Book {
     pub fn open(path: &Path) -> Result<Book, String> {
         let bytes = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-        Book::from_bytes(bytes)
+        let mut book = Book::from_bytes(bytes)?;
+        book.source = Some(path.to_path_buf());
+        Ok(book)
     }
 
+    /// Open a book held in memory; MOBI, AZW3 and FB2 are converted to EPUB first.
     pub fn from_bytes(bytes: Vec<u8>) -> Result<Book, String> {
-        let data: Bytes = bytes.into();
+        let Converted { epub, origin } = convert::to_epub(bytes)?;
+        let data: Bytes = epub.into();
         let store = Store::new(data.clone())?;
         if let Some(drm) = drm::detect(&store) {
             return Err(drm.message());
         }
         let epub = read_epub(data)?;
         let opf_path = archive_path(epub.package().location().as_str());
-        Ok(Book { store, epub, opf_path, modified: false, undo: Vec::new(), redo: Vec::new() })
+        Ok(Book { origin, source: None, store, epub, opf_path, modified: false, undo: Vec::new(), redo: Vec::new() })
+    }
+
+    /// The format the book was read from; anything but EPUB is read-only.
+    pub fn origin(&self) -> Origin {
+        self.origin
     }
 
     pub fn store(&self) -> &Store {
@@ -833,6 +846,12 @@ impl Book {
 
     /// Save atomically to `path` and continue from the saved file.
     pub fn save(&mut self, path: &Path) -> Result<(), String> {
+        if !self.origin.writable() && self.source.as_deref() == Some(path) {
+            return Err(format!(
+                "{} books are read-only; use Save As EPUB to keep a copy",
+                self.origin.name().to_uppercase()
+            ));
+        }
         self.store.save(path)?;
         *self = Book::open(path)?;
         Ok(())
