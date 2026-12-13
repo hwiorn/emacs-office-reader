@@ -44,4 +44,7 @@
   :embark (office-image office-selection office-layer))
  (comic
   :context (page page-thumbnail bookmark)
-  :embark (office-page office-bookmark)))
+  :embark (office-page office-bookmark))
+ (vector
+  :context (object canvas)
+  :embark (office-object)))

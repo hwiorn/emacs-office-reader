@@ -23,6 +23,15 @@ Document engines
   image (MIT OR Apache-2.0) with jxl-oxide (MIT OR Apache-2.0) for page images,
   quick-xml (MIT) for ComicInfo.xml.
 
+- vectorcraft (vector drawings: VectorCraft, SVG, AI, EPS, DXF, CDR, CMX, EMF, WMF, PDF)
+  https://github.com/storytold/vectorcraft  -- MIT OR Apache-2.0; used by rust/vector-dyn at the
+  revision pinned in its Cargo.toml, with the craft-libs crates it depends on.
+  acadrust (https://github.com/storytold/acadrust, MPL-2.0, unmodified) is compiled into rust/vector-dyn
+  through craft-dwg.  MPL-2.0 is file-level: its source files stay under the MPL and are available at
+  that repository and revision (468b9d8e317755209020d5d3f2f1c8a76210c47f).  The DWG converter that
+  craft-dwg runs in a child process is never started by this package: vector-dyn configures no worker,
+  so a DWG is refused instead of converted and no external binary is needed or looked for.
+
 Emacs module support
 --------------------
 - emacs (emacs-module-rs) crate -- BSD-3-Clause.
@@ -46,6 +55,8 @@ Test fixtures
   from osk_filter, Unlicense); origin of every file in test/fixtures/hwp/SOURCES.md.
 - test/fixtures/word/upstream/ -- the validator calibration corpus of wordcraft
   (MIT OR Apache-2.0); see test/fixtures/word/SOURCES.md.
+- test/fixtures/vector/ -- examples and a DXF sample from the vectorcraft repository
+  (MIT OR Apache-2.0); origin per file in test/fixtures/vector/SOURCES.md.
 - test/fixtures/grid/upstream-formulas.json, rust/grid-dyn/tests/upstream/,
   rust/deck-dyn/src/upstream/ and the scenarios in test/office-reader-grid-upstream-test.el,
   test/office-reader-deck-upstream-test.el -- test cases taken from the gridcraft and deckcraft
