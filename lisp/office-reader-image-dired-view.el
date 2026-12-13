@@ -73,7 +73,8 @@
     (unless (<= 1 page pages)
       (user-error "Page %d is outside 1-%d" page pages))
     (let ((office-reader-image-dired--requested-page (1- page)))
-      (image-dired-display-image office-reader-image-dired--source))))
+      (save-current-buffer
+        (image-dired-display-image office-reader-image-dired--source)))))
 
 (defun office-reader-image-dired-view--shift (delta)
   "Show the page DELTA pages on; a `user-error' past the first or last page."
