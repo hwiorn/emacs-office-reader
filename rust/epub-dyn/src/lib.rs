@@ -15,6 +15,7 @@
 pub mod book;
 pub mod cfi;
 pub mod chapter;
+pub mod drm;
 pub mod href;
 pub mod relink;
 pub mod seed;
@@ -105,6 +106,14 @@ fn string_bytes(env: &Env, data: Value<'_>) -> Result<Vec<u8>> {
 #[defun(user_ptr)]
 fn open(path: String) -> Result<Book> {
     guard(|| Book::open(Path::new(&path)))
+}
+
+/// The message refusing the book at PATH when it is DRM-protected, else nil.
+/// DRM is never removed.
+#[defun]
+fn drm_refusal<'e>(env: &'e Env, path: String) -> Result<Value<'e>> {
+    let message = guard(|| drm::refusal(Path::new(&path)))?;
+    opt_string(env, message.as_deref())
 }
 
 /// The strings of the Lisp list LIST.
