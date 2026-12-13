@@ -1,4 +1,4 @@
-;;; office-reader-epub-converted-test.el --- MOBI, AZW3, FB2 and KEPUB books through the EPUB mode  -*- lexical-binding: t; -*-
+;;; office-reader-epub-viewing-converted-test.el --- MOBI, AZW3, FB2 and KEPUB books through the EPUB mode  -*- lexical-binding: t; -*-
 ;; Named to sort after office-reader-epub-test.el, whose helpers it requires.
 
 ;; Every fixture is a real book (test/fixtures/{mobi,azw3,fb2,kepub}/SOURCES.md) opened with
@@ -337,5 +337,5 @@
           (should (eq major-mode 'office-reader-epub-mode))
           (should (equal (nth 2 spec) (office-reader-epub-dyn-origin office-reader--doc))))))))
 
-(provide 'office-reader-epub-converted-test)
-;;; office-reader-epub-converted-test.el ends here
+(provide 'office-reader-epub-viewing-converted-test)
+;;; office-reader-epub-viewing-converted-test.el ends here

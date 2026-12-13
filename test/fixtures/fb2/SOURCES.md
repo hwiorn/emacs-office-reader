@@ -6,6 +6,6 @@
 | `skorina-ecclesiastes.fb2.zip` | The same file in a zip archive, made with `zip -X -9 skorina-ecclesiastes.fb2.zip skorina-ecclesiastes.fb2` (FB2.zip is by convention one `.fb2` in a zip) | derived from the file above | as above | `1245ff818c3b9f2095341a7dd9a3200ccae2acd24be2fc2b96414ac4897603aa` |
 
 No free real FB2 with a notes body, poems, tables or footnote links was found; the Rust tests in
-`rust/epub-dyn/tests/fb2.rs` and the footnote test in `test/office-reader-epub-converted-test.el`
+`rust/epub-dyn/tests/fb2.rs` and the footnote test in `test/office-reader-epub-viewing-converted-test.el`
 build small synthetic FB2 documents for those elements (written for this project, nothing
 copied).

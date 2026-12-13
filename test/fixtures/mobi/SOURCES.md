@@ -13,6 +13,6 @@ Why these three: the Gutenberg file is a plain MOBI 6 with an NCX of two entries
 is MOBI with UTF-8 Cyrillic text and 17 chapters; the Epictetus file has the flat 243-entry
 numbered table of contents (restarting roman numerals under four parts) that the reader nests.
 
-The DRM refusals in `test/office-reader-epub-converted-test.el` and `rust/epub-dyn/tests/kindle.rs`
+The DRM refusals in `test/office-reader-epub-viewing-converted-test.el` and `rust/epub-dyn/tests/kindle.rs`
 set the PalmDOC encryption field of the Gutenberg file (record 0, byte 12) to 1 or 2 in memory;
 no encrypted book is stored.
