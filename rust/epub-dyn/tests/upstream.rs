@@ -5,6 +5,8 @@
 use office_reader_epub_dyn::book::{Book, TocNode};
 use office_reader_epub_dyn::cfi::Cfi;
 use office_reader_epub_dyn::href;
+use office_reader_epub_dyn::store::Store;
+use office_reader_epub_dyn::validate;
 use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
@@ -675,11 +677,19 @@ fn a_remote_resource_in_the_manifest_is_reported() {
 #[test]
 fn an_encryption_declaration_is_reported() {
     let encrypted = r#"<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/><enc:CipherData><enc:CipherReference URI="OEBPS/ch1.xhtml"/></enc:CipherData></enc:EncryptedData></encryption>"#;
-    let found = findings(&Variant { extra: &[("META-INF/encryption.xml", encrypted)], ..Variant::default() });
-    assert!(has(&found, "warning", "encrypted with"), "{found:?}");
+    let store_findings = |body: &str| {
+        let store = Store::new(build(&Variant { extra: &[("META-INF/encryption.xml", body)], ..Variant::default() }).into()).unwrap();
+        validate::internal(&store, "OEBPS/content.opf")
+            .into_iter()
+            .map(|f| (f.severity.as_str().to_string(), f.file, f.message))
+            .collect::<Vec<_>>()
+    };
+    let found = store_findings(encrypted);
+    assert!(has(&found, "error", "drm-protected"), "{found:?}");
+    assert!(Book::from_bytes(build(&Variant { extra: &[("META-INF/encryption.xml", encrypted)], ..Variant::default() })).is_err());
     let obfuscated = encrypted.replace("http://www.w3.org/2001/04/xmlenc#aes128-cbc", "http://www.idpf.org/2008/embedding");
-    let found = findings(&Variant { extra: &[("META-INF/encryption.xml", &obfuscated)], ..Variant::default() });
-    assert!(!has(&found, "warning", "encrypted with"), "font obfuscation is ordinary: {found:?}");
+    let found = store_findings(&obfuscated);
+    assert!(!has(&found, "error", "drm-protected"), "font obfuscation is ordinary: {found:?}");
 }
 
 #[test]

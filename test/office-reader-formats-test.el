@@ -106,7 +106,9 @@
 
 (defconst orft--fixture
   '((hwp . "hwp/multipage3.hwpx") (pdf . "pdf/multipage4.pdf") (word . "word/sample.docx")
-    (grid . "grid/multisheet.xlsx") (deck . "deck/sample.pptx") (epub . "epub/epub3-ko.epub")))
+    (grid . "grid/multisheet.xlsx") (deck . "deck/sample.pptx") (epub . "epub/epub3-ko.epub")
+    (comic . "comic/sample.cbr") (photo . "photo/small.psd")
+    (djvu . "djvu/in-flanders-fields-1921.djvu")))
 
 (defconst orft--options
   '((pdf-pages :pages "2-3")
@@ -121,12 +123,13 @@
     (deck-gif :seconds 1.0)
     (word-png :pages "1-2")
     (word-pdf :pages "1-2")
+    (djvu-png :pages "1-2" :dpi 20)
     (grid-pdf :sheets all))
   "Options a test gives an entry whose defaults write everything or nothing useful.")
 
 (defconst orft--counts
   '((pdf-pages . 2) (pdf-png . 2) (pdf-jpeg . 1) (pdf-tiff . 1) (deck-png . 2) (deck-jpeg . 1)
-    (word-png . 2))
+    (word-png . 2) (comic-images . 5) (djvu-png . 2))
   "Files an entry writes, or pages of the PDF it writes, for `orft--options'.")
 
 (defun orft--pdf-pages (file &optional password)
@@ -143,6 +146,9 @@
         (id (office-reader-save-format-id entry)))
     (should (file-exists-p file))
     (should (> (file-attribute-size (file-attributes file)) 0))
+    (when (and (eq fmt 'photo) (not (equal ext "pdf")))
+      (orv-require 'photo)
+      (should (equal (office-reader-photo-dyn-size (office-reader-photo-dyn-open file)) '(64 . 48))))
     (pcase ext
       ("png" (should (equal (substring (orft--bytes file 8) 1 4) "PNG")))
       ((or "jpg" "jpeg") (should (equal (orft--bytes file 2) "\377\330")))
@@ -172,6 +178,11 @@
       ((or "pptx" "ppsx" "potx" "deckcraft")
        (orv-require 'deck)
        (should (> (office-reader-deck-dyn-slide-count (office-reader-deck-dyn-open file)) 0)))
+      ((or "cbz" "cb7" "cbt")
+       (orv-require 'comic)
+       (let ((doc (office-reader-comic-dyn-open file nil)))
+         (should (= (office-reader-comic-dyn-page-count doc) 5))
+         (should (equal (office-reader-comic-dyn-page-name doc 3) "page10.png"))))
       ("epub"
        (orv-require 'epub)
        (should (equal (plist-get (office-reader-epub-dyn-metadata (office-reader-epub-dyn-open file))

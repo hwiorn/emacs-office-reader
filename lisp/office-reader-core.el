@@ -617,20 +617,31 @@ edit mode, caret/preedit layers."
                    (when (> pad 0)
                      (propertize " " 'display `(space :width (,pad))))))))
 
+(defvar-local office-reader-display-function nil
+  "Function called with a window instead of `office-reader--display-page-image'.
+A format that shows more than one page image at a time, such as a comic's
+continuous scroll, sets it; the function draws the buffer's current view.")
+
 (defun office-reader--display-image (&optional window)
   "Show the current page in WINDOW."
   (let ((win (or window (selected-window))))
     (when (and office-reader--doc (eq office-reader--view-mode 'image)
                (window-live-p win) (eq (window-buffer win) (current-buffer)))
-      (let* ((page (office-reader-current-page win))
-             (img (office-reader--image-spec page (office-reader-current-scale win)
-                                             (office-reader-current-rotation win)
-                                             office-reader--dark-p
-                                             (office-reader--backing-scale win)))
-             (ov (office-reader--window-overlay win)))
-        (overlay-put ov 'display img)
-        (office-reader--center-overlay ov img win)
-        (force-mode-line-update)))))
+      (if office-reader-display-function
+          (funcall office-reader-display-function win)
+        (office-reader--display-page-image win)))))
+
+(defun office-reader--display-page-image (win)
+  "Show the current page in the live window WIN as one overlay image."
+  (let* ((page (office-reader-current-page win))
+         (img (office-reader--image-spec page (office-reader-current-scale win)
+                                         (office-reader-current-rotation win)
+                                         office-reader--dark-p
+                                         (office-reader--backing-scale win)))
+         (ov (office-reader--window-overlay win)))
+    (overlay-put ov 'display img)
+    (office-reader--center-overlay ov img win)
+    (force-mode-line-update)))
 
 (defun office-reader--redisplay ()
   "Redraw the buffer in every window showing it."
@@ -1548,8 +1559,8 @@ Keys are read through `office-reader-commands--toggles'; nil when unknown."
     (office-reader--refresh-edit-state))
   (if (not (plist-get office-reader--edit-state :canUndo))
       (user-error "No further undo information")
-    (office-reader--apply-result
-     (office-reader-backend-undo office-reader-format office-reader--doc))))
+    (funcall office-reader-apply-result-function
+             (office-reader-backend-undo office-reader-format office-reader--doc))))
 
 (defun office-reader-redo ()
   "Redo the last undone edit in the engine."
@@ -1558,8 +1569,8 @@ Keys are read through `office-reader-commands--toggles'; nil when unknown."
   (office-reader--refresh-edit-state)
   (if (not (plist-get office-reader--edit-state :canRedo))
       (user-error "No further redo information")
-    (office-reader--apply-result
-     (office-reader-backend-redo office-reader-format office-reader--doc))))
+    (funcall office-reader-apply-result-function
+             (office-reader-backend-redo office-reader-format office-reader--doc))))
 
 (defun office-reader-undo-history ()
   "Undo back to a step chosen from the engine's undo list."
@@ -1572,8 +1583,8 @@ Keys are read through `office-reader-commands--toggles'; nil when unknown."
       (user-error "No undo history"))
     (let ((steps (cdr (assoc (completing-read "Undo back to: " choices nil t) choices))))
       (dotimes (_ steps)
-        (office-reader--apply-result
-         (office-reader-backend-undo office-reader-format office-reader--doc))))))
+        (funcall office-reader-apply-result-function
+                 (office-reader-backend-undo office-reader-format office-reader--doc))))))
 
 (defun office-reader-copy ()
   "Copy the selection (edit mode) or the page text (view mode)."

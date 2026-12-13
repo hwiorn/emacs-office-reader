@@ -1,0 +1,46 @@
+[package]
+name = "office-reader-photo-dyn"
+version = "0.1.0"
+edition = "2024"
+description = "Emacs dynamic module for images (photocraft engine)"
+publish = false
+
+[lib]
+name = "office_reader_photo_dyn"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+emacs = { version = "0.23", features = ["emacs-28"] }
+office-common = { path = "../office-common" }
+photocraft-engine = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+photocraft-compose = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+photocraft-doc = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+photocraft-geom = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+photocraft-raster = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+photocraft-io = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+photocraft-format = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+photocraft-color = { git = "https://github.com/storytold/photocraft", rev = "f58d30c04719237d61e2cfd0c93938de957e1221" }
+serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = true
+
+# The entries of photocraft's [patch.crates-io] this build uses: patches apply only at the
+# root of a build, so dependents repeat them.
+[patch.crates-io]
+hayro = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+vello_common = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "796cefcc240b4eb2045e378ad56a747105317f18" }
+ecolor = { git = "https://github.com/storytold/egui.git", rev = "c81dc5608eb54a4c3ab3894ac1bc4401a1c1befe" }
+emath = { git = "https://github.com/storytold/egui.git", rev = "c81dc5608eb54a4c3ab3894ac1bc4401a1c1befe" }
