@@ -18,6 +18,7 @@
 (require 'office-reader-word)
 (require 'office-reader-deck)
 (require 'office-reader-jobs)
+(require 'office-reader-print)
 
 (defvar image-types)
 
@@ -477,3 +478,37 @@ whose cdr is filled in when the job succeeds)."
         (should-not (office-reader-formats--async-plan
                      (office-reader-save-format-get 'word-pdf) pdf
                      (list :pages (current-buffer))))))))
+
+;;;; Print
+
+(defun oras--stub-printer (dir)
+  "A print command in DIR that keeps the PDF it is given as job.pdf."
+  (let ((script (expand-file-name "lpstub" dir)))
+    (with-temp-file script
+      (insert "#!/bin/sh\nfor last; do :; done\ncp \"$last\" \"" dir "/job.pdf\"\n"))
+    (set-file-modes script #o755)
+    script))
+
+(ert-deftest oras-interactive-print-makes-the-pdf-and-prints-in-the-background ()
+  (oras--require-module 'word)
+  (oras--require-module 'pdf)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (lpr-command (oras--stub-printer dir))
+         (lpr-switches nil)
+         (printer-name nil)
+         (job-pdf (expand-file-name "job.pdf" dir))
+         (noninteractive nil))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (office-reader-insert-text "PRINTMARK ")
+        (let ((started (float-time)))
+          (cl-letf (((symbol-function 'called-interactively-p) (lambda (&rest _) t)))
+            (office-reader-print nil 1))
+          (should (< (- (float-time) started) 1.0)))
+        (let ((deadline (+ (float-time) 60)))
+          (while (and (not (file-exists-p job-pdf)) (< (float-time) deadline))
+            (accept-process-output nil 0.05)))
+        (should (equal (oras--magic job-pdf 5) "%PDF-"))
+        (should (buffer-modified-p))))))
