@@ -103,18 +103,25 @@ fn string_bytes(env: &Env, data: Value<'_>) -> Result<Vec<u8>> {
     guard(|| base64_decode(&encoded))
 }
 
-/// Open the EPUB file PATH and return a document handle.
+/// Open the EPUB, MOBI, AZW3 or FB2 file PATH and return a document handle.
 #[defun(user_ptr)]
 fn open(path: String) -> Result<Book> {
     guard(|| Book::open(Path::new(&path)))
 }
 
-/// The message refusing the book at PATH when it is DRM-protected, else nil.
-/// DRM is never removed.
+/// The message refusing the book at PATH by name (DRM of any scheme, KFX, Topaz, a Kindle
+/// print replica), else nil.  DRM is never removed.
 #[defun]
-fn drm_refusal<'e>(env: &'e Env, path: String) -> Result<Value<'e>> {
+fn refusal<'e>(env: &'e Env, path: String) -> Result<Value<'e>> {
     let message = guard(|| drm::refusal(Path::new(&path)))?;
     opt_string(env, message.as_deref())
+}
+
+/// The format DOC was read from: "epub", "mobi", "azw3" or "fb2".  Anything but "epub" is read-only
+/// until it is saved as an EPUB.
+#[defun]
+fn origin(doc: Value<'_>) -> Result<String> {
+    with_ref(handle(doc)?, |b| Ok(b.origin().name().to_string()))
 }
 
 /// The strings of the Lisp list LIST.

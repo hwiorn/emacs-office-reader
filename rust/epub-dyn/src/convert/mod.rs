@@ -52,29 +52,31 @@ fn zip_refusal(store: &Store) -> Option<String> {
     Some(if drm { container::drm_message("Amazon DRMION") } else { KFX_MESSAGE.to_string() })
 }
 
-/// `bytes` as an EPUB: Kindle books are converted, KFX, Topaz and DRM files refused, anything
-/// else (an EPUB) passes through unchanged.
-pub fn to_epub(bytes: Vec<u8>) -> Result<Converted, String> {
-    if let Some(sniffed) = container::sniff(&bytes) {
-        if let Some(refusal) = container::refusal(&sniffed) {
-            return Err(refusal);
-        }
-        return match sniffed.format {
-            Format::PrintReplica => Err(
-                "this is a Kindle Print Replica (AZW4), a PDF in a Kindle container; open it as .azw4".to_string(),
-            ),
-            format => Ok(Converted {
-                epub: kindle::to_epub(&bytes, &sniffed)?,
-                origin: if format == Format::Azw3 { Origin::Azw3 } else { Origin::Mobi },
-            }),
-        };
+const PRINT_REPLICA_MESSAGE: &str =
+    "this is a Kindle Print Replica (AZW4), a PDF in a Kindle container; open it as .azw4";
+
+/// Why `bytes` is refused by name (KFX, Topaz, a Kindle DRM scheme, a print replica), or `None`.
+pub fn refusal(bytes: &[u8]) -> Option<String> {
+    if let Some(sniffed) = container::sniff(bytes) {
+        return container::refusal(&sniffed).or_else(|| (sniffed.format == Format::PrintReplica).then(|| PRINT_REPLICA_MESSAGE.to_string()));
     }
     if bytes.starts_with(b"PK") {
-        if let Ok(store) = Store::new(bytes.clone().into())
-            && let Some(refusal) = zip_refusal(&store)
-        {
-            return Err(refusal);
-        }
+        return Store::new(bytes.to_vec().into()).ok().and_then(|store| zip_refusal(&store));
     }
-    Ok(Converted { epub: bytes, origin: Origin::Epub })
+    None
+}
+
+/// `bytes` as an EPUB: Kindle books are converted, refused files give their reason, anything
+/// else (an EPUB) passes through unchanged.
+pub fn to_epub(bytes: Vec<u8>) -> Result<Converted, String> {
+    if let Some(refusal) = refusal(&bytes) {
+        return Err(refusal);
+    }
+    match container::sniff(&bytes) {
+        Some(sniffed) => Ok(Converted {
+            epub: kindle::to_epub(&bytes, &sniffed)?,
+            origin: if sniffed.format == Format::Azw3 { Origin::Azw3 } else { Origin::Mobi },
+        }),
+        None => Ok(Converted { epub: bytes, origin: Origin::Epub }),
+    }
 }

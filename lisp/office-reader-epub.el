@@ -38,7 +38,7 @@
 (require 'office-reader-core)
 (require 'office-reader-commands)
 
-(declare-function office-reader-epub-dyn-drm-refusal "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-refusal "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-open "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-metadata "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
@@ -645,7 +645,7 @@ Insertion stays possible at both ends of every piece."
     (condition-case err
         (office-reader-epub-dyn-open file)
       (rust-error
-       (if-let* ((refusal (office-reader-epub-dyn-drm-refusal file)))
+       (if-let* ((refusal (office-reader-epub-dyn-refusal file)))
            (user-error "%s" refusal)
          (signal (car err) (cdr err)))))))
 (cl-defmethod office-reader-backend-page-count ((_ (eql epub)) doc)
