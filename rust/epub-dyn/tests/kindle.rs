@@ -248,3 +248,19 @@ fn garbage_is_an_error_not_a_panic() {
     truncated.truncate(5000);
     assert!(Book::from_bytes(truncated).is_err());
 }
+
+#[test]
+fn a_converted_book_saves_only_as_an_epub_file() {
+    let dir = std::env::temp_dir().join(format!("office-reader-kindle-ext-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (name, file) in [("mobi", YW_MOBI), ("azw3", YW_AZW3)] {
+        let mut book = open(name, file);
+        for wrong in ["copy.mobi", "copy.azw3", "copy.txt", "copy"] {
+            let err = book.save(&dir.join(wrong)).unwrap_err();
+            assert!(err.contains("Save As EPUB") && err.contains(".epub"), "{err}");
+            assert!(!dir.join(wrong).exists(), "{wrong} was written");
+        }
+        book.save(&dir.join(format!("{name}.EPUB"))).unwrap();
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

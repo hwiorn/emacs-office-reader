@@ -188,6 +188,10 @@ Return a result plist.")
   "Non-nil when FORMAT's document DOC can be edited.")
 (cl-defmethod office-reader-backend-editable-p (_format _doc) nil)
 
+(cl-defgeneric office-reader-backend-uneditable-reason (format doc)
+  "Why FORMAT's document DOC cannot be edited, as a string, or nil for the generic reason.")
+(cl-defmethod office-reader-backend-uneditable-reason (_format _doc) nil)
+
 (cl-defgeneric office-reader-backend-save-format (format file)
   "Save format name for writing FORMAT's document to FILE.")
 (cl-defmethod office-reader-backend-save-format (_format _file) nil)
@@ -1282,7 +1286,8 @@ every file it opens."
     (when (and (not buffer-read-only)
                (not (office-reader-backend-editable-p office-reader-format office-reader--doc)))
       (setq buffer-read-only t)
-      (message "This document cannot be edited"))
+      (message "%s" (or (office-reader-backend-uneditable-reason office-reader-format office-reader--doc)
+                        "This document cannot be edited")))
     (setq office-reader--preedit nil
           office-reader--mark-active nil)
     (if (office-reader-editing-p)

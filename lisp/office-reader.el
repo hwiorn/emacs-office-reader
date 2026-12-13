@@ -157,17 +157,38 @@ PROPS are `:regexp', `:mode', `:library' and `:name'; see
                                :library "office-reader-deck"
                                :name "PPTX/PPT")
 
-;; KEPUB (Kobo) is an EPUB; `.kepub.epub' already ends in `.epub'.
+;; KEPUB (Kobo) is an EPUB; `.kepub.epub' already ends in `.epub'.  MOBI, PRC, AZW, AZW3
+;; (KF8) and FB2 (also zipped) open as EPUB, read-only, and Save As EPUB.  KFX, KPF, AZW8
+;; (KFX), TPZ and AZW1 (Topaz) are accepted only to be refused with the reason.
 ;;;###autoload
-(add-to-list 'auto-mode-alist '("\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\)\\'" . office-reader-epub-mode))
+(defconst office-reader--epub-regexp
+  (concat "\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\|[mM][oO][bB][iI]\\|[pP][rR][cC]"
+          "\\|[aA][zZ][wW]3?\\|[kK][fF]8\\|[fF][bB]2\\|[fF][bB]2\\.[zZ][iI][pP]"
+          "\\|[kK][fF][xX]\\|[kK][pP][fF]\\|[aA][zZ][wW]8\\|[tT][pP][zZ]\\|[aA][zZ][wW]1\\)\\'")
+  "File names that open in `office-reader-epub-mode'.")
+
+;;;###autoload
+(add-to-list 'auto-mode-alist (cons office-reader--epub-regexp 'office-reader-epub-mode))
 ;;;###autoload
 (autoload 'office-reader-epub-mode "office-reader-epub" "Major mode for EPUB books." t)
 
 (office-reader-register-format 'epub
-                               :regexp "\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\)\\'"
+                               :regexp office-reader--epub-regexp
                                :mode 'office-reader-epub-mode
                                :library "office-reader-epub"
-                               :name "EPUB/KEPUB")
+                               :name "EPUB/KEPUB/MOBI/AZW3/FB2")
+
+;; AZW4 (Kindle Print Replica) is a PDF inside a Kindle container: the PDF mode shows it.
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[aA][zZ][wW]4\\'" . office-reader-azw4-mode))
+;;;###autoload
+(autoload 'office-reader-azw4-mode "office-reader-azw4" "Major mode for Kindle Print Replica books." t)
+
+(office-reader-register-format 'azw4
+                               :regexp "\\.[aA][zZ][wW]4\\'"
+                               :mode 'office-reader-azw4-mode
+                               :library "office-reader-azw4"
+                               :name "AZW4")
 
 ;;;###autoload
 (add-to-list 'auto-mode-alist '("\\.[cC][bB][zZtTrR7aA]\\'" . office-reader-comic-mode))

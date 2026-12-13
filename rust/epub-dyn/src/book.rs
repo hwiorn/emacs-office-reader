@@ -846,11 +846,14 @@ impl Book {
 
     /// Save atomically to `path` and continue from the saved file.
     pub fn save(&mut self, path: &Path) -> Result<(), String> {
-        if !self.origin.writable() && self.source.as_deref() == Some(path) {
-            return Err(format!(
-                "{} books are read-only; use Save As EPUB to keep a copy",
-                self.origin.name().to_uppercase()
-            ));
+        if !self.origin.writable() {
+            let epub_name = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("epub"));
+            if self.source.as_deref() == Some(path) || !epub_name {
+                return Err(format!(
+                    "{} books are read-only; use Save As EPUB to keep a copy (a file ending in .epub)",
+                    self.origin.name().to_uppercase()
+                ));
+            }
         }
         self.store.save(path)?;
         *self = Book::open(path)?;

@@ -62,6 +62,7 @@
 (declare-function office-reader-epub-dyn-validate "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-save "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-modified-p "office-reader-epub-dyn")
+(declare-function office-reader-epub-dyn-origin "office-reader-epub-dyn")
 (declare-function bookmark-prop-get "bookmark")
 (declare-function bookmark-get-filename "bookmark")
 (declare-function bookmark-delete "bookmark")
@@ -667,8 +668,17 @@ Insertion stays possible at both ends of every piece."
     (mapconcat (lambda (pair) (format "%s: %s" (substring (symbol-name (car pair)) 1)
                                       (if (listp (cadr pair)) (string-join (cadr pair) "; ") (cadr pair))))
                (seq-partition md 2) "\n")))
-(cl-defmethod office-reader-backend-editable-p ((_ (eql epub)) _doc)
-  (not office-reader-epub--fixed))
+(defun office-reader-epub--converted-p (doc)
+  "Non-nil when DOC was converted from MOBI, AZW3 or FB2 and is read-only."
+  (not (equal (office-reader-epub-dyn-origin doc) "epub")))
+
+(cl-defmethod office-reader-backend-editable-p ((_ (eql epub)) doc)
+  (and (not office-reader-epub--fixed)
+       (not (office-reader-epub--converted-p doc))))
+(cl-defmethod office-reader-backend-uneditable-reason ((_ (eql epub)) doc)
+  (when (office-reader-epub--converted-p doc)
+    (format "%s books are read-only; Save As EPUB (C-x C-w, a name ending in .epub) to edit a copy"
+            (upcase (office-reader-epub-dyn-origin doc)))))
 (cl-defmethod office-reader-backend-state ((_ (eql epub)) _doc)
   (list :collapsed t))
 (cl-defmethod office-reader-backend-selection-rects ((_ (eql epub)) _doc)
@@ -679,7 +689,12 @@ Insertion stays possible at both ends of every piece."
   (office-reader-epub-dyn-modified-p doc))
 (cl-defmethod office-reader-backend-save ((_ (eql epub)) doc file _save-format)
   (office-reader-epub--flush-sources)
-  (office-reader-epub-dyn-save doc (expand-file-name file))
+  (condition-case err
+      (office-reader-epub-dyn-save doc (expand-file-name file))
+    (rust-error
+     (if (office-reader-epub--converted-p doc)
+         (user-error "%s" (cadr err))
+       (signal (car err) (cdr err)))))
   (maphash (lambda (_path buf)
              (when (buffer-live-p buf)
                (with-current-buffer buf (set-buffer-modified-p nil))))
@@ -1591,7 +1606,8 @@ In a two-page spread the whole spread turns."
   "Signal unless the book is in edit mode."
   (office-reader-epub--doc)
   (when buffer-read-only
-    (user-error "Read-only book; press C-x C-q to edit")))
+    (user-error "%s" (or (office-reader-backend-uneditable-reason 'epub office-reader--doc)
+                         "Read-only book; press C-x C-q to edit"))))
 
 (defun office-reader-epub--reload-structure (&optional index)
   "Reread spine and TOC after a structural edit, then show chapter INDEX."
