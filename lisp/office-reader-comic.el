@@ -54,6 +54,8 @@
 (declare-function office-reader-comic--apply-adjust "office-reader-comic-reading")
 (declare-function office-reader-comic--reading-position "office-reader-comic-reading")
 (declare-function office-reader-comic--restore-reading "office-reader-comic-reading")
+(declare-function office-reader-comic-magnifier "office-reader-comic-reading")
+(defvar office-reader-comic--magnifier)
 (defvar bookmark-alist)
 
 (defgroup office-reader-comic nil
@@ -286,6 +288,8 @@ PAGE defaults to the page now shown."
 (defun office-reader-comic--set-layout (layout)
   "Show the comic in LAYOUT (`single', `double' or `scroll')."
   (let ((page (1- (office-reader-comic-current-page-number))))
+    (when (and (eq layout 'scroll) (plist-get office-reader-comic--magnifier :on))
+      (office-reader-comic-magnifier))
     (setq office-reader-comic--layout layout
           office-reader-comic--strip-key nil)
     (office-reader-comic--stop-auto-scroll)
@@ -513,7 +517,7 @@ The first attempt says so; a second one soon after opens the neighbour."
 
 (defun office-reader-comic-wheel-down (&optional _event)
   "Scroll down; a second tick at the bottom edge turns the page."
-  (interactive "e")
+  (interactive)
   (if (eq office-reader-comic--layout 'scroll)
       (office-reader-comic--scroll-pixels office-reader-vscroll-step)
     (let ((cur (window-vscroll nil t)))
@@ -525,7 +529,7 @@ The first attempt says so; a second one soon after opens the neighbour."
 
 (defun office-reader-comic-wheel-up (&optional _event)
   "Scroll up; a second tick at the top edge turns back a page."
-  (interactive "e")
+  (interactive)
   (if (eq office-reader-comic--layout 'scroll)
       (office-reader-comic--scroll-pixels (- office-reader-vscroll-step))
     (let ((cur (window-vscroll nil t)))
@@ -567,8 +571,11 @@ The first attempt says so; a second one soon after opens the neighbour."
 (defun office-reader-comic--folder-comics (file)
   "Comic files in FILE's folder in natural order, as absolute names."
   (let ((case-fold-search t))
-    (sort (directory-files (file-name-directory (expand-file-name file)) t
-                           (concat "\\`[^.].*" office-reader-comic-file-regexp))
+    (sort (cl-remove-if-not
+           (lambda (name)
+             (and (string-match-p office-reader-comic-file-regexp name)
+                  (not (file-directory-p name))))
+           (directory-files (file-name-directory (expand-file-name file)) t "\\`[^.]"))
           (lambda (a b) (office-reader-comic--natural< (file-name-nondirectory a)
                                                        (file-name-nondirectory b))))))
 
@@ -673,7 +680,8 @@ The first attempt says so; a second one soon after opens the neighbour."
   (bookmark-maybe-load-default-file)
   (let ((file (and buffer-file-name (file-truename buffer-file-name))))
     (cl-loop for mark in bookmark-alist
-             when (and file (equal (bookmark-get-filename mark) file)
+             when (and file (bookmark-get-filename mark)
+                       (equal (file-truename (bookmark-get-filename mark)) file)
                        (eq (bookmark-prop-get mark 'handler) 'office-reader-bookmark-jump))
              collect (cons (car mark) mark))))
 

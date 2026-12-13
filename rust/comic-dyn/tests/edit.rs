@@ -220,23 +220,28 @@ fn unknown_files_and_comicinfo_markup_survive_a_save() {
 }
 
 #[test]
-fn read_only_formats_refuse_edits_and_in_place_saves() {
+fn read_only_formats_edit_in_memory_but_refuse_in_place_saves() {
     let dir = tmpdir("readonly");
     let rar = dir.join("a.cbr");
     write_rar(&rar, &standard_entries(), rars::ArchiveVersion::Rar29, false, None);
     let ace = dir.join("a.cba");
     write_ace(&ace, &standard_entries());
-    for path in [rar, ace] {
+    for (path, label) in [(rar, "cbr"), (ace, "cba")] {
         let mut c = Comic::open(&path, None).unwrap();
-        for err in [
-            c.delete_page(0).unwrap_err(),
-            c.move_page(0, 1).unwrap_err(),
-            c.set_field("Title", "x").unwrap_err(),
-            c.save().unwrap_err(),
-        ] {
-            assert!(err.contains("read-only") && err.contains(".cbz"), "{err}");
-        }
-        assert!(!c.modified());
+        c.move_page(0, 1).unwrap();
+        c.set_field("Title", "Edited").unwrap();
+        c.transform_page(0, 90, None).unwrap();
+        assert!(c.modified(), "{label}");
+        let err = c.save().unwrap_err();
+        assert!(err.contains("read-only") && err.contains(".cbz"), "{err}");
+        assert!(c.modified(), "{label}: a refused save keeps the edits");
+        let copy = dir.join(format!("copy-{label}.cbz"));
+        c.save_as(&copy).unwrap();
+        let again = Comic::open(&copy, None).unwrap();
+        assert_eq!(again.info().get("Title"), Some("Edited"), "{label}");
+        assert_eq!(again.page_count(), 5, "{label}");
+        let mut again = again;
+        assert_eq!(again.page_size(0).unwrap(), (60, 40), "{label}: the turned page moved to the front");
     }
 }
 
@@ -347,13 +352,4 @@ fn rotating_and_cropping_a_page_rewrites_its_pixels_and_undoes() {
         c.undo().unwrap();
         assert_eq!(c.page_size(0).unwrap(), (40, 60), "{ext}: undo restores");
     }
-}
-
-#[test]
-fn read_only_archives_refuse_to_transform_a_page() {
-    let dir = tmpdir("transform-cbr");
-    let path = dir.join("a.cbr");
-    write_rar(&path, &standard_entries(), rars::ArchiveVersion::Rar50, false, None);
-    let mut c = Comic::open(&path, None).unwrap();
-    assert!(c.transform_page(0, 90, None).unwrap_err().contains("read-only"));
 }

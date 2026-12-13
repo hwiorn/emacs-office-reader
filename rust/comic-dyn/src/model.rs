@@ -333,6 +333,7 @@ impl Comic {
         Snapshot { pages: self.pages.clone(), info: self.info.clone(), rev: self.rev }
     }
 
+    /// CBR and CBA can be read and edited in memory but not written back.
     fn require_writable(&self) -> Result<(), String> {
         if self.writable() {
             Ok(())
@@ -400,7 +401,6 @@ impl Comic {
     }
 
     pub fn delete_page(&mut self, page: usize) -> Result<(), String> {
-        self.require_writable()?;
         self.page(page)?;
         if self.pages.len() == 1 {
             return Err("cannot delete the only page".into());
@@ -413,7 +413,6 @@ impl Comic {
 
     /// Move PAGE so that it ends up at index TO.
     pub fn move_page(&mut self, page: usize, to: usize) -> Result<(), String> {
-        self.require_writable()?;
         self.page(page)?;
         if to >= self.pages.len() {
             return Err(format!("no page {}", to + 1));
@@ -444,7 +443,6 @@ impl Comic {
 
     /// Insert the image FILES as pages starting at index AT.
     pub fn insert_pages(&mut self, at: usize, files: &[PathBuf]) -> Result<usize, String> {
-        self.require_writable()?;
         if at > self.pages.len() {
             return Err(format!("no position {at}"));
         }
@@ -465,7 +463,6 @@ impl Comic {
     }
 
     pub fn replace_page(&mut self, page: usize, file: &Path) -> Result<(), String> {
-        self.require_writable()?;
         self.page(page)?;
         let (new_name, bytes) = self.load_image_file(file)?;
         self.edit("Replace page", |c| {
@@ -491,7 +488,6 @@ impl Comic {
     /// the rectangle (x, y, width, height) of the turned image when given.
     /// JPEG pages are written as JPEG, every other format as PNG.
     pub fn transform_page(&mut self, page: usize, rotation: i64, crop: Option<(u32, u32, u32, u32)>) -> Result<(), String> {
-        self.require_writable()?;
         self.page(page)?;
         if rotation % 90 != 0 {
             return Err(format!("{rotation} degrees is not a quarter turn"));
@@ -539,7 +535,6 @@ impl Comic {
     }
 
     pub fn set_cover(&mut self, page: usize) -> Result<(), String> {
-        self.require_writable()?;
         self.page(page)?;
         self.edit("Set cover", |c| {
             for (i, p) in c.pages.iter_mut().enumerate() {
@@ -555,7 +550,6 @@ impl Comic {
 
     /// Set a metadata field (empty VALUE removes it).
     pub fn set_field(&mut self, key: &str, value: &str) -> Result<(), String> {
-        self.require_writable()?;
         if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric()) || key == "Pages" {
             return Err(format!("not a ComicInfo field: {key}"));
         }
@@ -567,7 +561,6 @@ impl Comic {
 
     /// Replace several metadata fields in one undoable step.
     pub fn set_fields(&mut self, fields: &[(String, String)]) -> Result<(), String> {
-        self.require_writable()?;
         for (k, _) in fields {
             if k.is_empty() || !k.chars().all(|c| c.is_ascii_alphanumeric()) || k == "Pages" {
                 return Err(format!("not a ComicInfo field: {k}"));
@@ -582,7 +575,6 @@ impl Comic {
     }
 
     pub fn set_manga(&mut self, rtl: bool) -> Result<(), String> {
-        self.require_writable()?;
         self.edit(if rtl { "Right-to-left reading" } else { "Left-to-right reading" }, |c| {
             c.info.set("Manga", if rtl { "YesAndRightToLeft" } else { "No" });
             Ok(())
@@ -590,7 +582,6 @@ impl Comic {
     }
 
     pub fn set_double_page(&mut self, page: usize, double: bool) -> Result<(), String> {
-        self.require_writable()?;
         self.page(page)?;
         self.edit(if double { "Mark double page" } else { "Unmark double page" }, |c| {
             c.pages[page].meta.set("DoublePage", double.then_some("true"));
