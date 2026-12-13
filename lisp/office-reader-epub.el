@@ -68,6 +68,9 @@
 (declare-function nxml-mode "nxml-mode")
 (declare-function office-reader-epub--draw-annotations "office-reader-epub-reading")
 (declare-function office-reader-epub--search-draw "office-reader-epub-search")
+(declare-function office-reader-epub--mark-soft-hyphens "office-reader-epub-layout")
+(declare-function office-reader-epub--typeset "office-reader-epub-layout")
+(declare-function office-reader-epub--fit-windows "office-reader-epub-layout")
 (declare-function office-reader-epub--remember-settings "office-reader-epub-reading")
 (declare-function office-reader-epub--restore-settings "office-reader-epub-reading")
 (declare-function office-reader-epub-progress "office-reader-epub-reading")
@@ -354,7 +357,7 @@ ENTITIES, STRING is raw XML text and each entity counts as one character."
                               collect (office-reader-epub--piece-make :path p :offset o :text text
                                                                       :start s :end e)))
              (dom (office-reader-epub--parse-html (car annotated)))
-             (body (or (car (dom-by-tag dom 'body)) dom))
+             (body (office-reader-epub--mark-soft-hyphens (or (car (dom-by-tag dom 'body)) dom)))
              (office-reader-epub--render-path path)
              (shr-external-rendering-functions
               (append '((span . office-reader-epub--shr-span)
@@ -367,6 +370,7 @@ ENTITIES, STRING is raw XML text and each entity counts as one character."
         (save-restriction
           (narrow-to-region (point) (point))
           (shr-insert-document `(html nil ,body))
+          (office-reader-epub--typeset (point-min) (point-max))
           (goto-char (point-max)))
         (puthash index (vconcat pieces) office-reader-epub--pieces))))
     (unless (bolp) (insert "\n"))
@@ -1469,15 +1473,22 @@ In a two-page spread the whole spread turns."
 
 ;;;; Appearance
 
+(defun office-reader-epub--theme-attributes (theme)
+  "Face attributes of THEME: from `office-reader-epub-themes', or the custom colours."
+  (if (eq theme 'custom)
+      office-reader-epub--colors
+    (alist-get theme office-reader-epub-themes)))
+
 (defun office-reader-epub-theme (&optional theme)
-  "Switch to THEME, or the next of `office-reader-epub-themes'."
+  "Switch to THEME, or the next of `office-reader-epub-themes' (and `custom' when set)."
   (interactive)
-  (let* ((names (mapcar #'car office-reader-epub-themes))
+  (let* ((names (append (mapcar #'car office-reader-epub-themes)
+                        (and office-reader-epub--colors '(custom))))
          (next (or theme (or (cadr (memq office-reader-epub--theme names)) (car names)))))
     (when office-reader-epub--theme-cookie
       (face-remap-remove-relative office-reader-epub--theme-cookie)
       (setq office-reader-epub--theme-cookie nil))
-    (when-let* ((attrs (alist-get next office-reader-epub-themes)))
+    (when-let* ((attrs (office-reader-epub--theme-attributes next)))
       (setq office-reader-epub--theme-cookie (apply #'face-remap-add-relative 'default attrs)))
     (setq office-reader-epub--theme next)
     (office-reader-epub--remember-settings)
@@ -1996,6 +2007,8 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
   (visual-line-mode 1)
   (add-hook 'after-change-functions #'office-reader-epub--after-change nil t)
   (add-hook 'kill-buffer-hook #'office-reader-epub--kill-buffer nil t)
+  (add-hook 'window-configuration-change-hook #'office-reader-epub--fit-windows nil t)
+  (add-hook 'window-size-change-functions #'office-reader-epub--fit-windows nil t)
   (office-reader-require-module 'epub)
   (when (buffer-file-name)
     (office-reader-epub--load)))
@@ -2018,4 +2031,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 (require 'office-reader-epub-search)
 (require 'office-reader-epub-panels)
 (require 'office-reader-epub-selection)
+(require 'office-reader-epub-layout)
 ;;; office-reader-epub.el ends here

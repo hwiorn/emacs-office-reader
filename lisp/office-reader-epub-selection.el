@@ -21,12 +21,14 @@
 (require 'office-reader-epub)
 (require 'office-reader-epub-location)
 (require 'office-reader-epub-search)
+(require 'office-reader-epub-layout)
 
 (defun office-reader-epub--selected-text ()
   "The selected text without properties, white space tidied; signal without a selection."
   (unless (use-region-p)
     (user-error "Select some text first"))
-  (string-trim (buffer-substring-no-properties (region-beginning) (region-end))))
+  (substring-no-properties
+   (string-trim (office-reader-epub--unwrap (buffer-substring (region-beginning) (region-end))))))
 
 (defun office-reader-epub-copy ()
   "Copy the selected text."

@@ -24,6 +24,9 @@
 (require 'office-reader-epub)
 
 (declare-function office-reader-annotation-records "office-reader-annotate")
+(declare-function office-reader-epub--layout-settings "office-reader-epub-layout")
+(declare-function office-reader-epub--restore-layout "office-reader-epub-layout")
+(declare-function office-reader-epub-columns "office-reader-epub-layout")
 (declare-function office-reader-annotation-location "office-reader-annotate")
 (declare-function office-reader-annotation-color "office-reader-annotate")
 (declare-function office-reader-annotation-style "office-reader-annotate")
@@ -53,12 +56,13 @@
 
 (defun office-reader-epub--current-settings ()
   "View settings of this buffer as a plist."
-  (list :theme office-reader-epub--theme
-        :scale (if (bound-and-true-p text-scale-mode) text-scale-mode-amount 0)
-        :family (and (bound-and-true-p buffer-face-mode)
-                     (plist-get buffer-face-mode-face :family))
-        :spacing line-spacing
-        :margin left-margin-width))
+  (append (list :theme office-reader-epub--theme
+                :scale (if (bound-and-true-p text-scale-mode) text-scale-mode-amount 0)
+                :family (and (bound-and-true-p buffer-face-mode)
+                             (plist-get buffer-face-mode-face :family))
+                :spacing line-spacing
+                :margin left-margin-width)
+          (office-reader-epub--layout-settings)))
 
 (defun office-reader-epub--remember-settings ()
   "Write this book's view settings to `office-reader-epub-settings-file'."
@@ -80,6 +84,7 @@
                                          (office-reader-epub--read-settings))))))
     (let ((office-reader-epub--restoring t)
           (inhibit-message t))
+      (office-reader-epub--restore-layout settings)
       (when-let* ((theme (plist-get settings :theme)))
         (unless (eq theme office-reader-epub--theme) (office-reader-epub-theme theme)))
       (text-scale-set (or (plist-get settings :scale) 0))
@@ -130,18 +135,10 @@
 ;;;; Two-page spread
 
 (defun office-reader-epub-toggle-spread ()
-  "Show the book as a two-page spread: two windows that continue one another."
+  "Show the book as a two-page spread (two columns), or back in one."
   (interactive)
   (office-reader--require-doc)
-  (if (bound-and-true-p follow-mode)
-      (progn
-        (follow-mode -1)
-        (dolist (window (get-buffer-window-list (current-buffer) nil nil))
-          (unless (eq window (selected-window))
-            (delete-window window))))
-    (when (< (length (get-buffer-window-list (current-buffer) nil nil)) 2)
-      (select-window (split-window-right)))
-    (follow-mode 1)))
+  (office-reader-epub-columns (if (bound-and-true-p follow-mode) 1 2)))
 
 ;;;; Dictionary
 
