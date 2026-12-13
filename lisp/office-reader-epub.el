@@ -1115,6 +1115,16 @@ In a two-page spread the whole spread turns."
                                (message "Beginning of book")
                              (office-reader-epub--chapter-boundary -1))))))
 
+(defun office-reader-epub-go-left ()
+  "Turn to the page on the left: the previous one (the book reads left to right)."
+  (interactive)
+  (office-reader-epub-previous-page))
+
+(defun office-reader-epub-go-right ()
+  "Turn to the page on the right: the next one (the book reads left to right)."
+  (interactive)
+  (office-reader-epub-next-page))
+
 (defun office-reader-epub-scroll-forward ()
   "Scroll down a page or go to the next one."
   (interactive)
@@ -1873,6 +1883,7 @@ section, so its id and the TOC entry go with the new chapter."
 (defvar-keymap office-reader-epub-view-base-map
   :doc "Bindings of every EPUB view keymap besides the command map's."
   "<mouse-1>" #'office-reader-epub-mouse-follow-link
+  "<double-mouse-1>" #'office-reader-epub-mouse-view-image
   "<down-mouse-3>" #'office-reader-epub-context-menu
   "<mouse-3>" #'ignore)
 
@@ -2032,4 +2043,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 (require 'office-reader-epub-panels)
 (require 'office-reader-epub-selection)
 (require 'office-reader-epub-layout)
+(require 'office-reader-epub-image)
 ;;; office-reader-epub.el ends here

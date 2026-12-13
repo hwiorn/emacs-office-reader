@@ -239,6 +239,12 @@
 
 ;;;; The sidebar
 
+(dolist (map (list office-reader-epub-panel-mode-map office-reader-epub-toc-mode-map))
+  (keymap-set map "<f9>" #'office-reader-epub-sidebar)
+  (keymap-set map "C-t" #'office-reader-epub-toc-sidebar)
+  (keymap-set map "C-M-a" #'office-reader-epub-annotations-sidebar)
+  (keymap-set map "C-M-d" #'office-reader-epub-bookmarks-sidebar))
+
 (defun office-reader-epub--panel-windows (&optional book)
   "Windows of the selected frame showing a panel of BOOK (default the current one)."
   (let ((book (or book (current-buffer))))
