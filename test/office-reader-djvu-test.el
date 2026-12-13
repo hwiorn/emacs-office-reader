@@ -263,6 +263,18 @@
   (should (equal '(djvu-png djvu-text)
                  (mapcar #'office-reader-save-format-id (office-reader-save-formats-for 'djvu 'export)))))
 
+;;;; Previews
+
+(ert-deftest ord-preview-api-renders-a-page-of-the-file-without-a-buffer ()
+  (orv-require 'djvu)
+  (let* ((file (orv-copy 'djvu ord--book))
+         (opened (office-reader-preview-open file)))
+    (should (eq 'djvu (car opened)))
+    (should (= 28 (office-reader-preview-page-count opened)))
+    (let ((image (office-reader-preview-render file 6 200 opened)))
+      (should (eq 'png (car image)))
+      (should (equal '(133 . 200) (ord--png-size (cdr image)))))))
+
 ;;;; Failure
 
 (ert-deftest ord-garbage-file-gives-an-error-not-a-crash ()
