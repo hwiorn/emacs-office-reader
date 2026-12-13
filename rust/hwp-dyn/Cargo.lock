@@ -1320,7 +1320,7 @@ dependencies = [
 
 [[package]]
 name = "office-common"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "emacs",
  "png 0.18.1",
@@ -1330,7 +1330,7 @@ dependencies = [
 
 [[package]]
 name = "office-reader-hwp-dyn"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "emacs",
  "office-common",
