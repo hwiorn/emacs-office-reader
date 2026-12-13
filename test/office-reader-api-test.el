@@ -135,6 +135,25 @@ choosing another fixture."
     (should (eq 'unsupported (ora--error-code (lambda () (office-reader-api-search h "a")))))
     (should (eq 'invalid-params (ora--error-code (lambda () (office-reader-api-render h :page 9)))))))
 
+;;;; Images (photocraft; layers are the units, no text layer)
+
+(ert-deftest ora-photo-info-render-commands-and-an-undoable-edit ()
+  (ora--with (photo :edit t)
+    (let ((info (office-reader-api-info h)))
+      (should (equal (plist-get info :format) "photo"))
+      (should (equal (plist-get info :render) t)))
+    (let ((image (office-reader-api-render h :scale 0.25)))
+      (should (string-prefix-p "\211PNG" (plist-get image :data))))
+    (should (> (plist-get (office-reader-api-commands h :schema nil) :total) 200))
+    (should (member "photo-psd" (mapcar (lambda (f) (plist-get f :id)) (append (office-reader-api-formats h) nil))))
+    ;; An image has one page and no text layer: its text is empty, not an error.
+    (should (equal "" (plist-get (office-reader-api-text h) :text)))
+    (let ((before (plist-get (office-reader-api-render h :scale 0.25) :data)))
+      (office-reader-api-execute h "image.adjustments.invert" nil)
+      (should-not (equal before (plist-get (office-reader-api-render h :scale 0.25) :data)))
+      (office-reader-api-undo h)
+      (should (equal before (plist-get (office-reader-api-render h :scale 0.25) :data))))))
+
 ;;;; Reading, per format
 
 (defconst ora--readers
