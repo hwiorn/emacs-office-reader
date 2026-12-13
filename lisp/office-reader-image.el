@@ -29,6 +29,7 @@
 (require 'exif)
 (require 'face-remap)
 (require 'office-reader)
+(require 'office-reader-core)
 (require 'office-reader-preview)
 (require 'office-reader-dired-nav)
 
@@ -347,6 +348,8 @@ Otherwise call DISPLAY, which transforms the view."
 (defvar-keymap office-reader-image-mode-map
   :doc "Keymap of `office-reader-image-mode'."
   "C-c C-i" 'office-reader-image-prefix)
+
+(office-reader-gesture-install-map office-reader-image-mode-map)
 
 ;;;###autoload
 (define-minor-mode office-reader-image-mode

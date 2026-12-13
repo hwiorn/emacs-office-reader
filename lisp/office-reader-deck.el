@@ -1628,6 +1628,8 @@ Other windows cannot be deleted from a side window."
   "<down-mouse-1>" #'office-reader-deck-show-pen-down
   "C-g" #'office-reader-deck-show-end)
 
+(office-reader-gesture-install-map office-reader-deck-show-base-map)
+
 (defun office-reader-deck-show-keymap ()
   "Keymap of slide shows: every `:show' key of command-map/deck.eld."
   (or office-reader-deck--show-map

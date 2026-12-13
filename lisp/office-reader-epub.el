@@ -77,6 +77,7 @@
 (declare-function office-reader-epub-progress "office-reader-epub-reading")
 (declare-function follow-scroll-up "follow")
 (declare-function follow-scroll-down "follow")
+(declare-function office-reader-gesture-tap "office-reader-gesture")
 
 (defvar shr-fill-text)
 (defvar bookmark-alist)
@@ -1320,8 +1321,9 @@ In a two-page spread the whole spread turns."
   "Follow the link clicked with EVENT."
   (interactive "e")
   (let ((pos (posn-point (event-start event))))
-    (when (and pos (get-text-property pos 'office-reader-epub-link))
-      (office-reader-epub-follow-link pos))))
+    (if (and pos (get-text-property pos 'office-reader-epub-link))
+        (office-reader-epub-follow-link pos)
+      (office-reader-gesture-tap event))))
 
 (defun office-reader-epub-footnote-text (target)
   "Text of the element TARGET (PATH . FRAGMENT) points to."
