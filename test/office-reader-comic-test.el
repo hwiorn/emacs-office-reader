@@ -527,13 +527,16 @@ BODY runs with `ext' bound to it."
 
 (ert-deftest orc-full-screen-and-the-tool-strip-toggle ()
   (orc--with "cbz"
-    (let ((before (frame-parameter nil 'fullscreen)))
-      (unwind-protect
-          (progn (orv-keys "f")
-                 (should (eq 'fullboth (frame-parameter nil 'fullscreen)))
-                 (orv-keys "f")
-                 (should-not (eq 'fullboth (frame-parameter nil 'fullscreen))))
-        (set-frame-parameter nil 'fullscreen before)))
+    ;; A batch frame ignores `fullscreen'; the frame parameter is stood in for by a cell.
+    (let ((state nil))
+      (cl-letf (((symbol-function 'frame-parameter)
+                 (lambda (_frame parameter) (and (eq parameter 'fullscreen) state)))
+                ((symbol-function 'set-frame-parameter)
+                 (lambda (_frame parameter value) (when (eq parameter 'fullscreen) (setq state value)))))
+        (orv-keys "f")
+        (should (eq 'fullboth state))
+        (orv-keys "<f11>")
+        (should-not state)))
     (should office-reader-tool-strip)
     (orv-keys "h")
     (should-not office-reader-tool-strip)
