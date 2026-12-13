@@ -7,7 +7,7 @@
 pub mod photo;
 
 use emacs::{Env, Result, Value, defun};
-use photo::{Photo, R, guard};
+use photo::{Photo, R, View, guard};
 use serde_json::Value as Json;
 
 emacs::plugin_is_GPL_compatible!();
@@ -131,8 +131,10 @@ fn modified_p(doc: &mut Photo) -> Result<bool> {
     with(doc, |d| Ok(d.modified()))
 }
 
-/// PNG of the image rectangle X0,Y0,X1,Y1 (pixels at 100%, clipped to the canvas) scaled to
-/// OUT-W x OUT-H pixels; transparency shows a checkerboard, darker when DARK is non-nil.
+/// PNG of the image rectangle X0,Y0,X1,Y1 (pixels at 100%; it may reach past the canvas, which
+/// shows the desk colour) scaled to OUT-W x OUT-H pixels, rotated clockwise by ROTATION degrees
+/// (0, 90, 180, 270), with OVERLAYS (a JSON array of shapes, "" for none) drawn over it.
+/// Transparency shows a checkerboard; DARK non-nil picks the dark tones.
 #[defun]
 fn render_region<'e>(
     env: &'e Env,
@@ -143,12 +145,15 @@ fn render_region<'e>(
     y1: Value<'e>,
     out_w: i64,
     out_h: i64,
+    rotation: i64,
     dark: Value<'e>,
+    overlays: String,
 ) -> Result<Vec<u8>> {
-    let (x0, y0, x1, y1) = (num(env, x0)?, num(env, y0)?, num(env, x1)?, num(env, y1)?);
-    let (w, h) = (pixels(out_w, "width")?, pixels(out_h, "height")?);
-    let dark = dark.is_not_nil();
-    with(doc, |d| d.render_region(x0, y0, x1, y1, w, h, dark))
+    let rect = (num(env, x0)?, num(env, y0)?, num(env, x1)?, num(env, y1)?);
+    let size = (pixels(out_w, "width")?, pixels(out_h, "height")?);
+    let overlays = json_arg(&overlays)?;
+    let view = View { rect, size, dark: dark.is_not_nil(), rotation: rotation.rem_euclid(360) };
+    with(doc, |d| d.render_view(view, &overlays))
 }
 
 /// PNG of the whole image fitted into MAX-SIDE pixels on its longer side (never enlarged).

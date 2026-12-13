@@ -21,10 +21,30 @@ pub fn guard<T>(f: impl FnOnce() -> R<T>) -> R<T> {
 /// The most pixels one view render may read from the document.
 const MAX_REGION_PIXELS: u64 = 1 << 28;
 
+/// Where a rendered view looks at the document and how it is drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    /// The document rectangle shown, in pixels at 100%; it may reach past the canvas.
+    pub rect: (f64, f64, f64, f64),
+    /// Size of the unrotated raster.
+    pub size: (u32, u32),
+    pub dark: bool,
+    /// View rotation: a multiple of 90 degrees, clockwise.
+    pub rotation: i64,
+}
+
+/// The last view rendered without its overlays, reused while only the overlays change (a drag
+/// redraws the rubber band over the same picture).
+struct CachedView {
+    view: View,
+    rgba: Vec<u8>,
+}
+
 pub struct Photo {
     session: Session,
     source_read_only: bool,
     warnings: Vec<String>,
+    cache: Option<CachedView>,
 }
 
 fn err<E: ToString>(e: E) -> String {
@@ -42,7 +62,7 @@ impl Photo {
         session
             .execute("file.new", json!({"width": width, "height": height, "background": background}))
             .map_err(err)?;
-        Ok(Photo { session, source_read_only: false, warnings: Vec::new() })
+        Ok(Photo { session, source_read_only: false, warnings: Vec::new(), cache: None })
     }
 
     /// Open the image file or `.pcraft` bundle at PATH.
@@ -60,7 +80,7 @@ impl Photo {
         };
         let mut session = new_session();
         session.add_document(document, Some(path.to_string()));
-        Ok(Photo { session, source_read_only, warnings })
+        Ok(Photo { session, source_read_only, warnings, cache: None })
     }
 
     /// Open image BYTES whose file name is NAME (the extension picks the decoder).
@@ -68,7 +88,7 @@ impl Photo {
         let r = photocraft_io::import_with_options(name, bytes, &photocraft_io::ImportOptions::default()).map_err(err)?;
         let mut session = new_session();
         session.add_document(r.document, None);
-        Ok(Photo { session, source_read_only: r.source_read_only, warnings: r.warnings })
+        Ok(Photo { session, source_read_only: r.source_read_only, warnings: r.warnings, cache: None })
     }
 
     pub fn warnings(&self) -> &[String] {
@@ -96,6 +116,7 @@ impl Photo {
     /// Run engine command ID with PARAMS; the result is the engine's JSON.
     pub fn execute(&mut self, id: &str, params: Value) -> R<Value> {
         let params = if params.is_null() { json!({}) } else { params };
+        self.cache = None;
         self.session.execute(id, params).map_err(err)
     }
 
@@ -123,12 +144,31 @@ impl Photo {
         Ok((b.width(), b.height()))
     }
 
-    /// Render the document rectangle X0,Y0,X1,Y1 (pixels, clipped to the canvas) scaled to
-    /// OUT_W x OUT_H as an opaque PNG; transparency shows a checkerboard (DARK picks its tones).
-    pub fn render_region(&self, x0: f64, y0: f64, x1: f64, y1: f64, out_w: u32, out_h: u32, dark: bool) -> R<Vec<u8>> {
-        if out_w == 0 || out_h == 0 || out_w > 16384 || out_h > 16384 {
-            return Err(format!("unsupported render size {out_w}x{out_h}"));
+    /// Render VIEW as an opaque PNG and draw OVERLAYS (a JSON array of shapes) over it.  The
+    /// picture is the document rectangle scaled to the view's size: transparency shows a
+    /// checkerboard, and what lies outside the canvas shows the desk colour.
+    pub fn render_view(&mut self, view: View, overlays: &Value) -> R<Vec<u8>> {
+        let (w, h) = view.size;
+        if w == 0 || h == 0 || w > 16384 || h > 16384 {
+            return Err(format!("unsupported render size {w}x{h}"));
         }
+        if !matches!(view.rotation, 0 | 90 | 180 | 270) {
+            return Err(format!("unsupported view rotation {}", view.rotation));
+        }
+        if self.cache.as_ref().is_none_or(|c| c.view != view) {
+            let rgba = self.render_base(&view)?;
+            self.cache = Some(CachedView { view, rgba });
+        }
+        let mut rgba = self.cache.as_ref().map(|c| c.rgba.clone()).unwrap_or_default();
+        draw_overlays(&mut rgba, view, overlays)?;
+        let image = office_common::image::Rgba::new(w, h, rgba)?;
+        let image = office_common::image::transform(image, view.rotation, false);
+        office_common::image::encode_png(&image)
+    }
+
+    fn render_base(&self, view: &View) -> R<Vec<u8>> {
+        let (x0, y0, x1, y1) = view.rect;
+        let (out_w, out_h) = view.size;
         let doc = self.document()?;
         let canvas = doc.bounds();
         let rect = Rect::new(
@@ -138,25 +178,28 @@ impl Photo {
             (y1.ceil() as i32).min(canvas.y1),
         );
         if rect.is_empty() {
-            return Err("the region lies outside the image".into());
+            return Ok(resample(None, canvas, rect, view.rect, out_w, out_h, view.dark));
         }
-        let whole = rect == canvas;
         let scale = f64::from(out_w) / (x1 - x0).max(1e-9);
-        let (buffer, covers) = if whole && scale < 1.0 {
+        let buffer = if rect == canvas && scale < 1.0 {
             let longest = f64::from(canvas.width().max(canvas.height()));
-            (photocraft_compose::thumbnail_buffer(&doc, ((longest * scale).ceil() as u32).max(1)), rect)
+            photocraft_compose::thumbnail_buffer(&doc, ((longest * scale).ceil() as u32).max(1))
         } else {
             if u64::from(rect.width()) * u64::from(rect.height()) > MAX_REGION_PIXELS {
                 return Err("the region is too large to render at once".into());
             }
-            (photocraft_compose::render(&doc, rect), rect)
+            photocraft_compose::render(&doc, rect)
         };
-        let rgba = resample(&buffer, covers, (x0, y0, x1, y1), out_w, out_h, dark);
-        office_common::image::encode_png(&office_common::image::Rgba::new(out_w, out_h, rgba)?)
+        Ok(resample(Some(&buffer), canvas, rect, view.rect, out_w, out_h, view.dark))
+    }
+
+    /// Render the document rectangle X0,Y0,X1,Y1 scaled to OUT_W x OUT_H, no overlays.
+    pub fn render_region(&mut self, x0: f64, y0: f64, x1: f64, y1: f64, out_w: u32, out_h: u32, dark: bool) -> R<Vec<u8>> {
+        self.render_view(View { rect: (x0, y0, x1, y1), size: (out_w, out_h), dark, rotation: 0 }, &Value::Null)
     }
 
     /// The whole image scaled to fit MAX_SIDE pixels on its longer side, as PNG.
-    pub fn render_fit(&self, max_side: u32, dark: bool) -> R<Vec<u8>> {
+    pub fn render_fit(&mut self, max_side: u32, dark: bool) -> R<Vec<u8>> {
         let (w, h) = self.size()?;
         let longest = f64::from(w.max(h));
         let scale = (f64::from(max_side) / longest).min(1.0);
@@ -178,7 +221,7 @@ impl Photo {
         let longest = region.width().max(region.height()).max(1);
         let scale = (f64::from(max_side) / f64::from(longest)).min(1.0);
         let (ow, oh) = (((f64::from(region.width()) * scale).round() as u32).max(1), ((f64::from(region.height()) * scale).round() as u32).max(1));
-        let rgba = resample(&buffer, region, (f64::from(region.x0), f64::from(region.y0), f64::from(region.x1), f64::from(region.y1)), ow, oh, dark);
+        let rgba = resample(Some(&buffer), region, region, (f64::from(region.x0), f64::from(region.y0), f64::from(region.x1), f64::from(region.y1)), ow, oh, dark);
         office_common::image::encode_png(&office_common::image::Rgba::new(ow, oh, rgba)?)
     }
 
@@ -270,23 +313,36 @@ impl Photo {
 }
 
 /// Area-average the straight-alpha SRC buffer, which holds the document rectangle COVERS (at
-/// any resolution), over the document rectangle VIEW into an opaque OUT_W x OUT_H RGBA8 raster
-/// over a checkerboard.
-fn resample(src: &Buffer, covers: Rect, view: (f64, f64, f64, f64), out_w: u32, out_h: u32, dark: bool) -> Vec<u8> {
+/// any resolution), over the document rectangle VIEW into an opaque OUT_W x OUT_H RGBA8 raster:
+/// transparency shows a checkerboard, the part of VIEW outside CANVAS the desk colour.
+fn resample(src: Option<&Buffer>, canvas: Rect, covers: Rect, view: (f64, f64, f64, f64), out_w: u32, out_h: u32, dark: bool) -> Vec<u8> {
     let (vx0, vy0, vx1, vy1) = view;
-    let (sw, sh) = (i64::from(src.rect.width()), i64::from(src.rect.height()));
-    let fx = sw as f64 / f64::from(covers.width().max(1));
-    let fy = sh as f64 / f64::from(covers.height().max(1));
     let sx_per_out = (vx1 - vx0) / f64::from(out_w);
     let sy_per_out = (vy1 - vy0) / f64::from(out_h);
     let (tone_a, tone_b) = if dark { (0x33u8, 0x44u8) } else { (0xffu8, 0xe6u8) };
+    let desk = if dark { [0x1e, 0x1e, 0x1e, 0xff] } else { [0xb8, 0xb8, 0xb8, 0xff] };
     let mut out = vec![0u8; out_w as usize * out_h as usize * 4];
+    let (sw, sh, fx, fy) = match src {
+        Some(b) => {
+            let (sw, sh) = (i64::from(b.rect.width()), i64::from(b.rect.height()));
+            (sw, sh, sw as f64 / f64::from(covers.width().max(1)), sh as f64 / f64::from(covers.height().max(1)))
+        }
+        None => (0, 0, 0.0, 0.0),
+    };
     for oy in 0..out_h {
         let dy0 = vy0 + f64::from(oy) * sy_per_out;
+        let centre_y = dy0 + sy_per_out / 2.0;
         let sy0 = ((dy0 - f64::from(covers.y0)) * fy).clamp(0.0, sh as f64);
         let sy1 = ((dy0 + sy_per_out - f64::from(covers.y0)) * fy).clamp(0.0, sh as f64);
         for ox in 0..out_w {
+            let i = (oy as usize * out_w as usize + ox as usize) * 4;
             let dx0 = vx0 + f64::from(ox) * sx_per_out;
+            let centre_x = dx0 + sx_per_out / 2.0;
+            let inside = centre_x >= f64::from(canvas.x0) && centre_x < f64::from(canvas.x1) && centre_y >= f64::from(canvas.y0) && centre_y < f64::from(canvas.y1);
+            let Some(src) = src.filter(|_| inside && sw > 0 && sh > 0) else {
+                out[i..i + 4].copy_from_slice(&desk);
+                continue;
+            };
             let sx0 = ((dx0 - f64::from(covers.x0)) * fx).clamp(0.0, sw as f64);
             let sx1 = ((dx0 + sx_per_out - f64::from(covers.x0)) * fx).clamp(0.0, sw as f64);
             let (mut r, mut g, mut b, mut a, mut wsum) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
@@ -308,7 +364,6 @@ fn resample(src: &Buffer, covers: Rect, view: (f64, f64, f64, f64), out_w: u32, 
                     wsum += w;
                 }
             }
-            let i = (oy as usize * out_w as usize + ox as usize) * 4;
             let t = f64::from(if ((ox / 8) + (oy / 8)) % 2 == 0 { tone_a } else { tone_b }) / 255.0;
             // r, g, b hold colour premultiplied by alpha, so they already are the colour's
             // contribution; the checkerboard fills the rest.
@@ -321,6 +376,111 @@ fn resample(src: &Buffer, covers: Rect, view: (f64, f64, f64, f64), out_w: u32, 
         }
     }
     out
+}
+
+fn parse_color(text: &str) -> [u8; 3] {
+    let hex = text.trim_start_matches('#');
+    let channel = |i: usize| hex.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok()).unwrap_or(0);
+    if hex.len() == 6 { [channel(0), channel(2), channel(4)] } else { [0x1a, 0x73, 0xe8] }
+}
+
+fn put(rgba: &mut [u8], w: u32, h: u32, x: i64, y: i64, color: [u8; 3]) {
+    if x >= 0 && y >= 0 && x < i64::from(w) && y < i64::from(h) {
+        let i = (y as usize * w as usize + x as usize) * 4;
+        rgba[i..i + 3].copy_from_slice(&color);
+    }
+}
+
+/// A line from A to B in raster pixels; DASH alternates black and white 4-pixel runs (marching
+/// ants), otherwise the line is COLOR and two pixels thick.
+fn line(rgba: &mut [u8], w: u32, h: u32, a: (f64, f64), b: (f64, f64), color: [u8; 3], dash: bool, phase: &mut u64) {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let steps = dx.abs().max(dy.abs()).ceil().max(1.0) as u64;
+    for s in 0..=steps {
+        let t = s as f64 / steps as f64;
+        let (x, y) = ((a.0 + dx * t).round() as i64, (a.1 + dy * t).round() as i64);
+        if dash {
+            let shade = if (*phase / 4) % 2 == 0 { [0, 0, 0] } else { [255, 255, 255] };
+            put(rgba, w, h, x, y, shade);
+        } else {
+            for (ox, oy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                put(rgba, w, h, x + ox, y + oy, color);
+            }
+        }
+        *phase += 1;
+    }
+}
+
+/// Draw OVERLAYS (a JSON array) over the raster of VIEW.  Shapes are in document pixels:
+/// `{"rect":[x0,y0,x1,y1],"ellipse":bool,"handles":bool,"dash":bool,"color":"#rrggbb"}`,
+/// `{"poly":[[x,y],...],"closed":bool,"dash":bool,"color":...}` and
+/// `{"cross":[x,y],"size":px,"color":...}`.
+fn draw_overlays(rgba: &mut [u8], view: View, overlays: &Value) -> R<()> {
+    let Some(shapes) = overlays.as_array() else {
+        return Ok(());
+    };
+    let (w, h) = view.size;
+    let scale = f64::from(w) / (view.rect.2 - view.rect.0).max(1e-9);
+    let to_px = |x: f64, y: f64| ((x - view.rect.0) * scale, (y - view.rect.1) * scale);
+    let number = |v: &Value| v.as_f64().ok_or_else(|| format!("overlay coordinate {v} is not a number"));
+    for shape in shapes {
+        let color = parse_color(shape.get("color").and_then(Value::as_str).unwrap_or(""));
+        let dash = shape.get("dash").and_then(Value::as_bool).unwrap_or(false);
+        let mut phase = 0u64;
+        if let Some(rect) = shape.get("rect").and_then(Value::as_array) {
+            let c = rect.iter().map(number).collect::<R<Vec<_>>>()?;
+            let [x0, y0, x1, y1] = c[..] else {
+                return Err("an overlay rect needs four numbers".into());
+            };
+            let (a, b) = (to_px(x0.min(x1), y0.min(y1)), to_px(x0.max(x1), y0.max(y1)));
+            if shape.get("ellipse").and_then(Value::as_bool).unwrap_or(false) {
+                let (cx, cy, rx, ry) = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0, (b.0 - a.0) / 2.0, (b.1 - a.1) / 2.0);
+                let point = |i: usize| (cx + rx * (i as f64 * std::f64::consts::TAU / 96.0).cos(), cy + ry * (i as f64 * std::f64::consts::TAU / 96.0).sin());
+                for i in 0..96 {
+                    line(rgba, w, h, point(i), point(i + 1), color, dash, &mut phase);
+                }
+            } else {
+                for (p, q) in [(a, (b.0, a.1)), ((b.0, a.1), b), (b, (a.0, b.1)), ((a.0, b.1), a)] {
+                    line(rgba, w, h, p, q, color, dash, &mut phase);
+                }
+            }
+            if shape.get("handles").and_then(Value::as_bool).unwrap_or(false) {
+                let (mx, my) = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+                for (hx, hy) in [(a.0, a.1), (mx, a.1), (b.0, a.1), (a.0, my), (b.0, my), (a.0, b.1), (mx, b.1), (b.0, b.1)] {
+                    for oy in -3i64..=3 {
+                        for ox in -3i64..=3 {
+                            let edge = ox.abs() == 3 || oy.abs() == 3;
+                            put(rgba, w, h, hx.round() as i64 + ox, hy.round() as i64 + oy, if edge { [255, 255, 255] } else { color });
+                        }
+                    }
+                }
+            }
+        } else if let Some(points) = shape.get("poly").and_then(Value::as_array) {
+            let pts = points
+                .iter()
+                .map(|p| {
+                    let xy = p.as_array().ok_or("an overlay point is [x, y]")?;
+                    let (x, y) = (number(xy.first().ok_or("an overlay point needs x")?)?, number(xy.get(1).ok_or("an overlay point needs y")?)?);
+                    Ok(to_px(x, y))
+                })
+                .collect::<R<Vec<_>>>()?;
+            for pair in pts.windows(2) {
+                line(rgba, w, h, pair[0], pair[1], color, dash, &mut phase);
+            }
+            if shape.get("closed").and_then(Value::as_bool).unwrap_or(false) && pts.len() > 2 {
+                line(rgba, w, h, pts[pts.len() - 1], pts[0], color, dash, &mut phase);
+            }
+        } else if let Some(at) = shape.get("cross").and_then(Value::as_array) {
+            let (x, y) = (number(at.first().ok_or("an overlay cross needs x")?)?, number(at.get(1).ok_or("an overlay cross needs y")?)?);
+            let size = shape.get("size").and_then(Value::as_f64).unwrap_or(6.0);
+            let c = to_px(x, y);
+            line(rgba, w, h, (c.0 - size, c.1), (c.0 + size, c.1), color, dash, &mut phase);
+            line(rgba, w, h, (c.0, c.1 - size), (c.0, c.1 + size), color, dash, &mut phase);
+        } else {
+            return Err("an overlay shape is a rect, a poly or a cross".into());
+        }
+    }
+    Ok(())
 }
 
 /// The engine command and parameters of one comic-page operation, or an error naming the
@@ -386,4 +546,35 @@ pub fn process_image(bytes: &[u8], ext: &str, ops: &Value) -> R<Vec<u8>> {
         photo.execute(id, params).map_err(|e| format!("{id}: {e}"))?;
     }
     photo.encode(&ext, &json!({}))
+}
+
+/// Command ids that run through the history machinery but leave the pixels alone (selections,
+/// view state, tool options, queries); the command map offers them in read-only mode too.
+const NON_MUTATING: &[&str] = &[
+    "select.", "view.", "tools.", "tool.", "layer.select", "layer.pickAt", "document.", "history.select", "history.step",
+    "file.fileInfo", "file.export", "file.print", "file.saveACopy", "file.revealInFinder", "file.approve", "file.templates",
+    "edit.preferences", "edit.checkSpelling", "edit.keyboard", "edit.menus", "edit.toolbar", "edit.colorSettings",
+    "edit.profileInfo", "edit.installedProfiles", "edit.copy", "edit.purge", "edit.presets", "layer.list",
+    "image.analysis.info", "plugin.", "prefs.", "jobs.", "count.", "session.", "command.", "measurementLog",
+];
+
+/// Whether engine command ID edits the document (`journal` is the engine's own flag for steps it
+/// records in the history).
+pub fn is_mutating(id: &str, journal: bool) -> bool {
+    journal && !NON_MUTATING.iter().any(|prefix| id.starts_with(prefix)) && !id.ends_with(".list")
+}
+
+/// The engine catalog in the shape `tools/import-engine-catalog.el` reads.
+pub fn catalog_dump() -> Value {
+    Value::Array(
+        photocraft_engine::command_specs()
+            .iter()
+            .map(|c| {
+                json!({
+                    "id": c.id, "label": c.label, "menu": c.menu, "shortcut": c.shortcut,
+                    "params": c.params, "mutates": is_mutating(c.id, c.journal),
+                })
+            })
+            .collect(),
+    )
 }

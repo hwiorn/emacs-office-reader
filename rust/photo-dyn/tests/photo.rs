@@ -30,7 +30,7 @@ fn layered() -> Photo {
 
 #[test]
 fn layered_document_renders_its_visible_layers() {
-    let p = layered();
+    let mut p = layered();
     let png = p.render_fit(64, false).unwrap();
     assert_eq!(pixel(&png, 12, 12), [255, 0, 0, 255], "inside the red square");
     assert_eq!(pixel(&png, 40, 30), [255, 255, 255, 255], "background");
@@ -49,7 +49,7 @@ fn inspect_lists_layers_with_visibility_and_names() {
 
 #[test]
 fn region_render_zooms_into_pixels() {
-    let p = layered();
+    let mut p = layered();
     let png = p.render_region(8.0, 8.0, 24.0, 24.0, 160, 160, false).unwrap();
     assert_eq!((pixel(&png, 2, 2), pixel(&png, 157, 157)), ([255, 0, 0, 255], [255, 0, 0, 255]));
     let png = p.render_region(24.0, 8.0, 40.0, 24.0, 32, 32, false).unwrap();
@@ -219,4 +219,61 @@ fn process_image_keeps_the_format() {
     assert_eq!(&src[..2], &[0xff, 0xd8], "JPEG magic");
     let out = process_image(&src, "jpg", &json!([{"op": "rotate", "degrees": 180}])).unwrap();
     assert_eq!(&out[..2], &[0xff, 0xd8], "still a JPEG");
+}
+
+#[test]
+fn view_past_the_canvas_shows_the_desk() {
+    let mut p = layered();
+    // x from -32 to 96 shows 32 desk pixels left of the canvas at 1:1.
+    let png = p.render_region(-32.0, 0.0, 96.0, 48.0, 128, 48, false).unwrap();
+    assert_eq!(pixel(&png, 10, 10), [0xb8, 0xb8, 0xb8, 255], "desk");
+    assert_eq!(pixel(&png, 32 + 12, 12), [255, 0, 0, 255], "the red square starts 32 pixels in");
+    let dark = p.render_region(-32.0, 0.0, 96.0, 48.0, 128, 48, true).unwrap();
+    assert_eq!(pixel(&dark, 10, 10), [0x1e, 0x1e, 0x1e, 255]);
+    let nothing = p.render_region(500.0, 500.0, 600.0, 600.0, 10, 10, false).unwrap();
+    assert_eq!(pixel(&nothing, 5, 5), [0xb8, 0xb8, 0xb8, 255], "a view that misses the canvas is all desk");
+}
+
+#[test]
+fn view_rotation_turns_the_picture_clockwise() {
+    use office_reader_photo_dyn::photo::View;
+    let mut p = layered();
+    let view = View { rect: (0.0, 0.0, 64.0, 48.0), size: (64, 48), dark: false, rotation: 90 };
+    let png = p.render_view(view, &json!(null)).unwrap();
+    let img = office_common::image::decode_png(&png).unwrap();
+    assert_eq!((img.width, img.height), (48, 64));
+    // The red square at x 8..24, y 8..24 of the unrotated view lands at nx = 48-1-y, ny = x.
+    assert_eq!(pixel(&png, 48 - 1 - 12, 12), [255, 0, 0, 255]);
+    assert_eq!(pixel(&png, 4, 60), [255, 255, 255, 255]);
+    assert!(p.render_view(View { rotation: 45, ..view }, &json!(null)).is_err());
+}
+
+#[test]
+fn overlays_draw_over_a_cached_picture() {
+    use office_reader_photo_dyn::photo::View;
+    let mut p = layered();
+    let view = View { rect: (0.0, 0.0, 64.0, 48.0), size: (128, 96), dark: false, rotation: 0 };
+    let plain = p.render_view(view, &json!(null)).unwrap();
+    let rect = json!([{"rect": [20.0, 30.0, 40.0, 40.0], "color": "#00ff00"}]);
+    let with = p.render_view(view, &rect).unwrap();
+    assert_eq!(pixel(&plain, 40, 60), [255, 255, 255, 255]);
+    assert_eq!(pixel(&with, 40, 60), [0, 255, 0, 255], "left edge of the rectangle at 2x");
+    let again = p.render_view(view, &json!(null)).unwrap();
+    assert_eq!(plain, again, "overlays do not stay in the cached picture");
+    let ants = p.render_view(view, &json!([{"poly": [[0, 10], [60, 10]], "dash": true}, {"cross": [30, 40], "size": 4, "color": "#ff00ff"}, {"rect": [2, 2, 20, 20], "ellipse": true, "handles": true}])).unwrap();
+    assert_ne!(ants, plain);
+    assert!(p.render_view(view, &json!([{"circle": 3}])).is_err());
+}
+
+#[test]
+fn an_edit_drops_the_cached_picture() {
+    use office_reader_photo_dyn::photo::View;
+    let mut p = layered();
+    let view = View { rect: (0.0, 0.0, 64.0, 48.0), size: (64, 48), dark: false, rotation: 0 };
+    assert_eq!(pixel(&p.render_view(view, &json!(null)).unwrap(), 12, 12), [255, 0, 0, 255]);
+    // Undo the hidden layer's visibility, the layer, the deselect and the fill.
+    for _ in 0..4 {
+        p.execute("edit.undo", json!({})).unwrap();
+    }
+    assert_eq!(pixel(&p.render_view(view, &json!(null)).unwrap(), 12, 12), [255, 255, 255, 255], "undo shows at once");
 }
