@@ -600,11 +600,16 @@ Returns (:unit U :items [(:level N :title S :page N)...])."
           :width (plist-get b :width) :height (plist-get b :height))))
 
 (cl-defmethod office-reader-api--search (format query case-sensitive limit)
-  (mapcar (lambda (hit)
-            (let ((rects (cl-remove-if-not #'office-reader-api--plist-p (nth 3 hit))))
-              (append (list :page (1+ (nth 0 hit)) :text (nth 1 hit) :context (nth 2 hit))
-                      (and rects (list :rects (mapcar #'office-reader-api--rect rects))))))
-          (office-reader-backend-search format office-reader--doc query case-sensitive limit)))
+  (let ((case-fold-search nil))
+    (mapcar (lambda (hit)
+              (let ((rects (cl-remove-if-not #'office-reader-api--plist-p (nth 3 hit))))
+                (append (list :page (1+ (nth 0 hit)) :text (nth 1 hit) :context (nth 2 hit))
+                        (and rects (list :rects (mapcar #'office-reader-api--rect rects))))))
+            ;; Some engines ignore the case flag, so the match is checked again here.
+            (cl-remove-if-not
+             (lambda (hit) (or (not case-sensitive)
+                               (string-match-p (regexp-quote query) (or (nth 2 hit) (nth 1 hit) ""))))
+             (office-reader-backend-search format office-reader--doc query case-sensitive limit)))))
 
 (cl-defun office-reader-api--search-lines (query case-sensitive limit &optional (unit-fn #'identity))
   "Lines of every unit's text containing QUERY, as match plists.
@@ -1309,6 +1314,7 @@ Return (:range R :values ROWS :inputs ROWS) with every cell a string."
 
 (cl-defun office-reader-api--q-grid-cell (&key ref sheet style)
   "Cell REF of SHEET: input, formula, display text; STYLE adds its formatting."
+  (office-reader-api--a1 ref)
   (let* ((index (office-reader-api--grid-sheet-index sheet))
          (info (office-reader--parse-json
                 (office-reader-grid-dyn-cell-get office-reader--doc ref index))))
