@@ -126,7 +126,8 @@ Customize."
   "Parameter schema of engine command ID of FORMAT, parsed from its catalog signature."
   (let ((key (cons format id)))
     (or (gethash key office-reader-commands--schemas)
-        (puthash key (office-reader-params-parse
+        (puthash key (office-reader-params-parse-for
+                      format
                       (alist-get 'params (gethash id (office-reader-commands--engine-index format))))
                  office-reader-commands--schemas))))
 

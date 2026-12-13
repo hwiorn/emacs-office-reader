@@ -143,6 +143,50 @@ LibreOffice dependency, per the user).
 - CI on macOS 15 and Ubuntu with spelling dictionaries and script fonts
   required.
 
+## Automation interfaces (2026-12-13)
+
+Design: `docs/specs/2026-12-13-automation-design.md`.  Three layers over one
+operations table, so a new format needs no change in any of them.
+
+- `lisp/office-reader-api.el`: headless handles (`office-reader-api-open`
+  ... `-close`), per-format descriptors (`office-reader-api-register-format`)
+  and generic `office-reader-api-query` kinds (`office-reader-api-define-query`).
+  Errors are `office-reader-api-error` with a code and structured data.
+- `lisp/office-reader-ops.el`: the operations (name, JSON Schema, handler)
+  that the CLI and the MCP server both call.
+- `lisp/office-reader-cli.el` + `tools/office-reader`: the command line.
+- `lisp/office-reader-mcp.el`: MCP over stdio (protocol 2025-06-18, falls back
+  to 2025-03-26 and 2024-11-05), tools and resources, optional bridge to a
+  running Emacs.
+
+Defects found while verifying (all fixed):
+- Case-sensitive search returned case-insensitive hits for engines that ignore
+  the flag; the API filters again.
+- Undo/redo with nothing to step reached the engine and silently succeeded;
+  the API checks `:canUndo`/`:canRedo` first.
+- Emacs demotes a failing major mode (encrypted PDF) to a message, so `open`
+  returned a handle without a document; the mode is re-run to get the error.
+- A JSON text with non-ASCII characters came back as unibyte and could not be
+  embedded in the MCP response; results are decoded before embedding and an
+  unencodable response is answered with -32603.
+- A read-only handle ran `cell.set` before refusing; the change is now taken
+  back and reported as `read-only`.
+
+Verification: `test/office-reader-api-test.el` (40), `-cli-test.el` (20),
+`-mcp-test.el` (19); whole `make test-elisp` with all six modules:
+1111 run, 0 unexpected, 9 skipped; `make test-command-map`: 50.  A real run of
+`tools/office-reader mcp` (open, edit, save, close, reopen) on a DOCX and an
+XLSX changed and kept the text in both.  After merging main (comic, KEPUB,
+dired, image): 41 API tests with the comic test.
+
+Limits: comic books (merged before this was finished) work through the generic
+path (info, render, commands, save formats; no text, search or outline because
+the format has none); photo and vector are not in this tree.  A new format
+registers with `office-reader-api-register-format` (unit, render, text range
+rules) and `office-reader-api-define-query`; nothing else changes.  EPUB cannot
+render images and has no engine commands.  `render` of a grid sheet goes
+through the PDF module.
+
 ## Known limits
 
 - Batch tests cannot drive a real GUI window: page-editing overlay and IME

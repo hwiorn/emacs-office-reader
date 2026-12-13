@@ -1,0 +1,1264 @@
+#+TITLE: Command map — photo
+#+SUBTITLE: engine storytold/photocraft @ f58d30c04719237d61e2cfd0c93938de957e1221
+
+Summary: visible 285, hidden 818, tool strip 24, with context menu 62
+
+* Commands
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 실행 취소 | Undo | =s-z= | =C-z= | =C-_= | =C-/= | | | normal: =u= | | ✓ | =edit.undo= |
+| 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | | | normal: =C-r= | | ✓ | =edit.redo= |
+| 실행 취소 목록 | Undo history | | | | =C-c C-u= | | | | | | =ui.undo-history= |
+| 읽기 전용/편집 전환 | Toggle read-only/edit | | | | =C-x C-q= | | | | | ✓ | =ui.toggle-read-only= |
+| 마지막 상태 전환 | Toggle Last State | =M-s-z= | =C-M-z= | | | | | | | | =edit.toggleLastState= |
+| 페이드 | Fade… | =s-F= | =C-S-f= | | | | | | | | =edit.fade= |
+| 칠… | Fill… | | | | =C-c C-f= | | | | | | =edit.fill= |
+| 전경색으로 칠 | Fill with Foreground Color | =M-DEL= | | | | | | | | | =edit.fillForeground= |
+| 배경색으로 칠 | Fill with Background Color | =s-DEL= | | | | | | | | | =edit.fillBackground= |
+| 선 만들기 | Stroke… | | | | | | | | | | =edit.stroke= |
+| 지우기 | Clear | | | =<delete>= | | | | | selection | | =edit.clear= |
+| 삭제 후 칠 (콘텐츠 인식) | Delete and Fill Selection | | | | | | | | selection | | =edit.deleteAndFillSelection= |
+| 콘텐츠 인식 칠 | Content-Aware Fill… | | | | | | | | selection | | =edit.contentAwareFill= |
+| 콘텐츠 인식 비율 | Content-Aware Scale | =M-s-C= | =C-M-S-c= | | | | | | | | =edit.contentAwareScale= |
+| 자유 변형 | Free Transform | =s-t= | =C-t= | | | | | | | | =edit.transform= |
+| 복사 | Copy | =s-c= | =C-c= | | =M-w= | | | | selection | | =edit.copy= |
+| 잘라내기 | Cut | =s-x= | =C-x= | | =C-w= | | | | selection | | =edit.cut= |
+| 붙여넣기 | Paste | =s-v= | =C-v= | | =C-y= | | | | canvas | | =edit.paste= |
+| 한 단계 뒤로 | Step Backward | | | | | | | | | | =history.stepBackward= |
+| 한 단계 앞으로 | Step Forward | =M-s-Z= | =C-M-S-z= | | | | | | | | =history.stepForward= |
+| 새 스냅숏 | New Snapshot | | | | | | | | | | =history.newSnapshot= |
+| 스냅숏 선택 | Select Snapshot | | | | | | | | | | =history.selectSnapshot= |
+| 작업 내역 상태로 이동 | Select History State | | | | | | | | | | =history.selectState= |
+| 작업 내역 지우기 | Clear History | | | | | | | | | | =history.clear= |
+| 이미지 복사 | Copy image to the clipboard | | | | | | | | | | =ui.copy-image= |
+
+** Edit › Transform
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 180도 회전 (변형) | Rotate 180° | | | | | | | | | | =edit.transform.rotate180= |
+| 90도 시계 방향 회전 (변형) | Rotate 90° Clockwise | | | | | | | | | | =edit.transform.rotate90Cw= |
+| 90도 반시계 방향 회전 (변형) | Rotate 90° Counter Clockwise | | | | | | | | | | =edit.transform.rotate90Ccw= |
+| 가로로 뒤집기 (변형) | Flip Horizontal | | | | | | | | | | =edit.transform.flipHorizontal= |
+| 세로로 뒤집기 (변형) | Flip Vertical | | | | | | | | | | =edit.transform.flipVertical= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새로 만들기 | New… | =s-n= | =C-n= | | | | | | | | =file.new= |
+| 열기 | Open… | =s-o= | =C-o= | | =C-x C-f= | | | | | | =ui.open= |
+| 저장 | Save | =s-s= | =C-s= | | =C-x C-s= | | | | | | =ui.save= |
+| 다른 이름으로 저장 | Save As… | =s-S= | =<f12>= | | =C-x C-w= | | | | | | =ui.save-as= |
+| 인쇄 | Print… | =s-p= | =C-p= | | | | | | | | =ui.print= |
+| 인쇄 미리 보기 | Print Preview | | | | | | | | | | =ui.print-preview= |
+| 문서 정보 | Document Info | | | | =i= | | | motion: =g i= | | | =ui.document-info= |
+| 파일 정보 | File Info… | =M-s-I= | =C-M-S-i= | | | | | | | | =file.fileInfo= |
+| 되돌리기 | Revert | | | | =C-x x g= | | | | | | =file.revert= |
+| 닫기 | Close | =s-w= | =C-w= | | | | | | | | =file.close= |
+| 사본 저장 | Save a Copy… | =M-s-s= | =C-M-s= | | | | | | | | =file.saveACopy= |
+| 다른 형식으로 열기 | Open As… | =M-s-O= | =C-M-S-o= | | | | | | | | =file.openAs= |
+| 포함 가져오기 | Place Embedded… | | | | | | | | | | =file.placeEmbedded= |
+| 연결 가져오기 | Place Linked… | | | | | | | | | | =file.placeLinked= |
+| 이 이미지를 사진 편집 모드로 열기 | Open this image for editing | | | | | | | | | | =ui.edit-in-photo-mode= |
+
+** File › Automate
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 이미지 맞추기 | Fit Image… | | | | | | | | | | =file.automate.fitImage= |
+
+** File › Export
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 내보내기 | Export a copy… | | | | =C-c C-x= | | | | | | =ui.export= |
+| 레이어를 파일로 내보내기 | Layers to Files… | | | | | | | | | | =file.export.layersToFiles= |
+| 레이어 구성을 파일로 내보내기 | Layer Comps to Files… | | | | | | | | | | =file.export.layerCompsToFiles= |
+| 빠른 내보내기 | Quick Export | | | | | | | | | | =file.export.quickExport= |
+
+** File › Scripts
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 모든 레이어 효과 병합 | Flatten All Layer Effects | | | | | | | | | | =file.scripts.flattenAllLayerEffects= |
+| 모든 마스크 병합 | Flatten All Masks | | | | | | | | | | =file.scripts.flattenAllMasks= |
+| 빈 레이어 모두 삭제 | Delete All Empty Layers | | | | | | | | | | =file.scripts.deleteAllEmptyLayers= |
+
+** Filter
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 마지막 필터 | Last Filter | =M-s-f= | =C-M-f= | | | | | | | | =filter.lastFilter= |
+
+** Filter › Blur
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 가우시안 흐림 효과 | Gaussian Blur… | | | | | | | | | ✓ | =filter.blur.gaussianBlur= |
+| 상자 흐림 효과 | Box Blur… | | | | | | | | | | =filter.blur.boxBlur= |
+| 동작 흐림 효과 | Motion Blur… | | | | | | | | | | =filter.blur.motionBlur= |
+| 방사 흐림 효과 | Radial Blur… | | | | | | | | | | =filter.blur.radialBlur= |
+| 표면 흐림 효과 | Surface Blur… | | | | | | | | | | =filter.blur.surfaceBlur= |
+| 흐림 효과 | Blur | | | | | | | | | | =filter.blur.blur= |
+| 더 흐리게 | Blur More | | | | | | | | | | =filter.blur.blurMore= |
+| 평균 | Average | | | | | | | | | | =filter.blur.average= |
+
+** Filter › Distort
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 돌리기 | Twirl… | | | | | | | | | | =filter.distort.twirl= |
+| 오목 렌즈 | Pinch… | | | | | | | | | | =filter.distort.pinch= |
+| 구형화 | Spherize… | | | | | | | | | | =filter.distort.spherize= |
+| 파형 | Wave… | | | | | | | | | | =filter.distort.wave= |
+| 물결 | Ripple… | | | | | | | | | | =filter.distort.ripple= |
+
+** Filter › Noise
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 노이즈 추가 | Add Noise… | | | | | | | | | | =filter.noise.addNoise= |
+| 노이즈 감소 | Reduce Noise… | | | | | | | | | | =filter.noise.reduceNoise= |
+| 중간값 | Median… | | | | | | | | | | =filter.noise.median= |
+| 먼지 제거 | Despeckle | | | | | | | | | | =filter.noise.despeckle= |
+| 먼지와 스크래치 | Dust & Scratches… | | | | | | | | | | =filter.noise.dustAndScratches= |
+
+** Filter › Other
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 하이 패스 | High Pass… | | | | | | | | | | =filter.other.highPass= |
+| 오프셋 | Offset… | | | | | | | | | | =filter.other.offset= |
+
+** Filter › Pixelate
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 모자이크 | Mosaic… | | | | | | | | | | =filter.pixelate.mosaic= |
+| 수정화 | Crystallize… | | | | | | | | | | =filter.pixelate.crystallize= |
+| 점묘화 | Pointillize… | | | | | | | | | | =filter.pixelate.pointillize= |
+
+** Filter › Render
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 구름 효과 | Clouds | | | | | | | | | | =filter.render.clouds= |
+| 구름 효과 2 | Difference Clouds | | | | | | | | | | =filter.render.differenceClouds= |
+
+** Filter › Sharpen
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 언샵 마스크 | Unsharp Mask… | | | | | | | | | ✓ | =filter.sharpen.unsharpMask= |
+| 스마트 샤픈 | Smart Sharpen… | | | | | | | | | | =filter.sharpen.smartSharpen= |
+| 선명하게 | Sharpen | | | | | | | | | | =filter.sharpen.sharpen= |
+| 더 선명하게 | Sharpen More | | | | | | | | | | =filter.sharpen.sharpenMore= |
+| 가장자리 선명하게 | Sharpen Edges | | | | | | | | | | =filter.sharpen.sharpenEdges= |
+
+** Filter › Stylize
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 엠보스 | Emboss… | | | | | | | | | | =filter.stylize.emboss= |
+| 가장자리 찾기 | Find Edges | | | | | | | | | | =filter.stylize.findEdges= |
+| 태양광 효과 | Solarize | | | | | | | | | | =filter.stylize.solarize= |
+| 유화 | Oil Paint… | | | | | | | | | | =filter.stylize.oilPaint= |
+
+** Image
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 이미지 크기 | Image Size… | =M-s-i= | =C-M-i= | | | | | | | | =image.imageSize= |
+| 캔버스 크기 | Canvas Size… | =M-s-c= | =C-M-c= | | | | | | | | =image.canvasSize= |
+| 자르기 | Crop | | | | =C-c C-k= | | | | selection | ✓ | =image.crop= |
+| 트림 | Trim… | | | | | | | | | | =image.trim= |
+| 자동 톤 | Auto Tone | =s-L= | =C-S-l= | | | | | | | ✓ | =image.autoTone= |
+| 자동 대비 | Auto Contrast | =M-s-L= | =C-M-S-l= | | | | | | | | =image.autoContrast= |
+| 자동 색상 | Auto Color | =s-B= | =C-S-b= | | | | | | | | =image.autoColor= |
+| 자르기 적용 | Apply crop | | | | =RET= | | | | | | =ui.apply-crop= |
+
+** Image › Adjustments
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 명도/대비 | Brightness/Contrast… | | | | | | | | | ✓ | =image.adjustments.brightnessContrast= |
+| 레벨 | Levels… | =s-l= | =C-l= | | | | | | | ✓ | =image.adjustments.levels= |
+| 곡선 | Curves… | =s-m= | =C-m= | | | | | | | ✓ | =image.adjustments.curves= |
+| 노출 | Exposure… | | | | | | | | | | =image.adjustments.exposure= |
+| 활기 | Vibrance… | | | | | | | | | | =image.adjustments.vibrance= |
+| 색조/채도 | Hue/Saturation… | =s-u= | =C-u= | | | | | | | ✓ | =image.adjustments.hueSaturation= |
+| 색상 균형 | Color Balance… | =s-b= | =C-b= | | | | | | | | =image.adjustments.colorBalance= |
+| 흑백 | Black & White… | =M-s-B= | =C-M-S-b= | | | | | | | | =image.adjustments.blackWhite= |
+| 포토 필터 | Photo Filter… | | | | | | | | | | =image.adjustments.photoFilter= |
+| 채널 혼합 | Channel Mixer… | | | | | | | | | | =image.adjustments.channelMixer= |
+| 반전 | Invert | =s-i= | =C-i= | | | | | | | | =image.adjustments.invert= |
+| 포스터화 | Posterize… | | | | | | | | | | =image.adjustments.posterize= |
+| 한계값 | Threshold… | | | | | | | | | | =image.adjustments.threshold= |
+| 그레이디언트 맵 | Gradient Map… | | | | | | | | | | =image.adjustments.gradientMap= |
+| 선택 가능한 색상 | Selective Color… | | | | | | | | | | =image.adjustments.selectiveColor= |
+| 채도 감소 | Desaturate | =s-U= | =C-S-u= | | | | | | | | =image.adjustments.desaturate= |
+| 균등화 | Equalize | | | | | | | | | | =image.adjustments.equalize= |
+| 그림자/하이라이트 | Shadows/Highlights… | | | | | | | | | | =image.adjustments.shadowsHighlights= |
+| 색상 대체 | Replace Color… | | | | | | | | | | =image.adjustments.replaceColor= |
+| 색상 일치 | Match Color… | | | | | | | | | | =image.adjustments.matchColor= |
+| HDR 토닝 | HDR Toning… | | | | | | | | | | =image.adjustments.hdrToning= |
+
+** Image › Analysis
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 픽셀 값 읽기 | Read Composite Pixel | | | | | | | | | | =document.pixel= |
+| 색상 표본 | Sample Color | | | | | | | | | | =document.sampleColor= |
+| 문서 점검 | Inspect Document | | | | | | | | | | =document.inspect= |
+
+** Image › Image Rotation
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 90도 시계 방향 회전 | 90° Clockwise | | | | =C-c >= | | | | | | =image.imageRotation.90cw= |
+| 90도 반시계 방향 회전 | 90° Counter Clockwise | | | | =C-c <= | | | | | | =image.imageRotation.90ccw= |
+| 180도 회전 | 180° | | | | | | | | | | =image.imageRotation.180= |
+| 캔버스 가로로 뒤집기 | Flip Canvas Horizontal | | | | | | | | | | =image.imageRotation.flipCanvasHorizontal= |
+| 캔버스 세로로 뒤집기 | Flip Canvas Vertical | | | | | | | | | | =image.imageRotation.flipCanvasVertical= |
+| 임의 회전 | Arbitrary… | | | | | | | | | | =image.rotation.arbitrary= |
+
+** Image › Mode
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| RGB 색상 | RGB Color | | | | | | | | | | =image.mode.rgb= |
+| 회색조 | Grayscale | | | | | | | | | | =image.mode.grayscale= |
+| CMYK 색상 | CMYK Color | | | | | | | | | | =image.mode.cmyk= |
+| Lab 색상 | Lab Color | | | | | | | | | | =image.mode.lab= |
+| 8bit/채널 | 8 Bits/Channel | | | | | | | | | | =image.mode.bits8= |
+| 16bit/채널 | 16 Bits/Channel | | | | | | | | | | =image.mode.bits16= |
+| 32bit/채널 | 32 Bits/Channel | | | | | | | | | | =image.mode.bits32= |
+
+** Layer
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이어 복제 | Duplicate Layer… | | | | | | | | layer-row | | =layer.duplicate= |
+| 레이어 삭제 | Delete Layer | | | | =C-c C-d= | | | | layer-row | | =layer.delete= |
+| 레이어 이름 바꾸기 | Rename Layer | | | | =C-c C-r= | | | | layer-row | | =layer.renameLayer= |
+| 레이어 속성 | Layer Properties | | | | | | | | layer-row | | =layer.setProps= |
+| 레이어 선택 | Select Layer | | | | | | | | layer-row | | =layer.select= |
+| 위쪽 레이어 선택 | Select Layer Above | | | | | | | | | | =layer.selectAbove= |
+| 아래쪽 레이어 선택 | Select Layer Below | | | | | | | | | | =layer.selectBelow= |
+| 맨 위 레이어 선택 | Select Top Layer | | | | | | | | | | =layer.selectTop= |
+| 맨 아래 레이어 선택 | Select Bottom Layer | | | | | | | | | | =layer.selectBottom= |
+| 레이어 숨기기 | Hide Layers | =s-,= | =C-,= | | | | | | layer-row | | =layer.hideLayers= |
+| 레이어 표시 | Show Layers | | | | | | | | layer-row | | =layer.showLayers= |
+| 이 레이어만 표시 | Show Only This Layer | | | | | | | | layer-row | | =layer.showOnly= |
+| 레이어 그룹화 | Group Layers | =s-g= | =C-g= | | | | | | layer-row | | =layer.groupLayers= |
+| 레이어 그룹 해제 | Ungroup Layers | =s-G= | =C-S-g= | | | | | | layer-row | | =layer.ungroupLayers= |
+| 아래 레이어와 병합 | Merge Down | | | | | | | | layer-row | | =layer.mergeDown= |
+| 레이어 병합 | Merge Layers | =s-e= | =C-e= | | | | | | layer-row | | =layer.mergeLayers= |
+| 보이는 레이어 병합 | Merge Visible | =s-E= | =C-S-e= | | | | | | | | =layer.mergeVisible= |
+| 이미지 병합 | Flatten Image | | | | | | | | | | =layer.flattenImage= |
+| 보이는 레이어를 새 레이어로 병합 | Stamp Visible | =M-s-E= | =C-M-S-e= | | | | | | | | =layer.stampVisible= |
+| 레이어 잠그기 | Lock Layers… | =s-/= | =C-/= | | | | | | layer-row | | =layer.lockLayers= |
+| 레이어 색상 라벨 | Layer Color | | | | | | | | layer-row | | =layer.setLabelColor= |
+| 클리핑 마스크 만들기 | Create Clipping Mask | =M-s-g= | =C-M-g= | | | | | | layer-row | | =layer.createClippingMask= |
+| 클리핑 마스크 해제 | Release Clipping Mask | | | | | | | | layer-row | | =layer.releaseClippingMask= |
+| 레이어 이동 | Move Layer | | | | | | | | | | =layer.translate= |
+| 배경 제거 | Remove Background | | | | | | | | | | =layer.removeBackground= |
+
+** Layer › Align
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 왼쪽 가장자리 정렬 | Left Edges | | | | | | | | | | =layer.align.leftEdges= |
+| 가로 가운데 정렬 | Horizontal Centers | | | | | | | | | | =layer.align.horizontalCenters= |
+| 오른쪽 가장자리 정렬 | Right Edges | | | | | | | | | | =layer.align.rightEdges= |
+| 위쪽 가장자리 정렬 | Top Edges | | | | | | | | | | =layer.align.topEdges= |
+| 세로 가운데 정렬 | Vertical Centers | | | | | | | | | | =layer.align.verticalCenters= |
+| 아래쪽 가장자리 정렬 | Bottom Edges | | | | | | | | | | =layer.align.bottomEdges= |
+
+** Layer › Arrange
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이어 이동 (순서) | Reorder Layer | | | | | | | | | | =layer.moveTo= |
+| 맨 앞으로 가져오기 | Bring to Front | =S-s-]= | =C-S-]= | | | | | | layer-row | | =layer.arrange.bringToFront= |
+| 앞으로 가져오기 | Bring Forward | =s-]= | =C-]= | | | | | | layer-row | | =layer.arrange.bringForward= |
+| 뒤로 보내기 | Send Backward | =s-[= | =C-[= | | | | | | layer-row | | =layer.arrange.sendBackward= |
+| 맨 뒤로 보내기 | Send to Back | =S-s-[= | =C-S-[= | | | | | | layer-row | | =layer.arrange.sendToBack= |
+| 레이어 순서 반전 | Reverse | | | | | | | | | | =layer.arrange.reverse= |
+
+** Layer › Layer Mask
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이어 마스크: 모두 나타내기 | Reveal All | | | | | | | | layer-row | | =layer.layerMask.revealAll= |
+| 레이어 마스크: 모두 가리기 | Hide All | | | | | | | | layer-row | | =layer.layerMask.hideAll= |
+| 레이어 마스크: 선택 영역 나타내기 | Reveal Selection | | | | | | | | selection | | =layer.layerMask.revealSelection= |
+| 레이어 마스크: 선택 영역 가리기 | Hide Selection | | | | | | | | selection | | =layer.layerMask.hideSelection= |
+| 레이어 마스크 삭제 | Delete | | | | | | | | layer-row | | =layer.layerMask.delete= |
+| 레이어 마스크 적용 | Apply | | | | | | | | layer-row | | =layer.layerMask.apply= |
+
+** Layer › Layer Style
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 드롭 섀도 | Drop Shadow… | | | | | | | | layer-row | | =layer.layerStyle.dropShadow= |
+| 내부 섀도 | Inner Shadow… | | | | | | | | layer-row | | =layer.layerStyle.innerShadow= |
+| 외부 광선 | Outer Glow… | | | | | | | | layer-row | | =layer.layerStyle.outerGlow= |
+| 내부 광선 | Inner Glow… | | | | | | | | layer-row | | =layer.layerStyle.innerGlow= |
+| 획 | Stroke… | | | | | | | | layer-row | | =layer.layerStyle.stroke= |
+| 색상 오버레이 | Color Overlay… | | | | | | | | layer-row | | =layer.layerStyle.colorOverlay= |
+| 경사와 엠보스 | Bevel & Emboss… | | | | | | | | layer-row | | =layer.layerStyle.bevelEmboss= |
+| 레이어 스타일 지우기 | Clear Layer Style | | | | | | | | layer-row | | =layer.layerStyle.clear= |
+
+** Layer › Matting
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 매팅: 가장자리 정리 | Defringe… | | | | | | | | | | =layer.matting.defringe= |
+
+** Layer › New
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 레이어 | Layer… | =s-N= | =C-S-n= | | | | | | layer-row, canvas | ✓ | =layer.new.layer= |
+| 새 그룹 | Group… | | | | | | | | layer-row | | =layer.new.group= |
+| 레이어에서 새 그룹 | Group from Layers… | | | | | | | | layer-row | | =layer.new.groupFromLayers= |
+| 복사로 새 레이어 | Layer Via Copy | =s-j= | =C-j= | | | | | | selection, layer-row | | =layer.new.layerViaCopy= |
+| 잘라내기로 새 레이어 | Layer Via Cut | =s-J= | =C-S-j= | | | | | | selection | | =layer.new.layerViaCut= |
+| 배경에서 레이어로 | Layer From Background… | | | | | | | | | | =layer.new.layerFromBackground= |
+| 레이어에서 배경으로 | Background from Layer | | | | | | | | | | =layer.new.backgroundFromLayer= |
+
+** Layer › New Adjustment Layer
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 명도/대비 조정 레이어 | Brightness/Contrast… | | | | | | | | | | =layer.newAdjustmentLayer.brightnessContrast= |
+| 레벨 조정 레이어 | Levels… | | | | | | | | | | =layer.newAdjustmentLayer.levels= |
+| 곡선 조정 레이어 | Curves… | | | | | | | | | | =layer.newAdjustmentLayer.curves= |
+| 노출 조정 레이어 | Exposure… | | | | | | | | | | =layer.newAdjustmentLayer.exposure= |
+| 활기 조정 레이어 | Vibrance… | | | | | | | | | | =layer.newAdjustmentLayer.vibrance= |
+| 색조/채도 조정 레이어 | Hue/Saturation… | | | | | | | | | | =layer.newAdjustmentLayer.hueSaturation= |
+| 색상 균형 조정 레이어 | Color Balance… | | | | | | | | | | =layer.newAdjustmentLayer.colorBalance= |
+| 흑백 조정 레이어 | Black & White… | | | | | | | | | | =layer.newAdjustmentLayer.blackWhite= |
+| 포토 필터 조정 레이어 | Photo Filter… | | | | | | | | | | =layer.newAdjustmentLayer.photoFilter= |
+| 채널 혼합 조정 레이어 | Channel Mixer… | | | | | | | | | | =layer.newAdjustmentLayer.channelMixer= |
+| 반전 조정 레이어 | Invert | | | | | | | | | | =layer.newAdjustmentLayer.invert= |
+| 포스터화 조정 레이어 | Posterize… | | | | | | | | | | =layer.newAdjustmentLayer.posterize= |
+| 한계값 조정 레이어 | Threshold… | | | | | | | | | | =layer.newAdjustmentLayer.threshold= |
+| 그레이디언트 맵 조정 레이어 | Gradient Map… | | | | | | | | | | =layer.newAdjustmentLayer.gradientMap= |
+| 선택 가능한 색상 조정 레이어 | Selective Color… | | | | | | | | | | =layer.newAdjustmentLayer.selectiveColor= |
+
+** Layer › New Fill Layer
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 단색 칠 레이어 | Solid Color… | | | | | | | | | | =layer.newFillLayer.solidColor= |
+| 그레이디언트 칠 레이어 | Gradient… | | | | | | | | | | =layer.newFillLayer.gradient= |
+
+** Layer › Rasterize
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이어 래스터화 | Layer | | | | | | | | layer-row | | =layer.rasterize.layer= |
+
+** Layer › Smart Objects
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 스마트 오브젝트로 변환 | Convert to Smart Object | | | | | | | | layer-row | | =layer.smartObjects.convertToSmartObject= |
+| 스마트 오브젝트 래스터화 | Rasterize | | | | | | | | layer-row | | =layer.smartObjects.rasterize= |
+
+** Select
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 모두 선택 | All | =s-a= | =C-a= | | =C-x h= | | | | canvas | | =select.all= |
+| 선택 해제 | Deselect | =s-d= | =C-d= | | =C-c C-j= | | | | selection | | =select.deselect= |
+| 다시 선택 | Reselect | =s-D= | =C-S-d= | | | | | | | | =select.reselect= |
+| 선택 영역 반전 | Inverse | =s-I= | =C-S-i= | | | | | | selection | | =select.inverse= |
+| 사각형 선택 | Rectangular Selection | | | | | | | | | | =select.rect= |
+| 올가미 선택 | Lasso | | | | | | | | | | =select.lasso= |
+| 마술봉 선택 | Magic Wand | | | | | | | | | | =select.magicWand= |
+| 색상 범위 | Color Range… | | | | | | | | | | =select.colorRange= |
+| 피사체 선택 | Subject | | | | | | | | | | =select.subject= |
+| 하늘 선택 | Sky | | | | | | | | | | =select.sky= |
+| 개체 선택 | Object Selection | | | | | | | | | | =select.object= |
+| 빠른 선택 | Quick Selection | | | | | | | | | | =select.quick= |
+| 브러시로 선택 | Selection Brush | | | | | | | | | | =select.brush= |
+| 선택 영역 확대 | Grow | | | | | | | | selection | | =select.grow= |
+| 유사 영역 선택 | Similar | | | | | | | | selection | | =select.similar= |
+| 모든 레이어 선택 | All Layers | =M-s-a= | =C-M-a= | | | | | | | | =select.allLayers= |
+| 레이어 선택 해제 | Deselect Layers | | | | | | | | | | =select.deselectLayers= |
+| 퀵 마스크 모드 | Edit in Quick Mask Mode | | | | | | | | | | =select.editInQuickMaskMode= |
+| 선택 영역 저장 | Save Selection… | | | | | | | | | | =select.saveSelection= |
+| 선택 영역 불러오기 | Load Selection… | | | | | | | | | | =select.loadSelection= |
+| 선택 영역 띄우기 | Float Selection | | | | | | | | selection | | =select.float= |
+| 띄운 선택 영역 놓기 | Drop Floating Selection | | | | | | | | | | =select.drop= |
+
+** Select › Modify
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 경계 (선택 영역 수정) | Border… | | | | | | | | selection | | =select.modify.border= |
+| 매끄럽게 (선택 영역 수정) | Smooth… | | | | | | | | selection | | =select.modify.smooth= |
+| 확장 (선택 영역 수정) | Expand… | | | | | | | | selection | | =select.modify.expand= |
+| 축소 (선택 영역 수정) | Contract… | | | | | | | | selection | | =select.modify.contract= |
+| 페더 (선택 영역 수정) | Feather… | =M-s-d= | =C-M-d= | | | | | | selection | | =select.modify.feather= |
+
+** Tools
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 전경색/배경색 설정 | Set Colors | | | | | | | | | | =tools.setColors= |
+| 전경색/배경색 교체 | Switch Foreground and Background Colors | | | | =x= | | | | | | =tools.swapColors= |
+| 기본 전경색/배경색 | Default Foreground and Background Colors | | | | =d= | | | | | | =tools.defaultColors= |
+| 브러시 설정 | Set Brush | | | | | | | | | | =tools.setBrush= |
+| 브러시 크기 늘리기 | Increase Brush Size | | | | =]= | | | | | | =tools.increaseBrushSize= |
+| 브러시 크기 줄이기 | Decrease Brush Size | | | | =[= | | | | | | =tools.decreaseBrushSize= |
+| 브러시 획 | Brush Stroke | | | | | | | | | | =paint.stroke= |
+| 페인트 통 | Paint Bucket | | | | | | | | | | =paint.bucket= |
+| 그레이디언트 | Gradient | | | | | | | | | | =paint.gradient= |
+| 적목 현상 제거 | Red Eye | | | | | | | | | | =paint.redEye= |
+| 연필 | Pencil | | | | | | | | | | =paint.pencil= |
+| 손 도구 (이동) | Hand tool | | | | =h= | | | | | ✓ | =ui.tool-pan= |
+| 돋보기 도구 | Zoom tool | | | | =z= | | | | | | =ui.tool-zoom= |
+| 이동 도구 | Move tool | | | | =v= | | | | | ✓ | =ui.tool-move= |
+| 사각형 선택 도구 | Rectangular marquee tool | | | | =m= | | | | | ✓ | =ui.tool-marquee= |
+| 원형 선택 도구 | Elliptical marquee tool | | | | =e= | | | | | | =ui.tool-ellipse= |
+| 올가미 도구 | Lasso tool | | | | =l= | | | | | ✓ | =ui.tool-lasso= |
+| 마술봉 도구 | Magic wand tool | | | | =w= | | | | | ✓ | =ui.tool-wand= |
+| 자르기 도구 | Crop tool | | | | =c= | | | | | ✓ | =ui.tool-crop= |
+| 브러시 도구 | Brush tool | | | | =b= | | | | | ✓ | =ui.tool-brush= |
+| 지우개 도구 | Eraser tool | | | | =E= | | | | | | =ui.tool-eraser= |
+| 페인트 통 도구 | Paint bucket tool | | | | =g= | | | | | | =ui.tool-bucket= |
+| 스포이트 도구 | Eyedropper tool | | | | =i= | | | | | ✓ | =ui.tool-eyedropper= |
+| 도구 작업 취소 | Cancel tool action | | | | =C-c C-c= | | | | | | =ui.cancel-tool= |
+| 엔진 명령 실행… | Run any engine command… | | | | =C-c C-a= | | | | | | =ui.run-command= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 아래로 스크롤 | Scroll down | | | | =j= | | | motion: =j= | | | =ui.scroll-line-down= |
+| 위로 스크롤 | Scroll up | | | | =k= | | | motion: =k= | | | =ui.scroll-line-up= |
+| 왼쪽으로 스크롤 | Scroll left | | | | =h= | | | motion: =h= | | | =ui.scroll-left= |
+| 오른쪽으로 스크롤 | Scroll right | | | | =l= | | | motion: =l= | | | =ui.scroll-right= |
+| 한 화면 아래로 | Page down | | | =<next>= | =SPC= | | | motion: =C-f= | | | =ui.scroll-down-page= |
+| 한 화면 위로 | Page up | | | =<prior>= | =DEL= | | | motion: =C-b= | | | =ui.scroll-up-page= |
+| 이미지 가운데로 | Center image | | | | =c= | | | motion: =g c= | | | =ui.center-image= |
+| 어두운 배경 전환 | Toggle dark background | | | | =C-c C-b= | | | motion: =g b= | | | =ui.toggle-dark= |
+
+** View › Rotate View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 보기 오른쪽으로 회전 | Rotate view right | =M-S-s-.= | | | =r= | | | motion: =g r= | | | =ui.rotate-view-right= |
+| 보기 왼쪽으로 회전 | Rotate view left | | | | =R= | | | motion: =g R= | | | =ui.rotate-view-left= |
+| 보기 회전 초기화 | Reset view rotation | | | | | | | | | | =ui.rotate-view-reset= |
+
+** View › Zoom
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확대 | Zoom in | =s-== | =C-== | | =+= | | | motion: =+= | canvas | ✓ | =ui.zoom-in= |
+| 축소 | Zoom out | =s--= | =C--= | | =-= | | | motion: =-= | canvas | ✓ | =ui.zoom-out= |
+| 실제 픽셀 (100%) | Actual pixels (100%) | =s-1= | =C-1= | | =1= | | | motion: =g 1= | | | =ui.zoom-reset= |
+| 확대/축소 비율 지정 | Set zoom… | | | | =Z= | | | | | | =ui.zoom-set= |
+| 화면 크기에 맞추기 | Fit on screen | =s-0= | =C-0= | | =0= | | | motion: === | | ✓ | =ui.fit-window= |
+| 너비에 맞추기 | Fit width | | | | =W= | | | motion: =g w= | | | =ui.fit-width= |
+
+** Window
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 레이어 패널 | Layers panel | | | =<f7>= | =C-c C-l= | | | motion: =g l= | | ✓ | =ui.layers-panel= |
+| 속성 창 | Properties Pane | | | | =C-c C-e= | | | motion: =g p= | | | =ui.properties-pane= |
+| 히스토그램 패널 | Histogram panel | | | | =C-c C-g= | | | motion: =g h= | | | =ui.histogram-panel= |
+| 이미지 작업 화면 배치 | Image layout | | | | =C-c C-w= | | | | | | =ui.show-layout= |
+
+* Hidden
+| id | Engine label | Reason |
+|-
+| =layer.layerMask.moveTo= | Move Layer Mask | layer operation beyond the panel commands |
+| =layer.mergeGroup= | Merge Group | layer operation beyond the panel commands |
+| =layer.setAdjustment= | Adjustment Properties | layer operation beyond the panel commands |
+| =layer.replaceAdjustment= | Replace Adjustment | layer operation beyond the panel commands |
+| =session.inspect= | Inspect Session | engine session control |
+| =document.activate= | Activate Document | document management of the desktop app |
+| =document.move= | Move Document | document management of the desktop app |
+| =command.list= | List Commands | engine command catalogue query |
+| =layer.newAdjustmentLayer.colorLookup= | Color Lookup… | layer operation beyond the panel commands |
+| =image.adjustments.colorLookup= | Color Lookup… | image operation beyond the commands offered |
+| =layer.layerStyle.gradientOverlay= | Gradient Overlay… | layer style management beyond the common effects |
+| =layer.layerStyle.patternOverlay= | Pattern Overlay… | layer style management beyond the common effects |
+| =layer.layerStyle.satin= | Satin… | layer style management beyond the common effects |
+| =layer.layerStyle.replace= | Edit Layer Style | layer style management beyond the common effects |
+| =layer.layerStyle.makeDefault= | Make Layer Style Default | layer style management beyond the common effects |
+| =layer.layerStyle.defaultFor= | Layer Style Default | layer style management beyond the common effects |
+| =layer.layerStyle.contours.list= | List User Contours | layer style management beyond the common effects |
+| =layer.layerStyle.contours.new= | New Contour… | layer style management beyond the common effects |
+| =layer.layerStyle.contours.delete= | Delete Contour | layer style management beyond the common effects |
+| =layer.layerStyle.contours.load= | Load Contours… | layer style management beyond the common effects |
+| =layer.layerStyle.contours.save= | Save Contours… | layer style management beyond the common effects |
+| =layer.list= | List Layers | layer operation beyond the panel commands |
+| =filter.distort.polarCoordinates= | Polar Coordinates… | filter beyond the common ones offered |
+| =filter.other.minimum= | Minimum… | filter beyond the common ones offered |
+| =filter.other.maximum= | Maximum… | filter beyond the common ones offered |
+| =filter.pixelate.colorHalftone= | Color Halftone… | filter beyond the common ones offered |
+| =filter.pixelate.facet= | Facet | filter beyond the common ones offered |
+| =filter.pixelate.fragment= | Fragment | filter beyond the common ones offered |
+| =filter.pixelate.mezzotint= | Mezzotint… | filter beyond the common ones offered |
+| =filter.stylize.diffuse= | Diffuse… | filter beyond the common ones offered |
+| =filter.stylize.extrude= | Extrude… | filter beyond the common ones offered |
+| =filter.stylize.tiles= | Tiles… | filter beyond the common ones offered |
+| =filter.stylize.traceContour= | Trace Contour… | filter beyond the common ones offered |
+| =filter.stylize.wind= | Wind… | filter beyond the common ones offered |
+| =filter.distort.displace= | Displace… | filter beyond the common ones offered |
+| =filter.distort.shear= | Shear… | filter beyond the common ones offered |
+| =filter.distort.zigZag= | ZigZag… | filter beyond the common ones offered |
+| =filter.render.fibers= | Fibers… | filter beyond the common ones offered |
+| =filter.render.lensFlare= | Lens Flare… | filter beyond the common ones offered |
+| =filter.render.lightingEffects= | Lighting Effects… | filter beyond the common ones offered |
+| =filter.render.relight= | Relight… | filter beyond the common ones offered |
+| =filter.blur.smartBlur= | Smart Blur… | filter beyond the common ones offered |
+| =filter.blur.lensBlur= | Lens Blur… | filter beyond the common ones offered |
+| =filter.blur.shapeBlur= | Shape Blur… | filter beyond the common ones offered |
+| =filter.blurGallery.tiltShift= | Tilt-Shift… | Blur Gallery needs on-canvas controls |
+| =filter.blurGallery.irisBlur= | Iris Blur… | Blur Gallery needs on-canvas controls |
+| =filter.blurGallery.fieldBlur= | Field Blur… | Blur Gallery needs on-canvas controls |
+| =filter.blurGallery.spinBlur= | Spin Blur… | Blur Gallery needs on-canvas controls |
+| =filter.blurGallery.pathBlur= | Path Blur… | Blur Gallery needs on-canvas controls |
+| =filter.other.custom= | Custom… | filter beyond the common ones offered |
+| =filter.other.hsbHsl= | HSB/HSL | filter beyond the common ones offered |
+| =filter.video.deInterlace= | De-Interlace… | filter beyond the common ones offered |
+| =filter.video.ntscColors= | NTSC Colors | filter beyond the common ones offered |
+| =filter.other.colorToAlpha= | Color to Alpha… | filter beyond the common ones offered |
+| =filter.filterGallery= | Filter Gallery… | filter beyond the common ones offered |
+| =filter.gallery.coloredPencil= | Colored Pencil | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.cutout= | Cutout | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.dryBrush= | Dry Brush | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.filmGrain= | Film Grain | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.fresco= | Fresco | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.neonGlow= | Neon Glow | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.paintDaubs= | Paint Daubs | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.paletteKnife= | Palette Knife | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.plasticWrap= | Plastic Wrap | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.posterEdges= | Poster Edges | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.roughPastels= | Rough Pastels | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.smudgeStick= | Smudge Stick | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.sponge= | Sponge | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.underpainting= | Underpainting | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.watercolor= | Watercolor | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.accentedEdges= | Accented Edges | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.angledStrokes= | Angled Strokes | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.crosshatch= | Crosshatch | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.darkStrokes= | Dark Strokes | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.inkOutlines= | Ink Outlines | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.spatter= | Spatter | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.sprayedStrokes= | Sprayed Strokes | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.sumiE= | Sumi-e | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.diffuseGlow= | Diffuse Glow | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.glass= | Glass | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.oceanRipple= | Ocean Ripple | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.basRelief= | Bas Relief | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.chalkCharcoal= | Chalk & Charcoal | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.charcoal= | Charcoal | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.chrome= | Chrome | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.conteCrayon= | Conté Crayon | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.graphicPen= | Graphic Pen | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.halftonePattern= | Halftone Pattern | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.notePaper= | Note Paper | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.photocopy= | Photocopy | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.plaster= | Plaster | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.reticulation= | Reticulation | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.stamp= | Stamp | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.tornEdges= | Torn Edges | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.waterPaper= | Water Paper | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.glowingEdges= | Glowing Edges | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.craquelure= | Craquelure | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.grain= | Grain | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.mosaicTiles= | Mosaic Tiles | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.patchwork= | Patchwork | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.stainedGlass= | Stained Glass | Filter Gallery effects of the desktop dialog |
+| =filter.gallery.texturizer= | Texturizer | Filter Gallery effects of the desktop dialog |
+| =gradient.fill.create= | Gradient (Live) | gradient preset management of the desktop panel |
+| =gradient.fill.set= | Edit Gradient Fill | gradient preset management of the desktop panel |
+| =gradient.fill.stop= | Edit Gradient Stop | gradient preset management of the desktop panel |
+| =gradient.fill.get= | Gradient Fill Settings | gradient preset management of the desktop panel |
+| =layer.fill.solidColor.set= | Solid Color… | layer operation beyond the panel commands |
+| =layer.fill.pattern.set= | Pattern Fill… | layer operation beyond the panel commands |
+| =type.create= | New Type Layer | text layers need a text editing surface that photo mode does not provide |
+| =type.edit= | Edit Type | text layers need a text editing surface that photo mode does not provide |
+| =type.setStyle= | Set Type Style | text layers need a text editing surface that photo mode does not provide |
+| =type.rasterize= | Rasterize Type | text layers need a text editing surface that photo mode does not provide |
+| =type.info= | Type Layer Info | text layers need a text editing surface that photo mode does not provide |
+| =type.fonts= | List Fonts | text layers need a text editing surface that photo mode does not provide |
+| =type.increaseSize= | Increase Type Size | text layers need a text editing surface that photo mode does not provide |
+| =type.decreaseSize= | Decrease Type Size | text layers need a text editing surface that photo mode does not provide |
+| =type.increaseSizeMore= | Increase Type Size by 10 | text layers need a text editing surface that photo mode does not provide |
+| =type.decreaseSizeMore= | Decrease Type Size by 10 | text layers need a text editing surface that photo mode does not provide |
+| =type.createSelection= | Type Mask | text layers need a text editing surface that photo mode does not provide |
+| =shape.create= | New Shape Layer | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.edit= | Edit Shape | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.info= | Shape Layer Info | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.rasterize= | Rasterize Shape | vector shape drawing needs pointer tools that photo mode does not provide |
+| =path.list= | List Paths | vector path editing needs pointer tools that photo mode does not provide |
+| =path.info= | Path Info | vector path editing needs pointer tools that photo mode does not provide |
+| =path.set= | Set Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.delete= | Delete Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.transform= | Free Transform Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.clippingPath.set= | Clipping Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.clippingPath.clear= | Clear Clipping Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.style.copyFill= | Copy Fill | vector path editing needs pointer tools that photo mode does not provide |
+| =path.style.copyStroke= | Copy Complete Stroke | vector path editing needs pointer tools that photo mode does not provide |
+| =path.style.pasteFill= | Paste Fill | vector path editing needs pointer tools that photo mode does not provide |
+| =path.style.pasteStroke= | Paste Complete Stroke | vector path editing needs pointer tools that photo mode does not provide |
+| =path.rename= | Rename Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.toSelection= | Make Selection from Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.addToSelection= | Add Path to Selection | vector path editing needs pointer tools that photo mode does not provide |
+| =path.subtractFromSelection= | Subtract Path from Selection | vector path editing needs pointer tools that photo mode does not provide |
+| =path.intersectWithSelection= | Intersect Path with Selection | vector path editing needs pointer tools that photo mode does not provide |
+| =path.toShape= | Make Shape from Path | vector path editing needs pointer tools that photo mode does not provide |
+| =select.toWorkPath= | Make Work Path | selection refinement beyond the commands offered |
+| =path.fill= | Fill Path | vector path editing needs pointer tools that photo mode does not provide |
+| =path.stroke= | Stroke Path | vector path editing needs pointer tools that photo mode does not provide |
+| =layer.vectorMask.add= | Add Vector Mask | vector masks need path editing |
+| =layer.vectorMask.fromPath= | Vector Mask from Current Path | vector masks need path editing |
+| =layer.vectorMask.edit= | Edit Vector Mask | vector masks need path editing |
+| =layer.vectorMask.moveTo= | Move Vector Mask | vector masks need path editing |
+| =layer.vectorMask.delete= | Delete Vector Mask | vector masks need path editing |
+| =layer.rasterize.vectorMask= | Rasterize Vector Mask | rasterising of vector content |
+| =layer.vectorMask.revealAll= | Vector Mask: Reveal All | vector masks need path editing |
+| =layer.vectorMask.hideAll= | Vector Mask: Hide All | vector masks need path editing |
+| =layer.vectorMask.currentPath= | Vector Mask: Current Path | vector masks need path editing |
+| =layer.vectorMask.enabled= | Enable Vector Mask | vector masks need path editing |
+| =layer.vectorMask.linked= | Link Vector Mask | vector masks need path editing |
+| =layer.rasterize.shape= | Rasterize Shape | rasterising of vector content |
+| =layer.combineShapes.unite= | Unite Shapes | shape layers need path editing |
+| =layer.combineShapes.subtractFrontShape= | Subtract Front Shape | shape layers need path editing |
+| =layer.combineShapes.intersectShapeAreas= | Unite Shapes at Overlap | shape layers need path editing |
+| =layer.combineShapes.excludeOverlappingShapes= | Subtract Shapes at Overlap | shape layers need path editing |
+| =layer.combineShapes.mergeShapeComponents= | Merge Shape Components | shape layers need path editing |
+| =select.convertToShape= | Convert to Shape | selection refinement beyond the commands offered |
+| =layer.vectorMask.info= | Vector Mask Info | vector masks need path editing |
+| =path.moveAnchors= | Drag Anchor Points | vector path editing needs pointer tools that photo mode does not provide |
+| =path.moveHandle= | Drag Control Point | vector path editing needs pointer tools that photo mode does not provide |
+| =path.bendSegment= | Drag Segment | vector path editing needs pointer tools that photo mode does not provide |
+| =path.convertPoint= | Convert Point | vector path editing needs pointer tools that photo mode does not provide |
+| =path.addAnchor= | Add Anchor Point | vector path editing needs pointer tools that photo mode does not provide |
+| =path.deleteAnchor= | Delete Anchor Point | vector path editing needs pointer tools that photo mode does not provide |
+| =path.deleteSegment= | Delete Segment | vector path editing needs pointer tools that photo mode does not provide |
+| =path.mergeShapeComponents= | Merge Shape Components | vector path editing needs pointer tools that photo mode does not provide |
+| =path.deleteComponents= | Delete Selection | vector path editing needs pointer tools that photo mode does not provide |
+| =path.setOperation= | Path Operation | vector path editing needs pointer tools that photo mode does not provide |
+| =path.copyComponents= | Copy | vector path editing needs pointer tools that photo mode does not provide |
+| =path.pasteComponents= | Paste | vector path editing needs pointer tools that photo mode does not provide |
+| =select.refineEdge= | Refine Edge | selection refinement beyond the commands offered |
+| =select.focusArea= | Focus Area… | selection refinement beyond the commands offered |
+| =paint.setSymmetry= | Set Painting Symmetry | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.transformSymmetry= | Transform Symmetry | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.symmetryFromPath= | Make Symmetry Path | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.symmetryDisable= | Disable Painting Symmetry | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.symmetryLastUsed= | Last Used Symmetry | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.symmetryHide= | Hide Symmetry | painting tool driven by the pointer; use the engine runner for its parameters |
+| =edit.copyMerged= | Copy Merged | edit operation beyond the commands offered |
+| =file.newFromClipboard= | New from Clipboard | file operation of the desktop app that Emacs does through its own file commands |
+| =edit.pasteSpecial.pasteInPlace= | Paste in Place | edit operation beyond the commands offered |
+| =edit.transform.again= | Again | edit operation beyond the commands offered |
+| =edit.transform.againCopy= | Transform Again on a Copy | edit operation beyond the commands offered |
+| =view.newGuide= | New Guide… | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.moveGuide= | Move Guide | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.editGuide= | Edit Guide | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.deleteGuide= | Delete Guide | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.clearGuides= | Clear Guides | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.setRulerOrigin= | Set Ruler Origin | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.resetRulerOrigin= | Reset Ruler Origin | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =layer.smartObjects.exportSvg= | Export SVG Contents | smart object management of the desktop app |
+| =layer.smartObjects.updateVectorSource= | Update Vector Contents | smart object management of the desktop app |
+| =layer.smartObjects.updateSvg= | Update SVG Contents | smart object management of the desktop app |
+| =edit.assignProfile= | Assign Profile… | edit operation beyond the commands offered |
+| =edit.convertToProfile= | Convert to Profile… | edit operation beyond the commands offered |
+| =edit.colorSettings= | Color Settings… | edit operation beyond the commands offered |
+| =color.profileMismatch= | Embedded Profile Mismatch | colour picker query of the desktop app |
+| =edit.profileInfo= | Profile Info | edit operation beyond the commands offered |
+| =view.proofSetup= | Proof Setup… | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofColors= | Proof Colors | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.gamutWarning= | Gamut Warning | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =brush.mixer.sample= | Sample Mixer Brush | brush preset management of the desktop Brushes panel |
+| =paint.mixerBrush= | Mixer Brush | painting tool driven by the pointer; use the engine runner for its parameters |
+| =brush.mixer.load= | Load Mixer Brush | brush preset management of the desktop Brushes panel |
+| =brush.mixer.clean= | Clean Mixer Brush | brush preset management of the desktop Brushes panel |
+| =brush.mixer.autoLoad= | Mixer Brush Auto-Load | brush preset management of the desktop Brushes panel |
+| =brush.mixer.autoClean= | Mixer Brush Auto-Clean | brush preset management of the desktop Brushes panel |
+| =brush.mixer.sampleAllLayers= | Mixer Brush Sample All Layers | brush preset management of the desktop Brushes panel |
+| =paint.mixerLoad= | Load Mixer Brush | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.colorReplacement= | Color Replacement Tool | painting tool driven by the pointer; use the engine runner for its parameters |
+| =brush.presets.list= | List Brush Presets | brush preset management of the desktop Brushes panel |
+| =brush.presets.save= | Save Brush Preset | brush preset management of the desktop Brushes panel |
+| =brush.presets.update= | Update Brush Preset | brush preset management of the desktop Brushes panel |
+| =brush.presets.delete= | Delete Brush Preset | brush preset management of the desktop Brushes panel |
+| =brush.presets.setCurrent= | Set Current Brush Preset | brush preset management of the desktop Brushes panel |
+| =brush.defineFromSelection= | Define Brush Preset… | brush preset management of the desktop Brushes panel |
+| =brush.get= | Get Brush | brush preset management of the desktop Brushes panel |
+| =brush.presets.rename= | Rename Brush | brush preset management of the desktop Brushes panel |
+| =brush.presets.move= | Move Brush | brush preset management of the desktop Brushes panel |
+| =brush.presets.moveGroup= | Move Brush Group | brush preset management of the desktop Brushes panel |
+| =brush.presets.renameGroup= | Rename Brush Group | brush preset management of the desktop Brushes panel |
+| =brush.presets.deleteGroup= | Delete Brush Group | brush preset management of the desktop Brushes panel |
+| =paint.magicEraser= | Magic Eraser | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.backgroundEraser= | Background Eraser | painting tool driven by the pointer; use the engine runner for its parameters |
+| =brush.presets.importAbr= | Import Brushes… | brush preset management of the desktop Brushes panel |
+| =brush.presets.importImage= | Import Brush from Image… | brush preset management of the desktop Brushes panel |
+| =gradient.presets.importGrd= | Import Gradients… | gradient preset management of the desktop panel |
+| =style.presets.importAsl= | Import Styles… | layer style preset management of the desktop panel |
+| =style.presets.exportAsl= | Export Styles… | layer style preset management of the desktop panel |
+| =actions.replace= | Replace Actions… | the Actions panel records and replays steps of the desktop app |
+| =actions.load= | Load Actions… | the Actions panel records and replays steps of the desktop app |
+| =actions.save= | Save Actions… | the Actions panel records and replays steps of the desktop app |
+| =actions.stopMessage= | Stop | the Actions panel records and replays steps of the desktop app |
+| =actions.menuItem= | Menu Item | the Actions panel records and replays steps of the desktop app |
+| =actions.photoshopStep= | Photoshop Step | the Actions panel records and replays steps of the desktop app |
+| =actions.clearAll= | Clear All Actions | the Actions panel records and replays steps of the desktop app |
+| =actions.reset= | Reset Actions… | the Actions panel records and replays steps of the desktop app |
+| =actions.undoLibrary= | Undo Actions Library Change | the Actions panel records and replays steps of the desktop app |
+| =actions.insertMenuItem= | Insert Menu Item… | the Actions panel records and replays steps of the desktop app |
+| =actions.insertPath= | Insert Path | the Actions panel records and replays steps of the desktop app |
+| =actions.allowToolRecording= | Allow Tool Recording | the Actions panel records and replays steps of the desktop app |
+| =actions.recordAgain= | Record Again | the Actions panel records and replays steps of the desktop app |
+| =actions.duplicate= | Duplicate Action | the Actions panel records and replays steps of the desktop app |
+| =actions.insert= | Insert Step | the Actions panel records and replays steps of the desktop app |
+| =actions.dialog= | Toggle Step Dialog | the Actions panel records and replays steps of the desktop app |
+| =actions.conditional= | Conditional | the Actions panel records and replays steps of the desktop app |
+| =actions.assignSet= | Move to Set | the Actions panel records and replays steps of the desktop app |
+| =actions.newSet= | New Set | the Actions panel records and replays steps of the desktop app |
+| =swatches.list= | Swatches | colour swatch management of the desktop Swatches panel |
+| =swatches.add= | New Swatch… | colour swatch management of the desktop Swatches panel |
+| =swatches.delete= | Delete Swatch | colour swatch management of the desktop Swatches panel |
+| =swatches.rename= | Rename Swatch… | colour swatch management of the desktop Swatches panel |
+| =swatches.move= | Move Swatch | colour swatch management of the desktop Swatches panel |
+| =swatches.moveGroup= | Move Swatch Group | colour swatch management of the desktop Swatches panel |
+| =swatches.newGroup= | New Swatch Group… | colour swatch management of the desktop Swatches panel |
+| =swatches.renameGroup= | Rename Swatch Group… | colour swatch management of the desktop Swatches panel |
+| =swatches.deleteGroup= | Delete Swatch Group | colour swatch management of the desktop Swatches panel |
+| =swatches.use= | Use Swatch | colour swatch management of the desktop Swatches panel |
+| =swatches.reset= | Reset Swatches | colour swatch management of the desktop Swatches panel |
+| =swatches.import= | Import Swatches… | colour swatch management of the desktop Swatches panel |
+| =swatches.export= | Export Swatches… | colour swatch management of the desktop Swatches panel |
+| =paint.cloneStamp= | Clone Stamp | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.patternStamp= | Pattern Stamp | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.healingBrush= | Healing Brush | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.spotHealing= | Spot Healing Brush | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.patch= | Patch | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.contentAwareMove= | Content-Aware Move | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.remove= | Remove | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.dodge= | Dodge | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.burn= | Burn | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.sponge= | Sponge | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.blur= | Blur | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.sharpen= | Sharpen | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.smudge= | Smudge | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.historyBrush= | History Brush | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.artHistoryBrush= | Art History Brush | painting tool driven by the pointer; use the engine runner for its parameters |
+| =paint.adjustmentBrush= | Adjustment Brush | painting tool driven by the pointer; use the engine runner for its parameters |
+| =image.duplicate= | Duplicate… | image operation beyond the commands offered |
+| =image.perspectiveCrop= | Perspective Crop | image operation beyond the commands offered |
+| =select.magneticLasso= | Magnetic Lasso | selection refinement beyond the commands offered |
+| =select.isolateLayers= | Isolate Layers | selection refinement beyond the commands offered |
+| =select.transformSelection= | Transform Selection | selection refinement beyond the commands offered |
+| =edit.pasteSpecial.pasteInto= | Paste Into | edit operation beyond the commands offered |
+| =edit.pasteSpecial.pasteOutside= | Paste Outside | edit operation beyond the commands offered |
+| =image.revealAll= | Reveal All | image operation beyond the commands offered |
+| =layer.layerStyle.copyLayerStyle= | Copy Layer Style | layer style management beyond the common effects |
+| =layer.layerStyle.pasteLayerStyle= | Paste Layer Style | layer style management beyond the common effects |
+| =layer.layerStyle.hideAllEffects= | Hide All Effects | layer style management beyond the common effects |
+| =layer.layerStyle.showAllEffects= | Show All Effects | layer style management beyond the common effects |
+| =layer.layerMask.enabled= | Disable Layer Mask | layer operation beyond the panel commands |
+| =layer.layerMask.linked= | Unlink Layer Mask | layer operation beyond the panel commands |
+| =layer.rasterize.allLayers= | All Layers | rasterising of vector content |
+| =layer.rasterize.type= | Type | rasterising of vector content |
+| =layer.rasterize.fillContent= | Fill Content | rasterising of vector content |
+| =layer.rasterize.smartObject= | Smart Object | rasterising of vector content |
+| =layer.delete.hiddenLayers= | Hidden Layers | layer operation beyond the panel commands |
+| =layer.toggleLockTransparency= | Lock Transparent Pixels | layer operation beyond the panel commands |
+| =file.closeAll= | Close All | file operation of the desktop app that Emacs does through its own file commands |
+| =file.closeOthers= | Close Others | file operation of the desktop app that Emacs does through its own file commands |
+| =file.revealInFinder= | Reveal in Finder | file operation of the desktop app that Emacs does through its own file commands |
+| =file.openAsSmartObject= | Open as Smart Object… | file operation of the desktop app that Emacs does through its own file commands |
+| =file.approveMemory= | Approve High Memory PSD Import | file operation of the desktop app that Emacs does through its own file commands |
+| =file.automate.conditionalModeChange= | Conditional Mode Change… | batch automation of the desktop app |
+| =file.automate.batch= | Batch… | batch automation of the desktop app |
+| =file.scripts.imageProcessor= | Image Processor… | scripts of the desktop app |
+| =file.rawSaveImages= | Save Images | file operation of the desktop app that Emacs does through its own file commands |
+| =file.scripts.loadFilesIntoStack= | Load Files into Stack… | scripts of the desktop app |
+| =file.scripts.loadMultipleDicomFiles= | Load Multiple DICOM Files… | scripts of the desktop app |
+| =file.export.colorLookupTables= | Color Lookup Tables… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =view.newGuideLayout= | New Guide Layout… | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.newGuidesFromShape= | New Guides From Shape | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.clearCanvasGuides= | Clear Canvas Guides | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =file.exrParts= | EXR Parts Info | file operation of the desktop app that Emacs does through its own file commands |
+| =file.openExrParts= | Open EXR Parts… | file operation of the desktop app that Emacs does through its own file commands |
+| =type.antiAlias.none= | None | text layers need a text editing surface that photo mode does not provide |
+| =type.antiAlias.sharp= | Sharp | text layers need a text editing surface that photo mode does not provide |
+| =type.antiAlias.crisp= | Crisp | text layers need a text editing surface that photo mode does not provide |
+| =type.antiAlias.strong= | Strong | text layers need a text editing surface that photo mode does not provide |
+| =type.antiAlias.smooth= | Smooth | text layers need a text editing surface that photo mode does not provide |
+| =type.antiAlias.windowsLcd= | Windows LCD | text layers need a text editing surface that photo mode does not provide |
+| =type.antiAlias.windows= | Windows | text layers need a text editing surface that photo mode does not provide |
+| =type.orientation.horizontal= | Horizontal | text layers need a text editing surface that photo mode does not provide |
+| =type.orientation.vertical= | Vertical | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.standardLigatures= | Standard Ligatures | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.contextualAlternates= | Contextual Alternates | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.discretionaryLigatures= | Discretionary Ligatures | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.swash= | Swash | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.oldstyle= | Oldstyle | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticAlternates= | Stylistic Alternates | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.titlingAlternates= | Titling Alternates | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.ornaments= | Ornaments | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.ordinals= | Ordinals | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.fractions= | Fractions | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.default= | Default | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.lining= | Lining | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.oldstyle= | Oldstyle | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.proportional= | Proportional | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.tabular= | Tabular | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.proportionalLining= | Proportional Lining | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.tabularLining= | Tabular Lining | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.proportionalOldstyle= | Proportional Oldstyle | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.numerals.tabularOldstyle= | Tabular Oldstyle | text layers need a text editing surface that photo mode does not provide |
+| =type.createWorkPath= | Create Work Path | text layers need a text editing surface that photo mode does not provide |
+| =type.convertToShape= | Convert to Shape | text layers need a text editing surface that photo mode does not provide |
+| =type.rasterizeTypeLayer= | Rasterize Type Layer | text layers need a text editing surface that photo mode does not provide |
+| =type.convertToParagraphText= | Convert to Paragraph Text | text layers need a text editing surface that photo mode does not provide |
+| =type.convertToPointText= | Convert to Point Text | text layers need a text editing surface that photo mode does not provide |
+| =type.warpText= | Warp Text… | text layers need a text editing surface that photo mode does not provide |
+| =type.attachToPath= | Type on a Path | text layers need a text editing surface that photo mode does not provide |
+| =type.setPathPlacement= | Set Path Placement | text layers need a text editing surface that photo mode does not provide |
+| =type.detachFromPath= | Release Type from Path | text layers need a text editing surface that photo mode does not provide |
+| =type.updateAllTextLayers= | Update All Text Layers | text layers need a text editing surface that photo mode does not provide |
+| =type.replaceAllMissingFonts= | Replace All Missing Fonts | text layers need a text editing surface that photo mode does not provide |
+| =type.resolveMissingFonts= | Resolve Missing Fonts… | text layers need a text editing surface that photo mode does not provide |
+| =type.pasteLoremIpsum= | Paste Lorem Ipsum | text layers need a text editing surface that photo mode does not provide |
+| =type.saveDefaultTypeStyles= | Save Default Type Styles | text layers need a text editing surface that photo mode does not provide |
+| =type.loadDefaultTypeStyles= | Load Default Type Styles | text layers need a text editing surface that photo mode does not provide |
+| =type.resetCharacter= | Reset Character | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set1= | Set 1 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set2= | Set 2 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set3= | Set 3 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set4= | Set 4 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set5= | Set 5 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set6= | Set 6 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set7= | Set 7 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set8= | Set 8 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set9= | Set 9 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set10= | Set 10 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set11= | Set 11 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set12= | Set 12 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set13= | Set 13 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set14= | Set 14 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set15= | Set 15 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set16= | Set 16 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set17= | Set 17 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set18= | Set 18 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set19= | Set 19 | text layers need a text editing surface that photo mode does not provide |
+| =type.openType.stylisticSets.set20= | Set 20 | text layers need a text editing surface that photo mode does not provide |
+| =type.fillPath= | Area Type | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.new= | New Character Style | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.duplicate= | Duplicate Style | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.delete= | Delete Style | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.rename= | Rename Style | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.set= | Character Style Options | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.apply= | Apply Character Style | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.redefine= | Redefine Character Style | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.clearOverride= | Clear Override | text layers need a text editing surface that photo mode does not provide |
+| =type.characterStyle.list= | List Character Styles | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.new= | New Paragraph Style | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.duplicate= | Duplicate Style | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.delete= | Delete Style | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.rename= | Rename Style | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.set= | Paragraph Style Options | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.apply= | Apply Paragraph Style | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.redefine= | Redefine Paragraph Style | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.clearOverride= | Clear Override | text layers need a text editing surface that photo mode does not provide |
+| =type.paragraphStyle.list= | List Paragraph Styles | text layers need a text editing surface that photo mode does not provide |
+| =edit.checkSpelling= | Check Spelling… | edit operation beyond the commands offered |
+| =type.insertText= | Insert Glyph | text layers need a text editing surface that photo mode does not provide |
+| =type.hitTest= | Hit-Test Type | text layers need a text editing surface that photo mode does not provide |
+| =type.caret= | Type Caret | text layers need a text editing surface that photo mode does not provide |
+| =type.navigate= | Navigate Type | text layers need a text editing surface that photo mode does not provide |
+| =filter.convertForSmartFilters= | Convert for Smart Filters | filter beyond the common ones offered |
+| =layer.smartObjects.newSmartObjectViaCopy= | New Smart Object via Copy | smart object management of the desktop app |
+| =layer.smartObjects.editContents= | Edit Contents | smart object management of the desktop app |
+| =layer.smartObjects.resetTransform= | Reset Transform | smart object management of the desktop app |
+| =layer.smartObjects.saveContents= | Save Contents | smart object management of the desktop app |
+| =layer.smartObjects.replaceContents= | Replace Contents… | smart object management of the desktop app |
+| =layer.smartObjects.exportContents= | Export Contents… | smart object management of the desktop app |
+| =layer.smartObjects.relinkToFile= | Relink to File… | smart object management of the desktop app |
+| =layer.smartObjects.updateModifiedContent= | Update Modified Content | smart object management of the desktop app |
+| =layer.smartObjects.updateChanged= | Update Changed Linked Content | smart object management of the desktop app |
+| =layer.smartObjects.updateAllModifiedContent= | Update All Modified Content | smart object management of the desktop app |
+| =layer.smartObjects.convertToLayers= | Convert to Layers | smart object management of the desktop app |
+| =layer.smartObjects.convertToEmbedded= | Embed Linked | smart object management of the desktop app |
+| =layer.smartObjects.embedAllLinked= | Embed All Linked | smart object management of the desktop app |
+| =layer.smartObjects.convertToLinked= | Convert to Linked… | smart object management of the desktop app |
+| =layer.smartFilter.disableSmartFilters= | Disable Smart Filters | smart filter management of the desktop app |
+| =layer.smartFilter.deleteFilterMask= | Delete Filter Mask | smart filter management of the desktop app |
+| =layer.smartFilter.disableFilterMask= | Disable Filter Mask | smart filter management of the desktop app |
+| =layer.smartFilter.blendingOptions= | Blending Options… | smart filter management of the desktop app |
+| =layer.smartFilter.clearSmartFilters= | Clear Smart Filters | smart filter management of the desktop app |
+| =layer.smartFilter.setVisible= | Show/Hide Smart Filter | smart filter management of the desktop app |
+| =layer.smartFilter.setParams= | Edit Smart Filter | smart filter management of the desktop app |
+| =layer.smartFilter.delete= | Delete Smart Filter | smart filter management of the desktop app |
+| =layer.smartFilter.move= | Move Smart Filter | smart filter management of the desktop app |
+| =layer.smartFilter.transfer= | Move or Copy Smart Filters | smart filter management of the desktop app |
+| =select.findLayers= | Find Layers | selection refinement beyond the commands offered |
+| =layer.selectLinkedLayers= | Select Linked Layers | layer operation beyond the panel commands |
+| =layer.distribute.topEdges= | Top Edges | distributing needs several selected layers; use the engine runner |
+| =layer.distribute.verticalCenters= | Vertical Centers | distributing needs several selected layers; use the engine runner |
+| =layer.distribute.bottomEdges= | Bottom Edges | distributing needs several selected layers; use the engine runner |
+| =layer.distribute.leftEdges= | Left Edges | distributing needs several selected layers; use the engine runner |
+| =layer.distribute.horizontalCenters= | Horizontal Centers | distributing needs several selected layers; use the engine runner |
+| =layer.distribute.rightEdges= | Right Edges | distributing needs several selected layers; use the engine runner |
+| =layer.distribute.horizontally= | Horizontally | distributing needs several selected layers; use the engine runner |
+| =layer.distribute.vertically= | Vertically | distributing needs several selected layers; use the engine runner |
+| =layer.linkLayers= | Link Layers | layer operation beyond the panel commands |
+| =layer.copyToDocument= | Copy Layers to Document | layer operation beyond the panel commands |
+| =prefs.get= | Get Preferences | preferences of the desktop app |
+| =prefs.set= | Set Preferences | preferences of the desktop app |
+| =prefs.reset= | Reset Preferences | preferences of the desktop app |
+| =prefs.resetWarningDialogs= | Reset All Warning Dialogs | preferences of the desktop app |
+| =edit.preferences.general= | General… | preferences of the desktop app |
+| =edit.preferences.interface= | Interface… | preferences of the desktop app |
+| =edit.preferences.workspace= | Workspace… | preferences of the desktop app |
+| =edit.preferences.tools= | Tools… | preferences of the desktop app |
+| =edit.preferences.historyLog= | History Log… | preferences of the desktop app |
+| =edit.preferences.fileHandling= | File Handling… | preferences of the desktop app |
+| =edit.preferences.export= | Export… | preferences of the desktop app |
+| =edit.preferences.performance= | Performance… | preferences of the desktop app |
+| =edit.preferences.scratchDisks= | Scratch Disks… | preferences of the desktop app |
+| =edit.preferences.cursors= | Cursors… | preferences of the desktop app |
+| =edit.preferences.transparencyAndGamut= | Transparency & Gamut… | preferences of the desktop app |
+| =edit.preferences.unitsAndRulers= | Units & Rulers… | preferences of the desktop app |
+| =edit.preferences.guidesGridAndSlices= | Guides, Grid & Slices… | preferences of the desktop app |
+| =edit.preferences.plugIns= | Plugins… | preferences of the desktop app |
+| =edit.preferences.type= | Type… | preferences of the desktop app |
+| =edit.preferences.enhancedControls= | Enhanced Controls… | preferences of the desktop app |
+| =edit.preferences.rawDefaults= | RAW Defaults… | preferences of the desktop app |
+| =edit.preferences.integrations= | Integrations… | preferences of the desktop app |
+| =edit.keyboardShortcuts= | Keyboard Shortcuts… | edit operation beyond the commands offered |
+| =edit.menus= | Menus… | edit operation beyond the commands offered |
+| =edit.customizeSaveFormats= | Customize Save Dialog File Formats… | edit operation beyond the commands offered |
+| =edit.toolbar= | Toolbar… | edit operation beyond the commands offered |
+| =edit.purge.undo= | Undo | edit operation beyond the commands offered |
+| =edit.purge.clipboard= | Clipboard | edit operation beyond the commands offered |
+| =edit.purge.histories= | Histories | edit operation beyond the commands offered |
+| =edit.purge.videoCache= | Video Cache | edit operation beyond the commands offered |
+| =edit.purge.all= | All | edit operation beyond the commands offered |
+| =edit.defineBrushPreset= | Define Brush Preset… | edit operation beyond the commands offered |
+| =edit.defineCustomShape= | Define Custom Shape… | edit operation beyond the commands offered |
+| =edit.findAndReplaceText= | Find and Replace Text… | edit operation beyond the commands offered |
+| =edit.presets.presetManager= | Preset Manager… | preset manager of the desktop app |
+| =edit.presets.exportImportPresets= | Export/Import Presets… | preset manager of the desktop app |
+| =edit.fillForegroundPreserve= | Fill with Foreground Color, Preserve Transparency | edit operation beyond the commands offered |
+| =edit.fillBackgroundPreserve= | Fill with Background Color, Preserve Transparency | edit operation beyond the commands offered |
+| =edit.fillHistory= | Fill from History | edit operation beyond the commands offered |
+| =image.detectFaces= | Detect Faces | image operation beyond the commands offered |
+| =view.colorSamplers.add= | Add Color Sampler | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.colorSamplers.move= | Move Color Sampler | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.colorSamplers.delete= | Delete Color Sampler | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.colorSamplers.clear= | Clear Color Samplers | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.colorSamplers.list= | Color Samplers | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =tools.decreaseBrushHardness= | Decrease Brush Hardness | tool option of the desktop options bar |
+| =tools.increaseBrushHardness= | Increase Brush Hardness | tool option of the desktop options bar |
+| =tools.previousBrush= | Previous Brush | tool option of the desktop options bar |
+| =tools.nextBrush= | Next Brush | tool option of the desktop options bar |
+| =tools.firstBrush= | First Brush | tool option of the desktop options bar |
+| =tools.lastBrush= | Last Brush | tool option of the desktop options bar |
+| =tools.rotateBrush= | Rotate Brush Tip | tool option of the desktop options bar |
+| =layer.stampDown= | Stamp Down | layer operation beyond the panel commands |
+| =edit.autoAlignLayers= | Auto-Align Layers… | edit operation beyond the commands offered |
+| =edit.autoBlendLayers= | Auto-Blend Layers… | edit operation beyond the commands offered |
+| =file.automate.photomerge= | Photomerge… | batch automation of the desktop app |
+| =file.automate.mergeToHdrPro= | Merge to HDR Pro… | batch automation of the desktop app |
+| =file.automate.cropAndStraightenPhotos= | Crop and Straighten Photos | batch automation of the desktop app |
+| =filter.lensCorrection= | Lens Correction… | filter beyond the common ones offered |
+| =filter.adaptiveWideAngle= | Adaptive Wide Angle… | filter beyond the common ones offered |
+| =filter.cameraRaw= | RAW Develop Filter… | filter beyond the common ones offered |
+| =file.automate.lensCorrection= | Lens Correction… | batch automation of the desktop app |
+| =filter.vanishingPoint= | Vanishing Point… | filter beyond the common ones offered |
+| =image.applyImage= | Apply Image… | image operation beyond the commands offered |
+| =image.calculations= | Calculations… | image operation beyond the commands offered |
+| =channel.new= | New Channel… | the Channels panel of the desktop app |
+| =channel.newSpot= | New Spot Channel… | the Channels panel of the desktop app |
+| =channel.duplicate= | Duplicate Channel… | the Channels panel of the desktop app |
+| =channel.delete= | Delete Channel | the Channels panel of the desktop app |
+| =channel.rename= | Rename Channel | the Channels panel of the desktop app |
+| =channel.move= | Reorder Channel | the Channels panel of the desktop app |
+| =channel.target= | Target Channel | the Channels panel of the desktop app |
+| =channel.setVisible= | Channel Visibility | the Channels panel of the desktop app |
+| =channel.options= | Channel Options… | the Channels panel of the desktop app |
+| =channel.mergeSpot= | Merge Spot Channel | the Channels panel of the desktop app |
+| =channel.split= | Split Channels | the Channels panel of the desktop app |
+| =channel.merge= | Merge Channels… | the Channels panel of the desktop app |
+| =channel.list= | Channels | the Channels panel of the desktop app |
+| =channel.target.composite= | Target Composite Channel | the Channels panel of the desktop app |
+| =channel.target.layerMask= | Target Layer Mask | the Channels panel of the desktop app |
+| =select.loadLuminosity= | Load Luminosity | selection refinement beyond the commands offered |
+| =channel.target.slot3= | Target Channel 3 | the Channels panel of the desktop app |
+| =channel.target.slot4= | Target Channel 4 | the Channels panel of the desktop app |
+| =channel.target.slot5= | Target Channel 5 | the Channels panel of the desktop app |
+| =channel.target.slot6= | Target Channel 6 | the Channels panel of the desktop app |
+| =channel.target.slot7= | Target Channel 7 | the Channels panel of the desktop app |
+| =channel.target.slot8= | Target Channel 8 | the Channels panel of the desktop app |
+| =channel.target.slot9= | Target Channel 9 | the Channels panel of the desktop app |
+| =channel.target.slot10= | Target Channel 10 | the Channels panel of the desktop app |
+| =channel.target.slot11= | Target Channel 11 | the Channels panel of the desktop app |
+| =channel.load.slot3= | Load Channel 3 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot4= | Load Channel 4 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot5= | Load Channel 5 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot6= | Load Channel 6 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot7= | Load Channel 7 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot8= | Load Channel 8 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot9= | Load Channel 9 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot10= | Load Channel 10 as Selection | the Channels panel of the desktop app |
+| =channel.load.slot11= | Load Channel 11 as Selection | the Channels panel of the desktop app |
+| =image.adjustments.blackWhite.auto= | Black & White Auto | image operation beyond the commands offered |
+| =image.adjustments.colorLookup.list= | List Color Lookup Looks | image operation beyond the commands offered |
+| =layer.layerMask.fromTransparency= | From Transparency | layer operation beyond the panel commands |
+| =layer.maskAllObjects= | Mask All Objects | layer operation beyond the panel commands |
+| =layer.matting.removeBlackMatte= | Remove Black Matte | matting of the desktop app |
+| =layer.matting.removeWhiteMatte= | Remove White Matte | matting of the desktop app |
+| =layer.matting.colorDecontaminate= | Color Decontaminate… | matting of the desktop app |
+| =layer.smartObjects.stackMode.entropy= | Entropy | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.kurtosis= | Kurtosis | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.maximum= | Maximum | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.mean= | Mean | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.median= | Median | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.minimum= | Minimum | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.range= | Range | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.skewness= | Skewness | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.standardDeviation= | Standard Deviation | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.summation= | Summation | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.variance= | Variance | smart object management of the desktop app |
+| =layer.smartObjects.stackMode.none= | None | smart object management of the desktop app |
+| =layer.smartObjects.revealInFinder= | Reveal in Finder | smart object management of the desktop app |
+| =layer.layerStyle.blendingOptions= | Blending Options… | layer style management beyond the common effects |
+| =layer.layerStyle.globalLight= | Global Light… | layer style management beyond the common effects |
+| =layer.layerStyle.createLayer= | Create Layer | layer style management beyond the common effects |
+| =layer.layerStyle.scaleEffects= | Scale Effects… | layer style management beyond the common effects |
+| =layer.layerStyle.transferEffects= | Move Layer Effects | layer style management beyond the common effects |
+| =layer.layerContentOptions= | Layer Content Options… | layer operation beyond the panel commands |
+| =layer.quickExportAsPng= | Quick Export as PNG | layer operation beyond the panel commands |
+| =layer.exportAs= | Export As… | layer operation beyond the panel commands |
+| =layer.copyCSS= | Copy CSS | layer operation beyond the panel commands |
+| =layer.copySvg= | Copy SVG | layer operation beyond the panel commands |
+| =layer.copyShapeAttributes= | Copy Shape Attributes | layer operation beyond the panel commands |
+| =layer.pasteShapeAttributes= | Paste Shape Attributes | layer operation beyond the panel commands |
+| =layer.xmpMetadata= | Layer XMP Metadata | layer operation beyond the panel commands |
+| =image.mode.indexedColor= | Indexed Color… | image operation beyond the commands offered |
+| =image.mode.colorTable= | Color Table… | image operation beyond the commands offered |
+| =image.mode.bitmap= | Bitmap… | image operation beyond the commands offered |
+| =image.mode.duotone= | Duotone… | image operation beyond the commands offered |
+| =image.mode.multichannel= | Multichannel | image operation beyond the commands offered |
+| =edit.definePattern= | Define Pattern… | edit operation beyond the commands offered |
+| =pattern.list= | Patterns | pattern preset management of the desktop panel |
+| =pattern.rename= | Rename Pattern | pattern preset management of the desktop panel |
+| =pattern.delete= | Delete Pattern | pattern preset management of the desktop panel |
+| =pattern.import= | Import Patterns… | pattern preset management of the desktop panel |
+| =pattern.export= | Export Patterns… | pattern preset management of the desktop panel |
+| =layer.newFillLayer.pattern= | Pattern… | layer operation beyond the panel commands |
+| =brush.texturePattern= | Brush Texture Pattern | brush preset management of the desktop Brushes panel |
+| =edit.transform.warp= | Warp | edit operation beyond the commands offered |
+| =layer.smartObjects.warp= | Warp | smart object management of the desktop app |
+| =edit.transform.splitWarpCrosswise= | Split Warp Crosswise | edit operation beyond the commands offered |
+| =edit.transform.splitWarpHorizontally= | Split Warp Horizontally | edit operation beyond the commands offered |
+| =edit.transform.splitWarpVertically= | Split Warp Vertically | edit operation beyond the commands offered |
+| =edit.transform.removeWarpSplit= | Remove Warp Split | edit operation beyond the commands offered |
+| =edit.transform.warpGrid= | Warp Grid | edit operation beyond the commands offered |
+| =layerComp.new= | New Layer Comp… | the Layer Comps panel of the desktop app |
+| =layerComp.update= | Update Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.apply= | Apply Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.previous= | Apply Previous Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.next= | Apply Next Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.delete= | Delete Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.reorder= | Reorder Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.duplicate= | Duplicate Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.rename= | Rename Layer Comp | the Layer Comps panel of the desktop app |
+| =layerComp.setComment= | Layer Comp Comment | the Layer Comps panel of the desktop app |
+| =layerComp.setOptions= | Layer Comp Options… | the Layer Comps panel of the desktop app |
+| =layerComp.restoreLastDocumentState= | Restore Last Document State | the Layer Comps panel of the desktop app |
+| =layerComp.updateWarnings= | Layer Comp Warnings | the Layer Comps panel of the desktop app |
+| =layerComp.list= | List Layer Comps | the Layer Comps panel of the desktop app |
+| =layer.new.artboard= | Artboard… | rare new-layer variants |
+| =layer.new.artboardFromGroup= | Artboard from Group | rare new-layer variants |
+| =layer.new.artboardFromLayers= | Artboard from Layers… | rare new-layer variants |
+| =layer.artboard.set= | Edit Artboard | artboards of the desktop app |
+| =view.clearSelectedArtboardGuides= | Clear Selected Artboard Guides | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =layer.artboard.addBeside= | Add Artboard Beside | artboards of the desktop app |
+| =view.show.artboardNames= | Artboard Names | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =file.export.artboardsToFiles= | Artboards to Files… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.export.artboardsToPdf= | Artboards to PDF… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =filter.liquify= | Liquify… | filter beyond the common ones offered |
+| =edit.puppetWarp= | Puppet Warp | edit operation beyond the commands offered |
+| =layer.smartObjects.puppetWarp= | Puppet Warp | smart object management of the desktop app |
+| =edit.perspectiveWarp= | Perspective Warp | edit operation beyond the commands offered |
+| =layer.smartObjects.perspectiveWarp= | Perspective Warp | smart object management of the desktop app |
+| =image.analysis.setMeasurementScale= | Set Measurement Scale… | analysis tools of the desktop app |
+| =image.analysis.selectDataPoints= | Select Data Points… | analysis tools of the desktop app |
+| =image.analysis.recordMeasurements= | Record Measurements | analysis tools of the desktop app |
+| =image.analysis.rulerTool= | Ruler Tool | analysis tools of the desktop app |
+| =image.analysis.countTool= | Count Tool | analysis tools of the desktop app |
+| =image.analysis.placeScaleMarker= | Place Scale Marker… | analysis tools of the desktop app |
+| =image.analysis.straightenLayer= | Straighten Layer | analysis tools of the desktop app |
+| =image.analysis.info= | Analysis Info | analysis tools of the desktop app |
+| =count.add= | Add Count | the Count tool of the desktop app |
+| =count.remove= | Remove Count | the Count tool of the desktop app |
+| =count.move= | Move Count | the Count tool of the desktop app |
+| =count.clear= | Clear Count | the Count tool of the desktop app |
+| =count.newGroup= | New Count Group | the Count tool of the desktop app |
+| =count.deleteGroup= | Delete Count Group | the Count tool of the desktop app |
+| =count.setGroup= | Count Group Options | the Count tool of the desktop app |
+| =measurementLog.list= | Measurement Log | the Measurement Log panel of the desktop app |
+| =measurementLog.delete= | Delete Measurements | the Measurement Log panel of the desktop app |
+| =measurementLog.export= | Export Measurements… | the Measurement Log panel of the desktop app |
+| =notes.add= | New Note | notes of the desktop app |
+| =notes.set= | Edit Note | notes of the desktop app |
+| =notes.delete= | Delete Note | notes of the desktop app |
+| =notes.list= | Notes | notes of the desktop app |
+| =file.import.notes= | Notes… | imports of the desktop app |
+| =type.font.favorite= | Add to Favorites | text layers need a text editing surface that photo mode does not provide |
+| =type.font.library= | Font Library | text layers need a text editing surface that photo mode does not provide |
+| =history.undo= | Undo | history panel management of the desktop app |
+| =history.redo= | Redo | history panel management of the desktop app |
+| =history.deleteState= | Delete State | history panel management of the desktop app |
+| =history.newDocument= | New Document from State | history panel management of the desktop app |
+| =history.renameSnapshot= | Rename Snapshot | history panel management of the desktop app |
+| =history.deleteSnapshot= | Delete Snapshot | history panel management of the desktop app |
+| =history.options= | History Options… | history panel management of the desktop app |
+| =history.setSource= | Set History Brush Source | history panel management of the desktop app |
+| =view.proofSetup.workingCyanPlate= | Working Cyan Plate | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofSetup.workingMagentaPlate= | Working Magenta Plate | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofSetup.workingYellowPlate= | Working Yellow Plate | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofSetup.workingBlackPlate= | Working Black Plate | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofSetup.workingCmyPlate= | Working CMY Plates | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofSetup.legacyMacintoshRgb= | Legacy Macintosh RGB (Gamma 1.8) | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofSetup.colorBlindnessProtanopia= | Color Blindness - Protanopia-type | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.proofSetup.colorBlindnessDeuteranopia= | Color Blindness - Deuteranopia-type | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.thirtyTwoBitPreviewOptions= | 32-bit Preview Options… | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =gradient.presets.list= | Gradient Presets | gradient preset management of the desktop panel |
+| =gradient.presets.select= | Select Gradient | gradient preset management of the desktop panel |
+| =gradient.presets.stop= | Edit Gradient Stop | gradient preset management of the desktop panel |
+| =gradient.presets.apply= | New Gradient Fill Layer from Preset | gradient preset management of the desktop panel |
+| =gradient.presets.new= | New Gradient Preset | gradient preset management of the desktop panel |
+| =gradient.presets.edit= | Edit Gradient Presets | gradient preset management of the desktop panel |
+| =gradient.presets.reset= | Restore Default Gradients | gradient preset management of the desktop panel |
+| =pattern.presets.list= | Pattern Presets | pattern preset management of the desktop panel |
+| =pattern.presets.select= | Select Pattern | pattern preset management of the desktop panel |
+| =pattern.presets.apply= | New Pattern Fill Layer from Preset | pattern preset management of the desktop panel |
+| =pattern.presets.new= | New Pattern Preset | pattern preset management of the desktop panel |
+| =pattern.presets.edit= | Edit Pattern Presets | pattern preset management of the desktop panel |
+| =style.presets.list= | Style Presets | layer style preset management of the desktop panel |
+| =style.presets.apply= | Apply Style | layer style preset management of the desktop panel |
+| =style.presets.new= | New Style… | layer style preset management of the desktop panel |
+| =style.presets.edit= | Edit Style Presets | layer style preset management of the desktop panel |
+| =style.presets.reset= | Restore Default Styles | layer style preset management of the desktop panel |
+| =shape.presets.importCsh= | Import Shapes | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.presets.list= | Shape Presets | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.presets.place= | Place Custom Shape | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.presets.new= | New Shape Preset | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.presets.edit= | Edit Shape Presets | vector shape drawing needs pointer tools that photo mode does not provide |
+| =shape.presets.reset= | Restore Default Shapes | vector shape drawing needs pointer tools that photo mode does not provide |
+| =tool.presets.list= | Tool Presets | tool option presets of the desktop options bar |
+| =tool.presets.new= | New Tool Preset… | tool option presets of the desktop options bar |
+| =tool.presets.select= | Select Tool Preset | tool option presets of the desktop options bar |
+| =tool.presets.edit= | Edit Tool Presets | tool option presets of the desktop options bar |
+| =tool.presets.reset= | Reset Tool Presets | tool option presets of the desktop options bar |
+| =tool.presets.sortByTool= | Sort by Tool | tool option presets of the desktop options bar |
+| =tool.presets.convertAll= | Convert All to Brush Presets | tool option presets of the desktop options bar |
+| =cloneSource.list= | Clone Sources | the Clone Source panel of the desktop app |
+| =cloneSource.select= | Select Clone Source | the Clone Source panel of the desktop app |
+| =cloneSource.set= | Set Clone Source | the Clone Source panel of the desktop app |
+| =cloneSource.resetTransform= | Reset Transform | the Clone Source panel of the desktop app |
+| =cloneSource.overlay= | Clone Source Overlay | the Clone Source panel of the desktop app |
+| =document.presets.list= | List Document Presets | document management of the desktop app |
+| =document.presets.get= | Get Document Preset | document management of the desktop app |
+| =document.presets.save= | Save Document Preset | document management of the desktop app |
+| =document.presets.delete= | Delete Document Preset | document management of the desktop app |
+| =document.presets.rename= | Rename Document Preset | document management of the desktop app |
+| =document.recent.list= | List Recent Document Settings | document management of the desktop app |
+| =document.recent.add= | Add Recent Document Settings | document management of the desktop app |
+| =file.export.presets.list= | List Export Presets | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.export.presets.get= | Get Export Preset | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.export.presets.save= | Save Export Preset | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.export.presets.delete= | Delete Export Preset | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.export.presets.rename= | Rename Export Preset | export dialogs of the desktop app; Emacs exports through ui.export |
+| =filter.render.flame= | Flame… | filter beyond the common ones offered |
+| =filter.render.pictureFrame= | Picture Frame… | filter beyond the common ones offered |
+| =filter.render.tree= | Tree… | filter beyond the common ones offered |
+| =slice.new= | Slice Tool | slices belong to web export of the desktop app |
+| =slice.fromGuides= | Slices From Guides | slices belong to web export of the desktop app |
+| =slice.set= | Slice Options… | slices belong to web export of the desktop app |
+| =slice.promote= | Promote | slices belong to web export of the desktop app |
+| =slice.delete= | Delete Slice | slices belong to web export of the desktop app |
+| =slice.divide= | Divide Slice… | slices belong to web export of the desktop app |
+| =slice.list= | List Slices | slices belong to web export of the desktop app |
+| =layer.newLayerBasedSlice= | New Layer Based Slice | layer operation beyond the panel commands |
+| =view.lockSlices= | Lock Slices | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =view.clearSlices= | Clear Slices | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =file.export.saveForWebLegacy= | Save for Web (Legacy)… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.export.exportPreferences= | Export Preferences… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.export.share= | Share | export dialogs of the desktop app; Emacs exports through ui.export |
+| =file.generate.imageAssets= | Image Assets | file operation of the desktop app that Emacs does through its own file commands |
+| =file.automate.contactSheetII= | Contact Sheet II… | batch automation of the desktop app |
+| =file.automate.createDroplet= | Create Droplet… | batch automation of the desktop app |
+| =file.automate.runDroplet= | Run Droplet | batch automation of the desktop app |
+| =file.scripts.statistics= | Statistics… | scripts of the desktop app |
+| =file.scripts.browse= | Browse… | scripts of the desktop app |
+| =file.scripts.scriptEventsManager= | Script Events Manager… | scripts of the desktop app |
+| =file.print= | Print… | file operation of the desktop app that Emacs does through its own file commands |
+| =file.print.printers= | Printers | file operation of the desktop app that Emacs does through its own file commands |
+| =file.print.page= | Printer Page | file operation of the desktop app that Emacs does through its own file commands |
+| =file.printers= | Printers | file operation of the desktop app that Emacs does through its own file commands |
+| =file.printOneCopy= | Print One Copy | file operation of the desktop app that Emacs does through its own file commands |
+| =file.package= | Package… | file operation of the desktop app that Emacs does through its own file commands |
+| =file.export.pathsToIllustrator= | Paths to Illustrator… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =edit.installedProfiles= | Installed Profiles | edit operation beyond the commands offered |
+| =edit.importProfile= | Import Profile | edit operation beyond the commands offered |
+| =layer.selectInRect= | Select Layers in Marquee | layer operation beyond the panel commands |
+| =move.showPreviousLayerBoundary= | Show Previous Layer Boundary | pointer tool primitive; the Move tool maps drags to layer.translate |
+| =move.showNextLayerBoundary= | Show Next Layer Boundary | pointer tool primitive; the Move tool maps drags to layer.translate |
+| =layer.pickAt= | Auto-Select Layer | layer operation beyond the panel commands |
+| =layer.addAboveToSelection= | Add Layer Above to Selection | layer operation beyond the panel commands |
+| =layer.addBelowToSelection= | Add Layer Below to Selection | layer operation beyond the panel commands |
+| =layer.new.frame= | New Frame | rare new-layer variants |
+| =layer.new.frameFromLayers= | Frame from Layers | rare new-layer variants |
+| =layer.frame.set= | Frame Properties | frames of the desktop app |
+| =layer.frame.info= | Frame Info | frames of the desktop app |
+| =layer.frame.convert= | Convert to Frame | frames of the desktop app |
+| =layer.frame.setContent= | Replace Frame Content | frames of the desktop app |
+| =layer.frame.fit= | Fit Frame / Content | frames of the desktop app |
+| =edit.presets.migratePresets= | Migrate Presets | preset manager of the desktop app |
+| =image.trap= | Trap… | image operation beyond the commands offered |
+| =timeline.create= | Create Video Timeline | the Timeline panel of video and animation documents |
+| =timeline.delete= | Delete Timeline | the Timeline panel of video and animation documents |
+| =timeline.setFrame= | Go to Frame | the Timeline panel of video and animation documents |
+| =timeline.nextFrame= | Next Frame | the Timeline panel of video and animation documents |
+| =timeline.previousFrame= | Previous Frame | the Timeline panel of video and animation documents |
+| =timeline.setProps= | Timeline Settings | the Timeline panel of video and animation documents |
+| =timeline.info= | Timeline Info | the Timeline panel of video and animation documents |
+| =layer.videoLayers.newBlankVideoLayer= | New Blank Video Layer | video layers of the desktop app |
+| =layer.videoLayers.insertBlankFrame= | Insert Blank Frame | video layers of the desktop app |
+| =layer.videoLayers.duplicateFrame= | Duplicate Frame | video layers of the desktop app |
+| =layer.videoLayers.deleteFrame= | Delete Frame | video layers of the desktop app |
+| =layer.videoLayers.restoreFrame= | Restore Frame | video layers of the desktop app |
+| =layer.videoLayers.restoreAllFrames= | Restore All Frames | video layers of the desktop app |
+| =layer.videoLayers.showAlteredVideo= | Show Altered Video | video layers of the desktop app |
+| =layer.videoLayers.rasterize= | Rasterize | video layers of the desktop app |
+| =layer.rasterize.video= | Video | rasterising of vector content |
+| =layer.videoLayers.newVideoLayerFromFile= | New Video Layer from File… | video layers of the desktop app |
+| =layer.videoLayers.replaceFootage= | Replace Footage… | video layers of the desktop app |
+| =layer.videoLayers.interpretFootage= | Interpret Footage… | video layers of the desktop app |
+| =layer.videoLayers.reloadFrame= | Reload Frame | video layers of the desktop app |
+| =file.import.videoFramesToLayers= | Video Frames to Layers… | imports of the desktop app |
+| =file.export.renderVideo= | Render Video… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =jobs.list= | List Background Jobs | background job control of the engine host |
+| =jobs.cancel= | Cancel Background Job | background job control of the engine host |
+| =file.import.wiaSupport= | WIA Support… | imports of the desktop app |
+| =layer.rasterize.layerStyle= | Layer Style | rasterising of vector content |
+| =image.variables.define= | Define… | image operation beyond the commands offered |
+| =image.variables.dataSets= | Data Sets… | image operation beyond the commands offered |
+| =image.applyDataSet= | Apply Data Set… | image operation beyond the commands offered |
+| =file.import.variableDataSets= | Variable Data Sets… | imports of the desktop app |
+| =file.export.dataSetsAsFiles= | Data Sets as Files… | export dialogs of the desktop app; Emacs exports through ui.export |
+| =variables.list= | List Variables | data-driven graphics of the desktop app |
+| =plugin.list= | List Plug-ins | plug-in hosting of the desktop app |
+| =plugin.install= | Install Plug-in… | plug-in hosting of the desktop app |
+| =plugin.remove= | Remove Plug-in | plug-in hosting of the desktop app |
+| =plugin.reload= | Reload Plug-ins | plug-in hosting of the desktop app |
+| =plugin.run= | Run Plug-in | plug-in hosting of the desktop app |
+| =layer.setExpanded= | Expand/Collapse Group | layer operation beyond the panel commands |
+| =layer.setEffectsExpanded= | Expand/Collapse Effects | layer operation beyond the panel commands |
+| =layer.setEffectsVisible= | Show/Hide Effects | layer operation beyond the panel commands |
+| =view.layerMask= | View Layer Mask | view state of the desktop app (guides, proofs, rulers, samplers) |
+| =layer.toggleMaskOverlay= | Toggle Layer Mask Overlay | layer operation beyond the panel commands |
+| =layer.layerMask.edit= | Edit Layer Mask | layer operation beyond the panel commands |
+| =actions.setHistory= | Set Actions History | the Actions panel records and replays steps of the desktop app |
+| =actions.setPlayback= | Playback Options | the Actions panel records and replays steps of the desktop app |
+| =actions.move= | Move Action or Step | the Actions panel records and replays steps of the desktop app |
+| =actions.list= | List Actions | the Actions panel records and replays steps of the desktop app |
+| =actions.get= | Get Action | the Actions panel records and replays steps of the desktop app |
+| =actions.record= | Record Action | the Actions panel records and replays steps of the desktop app |
+| =actions.stop= | Stop Recording | the Actions panel records and replays steps of the desktop app |
+| =actions.play= | Play Action | the Actions panel records and replays steps of the desktop app |
+| =actions.delete= | Delete Action | the Actions panel records and replays steps of the desktop app |
+| =actions.toggle= | Toggle Action Steps | the Actions panel records and replays steps of the desktop app |
+| =actions.rename= | Rename Action | the Actions panel records and replays steps of the desktop app |
+| =actions.setColor= | Set Action Color | the Actions panel records and replays steps of the desktop app |
+| =curves.presets.list= | List Curve Presets | curve presets of the desktop dialog |
+| =curves.presets.save= | Save Curve Preset… | curve presets of the desktop dialog |
+| =curves.presets.load= | Load Curve Preset… | curve presets of the desktop dialog |
+| =curves.presets.delete= | Delete Current Curve Preset | curve presets of the desktop dialog |

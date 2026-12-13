@@ -37,6 +37,8 @@
 (require 'office-reader)
 
 (declare-function image-size "image.c")
+(declare-function office-reader-gesture-install-map "office-reader-gesture")
+(declare-function office-reader-gesture--arm-hold "office-reader-gesture")
 (defvar save-place-alist)
 
 ;;;; Obsolete hwp-reader variables (defined before the new ones)
@@ -1271,6 +1273,7 @@ every file it opens."
   "Use the edit or view keymap according to `buffer-read-only'."
   (let ((map (if buffer-read-only office-reader--view-map office-reader--edit-map)))
     (when map
+      (office-reader-gesture-install-map map (not buffer-read-only))
       (use-local-map map))))
 
 (defvar office-reader-read-only-hook nil
@@ -1974,7 +1977,8 @@ Format modes call `office-reader-setup' from their body."
   (add-hook 'read-only-mode-hook #'office-reader--sync-read-only nil t)
   (add-hook 'window-size-change-functions #'office-reader--window-change nil t)
   (add-hook 'window-buffer-change-functions #'office-reader--window-change nil t)
-  (add-hook 'kill-buffer-hook #'office-reader--clear-window-overlays nil t))
+  (add-hook 'kill-buffer-hook #'office-reader--clear-window-overlays nil t)
+  (add-hook 'pre-command-hook #'office-reader-gesture--arm-hold nil t))
 
 (defun office-reader-setup (format view-map edit-map)
   "Set the buffer up for FORMAT with VIEW-MAP and EDIT-MAP and load the file."
@@ -1989,4 +1993,5 @@ Format modes call `office-reader-setup' from their body."
     (office-reader--load-document)))
 
 (provide 'office-reader-core)
+(require 'office-reader-gesture)
 ;;; office-reader-core.el ends here

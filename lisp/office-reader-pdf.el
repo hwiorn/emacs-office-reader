@@ -44,6 +44,8 @@
 (declare-function office-reader-pdf-dyn-save-attachment "office-reader-pdf-dyn")
 (declare-function office-reader-pdf-dyn-save-revision "office-reader-pdf-dyn")
 (declare-function office-reader-pdf--follow-link-at "office-reader-pdf-objects")
+(declare-function office-reader-gesture-press "office-reader-gesture")
+(declare-function office-reader-gesture-tap "office-reader-gesture")
 (declare-function office-reader-pdf--content-at "office-reader-pdf-objects")
 (declare-function office-reader-pdf--content-press "office-reader-pdf-objects")
 (declare-function office-reader-pdf-apply-preferences "office-reader-pdf-objects")
@@ -1313,30 +1315,44 @@ follows it.  With the hand tool the drag pans the page."
   (office-reader--require-doc)
   (if (eq office-reader-pdf--tool 'hand)
       (office-reader-pdf--pan event)
-    (let* ((hit (office-reader-pdf--locate event))
-           (editing (office-reader-editing-p))
-           (field (and hit editing
-                       (office-reader-pdf--field-at (nth 0 hit) (nth 1 hit) (nth 2 hit))))
-           (item (and hit editing (not field)
-                      (office-reader-pdf--content-at (nth 0 hit) (nth 1 hit) (nth 2 hit)))))
-      (cond
-       (field (office-reader-pdf-fill-field (plist-get field :name)))
-       (item (office-reader-pdf--content-press hit item))
-       ((office-reader-pdf--press event nil)
-        (let ((state (office-reader-pdf--state office-reader--doc))
-              (page (car hit)))
-          (track-mouse
-            (let (ev)
-              (while (progn (setq ev (read-event)) (mouse-movement-p ev))
-                (when-let* ((point (office-reader-pdf--locate ev page)))
-                  (setf (office-reader-pdf--state-drag state)
-                        (append (office-reader-pdf--state-drag state)
-                                (list (cons (nth 1 point) (nth 2 point)))))
-                  (office-reader--apply-result
-                   (office-reader-backend-hit-test 'pdf office-reader--doc page
-                                                   (nth 1 point) (nth 2 point) t))))))
-          (when (and (not editing) (office-reader-pdf--click-p state))
-            (office-reader-pdf--follow-link-at hit))))))))
+    (pcase (office-reader-gesture-press event)
+      ('t nil)
+      ('tap (office-reader-pdf--click event))
+      (_ (office-reader-pdf--press-and-select event)))))
+
+(defun office-reader-pdf--click (event)
+  "A click at EVENT that did not drag: follow the link under it, else act on the tap."
+  (let ((hit (office-reader-pdf--locate event)))
+    (unless (and hit (office-reader-pdf--follow-link-at hit))
+      (office-reader-gesture-tap event))))
+
+(defun office-reader-pdf--press-and-select (event)
+  "Select at the press EVENT and follow the drag to its end."
+  (let* ((hit (office-reader-pdf--locate event))
+         (editing (office-reader-editing-p))
+         (field (and hit editing
+                     (office-reader-pdf--field-at (nth 0 hit) (nth 1 hit) (nth 2 hit))))
+         (item (and hit editing (not field)
+                    (office-reader-pdf--content-at (nth 0 hit) (nth 1 hit) (nth 2 hit)))))
+    (cond
+     (field (office-reader-pdf-fill-field (plist-get field :name)))
+     (item (office-reader-pdf--content-press hit item))
+     ((office-reader-pdf--press event nil)
+      (let ((state (office-reader-pdf--state office-reader--doc))
+            (page (car hit)))
+        (track-mouse
+          (let (ev)
+            (while (progn (setq ev (read-event)) (mouse-movement-p ev))
+              (when-let* ((point (office-reader-pdf--locate ev page)))
+                (setf (office-reader-pdf--state-drag state)
+                      (append (office-reader-pdf--state-drag state)
+                              (list (cons (nth 1 point) (nth 2 point)))))
+                (office-reader--apply-result
+                 (office-reader-backend-hit-test 'pdf office-reader--doc page
+                                                 (nth 1 point) (nth 2 point) t))))))
+        (when (and (not editing) (office-reader-pdf--click-p state)
+                   (not (office-reader-pdf--follow-link-at hit)))
+          (office-reader-gesture-tap event)))))))
 
 (defun office-reader-pdf-mouse-follow-link (event)
   "Follow the link under the mouse EVENT, also in edit mode."

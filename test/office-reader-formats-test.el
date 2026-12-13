@@ -107,7 +107,7 @@
 (defconst orft--fixture
   '((hwp . "hwp/multipage3.hwpx") (pdf . "pdf/multipage4.pdf") (word . "word/sample.docx")
     (grid . "grid/multisheet.xlsx") (deck . "deck/sample.pptx") (epub . "epub/epub3-ko.epub")
-    (comic . "comic/sample.cbr")))
+    (comic . "comic/sample.cbr") (photo . "photo/small.psd")))
 
 (defconst orft--options
   '((pdf-pages :pages "2-3")
@@ -144,6 +144,9 @@
         (id (office-reader-save-format-id entry)))
     (should (file-exists-p file))
     (should (> (file-attribute-size (file-attributes file)) 0))
+    (when (and (eq fmt 'photo) (not (equal ext "pdf")))
+      (orv-require 'photo)
+      (should (equal (office-reader-photo-dyn-size (office-reader-photo-dyn-open file)) '(64 . 48))))
     (pcase ext
       ("png" (should (equal (substring (orft--bytes file 8) 1 4) "PNG")))
       ((or "jpg" "jpeg") (should (equal (orft--bytes file 2) "\377\330")))
