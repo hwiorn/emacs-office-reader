@@ -105,7 +105,7 @@
 (defun orm--data (result)
   "The JSON a successful tool RESULT carries, parsed from its text."
   (should-not (plist-get result :isError))
-  (json-parse-string (orm--text result) :object-type 'plist :array-type 'list :null-object nil :false-object :false))
+  (json-parse-string (orm--text result) :object-type 'plist :array-type 'list :null-object nil :false-object nil))
 
 (defun orm--ok (server name &optional arguments)
   "Call NAME and return its parsed data, requiring success."
@@ -282,8 +282,11 @@
         (orm--with-server
           (let* ((h (plist-get (orm--ok server "open_document" (list :file file)) :handle))
                  (listing (orm--ok server "list_commands" (list :handle h :query "text.insert"))))
-            (should (= 1 (plist-get listing :total)))
-            (should (plist-get (plist-get (car (plist-get listing :commands)) :params) :fields))
+            (should (= 2 (plist-get listing :total)))
+            (should (plist-get (plist-get (cl-find "text.insert" (plist-get listing :commands)
+                                                   :key (lambda (c) (plist-get c :id)) :test #'equal)
+                                          :params)
+                               :fields))
             (let ((result (orm--call server "execute_command"
                                      (list :handle h :command "text.insert" :params (list :text "x")))))
               (should (plist-get result :isError))

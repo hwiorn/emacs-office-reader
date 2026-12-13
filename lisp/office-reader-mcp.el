@@ -47,6 +47,17 @@
          (bytes (if (multibyte-string-p json) (encode-coding-string json 'utf-8-unix) json)))
     (send-string-to-terminal (concat bytes "\n"))))
 
+(defun office-reader-mcp--send-response (response)
+  "Send RESPONSE; when it cannot be encoded, answer its request with an internal error instead."
+  (condition-case err
+      (office-reader-mcp--send response)
+    (error
+     (message "office-reader-mcp: cannot encode a response: %s" (error-message-string err))
+     (unless (vectorp response)
+       (office-reader-mcp--send
+        (list :jsonrpc "2.0" :id (plist-get response :id)
+              :error (list :code -32603 :message "The result could not be encoded as JSON")))))))
+
 (defun office-reader-mcp--result (id result)
   "A JSON-RPC success response for ID."
   (list :jsonrpc "2.0" :id id :result result))
@@ -234,10 +245,10 @@
         (let ((responses (delq nil (mapcar #'office-reader-mcp--handle-message parsed))))
           (cond ((zerop (length parsed))
                  (office-reader-mcp--send (office-reader-mcp--error nil -32600 "Invalid request")))
-                (responses (office-reader-mcp--send (vconcat responses))))))
+                (responses (office-reader-mcp--send-response (vconcat responses))))))
        (t
         (when-let* ((response (office-reader-mcp--handle-message parsed)))
-          (office-reader-mcp--send response)))))))
+          (office-reader-mcp--send-response response)))))))
 
 (defun office-reader-mcp--setup-io ()
   "Make stdin and stdout UTF-8."

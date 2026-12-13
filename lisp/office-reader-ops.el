@@ -128,8 +128,9 @@ changes nothing (not even a file) and DESTRUCTIVE one that can overwrite or chan
     (error (office-reader-api--signal 'invalid-params "Not valid JSON"))))
 
 (defun office-reader-ops-encode-json (value)
-  "VALUE (from this package's API) as a JSON string."
-  (json-serialize (office-reader-api-json value) :null-object nil :false-object :false))
+  "VALUE (from this package's API) as a JSON string (multibyte, so it can be embedded again)."
+  (decode-coding-string (json-serialize (office-reader-api-json value) :null-object nil :false-object :false)
+                        'utf-8-unix))
 
 (defun office-reader-ops-call-json (name json)
   "Run operation NAME with the JSON object string JSON; return the result as JSON.
