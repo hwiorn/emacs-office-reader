@@ -114,6 +114,21 @@
     (should-not (dom-by-class plain "koboSpan"))
     (should (dom-by-class dom "koboSpan"))))
 
+(ert-deftest orek-book-search-runs-across-sentence-spans ()
+  "A phrase over two sentences is found with the same context and offset as in the plain book."
+  (orep-test--require-module)
+  (orep-test--with-places
+    (let ((search (lambda (file query)
+                    (orep-test--visiting file
+                      (mapcar (lambda (r) (list (plist-get r :spine) (plist-get r :offset)
+                                                (plist-get r :before) (plist-get r :match)
+                                                (plist-get r :after)))
+                              (append (office-reader-epub--search-book query) nil))))))
+      (dolist (query '("하세요. 이것은" "장입니다" "text"))
+        (let ((found (funcall search (orek-test--copy-as orek-test--kepub "book.kepub.epub") query)))
+          (should found)
+          (should (equal found (funcall search (orep-test--copy orek-test--plain) query))))))))
+
 ;;;; Editing keeps the spans
 
 (ert-deftest orek-saving-an-edited-kepub-keeps-the-spans-of-untouched-chapters ()
