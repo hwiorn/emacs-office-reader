@@ -1,0 +1,46 @@
+#!/bin/sh
+# office-reader SUBCOMMAND [OPTIONS] ARGS...
+#
+# Command line front end of emacs-office-reader: read, search, render, edit
+# and convert office documents (docx xlsx pptx pdf hwp epub ...), and run the
+# MCP server (`office-reader mcp').  `office-reader --help' lists the
+# subcommands, `office-reader SUBCOMMAND --help' describes one.
+#
+#   OFFICE_READER_EMACS        the emacs program (default: emacs)
+#   OFFICE_READER_MODULE_DIR   where the engine modules are (see README)
+#   OFFICE_READER_EMACSCLIENT  emacsclient program for --server (default: emacsclient)
+#   OFFICE_READER_SERVER       server name or socket for --server
+set -eu
+
+self=$0
+while [ -h "$self" ]; do
+  target=$(readlink "$self")
+  case "$target" in
+    /*) self=$target ;;
+    *) self=$(dirname "$self")/$target ;;
+  esac
+done
+here=$(cd "$(dirname "$self")" && pwd)
+lisp="$here/../lisp"
+emacs=${OFFICE_READER_EMACS:-${EMACS:-emacs}}
+
+if ! command -v "$emacs" >/dev/null 2>&1; then
+  echo "office-reader: cannot run $emacs; set OFFICE_READER_EMACS" >&2
+  exit 127
+fi
+
+# Emacs answers --help and --version itself before any Lisp runs; hand them to
+# the tool under other names.
+n=$#
+while [ "$n" -gt 0 ]; do
+  arg=$1
+  shift
+  case $arg in
+    --help|-help|-h) arg=--cli-help ;;
+    --version|-version) arg=--cli-version ;;
+  esac
+  set -- "$@" "$arg"
+  n=$((n - 1))
+done
+
+exec "$emacs" --batch -Q -L "$lisp" -l office-reader-cli -f office-reader-cli-main "$@"
