@@ -26,6 +26,7 @@
 (declare-function office-reader-annotation-records "office-reader-annotate")
 (declare-function office-reader-annotation-location "office-reader-annotate")
 (declare-function office-reader-annotation-color "office-reader-annotate")
+(declare-function office-reader-annotation-style "office-reader-annotate")
 (declare-function dictionary-search "dictionary")
 (defvar office-reader-annotations-mode)
 (defvar flyspell-generic-check-word-predicate)
@@ -285,6 +286,16 @@ Equal ones give START alone."
   '((t :inherit font-lock-warning-face :weight bold))
   "Face of the marker after text that carries a note.")
 
+(defun office-reader-epub--annotation-face (record)
+  "Face attributes drawing annotation RECORD in its style and colour."
+  (let ((color (office-reader-annotation-color record)))
+    (pcase (office-reader-annotation-style record)
+      ('underline (list :underline (list :color color :style 'line)))
+      ('squiggly (list :underline (list :color color :style 'wave)))
+      ('strikethrough (list :strike-through color))
+      (_ (append (list :background color :foreground "#000000")
+                 (and (equal (plist-get record :kind) "note") '(:underline t)))))))
+
 (defun office-reader-epub--annotation-overlay (record beg end)
   "Draw annotation RECORD over BEG to END."
   (let* ((overlay (make-overlay beg end nil t nil))
@@ -295,10 +306,7 @@ Equal ones give START alone."
     (overlay-put overlay 'office-reader-annotation-id (plist-get record :id))
     (overlay-put overlay 'help-echo (or note (plist-get record :quote)))
     (when (< beg end)
-      (overlay-put overlay 'face
-                   (append (list :background (office-reader-annotation-color record)
-                                 :foreground "#000000")
-                           (and (equal kind "note") '(:underline t)))))
+      (overlay-put overlay 'face (office-reader-epub--annotation-face record)))
     (when (equal kind "note")
       (overlay-put overlay 'after-string
                    (propertize "✎" 'face 'office-reader-epub-annotation-marker

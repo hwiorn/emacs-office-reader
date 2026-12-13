@@ -1892,18 +1892,6 @@ Printable keys in EDIT insert text, as typing in the preview should."
                   (define-key edit (vector key) #'self-insert-command)))
               edit))
 
-(defun office-reader-epub--mode-line ()
-  "Mode-line position: chapter, page and read/edit state."
-  (let* ((index (office-reader-epub--chapter-at (window-start)))
-         (height (max 1 (1- (window-body-height))))
-         (page (1+ (/ (count-lines (or (car (office-reader-epub--chapter-bounds index)) (point-min))
-                                   (window-start))
-                      height))))
-    (format " Ch%d/%d%s %d%%%%[%s]" (1+ index) (office-reader-epub--count)
-            (if (or office-reader-epub--continuous office-reader-epub--fixed) "" (format " p%d" page))
-            (round (* 100 (office-reader-epub-progress)))
-            (if buffer-read-only "RO" "EDIT"))))
-
 (defun office-reader-epub--load ()
   "Open the visited book and show where reading stopped."
   (let ((file (buffer-file-name)))
@@ -2020,4 +2008,6 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 (provide 'office-reader-epub)
 (require 'office-reader-epub-reading)
 (require 'office-reader-epub-props)
+(require 'office-reader-epub-location)
+(require 'office-reader-epub-annotations)
 ;;; office-reader-epub.el ends here
