@@ -40,9 +40,10 @@
 (defun office-reader-ops--schema (props &optional required)
   "A JSON Schema object for PROPS, a list of (NAME TYPE DESCRIPTION . EXTRA), needing REQUIRED."
   (list :type "object"
-        :properties (cl-loop for spec in props
-                             for (key . schema) = (office-reader-ops--prop spec)
-                             append (list key schema))
+        :properties (or (cl-loop for spec in props
+                                 for (key . schema) = (office-reader-ops--prop spec)
+                                 append (list key schema))
+                        (make-hash-table :test 'equal))
         :required (vconcat required)
         :additionalProperties :false))
 
@@ -88,7 +89,7 @@ changes nothing (not even a file) and DESTRUCTIVE one that can overwrite or chan
 
 (defun office-reader-ops--validate (name schema args)
   "Signal `invalid-params' when ARGS do not fit SCHEMA, the arguments of operation NAME."
-  (let ((props (plist-get schema :properties)))
+  (let ((props (let ((p (plist-get schema :properties))) (and (listp p) p))))
     (dolist (req (append (plist-get schema :required) nil))
       (unless (and (plist-member args (intern (concat ":" req)))
                    (not (eq (plist-get args (intern (concat ":" req))) :null)))

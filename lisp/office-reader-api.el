@@ -44,6 +44,7 @@
 
 (declare-function office-reader-grid-dyn-sheets "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-dims "office-reader-grid-dyn")
+(declare-function office-reader-grid-dyn-cell-get "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-viewport "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-set-active-sheet "office-reader-grid-dyn")
 (declare-function office-reader-grid-dyn-modified-p "office-reader-grid-dyn")
@@ -251,7 +252,7 @@ described gets the defaults (pages, render supported)."
 
 (cl-defstruct (office-reader-api--handle (:constructor office-reader-api--handle-make)
                                          (:copier nil))
-  id buffer owned (revision 0))
+  id buffer owned (revision 0) edit-by-api)
 
 (defvar office-reader-api--handles nil "Alist of handle id to `office-reader-api--handle'.")
 (defvar office-reader-api--counter 0 "Last number given to a handle id.")
@@ -360,7 +361,14 @@ shares its buffer; closing the handle leaves that buffer alone."
                   (progn
                     (setq-default office-reader--password password)
                     (condition-case err
-                        (find-file-noselect file t)
+                        (let ((buf (find-file-noselect file t)))
+                          ;; Emacs demotes errors of the major mode to a message;
+                          ;; run the mode again to get the real one.
+                          (unless (buffer-local-value 'office-reader--doc buf)
+                            (with-current-buffer buf (funcall (plist-get props :mode))))
+                          (unless (buffer-local-value 'office-reader--doc buf)
+                            (office-reader-api--fail 'failed "Could not open %s as %s" file fmt))
+                          buf)
                       (error
                        (let ((partial (get-file-buffer file)))
                          (when (and partial (not existing)) (kill-buffer partial)))
@@ -392,9 +400,11 @@ A buffer the user already had open stays open."
         (office-reader-api--fail 'failed "The document has unsaved changes; save it or pass :discard t"))
       (setq office-reader-api--handles (cl-remove (office-reader-api--handle-id h) office-reader-api--handles
                                                   :key #'car :test #'equal))
-      (when (office-reader-api--handle-owned h)
-        (with-current-buffer buffer (set-buffer-modified-p nil))
-        (kill-buffer buffer))
+      (if (office-reader-api--handle-owned h)
+          (progn (with-current-buffer buffer (set-buffer-modified-p nil))
+                 (kill-buffer buffer))
+        (when (office-reader-api--handle-edit-by-api h)
+          (with-current-buffer buffer (read-only-mode 1))))
       (list :closed (office-reader-api--handle-id h)))))
 
 (defun office-reader-api-edit (handle &optional disable)
@@ -406,7 +416,8 @@ A buffer the user already had open stays open."
         (when buffer-read-only
           (read-only-mode -1)
           (when buffer-read-only
-            (office-reader-api--fail 'read-only "This %s document cannot be edited" office-reader-format))))
+            (office-reader-api--fail 'read-only "This %s document cannot be edited" office-reader-format))
+          (setf (office-reader-api--handle-edit-by-api h) t)))
       (office-reader-api--summary h))))
 
 (defun office-reader-api--require-edit ()
@@ -640,6 +651,8 @@ OPTIONS is the plist of the extra keys `office-reader-api-render' took.")
   (office-reader-backend-render-page format office-reader--doc (1- page) scale rotation dark))
 
 (cl-defmethod office-reader-api--render ((_ (eql grid)) page scale rotation dark options)
+  (require 'office-reader-pdf)
+  (office-reader-require-module 'pdf)
   (let* ((sheet (plist-get options :sheet))
          (index (office-reader-api--grid-sheet-index sheet))
          (pdf (make-temp-file "office-reader-api-grid-" nil ".pdf")))
@@ -1183,7 +1196,7 @@ need an edit-mode handle.  Returns the query's JSON-friendly result."
   "The sheets of the current grid document as plists (:index :name :visible :active)."
   (let ((i 0))
     (mapcar (lambda (s)
-              (prog1 (list :index (1+ i) :name (aref s 0) :visible (equal (aref s 1) "visible")
+              (prog1 (list :index (1+ i) :name (aref s 0) :visible (equal (format "%s" (aref s 1)) "visible")
                            :active (and (aref s 2) t))
                 (cl-incf i)))
             (office-reader-grid-dyn-sheets office-reader--doc))))
