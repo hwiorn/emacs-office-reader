@@ -12,6 +12,9 @@ Document engines
 - pdfcraft (PDF), gridcraft (XLSX/CSV), deckcraft (PPTX), wordcraft (DOCX)
   https://github.com/storytold  -- MIT/Apache-2.0; used by the corresponding
   rust/<format>-dyn modules at pinned revisions (see each Cargo.toml).
+- photocraft (images and layered documents: PSD, PSB, TIFF, ORA, PNG, JPEG ...)
+  https://github.com/storytold/photocraft  -- MIT OR Apache-2.0; used by rust/photo-dyn at
+  a pinned revision (v0.24.6), with the craft-libs and egui forks its [patch.crates-io] needs.
 - rbook (EPUB) -- Apache-2.0.
 - boko 0.6.0 (https://github.com/zacharydenton/boko, https://crates.io/crates/boko) --
   GPL-3.0-or-later, pure Rust; reads MOBI, PRC, AZW and AZW3 (KF8) for rust/epub-dyn
@@ -25,12 +28,23 @@ Document engines
 - Kindle Print Replica (AZW4): the `%MOP` structure follows KindleUnpack
   (https://github.com/kevinhendricks/KindleUnpack, GPL-3.0); no code was copied
   (rust/office-common/src/kindle.rs). KFX, KPF and Topaz books are detected and refused, never read.
+- djvu-rs 1.0.0-rc.2 (DjVu) https://github.com/matyushkin/djvu-rs -- MIT; used by rust/djvu-dyn
+  (pinned with `=` in its Cargo.toml).
 - Comic books (rust/comic-dyn): zip crate (MIT) for CBZ, tar crate (MIT OR
   Apache-2.0) for CBT, sevenz-rust2 (Apache-2.0) for CB7, rars
   (https://crates.io/crates/rars, Apache-2.0) for CBR (RAR 2 to 5), unarc-rs
   (https://github.com/mkrueger/unarc-rs, MIT OR Apache-2.0) for CBA (ACE),
   image (MIT OR Apache-2.0) with jxl-oxide (MIT OR Apache-2.0) for page images,
   quick-xml (MIT) for ComicInfo.xml.
+
+- vectorcraft (vector drawings: VectorCraft, SVG, AI, EPS, DXF, CDR, CMX, EMF, WMF, PDF)
+  https://github.com/storytold/vectorcraft  -- MIT OR Apache-2.0; used by rust/vector-dyn at the
+  revision pinned in its Cargo.toml, with the craft-libs crates it depends on.
+  acadrust (https://github.com/storytold/acadrust, MPL-2.0, unmodified) is compiled into rust/vector-dyn
+  through craft-dwg.  MPL-2.0 is file-level: its source files stay under the MPL and are available at
+  that repository and revision (468b9d8e317755209020d5d3f2f1c8a76210c47f).  The DWG converter that
+  craft-dwg runs in a child process is never started by this package: vector-dyn configures no worker,
+  so a DWG is refused instead of converted and no external binary is needed or looked for.
 
 Emacs module support
 --------------------
@@ -62,13 +76,22 @@ Test fixtures
   rhwp repository (MIT).
 - test/fixtures/hwp/upstream/ -- documents from the rhwp repository (MIT; one HML
   from osk_filter, Unlicense); origin of every file in test/fixtures/hwp/SOURCES.md.
+- test/fixtures/djvu/in-flanders-fields-1921.djvu -- John McCrae, In Flanders Fields (1921), Internet
+  Archive scan on Wikimedia Commons, public domain; ghostscript-example.djvu -- Wikimedia Commons
+  File:Example.djvu, AGPL-3.0 (Ghostscript authors); ghostscript-example-outline.djvu is the same
+  file with an outline added; URL, date and sha256 of each in test/fixtures/djvu/SOURCES.md.
 - test/fixtures/word/upstream/ -- the validator calibration corpus of wordcraft
   (MIT OR Apache-2.0); see test/fixtures/word/SOURCES.md.
+- test/fixtures/vector/ -- examples and a DXF sample from the vectorcraft repository
+  (MIT OR Apache-2.0); origin per file in test/fixtures/vector/SOURCES.md.
 - test/fixtures/grid/upstream-formulas.json, rust/grid-dyn/tests/upstream/,
   rust/deck-dyn/src/upstream/ and the scenarios in test/office-reader-grid-upstream-test.el,
   test/office-reader-deck-upstream-test.el -- test cases taken from the gridcraft and deckcraft
   repositories (MIT OR Apache-2.0, https://github.com/storytold); the upstream file and test
   name of each is recorded in docs/plans/2026-12-12-upstream-test-port-grid-deck.md.
+
+- test/fixtures/photo/ -- generated with the photocraft engine by the steps in
+  test/fixtures/photo/SOURCES.md; no third-party image is included.
 
 Test material from the engines (EPUB and PDF)
 ---------------------------------------------

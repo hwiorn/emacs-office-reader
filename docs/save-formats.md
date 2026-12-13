@@ -118,6 +118,45 @@ passes the format explicitly and never offers a name-driven save.
 | PNG page | .png | no | yes, copy | 1-based page, scale px per pt (default 2 = 1224x1584) | `file.exportPng` | IHDR size |
 | PDF/A, PDF/UA | - | no | no | no PDF/A in wordcraft; pass the exported PDF through the PDF engine's PDF/A conversion | - | grep over the crates |
 
+## Photo: PSD, PSB, PCRAFT, ORA, TIFF and flat images (photocraft f58d30c, `rust/photo-dyn`)
+
+| format | ext | read | write | variants / options | how | verified by |
+|---|---|---|---|---|---|---|
+| Photoshop | .psd .psb | yes | yes, **visits** | layers, masks, blend modes kept; `.psd` over 30000 px becomes PSB | `photo-dyn-save` | test/office-reader-photo-test.el, rust/photo-dyn/tests/photo.rs: reopen, 4 layers, hidden layer stays hidden |
+| PhotoCraft native | .pcraft | yes | yes, **visits** | layers, smart objects, adjustment layers | same | same |
+| OpenRaster | .ora | yes | yes, **visits** | layers | same | same |
+| TIFF | .tif .tiff | yes | yes, copy | `layers` keeps the Photoshop layer data (tag 37724) or flattens | same | layered.tif reopens as 4 layers; flat as 1 |
+| PNG, JPEG, WebP, GIF, BMP, TGA, QOI, PNM | .png .jpg .webp .gif .bmp .tga .qoi .ppm | yes | yes, copy | JPEG quality, WebP lossless or lossy quality; the visible layers are flattened | same | reopened size 320x240 and the red square within 6 (40 for lossy) |
+| ICO | .ico | yes | yes, copy | the engine refuses an image over 256 px (`rust-error`) | same | crop to 64x64 then reopen |
+| OpenEXR, Radiance HDR | .exr .hdr | yes | yes, copy | scene-linear: the engine shows the stored values unconverted, so sRGB 221 reads back as 184 | same | reopened pixel |
+| PDF | .pdf | no | yes, copy | the flattened image on one page; also what `office-reader-print` sends | `photo-dyn-save` | test |
+| XCF, KRA, PDN, SVG, Affinity, camera RAW | | yes | no | the engine imports them; saving asks for another format | - | `source-read-only-p` |
+| AVIF, HEIC, JPEG XL | | no | no | AVIF is write-only in the engine (not offered); HEIC needs the `heif` feature (not built); no JPEG XL | - | - |
+
+## Vector: VectorCraft, SVG, AI, EPS, DXF and more (vectorcraft 8a701bd, `rust/vector-dyn`)
+
+| format | ext | read | write | variants / options | how | verified by |
+|---|---|---|---|---|---|---|
+| VectorCraft document | .vectorcraft | yes | yes, **visits** | | `file.saveCopy format vectorcraft` | Rust round trip: reopened, 600x800 pt artboard, renders non-blank; ERT reopen |
+| SVG | .svg (read: any) | yes | yes, **visits** | saved with the engine's default SVG options (`svg: {}`), so no options dialog | `file.saveCopy format svg` | Rust round trip; ERT reopen |
+| Compressed SVG | .svgz | yes | yes, copy | | `file.saveCopy format svgz` | Rust round trip; ERT reopen |
+| PDF-compatible AI | .ai | yes | yes, **visits** | carries the native document, so editing data survives | `file.saveCopy format ai` | Rust round trip; ERT reopen |
+| EPS | .eps | yes | yes, **visits** | | `file.saveCopy format eps` | Rust round trip; ERT reopen |
+| DXF | .dxf | yes | yes, copy | | `document.exportDxf` | Rust: exported and reopened; ERT reopen |
+| PDF | .pdf | no (use the PDF mode) | yes, copy; also the print path | | `file.saveCopy format pdf` | `%PDF` magic; Rust reopen of the PDF through the engine's own importer |
+| PNG, JPEG, WebP | .png .jpg .webp | no | yes, copy | resolution (ppi, default 144), background white / transparent / black | `document.export` | magic bytes |
+| EMF, WMF | .emf .wmf | yes (reader) | yes, copy (export) | | `document.export format emf|wmf` | Rust: exported, reopened, renders non-blank |
+| CorelDRAW | .cdr .cmx | yes (CDR: Rust test on a file synthesised by the reader crate; CMX: engine tests only) | no | "The engine reads .cdr but cannot write it; use Save As with another format" | - | error text |
+| DWG | .dwg | no | no | the engine converts DWG in a child process of its own executable, which would be Emacs; no worker is configured | - | Rust: opening a DWG fails |
+
+## DjVu (djvu-rs 1.0.0-rc.2, `rust/djvu-dyn`)
+
+| format | ext | read | write | variants / options | how | verified by |
+|---|---|---|---|---|---|---|
+| DjVu (bundled, indirect pages are not read) | .djvu, .djv | yes | no | view only: djvu-rs can write DjVu, the viewer does not | - | - |
+| PNG per page | .png | no | yes, copy | `:dpi` (default 150, scaled from each page's own dpi), `:pages`; files `BASE-N.png` | `djvu-dyn-render` | `test/office-reader-djvu-test.el` `ord-export-writes-numbered-pngs-of-the-chosen-pages`: PNG magic and size a tenth of the page at 50 dpi |
+| Text | .txt | no | yes, copy | `:pages`, encoding, line ends; pages apart by a form feed | `djvu-dyn-page-text` | `ord-export-text-writes-the-text-layer`: "FLANDERS FIELDS" in the file |
+
 ## ODS writer
 
 `office-reader-grid-dyn-save-ods DOC PATH` builds `.ods` (ODF 1.2 package: `mimetype` stored first,

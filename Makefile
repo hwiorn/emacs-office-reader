@@ -20,6 +20,11 @@ ifeq ($(MODULE_SUFFIX),)
   MODULE_SUFFIX := .$(CARGO_LIB_EXT)
 endif
 
+# A module whose rust/<fmt>-dyn/rust-toolchain.toml pins a Rust release is built and tested with it
+# (cargo run from here would not find the file).
+toolchain = $(shell sed -n 's/^channel *= *"\(.*\)"/\1/p' rust/$(1)-dyn/rust-toolchain.toml 2>/dev/null)
+with_toolchain = $(if $(call toolchain,$(1)),RUSTUP_TOOLCHAIN=$(call toolchain,$(1)) )
+
 COMMAND_MAP_TESTS = test/office-reader-command-map-test.el \
 	test/office-reader-command-map-render-test.el \
 	test/office-reader-import-catalog-test.el
@@ -41,11 +46,12 @@ test-elisp:
 
 test-rust:
 	set -e; for dir in rust/office-common rust/odf-writer $(wildcard rust/*-dyn); do \
-	  $(CARGO) test --release --manifest-path $$dir/Cargo.toml $(CARGO_FLAGS); \
+	  tc=$$(sed -n 's/^channel *= *"\(.*\)"/\1/p' $$dir/rust-toolchain.toml 2>/dev/null); \
+	  RUSTUP_TOOLCHAIN=$${tc:-$$RUSTUP_TOOLCHAIN} $(CARGO) test --release --manifest-path $$dir/Cargo.toml $(CARGO_FLAGS); \
 	done
 
 module-%:
-	$(CARGO) build --release --manifest-path rust/$*-dyn/Cargo.toml $(CARGO_FLAGS)
+	$(call with_toolchain,$*)$(CARGO) build --release --manifest-path rust/$*-dyn/Cargo.toml $(CARGO_FLAGS)
 	rm -f lisp/office-reader-$*-dyn$(MODULE_SUFFIX)
 	cp rust/$*-dyn/target/release/liboffice_reader_$*_dyn.$(CARGO_LIB_EXT) \
 	  lisp/office-reader-$*-dyn$(MODULE_SUFFIX)
