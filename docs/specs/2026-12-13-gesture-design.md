@@ -86,6 +86,7 @@ has not moved.
   slide show a click already advances (PowerPoint) while sideways swipes go
   back and forth; images swipe to the next and previous image of the folder
   and pinch through `image-increase-size`.
+* **Photos and drawings** (`office-reader-photo`, `office-reader-vector`) have one viewport the engine renders, so no page tap zones or swipes: pinch zooms around the gesture centre (the engine re-renders), sideways wheel and two-finger drag pan, a double click toggles fit window / fit width (photo) or fit / 100% (drawing), long press opens the context menu; a one-finger drag stays with the active tool.
 * **Touch text selection** in PDF is off by default (a one-finger drag pans
   and swipes); `office-reader-gesture-touch-select` restores mouse behaviour.
 

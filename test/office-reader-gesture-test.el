@@ -502,7 +502,7 @@
 ;;;; Long press
 
 (ert-deftest org-gesture-long-press-opens-the-context-menu-of-mouse-3 ()
-  (dolist (format '(pdf word hwp epub comic deck grid))
+  (dolist (format '(pdf word hwp epub comic deck grid photo vector))
     (ert-info ((symbol-name format))
       (orv-require format)
       (orv-visiting (orv-copy format)
@@ -552,6 +552,45 @@
           (org-gesture--wheel 'wheel-left 130.0))
         (should (equal '((previous . 1) (next . 1)) steps))))))
 
+;;;; Photos and drawings
+
+(ert-deftest org-gesture-photo-pinches-around-the-centre-pans-with-the-wheel-and-toggles-fit ()
+  (org-gesture--with photo
+    (let ((posn (org-gesture--posn 40 20)))
+      (office-reader-photo-zoom-set 50)
+      (let ((start (office-reader-photo--current-zoom)))
+        (org-gesture--send (list 'pinch posn 0.0 0.0 1.0 0.0))
+        (org-gesture--send (list 'pinch posn 0.01 0.0 1.6 0.0))
+        (office-reader-gesture--pinch-commit (current-buffer))
+        (should (< (abs (- (office-reader-photo--current-zoom) (* 1.6 start))) 1e-6)))
+      (office-reader-photo-zoom-set 800)
+      (let ((x (car office-reader-photo--center)))
+        (org-gesture--wheel 'wheel-right 30.0)
+        (should (> (car office-reader-photo--center) x)))
+      (office-reader-photo-fit-window)
+      (org-gesture--send (list 'double-mouse-1 (org-gesture--zone-posn 'middle)))
+      (should (eq 'width office-reader-photo--fit))
+      (org-gesture--send (list 'double-mouse-1 (org-gesture--zone-posn 'middle)))
+      (should (eq 'window office-reader-photo--fit))
+      (let ((center office-reader-photo--center))
+        (org-gesture--tap 'right)
+        (should (equal center office-reader-photo--center))))))
+
+(ert-deftest org-gesture-vector-pinches-pans-with-the-wheel-and-toggles-fit ()
+  (org-gesture--with vector
+    (let ((posn (org-gesture--posn 40 20)))
+      (office-reader-vector-zoom-in)
+      (let ((start office-reader-vector--zoom))
+        (org-gesture--send (list 'pinch posn 0.0 0.0 1.0 0.0))
+        (org-gesture--send (list 'pinch posn 0.01 0.0 1.5 0.0))
+        (office-reader-gesture--pinch-commit (current-buffer))
+        (should (< (abs (- office-reader-vector--zoom (* 1.5 start))) 1e-6)))
+      (let ((x (car office-reader-vector--center)))
+        (org-gesture--wheel 'wheel-right 30.0)
+        (should (> (car office-reader-vector--center) x)))
+      (org-gesture--send (list 'double-mouse-1 (org-gesture--zone-posn 'middle)))
+      (should-not office-reader-vector--zoom))))
+
 ;;;; The installation
 
 (ert-deftest org-gesture-the-installation-adds-only-unbound-keys ()
@@ -572,7 +611,7 @@
     (should-not (keymap-lookup edit "<wheel-right>"))))
 
 (ert-deftest org-gesture-every-format-gets-pinch-and-long-press-in-view-and-edit ()
-  (dolist (format '(hwp pdf word grid deck epub comic))
+  (dolist (format '(hwp pdf word grid deck epub comic photo vector))
     (ert-info ((symbol-name format))
       (orv-require format)
       (orv-visiting (orv-copy format)
