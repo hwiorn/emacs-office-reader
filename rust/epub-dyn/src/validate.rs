@@ -4,6 +4,7 @@
 //! 1-based line and column in that file.
 
 use crate::book::{CONTAINER, NCX, REQUIRED, SVG, XHTML, itemrefs, package_items};
+use crate::drm;
 use crate::href;
 use crate::store::{MIMETYPE, Store};
 use crate::xml::{Document, check_entities, line_col};
@@ -182,22 +183,13 @@ pub fn internal(store: &Store, opf_path: &str) -> Vec<Finding> {
     out
 }
 
-/// Resources hidden by an algorithm other than the two font-obfuscation ones cannot be shown.
+/// A DRM-protected book cannot be read, and office-reader never removes DRM.
 fn check_encryption(store: &Store, out: &mut Vec<Finding>) {
-    const OBFUSCATION: [&str; 2] = ["http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC"];
-    if !store.contains(ENCRYPTION) {
-        return;
+    if store.contains(ENCRYPTION) {
+        parse_markup(store, ENCRYPTION, out);
     }
-    let Some(parsed) = parse_markup(store, ENCRYPTION, out) else { return };
-    for el in parsed.doc.elements() {
-        if parsed.doc.local(el) != "EncryptionMethod" {
-            continue;
-        }
-        let algorithm = parsed.doc.attr(el, "Algorithm").unwrap_or_default();
-        if !OBFUSCATION.contains(&algorithm.as_str()) {
-            let at = Some((parsed.src.as_str(), parsed.doc.nodes[el].span.0));
-            out.push(finding(Severity::Warning, ENCRYPTION, at, format!("resources are encrypted with {algorithm:?}; they cannot be shown")));
-        }
+    if let Some(drm) = drm::detect(store) {
+        out.push(finding(Severity::Error, drm.file, None, drm.message()));
     }
 }
 

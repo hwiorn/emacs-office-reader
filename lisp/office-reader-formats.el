@@ -46,6 +46,11 @@
 (declare-function office-reader-deck-dyn-save-odp "office-reader-deck-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-chapter-xhtml "office-reader-epub-dyn")
+(declare-function office-reader-comic-dyn-save-as "office-reader-comic-dyn")
+(declare-function office-reader-comic-dyn-page-data "office-reader-comic-dyn")
+(declare-function office-reader-comic-dyn-page-name "office-reader-comic-dyn")
+(declare-function office-reader-comic-dyn-page-count "office-reader-comic-dyn")
+(declare-function office-reader-comic--refresh-info "office-reader-comic")
 (defvar shr-use-fonts)
 (defvar shr-inhibit-images)
 (defvar shr-width)
@@ -826,6 +831,46 @@ Printing, changes and copying limits apply when a permissions password is given.
  :description '("모든 장을 이어서" . "every chapter in reading order")
  :options (office-reader-formats--text-options)
  :writer #'office-reader-formats--epub-text)
+
+;;;; Comic
+
+(defun office-reader-formats--comic-save (file _options)
+  "Write the comic to FILE; the extension (cbz, cb7 or cbt) picks the archive."
+  (office-reader-comic-dyn-save-as office-reader--doc file)
+  (office-reader-comic--refresh-info)
+  (list file))
+
+(defun office-reader-formats--comic-images (file options)
+  "Write the selected pages' original image files to BASE-N.EXT beside FILE."
+  (let ((doc office-reader--doc))
+    (mapcar (lambda (n)
+              (let ((target (concat (file-name-sans-extension file) (format "-%d" n) "."
+                                    (file-name-extension
+                                     (office-reader-comic-dyn-page-name doc (1- n))))))
+                (office-reader-formats-write-bytes (office-reader-comic-dyn-page-data doc (1- n))
+                                                   target)
+                target))
+            (office-reader-formats-parse-pages (plist-get options :pages)
+                                               (office-reader-comic-dyn-page-count doc)))))
+
+(dolist (spec '((comic-cbz "cbz" ("CBZ (ZIP)" . "CBZ (ZIP)")
+                           ("가장 널리 쓰이는 형식" . "the common format"))
+                (comic-cb7 "cb7" ("CB7 (7-Zip)" . "CB7 (7-Zip)")
+                           ("더 작은 파일" . "smaller files"))
+                (comic-cbt "cbt" ("CBT (TAR)" . "CBT (TAR)")
+                           ("압축하지 않음" . "uncompressed"))))
+  (pcase-let ((`(,id ,ext ,label ,description) spec))
+    (office-reader-register-save-format
+     :id id :format 'comic :kind 'save :visits t :extensions (list ext)
+     :label label :description description
+     :writer #'office-reader-formats--comic-save)))
+
+(office-reader-register-save-format
+ :id 'comic-images :format 'comic :output 'numbered :extensions '("png" "jpg" "jpeg" "webp" "gif" "bmp" "jxl")
+ :label '("쪽별 원본 이미지" . "Original image of each page")
+ :description '("파일 이름 뒤에 -번호를 붙여 페이지 이미지를 그대로 꺼냅니다" . "the page pictures as stored, numbered -N")
+ :options (list office-reader-formats--pages-option)
+ :writer #'office-reader-formats--comic-images)
 
 ;;;; Grid
 

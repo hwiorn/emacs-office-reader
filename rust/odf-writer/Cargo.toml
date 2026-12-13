@@ -1,6 +1,6 @@
 [package]
 name = "odf-writer"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "OpenDocument package, XML and unit helpers shared by the ODS and ODP writers"
