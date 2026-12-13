@@ -24,6 +24,7 @@
 (require 'office-reader-org-template)
 (require 'office-reader-org-template-util)
 (require 'office-reader-dired-actions)
+(require 'office-reader-api)
 
 (defvar image-types)
 
@@ -772,3 +773,22 @@ whose cdr is filled in when the job succeeds)."
     (should-not (oras--as-command (office-reader-dired-print (list docx) 1)))
     (oras--wait-idle)
     (should (equal (oras--magic job-pdf 5) "%PDF-"))))
+
+;;;; The automation API
+
+(ert-deftest oras-the-api-saves-synchronously-even-in-a-live-session ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (noninteractive nil))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (office-reader-insert-text "APIMARK ")
+        (let ((result (office-reader-api--guard
+                        (office-reader-save)
+                        (list :dirty (buffer-modified-p)))))
+          (should-not (plist-get result :dirty))
+          (should-not (office-reader-jobs-buffer-jobs))
+          (should (string-match-p "APIMARK"
+                                  (office-reader-word-dyn-text (office-reader-word-dyn-open file)))))))))

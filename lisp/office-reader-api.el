@@ -124,10 +124,13 @@ The plist has :code (string), :message and any extra properties."
    (t 'failed)))
 
 (defmacro office-reader-api--guard (&rest body)
-  "Run BODY, turning every failure into an `office-reader-api-error'."
+  "Run BODY, turning every failure into an `office-reader-api-error'.
+Saving and exporting wait for the file (`office-reader-synchronous'), because
+a caller of the API reads the result as soon as the call returns."
   (declare (indent 0))
   `(condition-case err
-       (progn ,@body)
+       (let ((office-reader-synchronous t))
+         ,@body)
      (office-reader-api-error (signal (car err) (cdr err)))
      (office-reader-password-required
       (office-reader-api--fail 'password-required "The document needs a password"))
