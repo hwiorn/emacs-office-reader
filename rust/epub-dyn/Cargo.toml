@@ -3,7 +3,7 @@ name = "office-reader-epub-dyn"
 version = "0.2.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "Emacs dynamic module for reading and editing EPUB via rbook"
+description = "Emacs dynamic module for reading and editing EPUB via rbook, and reading MOBI, AZW3 and FB2 as EPUB"
 publish = false
 
 [lib]
@@ -14,6 +14,9 @@ crate-type = ["cdylib", "rlib"]
 emacs = { version = "0.23", features = ["emacs-28"] }
 office-common = { path = "../office-common" }
 rbook = { version = "=0.7.13", default-features = false }
+# MOBI and AZW3 reader (GPL-3.0-or-later); the default features only add its CLI.
+boko = { version = "=0.6.0", default-features = false }
+encoding_rs = "0.8"
 zip = { version = "9.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 quick-xml = { version = "0.42", features = ["escape-html"] }
 

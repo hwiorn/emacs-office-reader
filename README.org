@@ -9,6 +9,8 @@ document engine:
 | HWP / HWPX                   | =office-reader-hwp-mode=   | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2                                    | =office-reader-hwp-dyn=  | on the page; saves HWP or HWPX                             |
 | PDF                          | =office-reader-pdf-mode=   | [[https://github.com/hwiorn/pdfcraft/tree/office-reader][pdfcraft]] (fork with Korean text editing patches) | =office-reader-pdf-dyn=  | text (incl. existing Korean), annotations, forms, pages    |
 | EPUB 2/3, KEPUB              | =office-reader-epub-mode=  | [[https://crates.io/crates/rbook][rbook]] + own CFI/archive code                  | =office-reader-epub-dyn= | XHTML source with live preview; metadata, chapters, assets |
+| MOBI, PRC, AZW, AZW3 (KF8), FB2, FB2.zip | =office-reader-epub-mode= | [[https://crates.io/crates/boko][boko]] (Kindle) and an own FB2 converter, then the EPUB code | =office-reader-epub-dyn= | read-only; Save As EPUB gives a book that edits |
+| AZW4 (Kindle Print Replica)  | =office-reader-azw4-mode=  | the PDF inside, shown by the PDF code           | =office-reader-pdf-dyn=  | read-only; Save As PDF writes the PDF out                  |
 | XLSX, XLSM, CSV, TSV         | =office-reader-grid-mode=  | [[https://github.com/storytold/gridcraft][gridcraft]]                                      | =office-reader-grid-dyn= | spreadsheet: cells, formulas, rows/columns, formats        |
 | PPTX                         | =office-reader-deck-mode=  | [[https://github.com/storytold/deckcraft][deckcraft]]                                      | =office-reader-deck-dyn= | shapes with the mouse, slide text, notes, slide order      |
 | DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
@@ -308,6 +310,34 @@ Kobo =rights.xml=, Apple FairPlay =sinf.xml=, a Readium LCP =license.lcpl=,
 or resources encrypted by anything but font obfuscation fails to open with
 "DRM-protected (scheme); office-reader does not remove DRM".  Only DRM-free
 books can be read.
+
+*** Kindle and FictionBook books
+
+=.mobi=, =.prc=, =.azw=, =.azw3= (=.kf8=), =.fb2= and =.fb2.zip= open in the EPUB
+mode: the file is converted to an EPUB in memory (Kindle books by the pure-Rust
+[[https://crates.io/crates/boko][boko]] crate, GPL-3.0-or-later, pinned at 0.6.0; FictionBook by an own converter),
+so reading, search, the table of contents, footnote popups, the saved position, bookmarks
+and annotations work as for any EPUB.  The converted book is *read-only*: editing, saving in
+place and saving under another extension are refused with a hint; =C-x C-w= (Save As) to a
+name ending in =.epub= writes an EPUB 3 package and the buffer continues as that editable
+book.  Dired's convert action offers the same.
+
+What the conversion fixes: the numbered table of contents of a Mobipocket book, a flat list in
+which the numerals of every part sit side by side (243 top-level entries for one book), becomes
+a tree under the part titles; contents entries and links to anchors the KF8 conversion lost
+point at their chapter; Mobipocket's HTML is repaired into XHTML.  FictionBook sections become
+chapters (titled sub-sections are nested contents entries), the notes body becomes
+popup footnotes, =binary= elements become images and the cover, and poems, epigraphs,
+citations, tables, styles, sub/superscripts and links are kept.
+
+Kindle books that cannot be read are refused by name and never decrypted: a Mobipocket book
+with an encryption field (=DRM-protected (Mobipocket encryption); office-reader does not
+remove DRM=), a DRMION wrapper or a Topaz (=.tpz=, =.azw1=) book, which is always protected; KFX
+(=.kfx=, =.kpf=, =.azw8=, or KFX in a =.azw=) says =KFX is not supported; convert it to EPUB or
+AZW3 first=.  A =.azw= file is recognised by its header, whatever it holds.
+
+=.azw4= (Kindle Print Replica) is a PDF inside the Kindle container: it opens in the PDF
+mode (read-only), and Save As PDF writes the PDF out.  An encrypted one is refused.
 
 ** Comic books
 

@@ -80,7 +80,8 @@ nil uses the environment variable OFFICE_READER_GITHUB_TOKEN or GITHUB_TOKEN."
 (defvar office-reader-formats nil
   "Registered formats: alist of FORMAT symbol to a property list.
 Properties: `:regexp' (file name regexp), `:mode' (major mode),
-`:library' (feature that defines the mode), `:name' (display name).")
+`:library' (feature that defines the mode), `:name' (display name) and,
+when another format's engine shows the files, `:backend' (that format; AZW4 is a PDF).")
 
 ;;;###autoload
 (defun office-reader-register-format (format &rest props)
@@ -247,17 +248,39 @@ here, or open a single file with \\[office-reader-photo-open]."
                                :library "office-reader-photo"
                                :name "PSD/ORA/layered TIFF")
 
-;; KEPUB (Kobo) is an EPUB; `.kepub.epub' already ends in `.epub'.
+;; KEPUB (Kobo) is an EPUB; `.kepub.epub' already ends in `.epub'.  MOBI, PRC, AZW, AZW3
+;; (KF8) and FB2 (also zipped) open as EPUB, read-only, and Save As EPUB.  KFX, KPF, AZW8
+;; (KFX), TPZ and AZW1 (Topaz) are accepted only to be refused with the reason.
 ;;;###autoload
-(add-to-list 'auto-mode-alist '("\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\)\\'" . office-reader-epub-mode))
+(defconst office-reader--epub-regexp
+  (concat "\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\|[mM][oO][bB][iI]\\|[pP][rR][cC]"
+          "\\|[aA][zZ][wW]3?\\|[kK][fF]8\\|[fF][bB]2\\|[fF][bB]2\\.[zZ][iI][pP]"
+          "\\|[kK][fF][xX]\\|[kK][pP][fF]\\|[aA][zZ][wW]8\\|[tT][pP][zZ]\\|[aA][zZ][wW]1\\)\\'")
+  "File names that open in `office-reader-epub-mode'.")
+
+;;;###autoload
+(add-to-list 'auto-mode-alist (cons office-reader--epub-regexp 'office-reader-epub-mode))
 ;;;###autoload
 (autoload 'office-reader-epub-mode "office-reader-epub" "Major mode for EPUB books." t)
 
 (office-reader-register-format 'epub
-                               :regexp "\\.\\(?:[eE][pP][uU][bB]\\|[kK][eE][pP][uU][bB]\\)\\'"
+                               :regexp office-reader--epub-regexp
                                :mode 'office-reader-epub-mode
                                :library "office-reader-epub"
-                               :name "EPUB/KEPUB")
+                               :name "EPUB/KEPUB/MOBI/AZW3/FB2")
+
+;; AZW4 (Kindle Print Replica) is a PDF inside a Kindle container: the PDF mode shows it.
+;;;###autoload
+(add-to-list 'auto-mode-alist '("\\.[aA][zZ][wW]4\\'" . office-reader-azw4-mode))
+;;;###autoload
+(autoload 'office-reader-azw4-mode "office-reader-azw4" "Major mode for Kindle Print Replica books." t)
+
+(office-reader-register-format 'azw4
+                               :regexp "\\.[aA][zZ][wW]4\\'"
+                               :mode 'office-reader-azw4-mode
+                               :library "office-reader-azw4"
+                               :backend 'pdf
+                               :name "AZW4")
 
 ;;;###autoload
 (add-to-list 'auto-mode-alist '("\\.[cC][bB][zZtTrR7aA]\\'" . office-reader-comic-mode))
@@ -368,9 +391,10 @@ here, or open a single file with \\[office-reader-photo-open]."
 ;;;; Download and build
 
 (defun office-reader--read-format ()
-  "Read a registered format name."
-  (intern (completing-read "Format: " (mapcar (lambda (f) (symbol-name (car f)))
-                                              office-reader-formats)
+  "Read the name of a registered format that has a module of its own."
+  (intern (completing-read "Format: " (cl-loop for (format . props) in office-reader-formats
+                                               unless (plist-get props :backend)
+                                               collect (symbol-name format))
                            nil t)))
 
 (defun office-reader--release-url (asset)

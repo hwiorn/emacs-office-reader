@@ -134,7 +134,7 @@ errback; the buffer is killed afterwards when this opened it."
 
 (defun office-reader-dired--read-targets (files)
   "Ask for the target of each format among FILES; return an alist FORMAT -> id."
-  (cl-loop for format in (delete-dups (mapcar #'office-reader-preview-format-of files))
+  (cl-loop for format in (delete-dups (mapcar #'office-reader-preview-engine-of files))
            for entries = (office-reader-dired--targets format)
            collect (let* ((choices (mapcar (lambda (e) (cons (format "%s (%s)" (office-reader-save-format-name e)
                                                                    (office-reader-save-format-id e))
@@ -177,7 +177,7 @@ and the value is nil."
   "The (FILE ID OUT) conversions to run; ASK before replacing an output."
   (let (tasks)
     (dolist (file files)
-      (let* ((format (office-reader-preview-format-of file))
+      (let* ((format (office-reader-preview-engine-of file))
              (id (if (listp targets) (alist-get format targets) targets))
              (entry (and id (office-reader-save-format-get id))))
         (when (and entry (eq (office-reader-save-format-format entry) format))

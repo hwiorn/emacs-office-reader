@@ -47,6 +47,8 @@
 (declare-function office-reader-deck-dyn-save-odp "office-reader-deck-dyn")
 (declare-function office-reader-epub-dyn-spine "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-chapter-xhtml "office-reader-epub-dyn")
+(declare-function office-reader-azw4--extract "office-reader-azw4")
+(defvar office-reader-azw4--source)
 (declare-function office-reader-comic-dyn-save-as "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-data "office-reader-comic-dyn")
 (declare-function office-reader-comic-dyn-page-name "office-reader-comic-dyn")
@@ -657,10 +659,13 @@ Edits made to the copy never reach the buffer's document."
 ;;;; PDF
 
 (defun office-reader-formats--pdf-save (file options)
-  "Save the PDF to FILE: the engine appends or rewrites as :mode says."
-  (office-reader-pdf-dyn-save office-reader--doc file
-                              (pcase (plist-get options :mode)
-                                ('incremental t) ('full 'full) (_ nil)))
+  "Save the PDF to FILE: the engine appends or rewrites as :mode says.
+A Kindle Print Replica book (AZW4) is read-only: its PDF is written out as it is."
+  (if office-reader-azw4--source
+      (office-reader-azw4--extract office-reader-azw4--source file)
+    (office-reader-pdf-dyn-save office-reader--doc file
+                                (pcase (plist-get options :mode)
+                                  ('incremental t) ('full 'full) (_ nil))))
   (list file))
 
 (defun office-reader-formats--pdf-copy (file _options)

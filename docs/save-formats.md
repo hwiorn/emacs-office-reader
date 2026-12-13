@@ -50,6 +50,7 @@ passes the format explicitly and never offers a name-driven save.
 | Text | .txt | - | yes, copy | reading order, pages separated by form feed | tool `doc_export_text` | form-feed count = pages - 1 |
 | Word, PowerPoint, HTML, RTF, Markdown | .docx .pptx .html .rtf .md | - | yes, copy | `docx` flow text; `pptx` one slide per page; `html` rich or simple (`html_mode`) | tool `doc_export_office` | M=word reopens .docx, M=deck reopens .pptx |
 | Comments / form data | .xfdf .fdf .xml .csv .txt .xdp | - | yes, copy | `what` all / comments / fields | tool `doc_export_data` | XML parse |
+| Kindle Print Replica | .azw4 | yes (the PDF inside, read-only) | **Save As PDF** extracts the PDF byte for byte (`azw4-pdf` in dired convert; in the buffer `C-x C-w` to a `.pdf`); no write-back to AZW4 | the book is a PDF in a Palm database; saving in place or under another extension is refused; the other PDF export entries work on the opened PDF | `pdf-dyn-azw4-extract` | `rust/pdf-dyn/tests/azw4.rs`, `test/office-reader-azw4-test.el` (`ora4-save-as-pdf-writes-the-pdf-that-was-inside`) |
 
 ## EPUB (rbook 0.7.13 + zip, `rust/epub-dyn`)
 
@@ -60,6 +61,9 @@ passes the format explicitly and never offers a name-driven save.
 | EPUB 2 <-> 3 conversion | - | - | no | the engine edits the package in place; nothing rewrites the OPF version, the navigation document or the NCX | - | `book.rs:680` `save` only re-zips the store |
 | Plain text | .txt | - | yes, copy | every spine item rendered by shr, chapters separated by a blank line | `epub-dyn-chapter-xhtml` + shr | read back; contains the first chapter's text |
 | Image / PDF | - | - | no | the module has no layout engine (pages are shr text); print goes through ps-print | - | - |
+| MOBI, PRC, AZW, AZW3 (KF8) | .mobi .prc .azw .azw3 .kf8 | yes (converted to EPUB in memory by boko 0.6.0) | no write-back; **Save As EPUB** (`epub-save`, **visits**) | a converted book is read-only: editing, saving in place and saving under any name not ending in `.epub` are refused with the Save As EPUB hint; the saved file is an EPUB 3 package and the buffer continues as that editable book | `epub-dyn-save` after `epub-dyn-open` converted the file | `rust/epub-dyn/tests/kindle.rs` (save reopens as an EPUB, wrong extensions write nothing, the source is byte-identical), `test/office-reader-epub-viewing-converted-test.el` (`orec-save-as-epub-writes-a-book-that-reopens-and-edits`) |
+| FB2, FB2.zip | .fb2 .fb2.zip | yes (own converter to EPUB) | no write-back; **Save As EPUB** | same as above | `epub-dyn-save` | `rust/epub-dyn/tests/fb2.rs` (`the_real_book_saves_as_an_epub_that_reopens`), same ERT test |
+| KFX, KPF, AZW8, Topaz (.tpz .azw1), DRM-protected Kindle books | .kfx .kpf .azw8 .tpz .azw1 | refused, never read or decrypted | no | KFX says `KFX is not supported; convert it to EPUB or AZW3 first`; DRM and Topaz say `DRM-protected (scheme); office-reader does not remove DRM` | `office-common::kindle` | `orec-kfx-is-refused-with-a-conversion-hint`, `orec-drm-mobi-is-refused-by-name`, `orec-topaz-is-refused-as-drm` |
 
 ## Grid: XLSX, XLS, ODS, CSV (gridcraft 2acbe10, `rust/grid-dyn`)
 

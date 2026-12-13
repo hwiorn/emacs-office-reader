@@ -91,3 +91,42 @@ fn saving_an_edited_kepub_keeps_the_spans_of_untouched_chapters() {
     assert!(saved.contains(r#"<span class="koboSpan" id="kobo.2.1">"#), "{saved}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// A real Standard Ebooks KEPUB (test/fixtures/kepub/SOURCES.md): the Kobo conversion wraps every
+/// sentence in a `koboSpan` and adds an `se-span` element around linked text.
+fn real() -> Book {
+    Book::open(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/kepub/epictetus-short-works-standard-ebooks.kepub.epub"))
+        .unwrap()
+}
+
+#[test]
+fn a_real_kobo_conversion_opens_clean_with_its_chapters_and_toc() {
+    let book = real();
+    assert_eq!(book.spine().len(), 7);
+    assert_eq!(book.toc().len(), 7);
+    assert_eq!(book.toc()[2].children.len(), 53);
+    assert_eq!(book.toc()[3].children.len(), 141);
+    let findings = book.validate(None).unwrap();
+    assert!(findings.iter().all(|f| f.severity != Severity::Error), "{findings:?}");
+}
+
+#[test]
+fn the_text_of_a_real_kepub_reads_without_span_breaks() {
+    let book = real();
+    let text = chapter_text(&book, 2);
+    assert!(text.contains("Of things some are in our power, and others are not. In our power are opinion"), "{}", &text[..300]);
+    assert!(!text.contains("kobo"), "span markup must not leak into the text");
+    let sentence = "Of things some are in our power";
+    assert_eq!(text.matches(sentence).count(), 1);
+}
+
+#[test]
+fn real_kepub_spans_stay_in_the_markup_and_cfis_round_trip() {
+    let book = real();
+    assert!(book.chapter_xhtml(2).unwrap().contains(r#"<span id="kobo.1.1" class="koboSpan">"#));
+    let (_, nodes) = book.chapter_annotated(2).unwrap();
+    let node = nodes.iter().find(|n| n.text.starts_with("Of things some are")).expect("the first sentence");
+    let cfi = book.cfi_make(2, &node.path, node.chunk_offset + 3).unwrap();
+    let (index, _) = book.cfi_resolve(&cfi).unwrap();
+    assert_eq!(index, 2);
+}

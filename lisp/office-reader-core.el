@@ -222,6 +222,10 @@ is a throw-away input for a child Emacs: DOC stays modified and keeps its file."
   "Non-nil when FORMAT's document DOC can be edited.")
 (cl-defmethod office-reader-backend-editable-p (_format _doc) nil)
 
+(cl-defgeneric office-reader-backend-uneditable-reason (format doc)
+  "Why FORMAT's document DOC cannot be edited, as a string, or nil for the generic reason.")
+(cl-defmethod office-reader-backend-uneditable-reason (_format _doc) nil)
+
 (cl-defgeneric office-reader-backend-save-format (format file)
   "Save format name for writing FORMAT's document to FILE.")
 (cl-defmethod office-reader-backend-save-format (_format _file) nil)
@@ -1316,7 +1320,8 @@ every file it opens."
     (when (and (not buffer-read-only)
                (not (office-reader-backend-editable-p office-reader-format office-reader--doc)))
       (setq buffer-read-only t)
-      (message "This document cannot be edited"))
+      (message "%s" (or (office-reader-backend-uneditable-reason office-reader-format office-reader--doc)
+                        "This document cannot be edited")))
     (setq office-reader--preedit nil
           office-reader--mark-active nil)
     (if (office-reader-editing-p)
@@ -1715,8 +1720,13 @@ In an interactive session the write is a background job (see
   "Save the document to its file in the format its name says."
   (interactive)
   (office-reader--require-doc)
-  (set-buffer-modified-p t)
-  (save-buffer))
+  (let ((was-modified (buffer-modified-p))
+        (saved nil))
+    (set-buffer-modified-p t)
+    (unwind-protect
+        (progn (save-buffer) (setq saved t))
+      (unless saved
+        (set-buffer-modified-p was-modified)))))
 
 (defun office-reader-write-file (file)
   "Save the document to FILE and visit it."
@@ -1724,9 +1734,14 @@ In an interactive session the write is a background job (see
                                      (and buffer-file-name
                                           (file-name-nondirectory buffer-file-name)))))
   (office-reader--require-doc)
-  (let ((change-major-mode-with-file-name nil))
-    (set-visited-file-name (expand-file-name file) t t))
-  (office-reader-save))
+  (let ((change-major-mode-with-file-name nil)
+        (previous buffer-file-name)
+        (saved nil))
+    (set-visited-file-name (expand-file-name file) t t)
+    (unwind-protect
+        (progn (office-reader-save) (setq saved t))
+      (unless saved
+        (set-visited-file-name previous t t)))))
 
 ;;;; Mouse
 
