@@ -153,7 +153,8 @@ that edits the document previews live."
 
 (defvar office-reader-results-describe-ids
   '("file.properties" "file.options" "file.info" "review.wordCount" "review.proofing"
-    "proof.packs" "outline.state" "view.state" "format.state" "file.recovery.list")
+    "proof.packs" "outline.state" "view.state" "format.state" "file.recovery.list"
+    "document.inspect" "document.pixel" "document.sampleColor" "file.fileInfo")
   "Commands whose result is data to read: shown in a describe buffer.")
 
 (defun office-reader-results--plist-p (value)

@@ -42,7 +42,7 @@
   '(("d" . delete) ("c" . change) ("y" . yank))
   "Operator keys and what they do with the selection.")
 
-(defconst office-reader-evil--no-operator-formats '(deck epub pdf)
+(defconst office-reader-evil--no-operator-formats '(deck epub pdf photo)
   "Formats whose motion keys do not move a text or cell range.")
 
 ;;;; State
