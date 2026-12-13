@@ -19,6 +19,8 @@
                    office-reader-vector))
   (require feature))
 
+(defvar image-types)
+
 (defconst otch-test--formats office-reader-command-map-formats)
 
 ;; Batch Emacs measures text in characters, so the width a window offers is set here.
