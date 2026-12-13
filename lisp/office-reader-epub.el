@@ -67,6 +67,7 @@
 (declare-function bookmark-maybe-load-default-file "bookmark")
 (declare-function nxml-mode "nxml-mode")
 (declare-function office-reader-epub--draw-annotations "office-reader-epub-reading")
+(declare-function office-reader-epub--search-draw "office-reader-epub-search")
 (declare-function office-reader-epub--remember-settings "office-reader-epub-reading")
 (declare-function office-reader-epub--restore-settings "office-reader-epub-reading")
 (declare-function office-reader-epub-progress "office-reader-epub-reading")
@@ -436,6 +437,7 @@ Insertion stays possible at both ends of every piece."
     (goto-char (point-min))
     (set-buffer-modified-p modified)
     (office-reader-epub--draw-annotations)
+    (office-reader-epub--search-draw)
     (force-mode-line-update)))
 
 (defun office-reader-epub--rerender-chapter (index)
@@ -2010,4 +2012,5 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
 (require 'office-reader-epub-props)
 (require 'office-reader-epub-location)
 (require 'office-reader-epub-annotations)
+(require 'office-reader-epub-search)
 ;;; office-reader-epub.el ends here
