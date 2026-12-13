@@ -355,7 +355,12 @@ and addr2line).  The module itself is unchanged.  Return the folder."
   (require 'office-reader-annotate)
   (require 'office-reader-formats)
   (require 'office-reader-grid-import)
-  (require 'office-reader-print))
+  (require 'office-reader-print)
+  (require 'office-reader-dired-nav))
+
+(with-eval-after-load 'dired (require 'office-reader-dired))
+(with-eval-after-load 'image-dired (require 'office-reader-image-dired))
+(with-eval-after-load 'image-mode (require 'office-reader-image))
 
 ;;;###autoload
 (autoload 'office-reader-save-as "office-reader-formats" "Save the document in another format." t)
@@ -363,6 +368,12 @@ and addr2line).  The module itself is unchanged.  Return the folder."
 (autoload 'office-reader-export "office-reader-formats" "Export a copy of the document." t)
 ;;;###autoload
 (autoload 'office-reader-print "office-reader-print" "Print the document." t)
+;;;###autoload
+(autoload 'office-reader-preview-file "office-reader-preview" "Preview image spec (or text) of a file page.")
+;;;###autoload
+(autoload 'office-reader-preview-buffer "office-reader-preview" "Fill the preview buffer with a file page.")
+;;;###autoload
+(autoload 'office-reader-preview-display "office-reader-preview" "Show a file page in the preview window.")
 ;;;###autoload
 (autoload 'office-reader-grid-import-text "office-reader-grid-import" "Import a CSV/TSV file." t)
 
