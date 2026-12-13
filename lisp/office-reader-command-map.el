@@ -124,6 +124,25 @@ A key counts only when it binds in a known layer."
       (plist-get row :menu)
       (and engine-cmd (> (length (alist-get 'menu engine-cmd)) 0))))
 
+(defun office-reader-command-map-mouse-unreachable (rows engine &optional covered-p)
+  "Ids of the visible ROWS a pointer cannot reach.
+A row is reachable by a menu-bar menu (its `:menu' or its engine menu), a
+context menu (`:context') or the tool strip (`:strip').  COVERED-P, when
+given, is called with the row's id and answers for other mouse and touch
+controls.  ENGINE is the engine catalog alist."
+  (let ((engine-by-id (make-hash-table :test #'equal)))
+    (dolist (cmd (office-reader-command-map--engine-commands engine))
+      (puthash (alist-get 'id cmd) cmd engine-by-id))
+    (cl-loop for row in rows
+             for id = (plist-get row :id)
+             unless (or (plist-get row :hidden)
+                        (plist-get row :menu)
+                        (plist-get row :context)
+                        (plist-get row :strip)
+                        (> (length (alist-get 'menu (gethash id engine-by-id))) 0)
+                        (and covered-p (funcall covered-p id)))
+             collect id)))
+
 (defun office-reader-command-map-problems (rows engine context-targets embark-targets
                                                 &optional format)
   "Return the problems of command map ROWS.

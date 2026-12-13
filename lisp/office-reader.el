@@ -368,8 +368,11 @@ and addr2line).  The module itself is unchanged.  Return the folder."
   (require 'office-reader-formats)
   (require 'office-reader-grid-import)
   (require 'office-reader-print)
-  (require 'office-reader-dired-nav))
+  (require 'office-reader-dired-nav)
+  (require 'office-reader-touch))
 
+;;;###autoload
+(autoload 'office-reader-touch-mode "office-reader-touch" "Operate Office Reader with touch or mouse only." t)
 ;;;###autoload
 (autoload 'office-reader-save-as "office-reader-formats" "Save the document in another format." t)
 ;;;###autoload

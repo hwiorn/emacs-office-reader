@@ -94,6 +94,24 @@
                                 ocm-test--valid))))
     (should (null (ocm-test--problems rows)))))
 
+(ert-deftest ocm-mouse-unreachable-lists-rows-without-menu-context-or-strip ()
+  (let* ((rows (append '((:id "ui.keys-only" :ko "키만" :mode both :keys (:emacs "C-c C-q"))
+                         (:id "ui.on-strip" :ko "띠" :mode both :strip t)
+                         (:id "ui.in-menu" :ko "메뉴" :mode both :menu ("View"))
+                         (:id "ui.in-context" :ko "문맥" :mode both :context (text))
+                         (:id "ui.gesture" :ko "제스처" :mode both :keys (:emacs "C-c C-g"))
+                         (:id "ui.hidden-one" :ko "숨김" :hidden "internal"))
+                       ocm-test--valid)))
+    (should (equal (office-reader-command-map-mouse-unreachable rows ocm-test--engine)
+                   '("ui.keys-only" "ui.gesture" "ui.zoom-in")))
+    (should (equal (office-reader-command-map-mouse-unreachable
+                    rows ocm-test--engine (lambda (id) (member id '("ui.gesture" "ui.zoom-in"))))
+                   '("ui.keys-only")))))
+
+(ert-deftest ocm-mouse-unreachable-counts-the-engine-menu-path ()
+  (should-not (office-reader-command-map-mouse-unreachable
+               '((:id "format.italic" :ko "기울임꼴")) ocm-test--engine)))
+
 (ert-deftest ocm-bad-mode-is-reported ()
   (let ((rows (cons '(:id "ui.m" :ko "모드" :mode sometimes :keys (:emacs "C-c C-m"))
                     ocm-test--valid)))

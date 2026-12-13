@@ -154,6 +154,38 @@ Signals a `user-error' when a required field is empty or a value is invalid."
       ((user-error error)
        (office-reader-dialog--show-message (error-message-string err))))))
 
+;;;; Touch
+
+(defvar office-reader-touch-mode)
+
+(defun office-reader-dialog--touch-p ()
+  "Non-nil while touch mode asks for forms a finger can operate."
+  (bound-and-true-p office-reader-touch-mode))
+
+(defun office-reader-dialog--push-button (label notify)
+  "Insert a push button LABEL that calls NOTIFY; large in touch mode."
+  (apply #'widget-create 'push-button :notify notify
+         (append (and (office-reader-dialog--touch-p)
+                      '(:button-face office-reader-touch-button :format "%[ %t %]"))
+                 (list label))))
+
+(defun office-reader-dialog--step (widget delta)
+  "Add DELTA to the number WIDGET holds, as typing it would."
+  (let* ((text (string-trim (widget-value widget)))
+         (value (+ (if (string-empty-p text) 0 (string-to-number text)) delta)))
+    (widget-value-set widget (number-to-string
+                              (if (and (floatp value) (= value (fround value))) (round value) value)))
+    (office-reader-dialog--changed)))
+
+(defun office-reader-dialog--insert-steppers (widget)
+  "Insert the buttons that lower and raise the number in WIDGET."
+  (widget-insert " ")
+  (office-reader-dialog--push-button
+   "−" (lambda (&rest _) (office-reader-dialog--step widget -1)))
+  (widget-insert " ")
+  (office-reader-dialog--push-button
+   "＋" (lambda (&rest _) (office-reader-dialog--step widget 1))))
+
 (defun office-reader-dialog--create-field (field default)
   "Insert the labelled widget for FIELD seeded with DEFAULT; return the widget."
   (let* ((name (plist-get field :name))
@@ -170,12 +202,23 @@ Signals a `user-error' when a required field is empty or a value is invalid."
          ((and (eq type 'bool) required)
           (widget-create 'checkbox :notify notify (equal text "true")))
          ((memq type '(bool enum))
-          (let ((choices (if (eq type 'bool) '("true" "false") (plist-get field :choices))))
-            (apply #'widget-create 'menu-choice :tag "" :value text :notify notify
-                   :format "%[%t%] %v"
-                   (append (unless required '((item :tag "(unset)" :value "")))
-                           (mapcar (lambda (c) `(item :tag ,c :value ,c)) choices)))))
-         (t (widget-create 'editable-field :size 28 :notify notify text)))
+          (let ((choices (if (eq type 'bool) '("true" "false") (plist-get field :choices)))
+                (items (lambda (choices)
+                         (append (unless required '((item :tag "(unset)" :value "")))
+                                 (mapcar (lambda (c) `(item :tag ,c :value ,c)) choices)))))
+            (if (office-reader-dialog--touch-p)
+                (progn
+                  (widget-insert "\n")
+                  (apply #'widget-create 'radio-button-choice :value text :notify notify
+                         :button-face 'office-reader-touch-button
+                         (funcall items choices)))
+              (apply #'widget-create 'menu-choice :tag "" :value text :notify notify
+                     :format "%[%t%] %v"
+                     (funcall items choices)))))
+         (t (let ((widget (widget-create 'editable-field :size 28 :notify notify text)))
+              (when (and (memq type '(number int)) (office-reader-dialog--touch-p))
+                (office-reader-dialog--insert-steppers widget))
+              widget)))
       (widget-insert (pcase type
                        ('array "  (comma separated)")
                        ('json "  (JSON)")
@@ -206,10 +249,9 @@ Signals a `user-error' when a required field is empty or a value is invalid."
       (widget-insert (propertize (format "Give one of: %s\n" (string-join group ", "))
                                  'face 'shadow)))
     (widget-insert "\n")
-    (widget-create 'push-button :notify (lambda (&rest _) (office-reader-dialog-ok)) "OK")
+    (office-reader-dialog--push-button "OK" (lambda (&rest _) (office-reader-dialog-ok)))
     (widget-insert " ")
-    (widget-create 'push-button :notify (lambda (&rest _) (office-reader-dialog-cancel))
-                   "Cancel")
+    (office-reader-dialog--push-button "Cancel" (lambda (&rest _) (office-reader-dialog-cancel)))
     (widget-insert "\n")
     (use-local-map office-reader-dialog-mode-map)
     (widget-setup)

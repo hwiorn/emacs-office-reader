@@ -465,9 +465,22 @@ The tabs keep the ribbon's order from left to right."
 
 ;;;; Tool strip
 
+(defvar office-reader-commands-strip-filter nil
+  "Function that receives the tool strip text (nil when the strip is off).
+Its value is shown instead, so an add-on can put more controls in front of the
+strip or show it although `office-reader-tool-strip' is nil.")
+
 (defun office-reader-commands-tool-strip ()
   "Header-line tool strip of the current buffer."
-  (when (and office-reader-tool-strip office-reader-format)
+  (when office-reader-format
+    (let ((strip (office-reader-commands--tool-strip-text)))
+      (if office-reader-commands-strip-filter
+          (funcall office-reader-commands-strip-filter strip)
+        strip))))
+
+(defun office-reader-commands--tool-strip-text ()
+  "The tool strip buttons of the current buffer, or nil when the strip is off."
+  (when office-reader-tool-strip
     (mapconcat
      (lambda (entry)
        (let ((map (make-sparse-keymap)))
