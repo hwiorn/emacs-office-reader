@@ -72,8 +72,13 @@ an org-noter :NOTER_DOCUMENT: property names the document."
   :type 'number)
 
 (defconst office-reader-annotation-fields
-  '(id kind location quote color note author created modified)
-  "Record fields, in the column order of TSV sidecars.")
+  '(id kind location quote color note author created modified style)
+  "Record fields, in the column order of TSV sidecars.
+`style' came last so that sidecars written without it still read.")
+
+(defconst office-reader-annotation-styles
+  '(highlight underline squiggly strikethrough)
+  "How an annotation marks its text; an empty `style' field means `highlight'.")
 
 (defconst office-reader-annotation-sidecar-suffixes
   '((org . ".annotations.org") (tsv . ".annotations.tsv") (el . ".annotations.el"))
@@ -143,12 +148,14 @@ the end of STRING, since a CFI may itself contain `;'."
   "The current time in ISO 8601."
   (format-time-string "%FT%T%z"))
 
-(defun office-reader-annotation-new (kind location quote &optional note color)
-  "A new record of KIND (`highlight' or `note') at LOCATION (a string)."
+(defun office-reader-annotation-new (kind location quote &optional note color style)
+  "A new record of KIND (`highlight' or `note') at LOCATION (a string).
+STYLE is one of `office-reader-annotation-styles' (default `highlight')."
   (list :id (format "%08x" (random #xffffffff))
         :kind (symbol-name kind) :location location :quote (or quote "")
         :color (or color office-reader-annotation-default-color) :note (or note "")
-        :author (or user-full-name "") :created (office-reader-annotation--now) :modified ""))
+        :author (or user-full-name "") :created (office-reader-annotation--now) :modified ""
+        :style (if style (symbol-name style) "")))
 
 (defun office-reader-annotation--normalize (record)
   "RECORD with every field a string, as all encodings store them."
@@ -159,6 +166,11 @@ the end of STRING, since a CFI may itself contain `;'."
                                   ((symbolp value) (symbol-name value))
                                   ((stringp value) value)
                                   (t (format "%s" value))))))
+
+(defun office-reader-annotation-style (record)
+  "The style symbol of RECORD (see `office-reader-annotation-styles')."
+  (let ((style (intern (or (plist-get record :style) ""))))
+    (if (memq style office-reader-annotation-styles) style 'highlight)))
 
 (defun office-reader-annotation-color (record)
   "The #rrggbb colour of RECORD."
@@ -331,7 +343,8 @@ the end of STRING, since a CFI may itself contain `;'."
                           :note (office-reader-annotation--office-reader-body)
                           :author (org-entry-get nil "OR_AUTHOR")
                           :created (org-entry-get nil "OR_CREATED")
-                          :modified (org-entry-get nil "OR_MODIFIED")))
+                          :modified (org-entry-get nil "OR_MODIFIED")
+                          :style (org-entry-get nil "OR_STYLE")))
                    records))
             ((and noter-page (office-reader-annotation--noter-location noter-page))
              (setq noter t)
@@ -360,7 +373,7 @@ the end of STRING, since a CFI may itself contain `;'."
   "Insert RECORD as a top-level Org entry at point."
   (let ((r (office-reader-annotation--normalize record)))
     (insert "* " (office-reader-annotation--org-heading r) "\n:PROPERTIES:\n")
-    (dolist (field '(id kind location quote color author created modified))
+    (dolist (field '(id kind location quote color author created modified style))
       (let ((v (plist-get r (intern (concat ":" (symbol-name field))))))
         (unless (or (string-empty-p v)
                     (and (eq field 'quote) (equal v (office-reader-annotation--org-heading r))))
