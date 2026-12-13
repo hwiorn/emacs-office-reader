@@ -187,10 +187,49 @@ rules) and `office-reader-api-define-query`; nothing else changes.  EPUB cannot
 render images and has no engine commands.  `render` of a grid sheet goes
 through the PDF module.
 
+## Readers, image engines, input and jobs (2026-12-13)
+
+Ten modules in all: hwp, pdf, epub, grid, deck, word, comic, photo, vector,
+djvu.
+
+| Area | What was built | Record |
+|---|---|---|
+| EPUB (Foliate parity) | Contents, annotations and bookmarks sidebars; whole-book search with context; copy with citation; underline, squiggly and strikethrough styles with Markdown/Org export; columns, max width, justify, hyphenation, custom theme, full screen; location and time left; image viewer | `command-map/epub.eld`, `test/office-reader-epub-views-*-test.el` |
+| KEPUB and DRM | `.kepub.epub` / `.kepub` open with koboSpan kept on save; ADEPT, Kobo, FairPlay, LCP and encrypted resources refused by name, never decrypted | `rust/epub-dyn/src/drm.rs` |
+| Kindle, FB2, AZW4 | MOBI/PRC/AZW/AZW3 through boko (TOC rebuilt as a tree, dead anchors relinked), FB2/FB2.zip through our converter, all read-only with Save As EPUB; KFX/KPF/AZW8/Topaz/encrypted MOBI refused by name; AZW4 opens its embedded PDF in the PDF mode | `rust/epub-dyn/src/convert/`, `test/fixtures/{mobi,azw3,fb2,kepub,azw4}/SOURCES.md` |
+| Comic books | `comic-dyn`: CBZ/CBT/CB7/CBR/CBA (pure Rust readers, `unrar` avoided for its licence); YACReader keys; spreads and manga, webtoon scroll, magnifier, neighbours, bookmarks; editing pages and ComicInfo, saved in place for CBZ/CBT/CB7 and through Save As for CBR/CBA | `rust/comic-dyn`, `test/office-reader-comic-test.el` |
+| DjVu | `djvu-dyn` on djvu-rs: pages, text layer search/select, outline, thumbnails, PNG/text export; view only | `rust/djvu-dyn` |
+| Raster images | `photo-dyn` on photocraft: PSD/PSB/PCRAFT/ORA/layered TIFF editable, XCF/KRA/PDN/SVG/Affinity/RAW read-only; layers, properties, histogram panes; Photoshop keys; `office-reader-photo-process-image` for comic and image-mode pixel edits | `rust/photo-dyn`, `command-map/photo.eld` |
+| Vector art | `vector-dyn` on vectorcraft (Rust 1.100 pinned for this crate only): AI/EPS/CDR/CMX/DXF/EMF/WMF/.vectorcraft; engine pointer API for tools; layers pane; Save As SVG/SVGZ/AI/EPS/DXF, export PDF/PNG/JPEG/WebP/EMF/WMF; stripped module 118 MiB | `rust/vector-dyn`, `command-map/vector.eld` |
+| Dired and previews | Reusable `office-reader-preview-file`; image-dired thumbnails for every format; dired preview window, info line, columns, batch convert/print/export/merge/search; image-mode extras; display buffer acts on the original document and turns its pages | `docs/specs/2026-12-13-dired-integration-design.md` |
+| Touch and gestures | Tap zones (reversed for manga and RTL books), swipe, pinch, double tap, long press in every viewer; opt-in `office-reader-touch-mode` with large controls; keyboard-free flows tested with mouse/touch events only; every visible command reachable by mouse | `docs/specs/2026-12-13-gesture-design.md`, `docs/specs/2026-12-13-touch-design.md` |
+| Non-blocking jobs | Word/Excel/CSV/PPT saves on a worker thread from a snapshot (atomic replace, queued per file, cancel, progress in the mode line); exports, print, import wizard, Org export, template merge and dired batches in a child Emacs; batch, CLI and API stay synchronous | `docs/specs/2026-12-13-async-jobs-design.md` |
+
+Measured freeze before → after: Excel 60k-row save 2277 ms → 1 ms;
+Word → PDF export 2746 ms → 4 ms; HWPX → PDF 33.2 s → 49 ms; CSV import
+60k × 6 41 s → none in the main Emacs.
+
+Defects found while verifying (fixed, each with a test): boko's MOBI table of
+contents came out flat (243 entries) and its AZW3 output pointed 55 links at
+anchors that do not exist; the image-dired display buffer acted on the cached
+PNG instead of the document; a dired navigation key shadowed the CUA `C-c`
+copy key; a refused save left the buffer modified and visiting the wrong file;
+CI tests read transient suffixes in the Emacs 31 layout only and relied on
+another test loading the comic mode.
+
 ## Known limits
 
-- Batch tests cannot drive a real GUI window: page-editing overlay and IME
-  preedit were verified by rendering SVG/PNG output and by event replay, not by
-  a human typing.
+- Batch tests cannot drive a real GUI window: page-editing overlay, IME
+  preedit and the touch and gesture paths were verified by rendering SVG/PNG
+  output and by event replay, not by a human; nothing was run on a real
+  touchscreen, GTK or Android.
 - Prebuilt modules: macOS aarch64 and Linux x86_64 only.
 - `epubcheck` integration was verified with a stand-in script (not installed).
+- HWP, PDF and EPUB saves stay synchronous: their engines cannot hand over a
+  snapshot (66 ms and 321 ms for large files).
+- Read-only containers: CBR/CBA, MOBI/AZW3/FB2 (Save As EPUB), CDR/CMX/EMF/WMF;
+  DWG and KFX are refused.  AZW4 and KFX/Topaz detection were checked on
+  synthetic files only (no free real samples).
+- The CSV import wizard reads a hex string such as `1e5…` as a number and
+  fails with "JSON does not allow Inf or NaN".
+- Kobo device position sync is deferred.
