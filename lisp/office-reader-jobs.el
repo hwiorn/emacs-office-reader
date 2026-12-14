@@ -88,6 +88,7 @@ Credentials and secrets must not appear in `--eval' arguments visible to `ps'."
   then                                  ; function of the job: next phase after a module job
   cleanup-fn                            ; function of no arguments, run when the job ends
   error result
+  process                               ; child process of `office-reader-jobs-run-emacs'
   native)                               ; (FORMAT . ID) of a module job
 
 (defvar office-reader-jobs--all nil
@@ -473,7 +474,8 @@ Emacs keeps handling process output, timers and input meanwhile."
   (let ((deadline (and timeout (+ (float-time) timeout))))
     (while (and (memq (office-reader-job-state job) '(queued running))
                 (or (null deadline) (< (float-time) deadline)))
-      (accept-process-output nil 0.02)))
+      (let ((proc (office-reader-job-process job)))
+        (accept-process-output (and (processp proc) proc) 0.02))))
   (office-reader-job-state job))
 
 ;;;; Module jobs
@@ -664,6 +666,7 @@ the job with the child's message.  Cancelling kills the child."
                      (when (buffer-live-p output) (kill-buffer output))
                      (when (buffer-live-p errors) (kill-buffer errors))
                      (signal (car err) (cdr err))))))
+    (setf (office-reader-job-process job) process)
     (setf (office-reader-job-cancel-fn job)
           (lambda (job)
             (setf (office-reader-job-error job) 'cancelled)
