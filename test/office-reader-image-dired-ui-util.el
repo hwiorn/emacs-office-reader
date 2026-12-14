@@ -36,6 +36,8 @@ paths relative to the fixtures folder) are copied into it and marked.
      (cl-letf (((symbol-function 'display-images-p) #'always)
                ((symbol-function 'image-flush) #'ignore)
                ((symbol-function 'image-size) (lambda (&rest _) '(600 . 800)))
+               ((symbol-function 'image-multi-frame-p) #'ignore)
+               ((symbol-function 'image-metadata) #'ignore)
                ((symbol-function 'image-type-available-p) (lambda (type) (memq type '(png svg jpeg)))))
        (cl-progv '(image-types) (list (append '(png svg jpeg) (bound-and-true-p image-types)))
          (advice-add 'image-dired-display-image :before #'ordiu--reset-display-buffer)

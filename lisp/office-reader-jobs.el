@@ -471,19 +471,31 @@ for jobs queued behind it."
 (defun office-reader-jobs-wait (job &optional timeout)
   "Wait until JOB ends, up to TIMEOUT seconds; return its state.
 Emacs keeps handling process output, timers and input meanwhile."
-  (let ((deadline (and timeout (+ (float-time) timeout))))
+  (let ((deadline (and timeout (+ (float-time) timeout)))
+        (dead-ticks 0))
     (while (and (memq (office-reader-job-state job) '(queued running))
                 (or (null deadline) (< (float-time) deadline)))
       (let ((proc (office-reader-job-process job)))
         (when (and (processp proc) (process-live-p proc))
           (accept-process-output proc 0.015))
         (accept-process-output nil 0.005)
-        (when (and (processp proc)
-                   (not (process-live-p proc))
-                   (memq (office-reader-job-state job) '(queued running)))
-          (let ((sentinel (process-sentinel proc)))
-            (when (functionp sentinel)
-              (funcall sentinel proc "finished\n")))))))
+        (if (and (processp proc)
+                 (not (process-live-p proc))
+                 (memq (office-reader-job-state job) '(queued running)))
+            (progn
+              (while (accept-process-output proc 0.01))
+              (accept-process-output nil 0.01)
+              (setq dead-ticks (1+ dead-ticks))
+              (when (and (>= dead-ticks 3)
+                         (memq (office-reader-job-state job) '(queued running)))
+                (let ((sentinel (process-sentinel proc)))
+                  (when (functionp sentinel)
+                    (funcall sentinel proc
+                             (if (zerop (process-exit-status proc))
+                                 "finished\n"
+                               (format "exited abnormally with code %d\n"
+                                       (process-exit-status proc))))))))
+          (setq dead-ticks 0)))))
   (office-reader-job-state job))
 
 ;;;; Module jobs
