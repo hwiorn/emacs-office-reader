@@ -1622,8 +1622,12 @@ restored afterwards; hard links to the old file are not kept.  The original
 is first copied aside, beside it, and copied back if the engine fails, so a
 refused or failed save never loses it.  Backups copy rather than rename for
 the same reason."
-  (when (and office-reader--pending-save-as (fboundp 'office-reader-jobs-drain-key))
-    (office-reader-jobs-drain-key (file-truename office-reader--pending-save-as)))
+  (when-let* ((pending office-reader--pending-save-as))
+    (when (fboundp 'office-reader-jobs-drain-key)
+      (office-reader-jobs-drain-key (file-truename pending)))
+    (unless (and buffer-file-name
+                 (equal (file-truename buffer-file-name) (file-truename pending)))
+      (user-error "office-reader: save aborted because the preceding Save As did not complete")))
   (let* ((file (file-truename buffer-file-name))
          (_ (when (fboundp 'office-reader-jobs-drain-key)
               (office-reader-jobs-drain-key file)))
@@ -1681,6 +1685,13 @@ the same reason."
 
 (defvar-local office-reader--pending-save-as nil
   "Target file path of an in-flight async Save As, or nil.")
+
+(defun office-reader--clear-pending-save-as ()
+  "Drain and clear any in-flight async Save As target on the current buffer."
+  (when-let* ((pending office-reader--pending-save-as))
+    (when (fboundp 'office-reader-jobs-drain-key)
+      (office-reader-jobs-drain-key (file-truename pending)))
+    (setq office-reader--pending-save-as nil)))
 
 (defun office-reader--saved (buffer file doc format &optional gen)
   "Record that the save of DOC to FILE ended: refresh BUFFER, if it still shows it."
@@ -1819,6 +1830,7 @@ replacing an existing file."
              (not office-reader-synchronous)
              (office-reader-backend-async-save-p office-reader-format target))
         (office-reader--write-contents-async target)
+      (office-reader--clear-pending-save-as)
       (let ((previous buffer-file-name)
             (office-reader--save-source-file buffer-file-name)
             (saved nil))
@@ -2154,8 +2166,7 @@ Before returning non-nil, drain any in-flight background save on this file."
             (not (buffer-modified-p))
             (yes-or-no-p (format "Revert buffer from file %s? "
                                  (or buffer-file-name (buffer-name)))))
-    (when (and office-reader--pending-save-as (fboundp 'office-reader-jobs-drain-key))
-      (office-reader-jobs-drain-key (file-truename office-reader--pending-save-as)))
+    (office-reader--clear-pending-save-as)
     (when (and buffer-file-name (fboundp 'office-reader-jobs-drain-key))
       (office-reader-jobs-drain-key (file-truename buffer-file-name)))
     t))

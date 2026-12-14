@@ -301,6 +301,7 @@ Return the list of files written.  Run in the document's buffer."
 
 (defun office-reader-formats--rebind (file)
   "Make the buffer visit FILE, which the engine just wrote, unmodified."
+  (office-reader--clear-pending-save-as)
   (cl-incf office-reader--save-gen)
   (let ((change-major-mode-with-file-name nil))
     (set-visited-file-name file t t))

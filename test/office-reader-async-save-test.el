@@ -865,3 +865,41 @@ whose cdr is filled in when the job succeeds)."
         (with-temp-buffer
           (insert-file-contents existing)
           (should (equal (buffer-string) "SENTINEL-EXISTING")))))))
+
+(ert-deftest oras-sync-save-aborts-when-preceding-async-save-as-failed ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (orig (expand-file-name "orig.docx" dir))
+         (target (expand-file-name "target.docx" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) orig)
+    (oras--without-display
+      (oras--visiting orig
+        (office-reader-insert-text "UNCOMMITTED ")
+        ;; Simulate an in-flight async Save As to TARGET that fails without switching buffer-file-name.
+        (setq office-reader--pending-save-as target)
+        (cl-letf (((symbol-function 'office-reader-jobs-drain-key)
+                   (lambda (_key &optional _timeout)
+                     (setq office-reader--pending-save-as nil))))
+          (should-error (office-reader--write-contents-sync) :type 'user-error))
+        (should-not (string-match-p "UNCOMMITTED"
+                                    (office-reader-word-dyn-text (office-reader-word-dyn-open orig))))))))
+
+(ert-deftest oras-sync-write-file-clears-pending-async-save-as ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (orig (expand-file-name "orig.docx" dir))
+         (stale-target (expand-file-name "stale.docx" dir))
+         (sync-target (expand-file-name "sync.docx" dir))
+         (drained nil))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) orig)
+    (oras--without-display
+      (oras--visiting orig
+        (setq office-reader--pending-save-as stale-target)
+        (let ((office-reader-synchronous t))
+          (cl-letf (((symbol-function 'office-reader-jobs-drain-key)
+                     (lambda (key &optional _timeout) (push key drained))))
+            (office-reader-write-file sync-target)))
+        (should-not office-reader--pending-save-as)
+        (should (member (file-truename stale-target) drained))
+        (should (equal (file-truename sync-target) (file-truename buffer-file-name)))
+        (should (file-exists-p sync-target))))))
