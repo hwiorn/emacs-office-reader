@@ -15,7 +15,7 @@
 (require 'subr-x)
 (require 'cl-lib)
 
-(defconst office-reader-command-map-formats '(hwp word pdf epub grid deck comic photo vector djvu)
+(defconst office-reader-command-map-formats '(hwp word pdf epub grid deck comic photo vector djvu audio)
   "Formats that have a command map.")
 
 (defconst office-reader-command-map-root

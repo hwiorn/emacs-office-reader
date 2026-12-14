@@ -1,0 +1,27 @@
+{
+  "source": "https://github.com/storytold/soundcraft",
+  "rev": "ccb07e4539fa38a63793b11e21ced3a2f914e5fe",
+  "commands": [
+    {"id": "file.save_as", "label": "Save As...", "menu": ["File"], "shortcut": "Ctrl+Shift+S", "shortcut_mac": "Cmd+Shift+S", "params": null, "mutates": false},
+    {"id": "file.bounce", "label": "Bounce / Export...", "menu": ["File"], "shortcut": "Ctrl+Alt+B", "shortcut_mac": "Cmd+Alt+B", "params": null, "mutates": false},
+    {"id": "edit.undo", "label": "Undo", "menu": ["Edit"], "shortcut": "Ctrl+Z", "shortcut_mac": "Cmd+Z", "params": null, "mutates": true},
+    {"id": "edit.redo", "label": "Redo", "menu": ["Edit"], "shortcut": "Ctrl+Shift+Z", "shortcut_mac": "Cmd+Shift+Z", "params": null, "mutates": true},
+    {"id": "edit.cut", "label": "Cut", "menu": ["Edit"], "shortcut": "Ctrl+X", "shortcut_mac": "Cmd+X", "params": null, "mutates": true},
+    {"id": "edit.copy", "label": "Copy", "menu": ["Edit"], "shortcut": "Ctrl+C", "shortcut_mac": "Cmd+C", "params": null, "mutates": false},
+    {"id": "edit.paste", "label": "Paste", "menu": ["Edit"], "shortcut": "Ctrl+V", "shortcut_mac": "Cmd+V", "params": null, "mutates": true},
+    {"id": "edit.separate", "label": "Separate / Split Clip", "menu": ["Edit"], "shortcut": "Ctrl+E", "shortcut_mac": "Cmd+E", "params": null, "mutates": true},
+    {"id": "edit.trim_to_selection", "label": "Trim to Selection", "menu": ["Edit"], "shortcut": "Ctrl+T", "shortcut_mac": "Cmd+T", "params": null, "mutates": true},
+    {"id": "edit.strip_silence", "label": "Strip Silence", "menu": ["Edit"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": true},
+    {"id": "track.new", "label": "New Track", "menu": ["Track"], "shortcut": "Ctrl+Shift+N", "shortcut_mac": "Cmd+Shift+N", "params": "{\"kind\":\"audio\"}", "mutates": true},
+    {"id": "transport.play", "label": "Play / Stop", "menu": ["Transport"], "shortcut": "Space", "shortcut_mac": "Space", "params": null, "mutates": false},
+    {"id": "transport.loop", "label": "Toggle Loop Playback", "menu": ["Transport"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false},
+    {"id": "analysis.spectrogram", "label": "Compute Spectrogram", "menu": ["Analysis"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false},
+    {"id": "analysis.pitch", "label": "Compute Pitch Contour (F0)", "menu": ["Analysis"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false},
+    {"id": "analysis.power", "label": "Compute Power / LUFS Curve", "menu": ["Analysis"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false},
+    {"id": "analysis.formant", "label": "Compute Formant Tracks", "menu": ["Analysis"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false},
+    {"id": "tiers.add", "label": "Add Label / Region", "menu": ["Labels"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": true},
+    {"id": "tiers.export_org", "label": "Export Labels to Org Table", "menu": ["Labels"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false},
+    {"id": "plugins.scan", "label": "Scan CLAP/VST3/AU Plugins", "menu": ["Plugins"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false},
+    {"id": "pcm.zero_crossing", "label": "Snap to Zero Crossing", "menu": ["Edit"], "shortcut": null, "shortcut_mac": null, "params": null, "mutates": false}
+  ]
+}

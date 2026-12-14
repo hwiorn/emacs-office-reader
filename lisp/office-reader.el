@@ -248,6 +248,60 @@ here, or open a single file with \\[office-reader-photo-open]."
                                :library "office-reader-photo"
                                :name "PSD/ORA/layered TIFF")
 
+;;;; Audio (SoundCraft)
+
+;; `.scraft' projects open in `office-reader-audio-mode' by default.  Plain audio
+;; files (WAV, FLAC, AIFF, MP3, OGG, M4A, OPUS, CAF, RAW/PCM) stay with the user's
+;; existing Emacs configuration unless listed in `office-reader-audio-takeover-extensions'
+;; or opened via `office-reader-audio-open'.
+
+(defconst office-reader-audio-regexp "\\.[sS][cC][rR][aA][fF][tT]\\'"
+  "File names that always open in `office-reader-audio-mode'.")
+
+(defun office-reader-audio--takeover-regexp (extensions)
+  "Regexp matching file names with one of EXTENSIONS, or nil when there are none."
+  (when extensions
+    (concat "\\." (regexp-opt extensions t) "\\'")))
+
+(defvar office-reader-audio--takeover-entry nil
+  "The `auto-mode-alist' entry installed by `office-reader-audio-takeover-extensions'.")
+
+(defun office-reader-audio--set-takeover (symbol value)
+  "Set SYMBOL to VALUE and route those extensions to `office-reader-audio-mode'."
+  (set-default symbol value)
+  (when office-reader-audio--takeover-entry
+    (setq auto-mode-alist (delq office-reader-audio--takeover-entry auto-mode-alist)))
+  (setq office-reader-audio--takeover-entry nil)
+  (when-let* ((regexp (office-reader-audio--takeover-regexp value)))
+    (setq office-reader-audio--takeover-entry (cons regexp 'office-reader-audio-mode))
+    (push office-reader-audio--takeover-entry auto-mode-alist)))
+
+(defcustom office-reader-audio-takeover-extensions nil
+  "Audio extensions (without the dot, e.g. \"wav\" \"flac\") that open in `office-reader-audio-mode'.
+`.scraft' sessions always open here; list plain audio extensions you want taken over,
+or open any single file with \\[office-reader-audio-open]."
+  :type '(repeat string)
+  :set #'office-reader-audio--set-takeover
+  :initialize #'custom-initialize-set)
+
+;;;###autoload
+(autoload 'office-reader-audio-mode "office-reader-audio" "Major mode for audio files and SoundCraft sessions." t)
+;;;###autoload
+(autoload 'office-reader-audio-open "office-reader-audio" "Open an audio file in audio mode." t)
+;;;###autoload
+(autoload 'office-reader-audio-open-raw "office-reader-audio" "Open a RAW PCM file in audio mode." t)
+;;;###autoload
+(autoload 'office-reader-audio-new "office-reader-audio" "Create a new SoundCraft audio session." t)
+
+;;;###autoload
+(add-to-list 'auto-mode-alist (cons office-reader-audio-regexp 'office-reader-audio-mode))
+
+(office-reader-register-format 'audio
+                               :regexp office-reader-audio-regexp
+                               :mode 'office-reader-audio-mode
+                               :library "office-reader-audio"
+                               :name "Audio (SoundCraft)")
+
 ;; KEPUB (Kobo) is an EPUB; `.kepub.epub' already ends in `.epub'.  MOBI, PRC, AZW, AZW3
 ;; (KF8) and FB2 (also zipped) open as EPUB, read-only, and Save As EPUB.  KFX, KPF, AZW8
 ;; (KFX), TPZ and AZW1 (Topaz) are accepted only to be refused with the reason.

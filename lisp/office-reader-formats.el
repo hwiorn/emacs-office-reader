@@ -40,6 +40,8 @@
 (declare-function office-reader-word-dyn-page-count "office-reader-word-dyn")
 (declare-function office-reader-photo-dyn-save "office-reader-photo-dyn")
 (declare-function office-reader-photo--sync "office-reader-photo")
+(declare-function office-reader-audio-dyn-save "office-reader-audio-dyn")
+(declare-function office-reader-audio--sync "office-reader-audio")
 (declare-function office-reader-deck-dyn-execute "office-reader-deck-dyn")
 (declare-function office-reader-deck-dyn-slide-count "office-reader-deck-dyn")
 (declare-function office-reader-grid-dyn-execute "office-reader-grid-dyn")
@@ -1375,6 +1377,39 @@ The engine cannot open ODP, so the buffer stays on its own file."
  :description '("이미지 한 장을 PDF로 내보냅니다 (인쇄에도 사용)" . "the flattened image as a PDF (also used for printing)")
  :writer (office-reader-formats--photo-write t))
 
+;;;; Audio (SoundCraft)
+
+(defun office-reader-formats--audio-write (copy &optional fixed-format)
+  "Return a writer calling `office-reader-audio-dyn-save' (COPY non-nil keeps buffer file)."
+  (lambda (file options)
+    (office-reader-require-module 'audio)
+    (let ((json-opts (if options (apply #'office-reader-formats--params options) "{}")))
+      (office-reader-audio-dyn-save
+       office-reader--doc (expand-file-name file) fixed-format json-opts copy))
+    (unless copy (office-reader-audio--sync))
+    (list file)))
+
+(office-reader-register-save-format
+ :id 'audio-scraft :format 'audio :kind 'save :visits t :extensions '("scraft")
+ :label '("SoundCraft 프로젝트 (.scraft)" . "SoundCraft project (.scraft)")
+ :description '("멀티트랙·클립·FX·자동화·MIDI를 무손실로 보존합니다" . "preserves multitrack, clips, FX, automation, and MIDI")
+ :writer (office-reader-formats--audio-write nil "scraft"))
+
+(dolist (spec '((audio-wav  "WAV 무손실" "WAV (lossless)" ("wav" "bwf" "rf64") export nil "wav")
+                (audio-flac "FLAC 무손실" "FLAC (lossless)" ("flac") export nil "flac")
+                (audio-aiff "AIFF 무손실" "AIFF (lossless)" ("aiff" "aif") export nil "aiff")
+                (audio-raw  "RAW PCM" "RAW PCM" ("raw" "pcm") export nil "raw")
+                (audio-mp3  "MP3 (내장 LAME)" "MP3 (built-in LAME)" ("mp3") export nil "mp3")
+                (audio-ogg  "Ogg Vorbis (ffmpeg)" "Ogg Vorbis (ffmpeg)" ("ogg") export nil "ogg")
+                (audio-opus "Opus (ffmpeg)" "Opus (ffmpeg)" ("opus") export nil "opus")
+                (audio-m4a  "AAC / M4A (ffmpeg)" "AAC / M4A (ffmpeg)" ("m4a" "aac") export nil "m4a")
+                (audio-caf  "CAF / ALAC (ffmpeg)" "CAF / ALAC (ffmpeg)" ("caf") export nil "caf")))
+  (pcase-let ((`(,id ,ko ,en ,exts ,kind ,visits ,fmt) spec))
+    (office-reader-register-save-format
+     :id id :format 'audio :kind kind :visits visits :extensions exts
+     :label (cons ko en)
+     :writer (office-reader-formats--audio-write (eq kind 'export) fmt))))
+
 ;; The formats' own Save As and Export rows run the format picker.
 (defconst office-reader-formats--menu-ids
   '((hwp ("file:save-as" . office-reader-save-as)
@@ -1385,7 +1420,8 @@ The engine cannot open ODP, so the buffer stays on its own file."
     (grid ("file.saveAs" . office-reader-save-as) ("file.exportCsv" . office-reader-export)
           ("file.exportHtml" . office-reader-export) ("file.exportPdf" . office-reader-export))
     (deck ("file.saveAs" . office-reader-save-as) ("file.export" . office-reader-export))
-    (photo ("file.saveACopy" . office-reader-export)))
+    (photo ("file.saveACopy" . office-reader-export))
+    (audio ("file.save_as" . office-reader-save-as) ("file.bounce" . office-reader-export)))
   "Engine command ids of each format that run the format picker instead.")
 
 (defun office-reader-formats--install (format)
@@ -1394,7 +1430,7 @@ The engine cannot open ODP, so the buffer stays on its own file."
     (setf (alist-get id (alist-get format office-reader-engine-overrides) nil nil #'equal)
           command)))
 
-(dolist (format '(hwp pdf word grid deck photo))
+(dolist (format '(hwp pdf word grid deck photo audio))
   (with-eval-after-load (intern (format "office-reader-%s" format))
     (office-reader-formats--install format)))
 

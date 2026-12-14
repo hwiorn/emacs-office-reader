@@ -50,4 +50,7 @@
   :embark (office-object))
  (djvu
   :context (page page-thumbnail selection bookmark outline-entry)
-  :embark (office-text-range office-page office-bookmark)))
+  :embark (office-text-range office-page office-bookmark))
+ (audio
+  :context (timeline track clip selection marker label-tier ruler mixer-strip plugin-slot)
+  :embark (office-audio office-audio-selection office-audio-track office-audio-clip office-audio-label)))

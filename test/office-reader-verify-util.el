@@ -30,7 +30,8 @@
     (comic . ("comic/sample.cbz" . office-reader-comic))
     (photo . ("photo/small.psd" . office-reader-photo))
     (vector . ("vector/dusk-poster.vectorcraft" . office-reader-vector))
-    (djvu . ("djvu/in-flanders-fields-1921.djvu" . office-reader-djvu)))
+    (djvu . ("djvu/in-flanders-fields-1921.djvu" . office-reader-djvu))
+    (audio . ("audio/sample.scraft" . office-reader-audio)))
   "Format symbol -> (FIXTURE . FEATURE).")
 
 (defun orv-require (format)

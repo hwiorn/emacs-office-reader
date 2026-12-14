@@ -1,0 +1,65 @@
+#+TITLE: Command map — audio
+#+SUBTITLE: engine https://github.com/storytold/soundcraft @ ccb07e4539fa38a63793b11e21ced3a2f914e5fe
+
+Summary: visible 24, hidden 0, tool strip 8, with context menu 15
+
+* Commands
+** Analysis
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 스펙트로그램 분석 | Compute Spectrogram | | | | =C-c C-a= | | | | timeline | ✓ | =analysis.spectrogram= |
+| 피치 곡선(F0) 분석 | Compute Pitch Contour (F0) | | | | | | | | timeline | | =analysis.pitch= |
+| 파워 / LUFS 곡선 | Compute Power / LUFS Curve | | | | | | | | timeline | | =analysis.power= |
+| 포먼트 트랙 분석 | Compute Formant Tracks | | | | | | | | timeline | | =analysis.formant= |
+
+** Edit
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 실행 취소 | Undo | =s-z= | =C-z= | | =C-/= | | | normal: =u= | | ✓ | =edit.undo= |
+| 다시 실행 | Redo | =s-Z= | =C-y= | | =C-?= | | | normal: =C-r= | | | =edit.redo= |
+| 잘라내기 | Cut | =s-x= | =C-x= | | | | | normal: =d=, visual: =d= | selection, clip | | =edit.cut= |
+| 복사 | Copy | =s-c= | =C-c= | | | | | normal: =y=, visual: =y= | selection, clip | | =edit.copy= |
+| 붙여넣기 | Paste | =s-v= | =C-v= | | | | | normal: =p= | timeline, track | | =edit.paste= |
+| 클립 분할 | Separate / Split Clip | =s-e= | | | =C-c C-s= | | | normal: =g s= | timeline, clip | ✓ | =edit.separate= |
+| 선택 구간으로 자르기 | Trim to Selection | =s-t= | | | =C-c C-r= | | | | selection | | =edit.trim_to_selection= |
+| 무음 구간 제거 | Strip Silence | | | | | | | | track, clip | | =edit.strip_silence= |
+| 영교차점 스냅 | Snap to Zero Crossing | | | | =C-c C-z= | | | | timeline, selection | | =pcm.zero_crossing= |
+
+** File
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 다른 이름으로 저장 | Save As... | =s-S= | | | =C-x C-w= | | | | | ✓ | =file.save_as= |
+| 바운스 / 내보내기 | Bounce / Export... | | | | =C-c C-e= | | | | | ✓ | =file.bounce= |
+
+** Labels
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 라벨 / 구간 추가 | Add Label / Region | | | | =C-c C-m= | | | | timeline, selection, label-tier | ✓ | =tiers.add= |
+| 라벨 Org 테이블로 내보내기 | Export Labels to Org Table | | | | =C-c C-o= | | | | label-tier | | =tiers.export_org= |
+
+** Plugins
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| CLAP/VST3/AU 플러그인 스캔 | Scan CLAP/VST3/AU Plugins | | | | | | | | mixer-strip, plugin-slot | | =plugins.scan= |
+
+** Track
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 새 트랙 추가 | New Track | =s-N= | | | | | | | timeline | | =track.new= |
+
+** Transport
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 재생 / 정지 | Play / Stop | | | | =C-c SPC= | | | motion: =SPC=, normal: =SPC= | | ✓ | =transport.play= |
+| 구간 반복 토글 | Toggle Loop Playback | | | | =C-c C-p= | | | motion: =g l= | | ✓ | =transport.loop= |
+
+** View
+| 한국어 | English | macOS | CUA | Office | Emacs | Hancom | Show | Evil | Context | Strip | id |
+|-
+| 확대 | Zoom In | =s-+= | | | | | | motion: =+= | | | =ui.zoom-in= |
+| 축소 | Zoom Out | =s--= | | | | | | motion: =-= | | | =ui.zoom-out= |
+| 전체 맞춤 | Zoom Fit | =s-0= | | | | | | motion: === | | | =ui.zoom-fit= |
+
+* Hidden
+| id | Engine label | Reason |
+|-

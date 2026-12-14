@@ -1,0 +1,44 @@
+[package]
+name = "office-reader-audio-dyn"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Emacs dynamic module for audio editing, analysis and mixing (SoundCraft engine)"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "office_reader_audio_dyn"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+emacs = { version = "0.23", features = ["emacs-28"] }
+office-common = { path = "../office-common" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+rustfft = "6"
+mp3lame-encoder = "0.2"
+
+soundcraft-engine = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-model = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-mix = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-dsp = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-playback = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-time = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-midi = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-clap-host = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-vst3-host = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+soundcraft-au-host = { git = "https://github.com/storytold/soundcraft", rev = "ccb07e4539fa38a63793b11e21ced3a2f914e5fe" }
+craft-audio = { git = "https://github.com/storytold/craft-libs", rev = "33da5638d0064983fb747f023e9b7e7e5aec3ada", features = ["decode", "lossless-encode", "peaks", "serde"] }
+
+[workspace]
+
+[profile.dev.package.symphonia-bundle-flac]
+overflow-checks = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = true

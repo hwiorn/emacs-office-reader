@@ -15,6 +15,10 @@ Document engines
 - photocraft (images and layered documents: PSD, PSB, TIFF, ORA, PNG, JPEG ...)
   https://github.com/storytold/photocraft  -- MIT OR Apache-2.0; used by rust/photo-dyn at
   a pinned revision (v0.24.6), with the craft-libs and egui forks its [patch.crates-io] needs.
+- soundcraft (audio editing, mixing, DSP, playback/recording, MIDI, CLAP/VST3/AU hosting)
+  https://github.com/storytold/soundcraft  -- MIT OR Apache-2.0; used by rust/audio-dyn at
+  the revision pinned in its Cargo.toml (v0.21.0), with craft-libs (`craft-audio`,
+  `craft-scraft-format`, `craft-time`, `craft-midi`) and `mp3lame-encoder` (LGPL-3.0; bundled LAME 3.100 LGPL-2.0).
 - rbook (EPUB) -- Apache-2.0.
 - boko 0.6.0 (https://github.com/zacharydenton/boko, https://crates.io/crates/boko) --
   GPL-3.0-or-later, pure Rust; reads MOBI, PRC, AZW and AZW3 (KF8) for rust/epub-dyn

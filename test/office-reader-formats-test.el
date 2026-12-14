@@ -108,7 +108,8 @@
   '((hwp . "hwp/multipage3.hwpx") (pdf . "pdf/multipage4.pdf") (word . "word/sample.docx")
     (grid . "grid/multisheet.xlsx") (deck . "deck/sample.pptx") (epub . "epub/epub3-ko.epub")
     (comic . "comic/sample.cbr") (photo . "photo/small.psd")
-    (djvu . "djvu/in-flanders-fields-1921.djvu")))
+    (djvu . "djvu/in-flanders-fields-1921.djvu")
+    (audio . "audio/sample.scraft")))
 
 (defconst orft--options
   '((pdf-pages :pages "2-3")
@@ -188,6 +189,11 @@
        (should (equal (plist-get (office-reader-epub-dyn-metadata (office-reader-epub-dyn-open file))
                                  :version)
                       "3.0")))
+      ((or "scraft" "wav" "flac" "aiff" "mp3" "raw" "ogg" "opus" "m4a" "caf")
+       (orv-require 'audio)
+       (should (> (file-attribute-size (file-attributes file)) 0))
+       (unless (member ext '("raw" "ogg" "opus" "m4a" "caf"))
+         (should (> (office-reader-audio-dyn-duration (office-reader-audio-dyn-open file)) 0.0))))
       (_
        (cond
         ((and (eq fmt 'grid) (equal ext "html"))
@@ -209,6 +215,10 @@
   "Write the fixture of ID's format through ID and check every file written."
   (let* ((entry (office-reader-save-format-get id))
          (fmt (office-reader-save-format-format entry)))
+    (when (and (eq fmt 'audio)
+               (memq id '(audio-ogg audio-opus audio-m4a audio-caf))
+               (not (executable-find "ffmpeg")))
+      (ert-skip "ffmpeg not installed"))
     (orft--use fmt)
     (let* ((src (orv-copy fmt (cdr (assq fmt orft--fixture))))
            (before (orft--bytes src))
