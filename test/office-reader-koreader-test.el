@@ -61,8 +61,9 @@
 
 (ert-deftest orkr-zoom-to-region-and-capture-region-on-real-pdf ()
   (orv-require 'pdf)
+  (skip-unless (and (fboundp 'zlib-available-p) (zlib-available-p)))
   (let ((file (expand-file-name "pdf/four-pages.pdf" orkr--fixtures))
-        (out (make-temp-file "orkr-cap-" nil ".svg")))
+        (out (make-temp-file "orkr-cap-" nil ".png")))
     (unwind-protect
         (orv-visiting file
           (cl-letf (((symbol-function 'window-inside-pixel-edges)
@@ -70,14 +71,50 @@
             (let ((before (office-reader-current-scale)))
               (office-reader-zoom-to-region '(50 50 250 250))
               (should (> (office-reader-current-scale) before))))
-          (let ((saved (office-reader-capture-region '(20 20 220 220) out)))
+          (let* ((saved (office-reader-capture-region '(20 20 120 120) out))
+                 (bytes (with-temp-buffer
+                          (set-buffer-multibyte nil)
+                          (insert-file-contents-literally saved)
+                          (buffer-string)))
+                 (full-size (office-reader--png-size
+                             (cdr (office-reader--render-data
+                                   (office-reader-current-page)
+                                   (office-reader-current-scale)
+                                   (office-reader-current-rotation)
+                                   office-reader--dark-p
+                                   (office-reader--backing-scale)))))
+                 (crop-size (office-reader--png-size bytes)))
             (should (equal saved out))
-            (should (file-exists-p out))
-            (with-temp-buffer
-              (insert-file-contents out)
-              (should (string-match-p "<svg " (buffer-string)))
-              (should (string-match-p "viewBox=" (buffer-string))))))
+            (should (equal (substring bytes 0 8) "\x89PNG\r\n\x1a\n"))
+            ;; Cropped PNG must be strictly smaller than full page (no full-page pixel leakage)
+            (should (< (car crop-size) (car full-size)))
+            (should (< (cdr crop-size) (cdr full-size)))))
       (ignore-errors (delete-file out)))))
+
+(ert-deftest orkr-invoke-uses-call-interactively-for-commands-and-ctx-for-lambdas ()
+  (let ((called-arg :unset))
+    (cl-letf (((symbol-function 'orkr--dummy-cmd)
+               (lambda (&optional n) (interactive "p") (setq called-arg n))))
+      (office-reader-koreader--invoke 'orkr--dummy-cmd '(:zone top-left))
+      ;; Regular interactive command gets interactive arg (1), NOT the ctx plist!
+      (should (equal called-arg 1)))
+    (office-reader-koreader--invoke (lambda (ctx) (setq called-arg (plist-get ctx :zone)))
+                                    '(:zone bottom-right))
+    (should (eq called-arg 'bottom-right))))
+
+(ert-deftest orkr-selection-menu-reads-backend-selection-text ()
+  (orv-require 'pdf)
+  (let ((file (expand-file-name "pdf/four-pages.pdf" orkr--fixtures))
+        (seen nil))
+    (orv-visiting file
+      (let ((office-reader-selection-actions
+             `(("Capture" . ,(lambda (ctx) (setq seen (plist-get ctx :text)))))))
+        (cl-letf (((symbol-function 'office-reader-annotation-selection-text)
+                   (lambda (_fmt _doc) "PDF Backend Selection"))
+                  ((symbol-function 'completing-read)
+                   (lambda (&rest _) "Capture")))
+          (office-reader-selection-action-menu)
+          (should (equal seen "PDF Backend Selection")))))))
 
 (ert-deftest orkr-region-dispatch-supports-custom-elisp-default-action ()
   (let* ((seen-rect nil)

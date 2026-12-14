@@ -1874,11 +1874,12 @@ replacing an existing file."
 
 ;;;; Mouse
 
-(defun office-reader--event-page-coords (event)
-  "Page coordinates (X . Y) of mouse EVENT on the page image, or nil."
-  (let* ((posn (event-start event))
-         (xy (posn-object-x-y posn))
-         (img (posn-image posn)))
+(defun office-reader--event-page-coords (event &optional use-end)
+  "Page coordinates (X . Y) of mouse EVENT on the page image, or nil.
+When USE-END is non-nil, read `(event-end EVENT)' instead of `(event-start EVENT)'."
+  (let* ((posn (if use-end (event-end event) (event-start event)))
+         (xy (and (consp posn) (posn-object-x-y posn)))
+         (img (and (consp posn) (posn-image posn))))
     (when (and xy img)
       (let* ((scale (office-reader-current-scale (posn-window posn)))
              (origin (and (consp img) (plist-get (cdr img) :office-reader-trim-origin)))

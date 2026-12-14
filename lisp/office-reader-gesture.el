@@ -397,22 +397,32 @@ A format's own click action (a link, a form field) runs before this."
   (interactive "e")
   (when (and (office-reader-gesture--active-p :tap)
              (not (office-reader-gesture-selection-p (office-reader-gesture--format))))
-    (if (and (office-reader-gesture--cancel-chrome)
-             (or (office-reader-gesture--second-tap-p event)
-                 (progn (office-reader-gesture-toggle-chrome) nil)))
-        (office-reader-gesture-double-tap event)
-      (when-let* ((zone (office-reader-gesture--zone event))
-                  (action (office-reader-gesture--zone-action zone)))
-        (pcase action
-          ('previous (office-reader-gesture--turn -1))
-          ('next (office-reader-gesture--turn 1))
-          ('chrome
-           (let ((xy (posn-x-y (event-start event))))
-             (setq office-reader-gesture--last-tap (cons (float-time) xy)))
-           (setq office-reader-gesture--pending-chrome
-                 (run-at-time office-reader-gesture-double-tap-delay nil
-                              #'office-reader-gesture--chrome-later (current-buffer))))
-          ((pred functionp) (funcall-interactively action event)))))))
+    (if (and (bound-and-true-p office-reader-koreader-gestures)
+             (fboundp 'office-reader-koreader-dispatch-tap)
+             (posn-x-y (event-start event))
+             (null (posn-area (event-start event))))
+        (let* ((posn (event-start event))
+               (win (posn-window posn))
+               (xy (posn-x-y posn)))
+          (office-reader-koreader-dispatch-tap
+           (car xy) (cdr xy)
+           (window-body-width win t) (window-body-height win t) event))
+      (if (and (office-reader-gesture--cancel-chrome)
+               (or (office-reader-gesture--second-tap-p event)
+                   (progn (office-reader-gesture-toggle-chrome) nil)))
+          (office-reader-gesture-double-tap event)
+        (when-let* ((zone (office-reader-gesture--zone event))
+                    (action (office-reader-gesture--zone-action zone)))
+          (pcase action
+            ('previous (office-reader-gesture--turn -1))
+            ('next (office-reader-gesture--turn 1))
+            ('chrome
+             (let ((xy (posn-x-y (event-start event))))
+               (setq office-reader-gesture--last-tap (cons (float-time) xy)))
+             (setq office-reader-gesture--pending-chrome
+                   (run-at-time office-reader-gesture-double-tap-delay nil
+                                #'office-reader-gesture--chrome-later (current-buffer))))
+            ((pred functionp) (funcall-interactively action event))))))))
 
 (defun office-reader-gesture-double-tap (event)
   "Toggle the fit of the page for the double tap or double click at EVENT."
@@ -562,6 +572,13 @@ swipe or a long press, which are done."
           (office-reader-gesture--motion swipe window (- (car xy) (car last)) (- (cdr xy) (cdr last)))))
       (cond (office-reader-gesture--held t)
             ((not moved) 'tap)
+            ((and (bound-and-true-p office-reader-koreader-gestures)
+                  (fboundp 'office-reader-koreader-dispatch-edge-swipe)
+                  start last
+                  (office-reader-koreader-dispatch-edge-swipe
+                   (car start) (cdr start) (car last) (cdr last)
+                   (window-body-width window t) (window-body-height window t)))
+             t)
             (t (office-reader-gesture--maybe-turn swipe window) t)))))
 
 ;;;; Long press

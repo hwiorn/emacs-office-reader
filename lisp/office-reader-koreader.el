@@ -43,14 +43,24 @@
 (declare-function office-reader-previous-chapter "office-reader-reading")
 (declare-function office-reader-pdf-reflow-mode "office-reader-reading")
 (declare-function office-reader-trim-crop-png-to-svg "office-reader-reading")
+(declare-function office-reader-trim--decode-png-rgb "office-reader-reading")
+(declare-function office-reader-reading--active-p "office-reader-reading")
+(declare-function office-reader-auto-trim-mode "office-reader-reading")
 (declare-function office-reader-annotate-highlight "office-reader-annotate")
 (declare-function office-reader-annotate-note "office-reader-annotate")
+(declare-function office-reader-annotation-selection-text "office-reader-annotate")
 
 ;;;; Customization (all actions accept a command symbol or `(lambda (ctx) ...)')
 
 (defgroup office-reader-koreader nil
   "KOReader-style customizable tap zones, edge swipes, and region actions."
   :group 'office-reader)
+
+(defcustom office-reader-koreader-gestures nil
+  "When non-nil, route `office-reader-gesture' taps and edge swipes through
+`office-reader-tap-zone-actions' (9-zone) and `office-reader-edge-swipe-actions' (4-edge)."
+  :type 'boolean
+  :group 'office-reader-koreader)
 
 (defcustom office-reader-tap-zone-actions
   '((top-left      . office-reader-page-previous)
@@ -154,26 +164,28 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
 
 ;;;; Internal invocation helper
 
+(defconst office-reader-koreader--ctx-commands
+  '(office-reader-zoom-to-region
+    office-reader-capture-region
+    office-reader-koreader--action-copy
+    office-reader-koreader--action-highlight
+    office-reader-koreader--action-note
+    office-reader-koreader--action-search
+    office-reader-koreader--action-dictionary)
+  "Built-in symbols that explicitly accept a CTX plist argument.")
+
 (defun office-reader-koreader--invoke (action ctx)
-  "Invoke ACTION (interactive command or 1-arg function) with context CTX."
+  "Invoke ACTION with explicit contract:
+- `(:ctx . FN)' or built-in CTX handlers or non-command functions receive CTX.
+- Regular interactive commands always run via `call-interactively'."
   (when action
     (cond
+     ((and (consp action) (eq (car action) :ctx) (functionp (cdr action)))
+      (funcall (cdr action) ctx))
+     ((memq action office-reader-koreader--ctx-commands)
+      (funcall action ctx))
      ((and (symbolp action) (commandp action))
-      (if (and (fboundp action)
-               (let ((arity (func-arity action)))
-                 (and (consp arity) (<= (car arity) 1)
-                      (or (eq (cdr arity) 'many) (>= (cdr arity) 1))))
-               (not (eq action 'office-reader-page-next))
-               (not (eq action 'office-reader-page-previous))
-               (not (eq action 'office-reader-toggle-tool-strip))
-               (not (eq action 'office-reader-zoom-in-quick))
-               (not (eq action 'office-reader-zoom-out-quick))
-               (not (eq action 'office-reader-rotate-cw))
-               (not (eq action 'office-reader-rotate-ccw))
-               (not (eq action 'office-reader-next-chapter))
-               (not (eq action 'office-reader-previous-chapter)))
-          (funcall action ctx)
-        (call-interactively action)))
+      (call-interactively action))
      ((functionp action)
       (funcall action ctx)))))
 
@@ -208,7 +220,7 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
          (action (cdr (assq zone office-reader-tap-zone-actions)))
          (ctx (list :zone zone :x x :y y :width width :height height
                     :page (ignore-errors (office-reader-current-page))
-                    :format office-reader-format
+                    :format (bound-and-true-p office-reader-format)
                     :buffer (current-buffer)
                     :event event)))
     (run-hook-with-args 'office-reader-tap-hook ctx)
@@ -244,7 +256,7 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
            (ctx (list :edge edge :x0 x0 :y0 y0 :x1 x1 :y1 y1
                       :width width :height height
                       :page (ignore-errors (office-reader-current-page))
-                      :format office-reader-format
+                      :format (bound-and-true-p office-reader-format)
                       :buffer (current-buffer))))
       (run-hook-with-args 'office-reader-edge-swipe-hook ctx)
       (when action
@@ -290,19 +302,134 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
 (defun office-reader-selection-action-menu (&optional text event)
   "Show the customizable KOReader-style action menu for selected TEXT."
   (interactive)
-  (let* ((sel (or text
+  (let* ((backend-sel (and (bound-and-true-p office-reader--doc)
+                           (fboundp 'office-reader-annotation-selection-text)
+                           (ignore-errors
+                             (office-reader-annotation-selection-text
+                              (bound-and-true-p office-reader-format)
+                              (bound-and-true-p office-reader--doc)))))
+         (sel (or text
+                  (and (stringp backend-sel) (not (string-empty-p backend-sel)) backend-sel)
                   (and (use-region-p)
                        (buffer-substring-no-properties (region-beginning) (region-end)))
                   ""))
          (ctx (list :text sel
                     :page (ignore-errors (office-reader-current-page))
-                    :format office-reader-format
+                    :format (bound-and-true-p office-reader-format)
                     :buffer (current-buffer)
                     :event event)))
     (run-hook-with-args 'office-reader-selection-hook ctx)
     (when-let* ((fn (office-reader-koreader--choose-action
                      "Selection action" office-reader-selection-actions event)))
       (office-reader-koreader--invoke fn ctx))))
+
+;;;; Pure-Elisp PNG Cropping Encoder (no full-page pixel leakage)
+
+(defun office-reader-koreader--u32-be (n)
+  "Return 4-byte unibyte big-endian encoding of unsigned 32-bit integer N."
+  (unibyte-string (logand (ash n -24) 255)
+                  (logand (ash n -16) 255)
+                  (logand (ash n -8) 255)
+                  (logand n 255)))
+
+(defconst office-reader-koreader--crc32-table
+  (let ((tbl (make-vector 256 0)))
+    (dotimes (i 256)
+      (let ((c i))
+        (dotimes (_ 8)
+          (setq c (if (= (logand c 1) 1)
+                      (logxor #xedb88320 (ash c -1))
+                    (ash c -1))))
+        (aset tbl i c)))
+    tbl)
+  "IEEE 802.3 CRC32 lookup table for PNG chunks.")
+
+(defun office-reader-koreader--crc32 (bytes)
+  "Compute IEEE CRC32 of unibyte string BYTES."
+  (let ((c #xffffffff)
+        (len (length bytes))
+        (i 0))
+    (while (< i len)
+      (setq c (logxor (aref office-reader-koreader--crc32-table
+                            (logand (logxor c (aref bytes i)) 255))
+                      (ash c -8))
+            i (1+ i)))
+    (logxor c #xffffffff)))
+
+(defun office-reader-koreader--png-chunk (type data)
+  "Build PNG chunk with 4-byte ASCII TYPE and unibyte DATA."
+  (let ((body (concat type data)))
+    (concat (office-reader-koreader--u32-be (length data))
+            body
+            (office-reader-koreader--u32-be (office-reader-koreader--crc32 body)))))
+
+(defun office-reader-koreader--adler32 (bytes)
+  "Compute RFC 1950 Adler-32 checksum of unibyte string BYTES."
+  (let ((s1 1) (s2 0) (len (length bytes)) (i 0))
+    (while (< i len)
+      (setq s1 (% (+ s1 (aref bytes i)) 65521)
+            s2 (% (+ s2 s1) 65521)
+            i (1+ i)))
+    (+ (ash s2 16) s1)))
+
+(defun office-reader-koreader--zlib-store (bytes)
+  "Wrap unibyte BYTES in a valid RFC 1950/1951 stored-block zlib stream."
+  (let* ((len (length bytes))
+         (pos 0)
+         (parts (list (unibyte-string #x78 #x01))))
+    (while (or (< pos len) (and (= len 0) (= pos 0)))
+      (let* ((n (min 65535 (- len pos)))
+             (last (if (>= (+ pos n) len) 1 0))
+             (nlen (logxor n #xffff)))
+        (push (unibyte-string last
+                              (logand n 255) (ash n -8)
+                              (logand nlen 255) (ash nlen -8))
+              parts)
+        (when (> n 0)
+          (push (substring bytes pos (+ pos n)) parts))
+        (setq pos (+ pos n))
+        (when (= len 0) (setq pos 1))))
+    (push (office-reader-koreader--u32-be (office-reader-koreader--adler32 bytes)) parts)
+    (apply #'concat (nreverse parts))))
+
+(defun office-reader-koreader--crop-png (png-bytes x0 y0 x1 y1)
+  "Crop PNG-BYTES strictly to pixel rectangle [X0,Y0,X1,Y1) and return new PNG bytes.
+Contains ONLY the pixels inside the selected rectangle."
+  (unless (and (fboundp 'zlib-available-p) (zlib-available-p))
+    (user-error "Region capture requires Emacs built with zlib support"))
+  (let ((decoded (office-reader-trim--decode-png-rgb png-bytes)))
+    (unless decoded
+      (user-error "Unsupported PNG format for region capture"))
+    (let* ((w (plist-get decoded :width))
+           (h (plist-get decoded :height))
+           (bpp (plist-get decoded :bpp))
+           (raw (plist-get decoded :raw))
+           (cx0 (max 0 (min (1- w) x0)))
+           (cy0 (max 0 (min (1- h) y0)))
+           (cx1 (max (1+ cx0) (min w x1)))
+           (cy1 (max (1+ cy0) (min h y1)))
+           (cw (- cx1 cx0))
+           (ch (- cy1 cy0))
+           (src-stride (* w bpp))
+           (dst-stride (* cw bpp))
+           (color-type (pcase bpp (1 0) (2 4) (3 2) (4 6)))
+           (scanlines (make-string (* ch (1+ dst-stride)) 0)))
+      (dotimes (row ch)
+        (let* ((src-off (+ (* (+ cy0 row) src-stride) (* cx0 bpp)))
+               (dst-off (* row (1+ dst-stride))))
+          (aset scanlines dst-off 0) ; filter type 0 (None)
+          (let ((i 0))
+            (while (< i dst-stride)
+              (aset scanlines (+ dst-off 1 i) (aref raw (+ src-off i)))
+              (setq i (1+ i))))))
+      (let* ((ihdr (concat (office-reader-koreader--u32-be cw)
+                           (office-reader-koreader--u32-be ch)
+                           (unibyte-string 8 color-type 0 0 0)))
+             (idat (office-reader-koreader--zlib-store scanlines)))
+        (concat "\x89PNG\r\n\x1a\n"
+                (office-reader-koreader--png-chunk "IHDR" ihdr)
+                (office-reader-koreader--png-chunk "IDAT" idat)
+                (office-reader-koreader--png-chunk "IEND" ""))))))
 
 ;;;; Region Drag Selection (Zoom-to-region & Capture-region + custom Elisp actions)
 
@@ -313,14 +440,24 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
         (max (car p0) (car p1))
         (max (cdr p0) (cdr p1))))
 
+(defun office-reader-koreader--extract-rect (rect-or-ctx)
+  "Extract and validate 4-number rectangle (X0 Y0 X1 Y1) from RECT-OR-CTX."
+  (let ((rect (if (and (listp rect-or-ctx) (plist-member rect-or-ctx :rect))
+                  (plist-get rect-or-ctx :rect)
+                rect-or-ctx)))
+    (unless (and (listp rect) (= (length rect) 4)
+                 (cl-every #'numberp rect))
+      (user-error "Select a page region with C-S-drag (`office-reader-region-select') first"))
+    rect))
+
 ;;;###autoload
 (defun office-reader-zoom-to-region (rect-or-ctx)
   "Zoom the current page so RECT-OR-CTX (X0 Y0 X1 Y1) or CTX fills the window."
-  (interactive)
+  (interactive (list nil))
   (office-reader--require-doc)
-  (let* ((rect (if (and (listp rect-or-ctx) (plist-member rect-or-ctx :rect))
-                   (plist-get rect-or-ctx :rect)
-                 rect-or-ctx))
+  (when (and (fboundp 'office-reader-reading--active-p) (office-reader-reading--active-p))
+    (user-error "Switch to 1-pane single-page view to zoom to a region"))
+  (let* ((rect (office-reader-koreader--extract-rect rect-or-ctx))
          (x0 (nth 0 rect)) (y0 (nth 1 rect))
          (x1 (nth 2 rect)) (y1 (nth 3 rect))
          (rw (max 10.0 (- (float x1) (float x0))))
@@ -329,6 +466,8 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
          (win-w (max 100.0 (- (nth 2 edges) (nth 0 edges) 16)))
          (win-h (max 100.0 (- (nth 3 edges) (nth 1 edges) 16)))
          (new-scale (min (/ win-w rw) (/ win-h rh))))
+    (when (bound-and-true-p office-reader-auto-trim-mode)
+      (office-reader-auto-trim-mode -1))
     (setq office-reader--fit-mode nil)
     (office-reader-set-scale new-scale)
     (let ((actual (office-reader-current-scale)))
@@ -339,31 +478,36 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
 
 ;;;###autoload
 (defun office-reader-capture-region (rect-or-ctx &optional file)
-  "Capture page rectangle RECT-OR-CTX as an SVG-cropped image file and copy its path."
-  (interactive)
+  "Capture page rectangle RECT-OR-CTX as a pixel-cropped PNG file and copy its path."
+  (interactive (list nil))
   (office-reader--require-doc)
-  (let* ((rect (if (and (listp rect-or-ctx) (plist-member rect-or-ctx :rect))
-                   (plist-get rect-or-ctx :rect)
-                 rect-or-ctx))
+  (when (and (fboundp 'office-reader-reading--active-p) (office-reader-reading--active-p))
+    (user-error "Switch to 1-pane single-page view to capture a region"))
+  (let* ((rect (office-reader-koreader--extract-rect rect-or-ctx))
          (page (office-reader-current-page))
-         (scale (office-reader-current-scale))
+         (scale (min 1.5 (office-reader-current-scale)))
          (rot (office-reader-current-rotation))
          (backing (office-reader--backing-scale))
          (rendered (office-reader--render-data page scale rot office-reader--dark-p backing))
-         (png (and (eq (car rendered) 'png) (cdr rendered)))
-         (x0 (max 0 (round (* (nth 0 rect) scale backing))))
-         (y0 (max 0 (round (* (nth 1 rect) scale backing))))
-         (x1 (max (1+ x0) (round (* (nth 2 rect) scale backing))))
-         (y1 (max (1+ y0) (round (* (nth 3 rect) scale backing))))
-         (out (or file
-                  (make-temp-file (format "office-reader-p%d-" (1+ page)) nil ".svg"))))
+         (png (and (eq (car rendered) 'png) (cdr rendered))))
     (unless png
       (user-error "Region capture requires a PNG-rendered page"))
-    (let* ((img (office-reader-trim-crop-png-to-svg png (vector x0 y0 x1 y1) backing))
-           (svg-data (plist-get (cdr img) :data)))
-      (with-temp-file out
-        (set-buffer-multibyte nil)
-        (insert svg-data))
+    (let* ((x0 (max 0 (round (* (nth 0 rect) scale backing))))
+           (y0 (max 0 (round (* (nth 1 rect) scale backing))))
+           (x1 (max (1+ x0) (round (* (nth 2 rect) scale backing))))
+           (y1 (max (1+ y0) (round (* (nth 3 rect) scale backing))))
+           (cropped-png (office-reader-koreader--crop-png png x0 y0 x1 y1))
+           (out (or file
+                    (make-temp-file (format "office-reader-p%d-" (1+ page)) nil ".png")))
+           (ok nil))
+      (unwind-protect
+          (progn
+            (with-temp-file out
+              (set-buffer-multibyte nil)
+              (insert cropped-png))
+            (setq ok t))
+        (unless (or ok file)
+          (ignore-errors (delete-file out))))
       (kill-new out)
       (message "Captured region -> %s" out)
       out)))
@@ -372,7 +516,7 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
   "Run `office-reader-region-select-hook' and `office-reader-region-drag-default-action' for RECT."
   (let ((ctx (list :rect rect
                    :page (ignore-errors (office-reader-current-page))
-                   :format office-reader-format
+                   :format (bound-and-true-p office-reader-format)
                    :buffer (current-buffer)
                    :event event)))
     (run-hook-with-args 'office-reader-region-select-hook ctx)
@@ -388,6 +532,8 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
   "Drag a rectangle on the page starting at mouse EVENT, then run region action."
   (interactive "e")
   (office-reader--require-doc)
+  (when (and (fboundp 'office-reader-reading--active-p) (office-reader-reading--active-p))
+    (user-error "Switch to 1-pane single-page view to drag a region"))
   (let ((p0 (office-reader--event-page-coords event))
         (p1 nil)
         (last-ev event))
@@ -400,7 +546,8 @@ Each ACTION is a command or `(lambda (ctx) ...)' receiving CTX with
           (setq last-ev ev)
           (when-let* ((pt (office-reader--event-page-coords ev)))
             (setq p1 pt)))
-        (when-let* ((pt (office-reader--event-page-coords ev)))
+        (when-let* ((pt (or (office-reader--event-page-coords ev t)
+                            (office-reader--event-page-coords ev))))
           (setq p1 pt last-ev ev))))
     (when (and p0 p1
                (or (>= (abs (- (car p1) (car p0))) 8)

@@ -1350,9 +1350,14 @@ follows it.  With the hand tool the drag pans the page."
                 (office-reader--apply-result
                  (office-reader-backend-hit-test 'pdf office-reader--doc page
                                                  (nth 1 point) (nth 2 point) t))))))
-        (when (and (not editing) (office-reader-pdf--click-p state)
-                   (not (office-reader-pdf--follow-link-at hit)))
-          (office-reader-gesture-tap event)))))))
+        (cond
+         ((and (not editing) (office-reader-pdf--click-p state)
+               (not (office-reader-pdf--follow-link-at hit)))
+          (office-reader-gesture-tap event))
+         ((and (not (office-reader-pdf--click-p state))
+               (bound-and-true-p office-reader-selection-popup)
+               (fboundp 'office-reader-selection-action-menu))
+          (office-reader-selection-action-menu nil event))))))))
 
 (defun office-reader-pdf-mouse-follow-link (event)
   "Follow the link under the mouse EVENT, also in edit mode."
