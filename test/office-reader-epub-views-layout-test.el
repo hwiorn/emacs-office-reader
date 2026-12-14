@@ -72,7 +72,9 @@
 (ert-deftest orepv-columns-refuse-other-counts ()
   (orep-test--require-module)
   (orepv--with-long-book
-    (should-error (office-reader-epub-columns 5) :type 'user-error)))
+    (should-error (office-reader-epub-columns 0) :type 'user-error)
+    (should-error (office-reader-epub-columns (1+ (office-reader-epub--max-columns)))
+                  :type 'user-error)))
 
 (ert-deftest orepv-toggle-spread-is-two-columns ()
   (orep-test--require-module)
