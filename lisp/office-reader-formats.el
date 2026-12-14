@@ -357,31 +357,34 @@ The scratch copy keeps the document's own file name inside a private folder."
          (copy (expand-file-name (file-name-nondirectory (buffer-local-value 'buffer-file-name buffer))
                                  dir))
          (format (buffer-local-value 'office-reader-format buffer))
-         (doc (buffer-local-value 'office-reader--doc buffer))
-         (started (office-reader-backend-snapshot-async format doc copy)))
+         (doc (buffer-local-value 'office-reader--doc buffer)))
     (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
-    (unless started
-      (error "office-reader: %s cannot be saved in the background" format))
-    (office-reader-jobs-attach
-     job format (car started) nil
-     (lambda (job) (office-reader-formats--run-child job entry (cdr started) file options)))))
+    (let ((started (office-reader-backend-snapshot-async format doc copy)))
+      (unless started
+        (error "office-reader: %s cannot be saved in the background" format))
+      (office-reader-jobs-attach
+       job format (car started) nil
+       (lambda (job) (office-reader-formats--run-child job entry (cdr started) file options))))))
 
 (defun office-reader-formats--native-then (job buffer file)
   "Save BUFFER's document to FILE on a worker and leave the buffer visiting it."
   (let* ((format (buffer-local-value 'office-reader-format buffer))
          (doc (buffer-local-value 'office-reader--doc buffer))
+         (real-file (file-truename file))
          (started (office-reader-backend-save-async
-                   format doc file (office-reader-backend-save-format format file))))
+                   format doc real-file (office-reader-backend-save-format format file))))
     (unless started
       (error "office-reader: %s cannot be saved in the background" format))
     (office-reader-jobs-attach
      job format (car started)
      (lambda (_job)
        (funcall (cdr started))
-       (with-current-buffer buffer
-         (let ((change-major-mode-with-file-name nil))
-           (set-visited-file-name file t t))
-         (office-reader--saved buffer (file-truename file) doc format))))))
+       (when (buffer-live-p buffer)
+         (with-current-buffer buffer
+           (when (eq office-reader--doc doc)
+             (let ((change-major-mode-with-file-name nil))
+               (set-visited-file-name file t t))
+             (office-reader--saved buffer real-file doc format))))))))
 
 (defun office-reader-formats-save-async (id file &optional options callback errback)
   "Write the current document as registry entry ID to FILE without blocking Emacs.
@@ -396,6 +399,8 @@ other entry runs in a child Emacs that reads the document from disk, or from a
 scratch copy of the unsaved state."
   (let* ((entry (office-reader-save-format-get id))
          (file (office-reader-formats--with-extension entry (expand-file-name file)))
+         (real-file (file-truename file))
+         (source-file buffer-file-name)
          (plan (office-reader-formats--async-plan entry file options))
          (buffer (current-buffer)))
     (if (null plan)
@@ -409,9 +414,9 @@ scratch copy of the unsaved state."
        (lambda (job)
          (pcase plan
            ('native (office-reader-formats--native-then job buffer file))
-           ('file (office-reader-formats--run-child job entry buffer-file-name file options))
+           ('file (office-reader-formats--run-child job entry source-file file options))
            ('snapshot (office-reader-formats--snapshot-then job buffer entry file options))))
-       :key file :buffer buffer :file file
+       :key real-file :buffer buffer :file file
        :callback (lambda (result) (when callback (funcall callback (if (eq plan 'native) (list file) result))))
        :errback (lambda (message _job) (when errback (funcall errback message)))))))
 
