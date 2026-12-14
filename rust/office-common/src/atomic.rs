@@ -67,6 +67,7 @@ fn write_then_rename(path: &Path, temp: &Path, bytes: &[u8], ctx: Option<&JobCtx
 mod tests {
     use super::*;
     use crate::job::{self, CANCELLED};
+    #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
     use std::time::{Duration, Instant};
 
@@ -86,9 +87,11 @@ mod tests {
         let dir = scratch("replace");
         let target = dir.join("doc.bin");
         fs::write(&target, b"old").unwrap();
+        #[cfg(unix)]
         fs::set_permissions(&target, fs::Permissions::from_mode(0o640)).unwrap();
         write_atomic(&target, b"new content", None, 0.0, 1.0).unwrap();
         assert_eq!(fs::read(&target).unwrap(), b"new content");
+        #[cfg(unix)]
         assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o640);
         assert!(leftovers(&dir).is_empty());
     }

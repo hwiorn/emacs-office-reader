@@ -529,7 +529,7 @@ fetched by `office-reader-download-symbols' when a crash needs analysing."
   (let ((dest (expand-file-name (office-reader-module-file-name format)
                                 (office-reader--module-directory))))
     (office-reader--download (office-reader-module-asset-name format) dest
-                            "prebuilt modules exist for macos-aarch64 and linux-x86_64; use M-x office-reader-build-module")
+                            "prebuilt modules exist for macos-aarch64, linux-x86_64, linux-aarch64, windows-x86_64 and windows-aarch64; use M-x office-reader-build-module")
     (set-file-modes dest #o755)
     (module-load dest)
     (message "office-reader: installed %s" dest)
@@ -545,7 +545,7 @@ and addr2line).  The module itself is unchanged.  Return the folder."
   (let* ((dir (expand-file-name "symbols/" (office-reader--module-directory)))
          (archive (expand-file-name (office-reader-module-symbols-asset-name format) dir)))
     (office-reader--download (office-reader-module-symbols-asset-name format) archive
-                            "releases publish symbols from v0.2.0 on, for macos-aarch64 and linux-x86_64; a module built with M-x office-reader-build-module keeps its own")
+                            "releases publish symbols from v0.2.0 on, for macos-aarch64, linux-x86_64, linux-aarch64, windows-x86_64 and windows-aarch64; a module built with M-x office-reader-build-module keeps its own")
     (unwind-protect
         (with-temp-buffer
           (unless (zerop (call-process "tar" nil t nil "-xzf" archive "-C" dir))

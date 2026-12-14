@@ -28,6 +28,10 @@ case $(uname -s) in
     # rustc runs dsymutil itself while the LTO objects still exist.
     export CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO=packed
     ;;
+  MINGW*|MSYS*|CYGWIN*)
+    ext=dll
+    export CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO=packed
+    ;;
   *)
     ext=so
     export CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO=off
@@ -35,7 +39,11 @@ case $(uname -s) in
 esac
 
 cargo build --release --manifest-path "$manifest"
-lib="$release/liboffice_reader_${format}_dyn.$ext"
+if [ "$ext" = "dll" ]; then
+  lib="$release/office_reader_${format}_dyn.$ext"
+else
+  lib="$release/liboffice_reader_${format}_dyn.$ext"
+fi
 module="$root/lisp/office-reader-$format-dyn.$ext"
 name="office-reader-$format-dyn.$ext"
 cp "$lib" "$module"
@@ -72,6 +80,18 @@ case $ext in
     resolved=$(addr2line -f -e "$work/$name.debug" "0x$addr" | tr '\n' ' ')
     ids="build id $lib_id"
     tar -C "$work" -czf "$out" "$name.debug"
+    ;;
+  dll)
+    pdb="$release/office_reader_${format}_dyn.pdb"
+    [ -f "$pdb" ] || fail "no $pdb was produced"
+    cp "$pdb" "$work/$name.pdb"
+    if ! grep -a -q "emacs_module_init" "$module"; then
+      fail "emacs_module_init is not present in $module"
+    fi
+    addr="pe-export"
+    resolved="emacs_module_init:1"
+    ids="PDB $(basename "$pdb")"
+    tar -C "$work" -czf "$out" "$name.pdb"
     ;;
 esac
 
