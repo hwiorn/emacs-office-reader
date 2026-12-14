@@ -335,22 +335,24 @@ Return the job."
 
 (defun office-reader-jobs--finish (job state)
   "End JOB in STATE and start whatever waited for it."
-  (when (memq (office-reader-job-state job) '(queued running))
-    (setf (office-reader-job-state job) state
-          (office-reader-job-finished job) (float-time))
-    (when (eq state 'done)
-      (setf (office-reader-job-progress job) 1.0))
-    (when-let* ((native (office-reader-job-native job)))
-      (remhash native office-reader-jobs--native))
-    (when-let* ((cleanup (office-reader-job-cleanup-fn job)))
-      (setf (office-reader-job-cleanup-fn job) nil)
-      (with-demoted-errors "office-reader: job cleanup: %S"
-        (funcall cleanup)))
-    (office-reader-jobs--trim)
-    (office-reader-jobs--ensure-spinner)
-    (office-reader-jobs--changed)
-    (office-reader-jobs--next job)
-    t))
+  (let ((was-running (eq (office-reader-job-state job) 'running)))
+    (when (memq (office-reader-job-state job) '(queued running))
+      (setf (office-reader-job-state job) state
+            (office-reader-job-finished job) (float-time))
+      (when (eq state 'done)
+        (setf (office-reader-job-progress job) 1.0))
+      (when-let* ((native (office-reader-job-native job)))
+        (remhash native office-reader-jobs--native))
+      (when-let* ((cleanup (office-reader-job-cleanup-fn job)))
+        (setf (office-reader-job-cleanup-fn job) nil)
+        (with-demoted-errors "office-reader: job cleanup: %S"
+          (funcall cleanup)))
+      (office-reader-jobs--trim)
+      (office-reader-jobs--ensure-spinner)
+      (office-reader-jobs--changed)
+      (when was-running
+        (office-reader-jobs--next job))
+      t)))
 
 (defun office-reader-jobs--in-buffer (job fn &rest args)
   "Call FN with ARGS in JOB's buffer when it is alive, else where we are."
@@ -398,7 +400,7 @@ Return the job."
              (office-reader-jobs--announce
               job (format "%s failed: %s" (office-reader-job-name job) msg) t)
              (when (office-reader-job-errback job)
-               (office-reader-jobs--in-buffer job (office-reader-job-errback job) msg)))))))))
+               (office-reader-jobs--in-buffer job (office-reader-job-errback job) msg job)))))))))
 
 (defun office-reader-jobs-fail (job message)
   "End JOB as failed with MESSAGE and call its errback."

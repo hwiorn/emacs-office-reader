@@ -56,6 +56,10 @@ done
 # Docker Linux mode
 # ---------------------------------------------------------------------------
 if [ "$LINUX" -eq 1 ]; then
+  if [ "$SKIP_BUILD" -eq 1 ] && [ "$LISP_ONLY" -eq 0 ]; then
+    echo "local-ci: --linux cannot be combined with --skip-build (container needs Linux .so modules)" >&2
+    exit 2
+  fi
   command -v docker >/dev/null 2>&1 || {
     echo "local-ci: docker not found on PATH" >&2
     exit 1
@@ -288,7 +292,11 @@ else
   fi
 
   # 6. Split-symbols release check (epub)
-  if [ "$SKIP_SYMBOLS" -eq 0 ]; then
+  HAS_EPUB=0
+  for fmt in "${FORMATS[@]}"; do
+    [ "$fmt" = "epub" ] && HAS_EPUB=1
+  done
+  if [ "$SKIP_SYMBOLS" -eq 0 ] && [ "$SKIP_BUILD" -eq 0 ] && [ "$HAS_EPUB" -eq 1 ]; then
     run_step "release split-symbols (epub)" bash -c '
       set -euo pipefail
       sym="$1/epub-symbols.tar.gz"

@@ -352,17 +352,20 @@ PAGE defaults to the page now shown."
 (defvar-local office-reader-comic--fit-key nil
   "Fit and window width the continuous scroll was last fitted for.")
 
-(defun office-reader-comic--apply-fit (&optional force)
-  "Scale the current view to the remembered fit.
+(defun office-reader-comic--apply-fit (&optional force win)
+  "Scale the current view to the remembered fit in WIN.
 The continuous scroll keeps one scale for every page, so it refits only when
 the fit or the window width changed, or when FORCE."
   (when office-reader-comic--fit
-    (let ((key (list office-reader-comic--fit (window-body-width nil t))))
-      (when (or force (not (eq office-reader-comic--layout 'scroll))
-                (not (equal key office-reader-comic--fit-key)))
-        (setq office-reader-comic--fit-key key)
-        (office-reader--set-scale-value
-         (office-reader--compute-fit-scale office-reader-comic--fit))))))
+    (let ((buf (current-buffer)))
+      (with-selected-window (or win (selected-window))
+        (with-current-buffer buf
+          (let ((key (list office-reader-comic--fit (window-body-width nil t))))
+            (when (or force (not (eq office-reader-comic--layout 'scroll))
+                      (not (equal key office-reader-comic--fit-key)))
+              (setq office-reader-comic--fit-key key)
+              (office-reader--set-scale-value
+               (office-reader--compute-fit-scale office-reader-comic--fit)))))))))
 
 (defun office-reader-comic--set-fit (fit)
   "Keep FIT (a fit symbol or scale) on every page."

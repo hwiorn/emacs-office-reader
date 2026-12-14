@@ -380,6 +380,20 @@ pixels (`office-reader-dired-export-width').  Return the folders."
 
 ;;;; Text
 
+(defun office-reader-dired--unique-text-file (file used)
+  "Pick a non-clobbering .txt path for FILE, avoiding paths in USED or on disk."
+  (let* ((base (file-name-sans-extension file))
+         (ext (file-name-extension file))
+         (first (concat base ".txt"))
+         (candidate (if (or (member first used) (file-exists-p first))
+                        (if ext (format "%s.%s.txt" base ext) (format "%s-1.txt" base))
+                      first))
+         (n 1))
+    (while (or (member candidate used) (file-exists-p candidate))
+      (setq candidate (format "%s-%d.txt" (file-name-sans-extension candidate) n)
+            n (1+ n)))
+    candidate))
+
 ;;;###autoload
 (defun office-reader-dired-extract-text (files &optional to-files)
   "Put the text of the documents FILES in one buffer, or, with TO-FILES (a
@@ -390,14 +404,16 @@ prefix argument), in a .txt file beside each.  Return the buffer or the files."
                                      (office-reader-preview-open file) file)))
                        files)))
     (if to-files
-        (office-reader-dired--report
-         "Text written to"
-         (mapcar (lambda (entry)
-                   (let ((out (concat (file-name-sans-extension (car entry)) ".txt")))
-                     (let ((coding-system-for-write 'utf-8-unix))
-                       (with-temp-file out (insert (cdr entry))))
-                     out))
-                 texts))
+        (let (written)
+          (office-reader-dired--report
+           "Text written to"
+           (mapcar (lambda (entry)
+                     (let ((out (office-reader-dired--unique-text-file (car entry) written)))
+                       (push out written)
+                       (let ((coding-system-for-write 'utf-8-unix))
+                         (with-temp-file out (insert (cdr entry))))
+                       out))
+                   texts)))
       (with-current-buffer (get-buffer-create "*Office Reader Text*")
         (let ((inhibit-read-only t))
           (erase-buffer)
@@ -419,8 +435,16 @@ prefix argument), in a .txt file beside each.  Return the buffer or the files."
         (page (get-text-property (point) 'office-reader-dired-page)))
     (unless file (user-error "No match here"))
     (find-file file)
-    (when (and page (derived-mode-p 'office-reader-mode))
-      (office-reader-goto-page (1+ page)))))
+    (when page
+      (cond
+       ((and (eq office-reader-format 'grid)
+             (fboundp 'office-reader-grid-dyn-sheets)
+             (fboundp 'office-reader-grid--select-sheet))
+        (let ((sheets (office-reader-grid-dyn-sheets office-reader--doc)))
+          (when (and (>= page 0) (< page (length sheets)))
+            (office-reader-grid--select-sheet (aref (aref sheets page) 0)))))
+       ((derived-mode-p 'office-reader-mode)
+        (office-reader-goto-page (1+ page)))))))
 
 (defvar-keymap office-reader-dired-search-mode-map
   "RET" #'office-reader-dired-search-visit
@@ -448,9 +472,10 @@ prefix argument), in a .txt file beside each.  Return the buffer or the files."
                                             #'ignore)
                                         opened file page))
                   while (< (length hits) limit)
-                  do (dolist (line (split-string (or text "") "\n" t))
-                       (when (string-match-p (regexp-quote query) line)
-                         (push (list page line line) hits))))
+                  do (cl-loop for line in (split-string (or text "") "\n" t)
+                              while (< (length hits) limit)
+                              when (string-match-p (regexp-quote query) line)
+                              do (push (list page line line) hits)))
          (nreverse hits))))))
 
 ;;;###autoload

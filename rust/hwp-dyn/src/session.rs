@@ -1376,16 +1376,16 @@ impl HwpSession {
         let tmp = path.with_extension(format!("{}.office-reader-tmp", format.extension()));
         let written = fs::write(&tmp, prepared.bytes()).and_then(|()| fs::rename(&tmp, path));
         if let Err(err) = written {
-            if tmp.exists() {
-                fs::remove_file(&tmp)
-                    .map_err(|rm| format!("{}: {err}; cleanup failed: {rm}", path.display()))?;
-            }
+            let cleanup_err = if tmp.exists() { fs::remove_file(&tmp).err() } else { None };
             match &mut self.engine {
                 Engine::Edit(editor) => editor.cancel_save(token),
                 Engine::View(session) => session.cancel_save(token),
             }
             .map_err(host_err)?;
-            return Err(format!("{}: {err}", path.display()));
+            return match cleanup_err {
+                Some(rm) => Err(format!("{}: {err}; cleanup failed: {rm}", path.display())),
+                None => Err(format!("{}: {err}", path.display())),
+            };
         }
         match &mut self.engine {
             Engine::Edit(editor) => editor.acknowledge_save(token),

@@ -150,6 +150,32 @@ nil follows Excel, where Enter moves to the next cell."
   (pcase (downcase (or (file-name-extension file) ""))
     ("csv" "csv")
     ("xlsx" "xlsx")))
+(cl-defmethod office-reader-backend-text ((_ (eql grid)) doc)
+  "Plain text of every sheet of DOC across its full used range."
+  (mapconcat
+   (lambda (sheet)
+     (let* ((name (aref sheet 0))
+            (used (office-reader-grid-dyn-used-range doc name))
+            (max-r (if used (aref used 2) -1))
+            (max-c (if used (aref used 3) -1)))
+       (if (or (< max-r 0) (< max-c 0))
+           name
+         (let* ((raw (office-reader-grid-dyn-viewport doc name 0 0 (1+ max-r) (1+ max-c)))
+                (data (json-parse-string raw :object-type 'plist :array-type 'array :null-object nil))
+                (by-row (make-hash-table :test 'eql)))
+           (cl-loop for cell across (or (plist-get data :cells) [])
+                    do (push (cons (plist-get cell :c) (or (plist-get cell :display) ""))
+                             (gethash (plist-get cell :r) by-row)))
+           (concat name "\n"
+                   (mapconcat
+                    (lambda (r)
+                      (let ((cols (sort (gethash r by-row) (lambda (a b) (< (car a) (car b))))))
+                        (mapconcat #'cdr cols "\t")))
+                    (sort (hash-table-keys by-row) #'<)
+                    "\n"))))))
+   (append (office-reader-grid-dyn-sheets doc) nil)
+   "\n\n"))
+
 (cl-defmethod office-reader-backend-info ((_ (eql grid)) doc)
   (mapconcat (lambda (s) (format "%s (%s)" (aref s 0) (aref s 1)))
              (office-reader-grid-dyn-sheets doc) "\n"))
@@ -1592,10 +1618,21 @@ the data region like Ctrl+arrow."
 (defun office-reader-grid-export (format)
   "Write a copy of the workbook as FORMAT (`csv' or `xlsx') without visiting it."
   (interactive (list (intern (completing-read "Format: " '("csv" "xlsx") nil t))))
-  (let ((file (read-file-name "Export to: ")))
+  (let ((file (expand-file-name (read-file-name "Export to: "))))
     (office-reader-grid--in-grid
-      (office-reader-grid-dyn-save (office-reader-grid--doc) (expand-file-name file) format)
-      (set-buffer-modified-p (office-reader-grid-dyn-modified-p office-reader--doc)))))
+      (let* ((doc (office-reader-grid--doc))
+             (id (office-reader-grid-dyn-save-async doc file (symbol-name format))))
+        (if (not id)
+            (let ((was-modified (buffer-modified-p)))
+              (office-reader-grid-dyn-save doc file format)
+              (set-buffer-modified-p was-modified))
+          (unwind-protect
+              (let ((status nil))
+                (while (eq (setq status (office-reader-grid-dyn-job-status id)) 'running)
+                  (sleep-for 0.01))
+                (when (eq status 'failed)
+                  (error "%s" (or (office-reader-grid-dyn-job-error id) "Export failed"))))
+            (ignore-errors (office-reader-grid-dyn-job-forget id))))))))
 
 ;;;; Mouse
 

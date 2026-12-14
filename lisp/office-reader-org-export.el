@@ -993,17 +993,23 @@ those of `office-reader-jobs-run'.  Return the job."
   (let* ((dir (make-temp-file "office-reader-org-" t))
          (text-file (expand-file-name "source.org" dir))
          (job nil))
-    (with-current-buffer buffer
-      (let ((coding-system-for-write 'utf-8-unix))
-        (write-region (point-min) (point-max) text-file nil 'silent))
-      (let ((form (funcall body-fn text-file (or buffer-file-name default-directory) (point))))
-        (setq job
-              (apply #'office-reader-jobs-run
-                     name
-                     (lambda (job) (office-reader-jobs-run-emacs job form))
-                     :buffer buffer :file file keys))))
-    (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
-    job))
+    (condition-case err
+        (progn
+          (with-current-buffer buffer
+            (let ((coding-system-for-write 'utf-8-unix))
+              (write-region (point-min) (point-max) text-file nil 'silent))
+            (let* ((rel-pos (1+ (- (point) (point-min))))
+                   (form (funcall body-fn text-file (or buffer-file-name default-directory) rel-pos)))
+              (setq job
+                    (apply #'office-reader-jobs-run
+                           name
+                           (lambda (job) (office-reader-jobs-run-emacs job form))
+                           :buffer buffer :file file keys))))
+          (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
+          job)
+      (error
+       (ignore-errors (delete-directory dir t))
+       (signal (car err) (cdr err))))))
 
 (defun office-reader-org-export-to-file-async (format &optional subtreep visible-only ext-plist callback errback)
   "Export the current Org buffer to FORMAT in a child Emacs; return the job.

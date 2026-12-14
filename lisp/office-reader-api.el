@@ -256,7 +256,7 @@ described gets the defaults (pages, render supported)."
 
 (cl-defstruct (office-reader-api--handle (:constructor office-reader-api--handle-make)
                                          (:copier nil))
-  id buffer owned (revision 0) edit-by-api)
+  id buffer owned (revision 0) edit-by-api (refs 1))
 
 (defvar office-reader-api--handles nil "Alist of handle id to `office-reader-api--handle'.")
 (defvar office-reader-api--counter 0 "Last number given to a handle id.")
@@ -268,11 +268,15 @@ described gets the defaults (pages, render supported)."
 
 (defun office-reader-api--register (buffer owned)
   "Register BUFFER (a document buffer) and return its handle struct."
-  (or (office-reader-api--handle-for-buffer buffer)
-      (let* ((id (format "h%d" (cl-incf office-reader-api--counter)))
-             (handle (office-reader-api--handle-make :id id :buffer buffer :owned owned)))
-        (push (cons id handle) office-reader-api--handles)
-        handle)))
+  (if-let* ((existing (office-reader-api--handle-for-buffer buffer)))
+      (progn
+        (when (office-reader-api--handle-owned existing)
+          (cl-incf (office-reader-api--handle-refs existing)))
+        existing)
+    (let* ((id (format "h%d" (cl-incf office-reader-api--counter)))
+           (handle (office-reader-api--handle-make :id id :buffer buffer :owned owned)))
+      (push (cons id handle) office-reader-api--handles)
+      handle)))
 
 (defun office-reader-api--prune ()
   "Forget handles whose buffer was killed."
@@ -400,16 +404,20 @@ A buffer the user already had open stays open."
   (office-reader-api--guard
     (let* ((h (office-reader-api--resolve handle))
            (buffer (office-reader-api--handle-buffer h)))
-      (when (and (buffer-modified-p buffer) (not discard))
-        (office-reader-api--fail 'failed "The document has unsaved changes; save it or pass :discard t"))
-      (setq office-reader-api--handles (cl-remove (office-reader-api--handle-id h) office-reader-api--handles
-                                                  :key #'car :test #'equal))
-      (if (office-reader-api--handle-owned h)
-          (progn (with-current-buffer buffer (set-buffer-modified-p nil))
-                 (kill-buffer buffer))
-        (when (office-reader-api--handle-edit-by-api h)
-          (with-current-buffer buffer (read-only-mode 1))))
-      (list :closed (office-reader-api--handle-id h)))))
+      (if (> (office-reader-api--handle-refs h) 1)
+          (progn
+            (cl-decf (office-reader-api--handle-refs h))
+            (list :closed (office-reader-api--handle-id h)))
+        (when (and (buffer-modified-p buffer) (not discard))
+          (office-reader-api--fail 'failed "The document has unsaved changes; save it or pass :discard t"))
+        (setq office-reader-api--handles (cl-remove (office-reader-api--handle-id h) office-reader-api--handles
+                                                    :key #'car :test #'equal))
+        (if (office-reader-api--handle-owned h)
+            (progn (with-current-buffer buffer (set-buffer-modified-p nil))
+                   (kill-buffer buffer))
+          (when (office-reader-api--handle-edit-by-api h)
+            (with-current-buffer buffer (read-only-mode 1))))
+        (list :closed (office-reader-api--handle-id h))))))
 
 (defun office-reader-api-edit (handle &optional disable)
   "Switch HANDLE's document to edit mode, or back to read-only with DISABLE."

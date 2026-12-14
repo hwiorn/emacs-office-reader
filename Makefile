@@ -46,7 +46,7 @@ test-elisp:
 
 test-rust:
 	set -e; for dir in rust/office-common rust/odf-writer $(wildcard rust/*-dyn); do \
-	  tc=$$(sed -n 's/^channel *= *"\(.*\)"/\1/p' $$dir/rust-toolchain.toml 2>/dev/null); \
+	  tc=$$(sed -n 's/^channel *= *"\(.*\)"/\1/p' $$dir/rust-toolchain.toml 2>/dev/null || true); \
 	  RUSTUP_TOOLCHAIN=$${tc:-$$RUSTUP_TOOLCHAIN} $(CARGO) test --release --manifest-path $$dir/Cargo.toml $(CARGO_FLAGS); \
 	done
 

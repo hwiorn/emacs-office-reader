@@ -299,7 +299,7 @@ document does not have are absent; a document that cannot be opened gives
           (let* ((opened (office-reader-preview-open file))
                  (meta (office-reader-preview--parse-info
                         (condition-case nil
-                            (office-reader-backend-info format (cdr opened))
+                            (office-reader-backend-info (car opened) (cdr opened))
                           (error nil)))))
             (push (cons 'pages (office-reader-preview-page-count opened)) info)
             (dolist (key '(title author))

@@ -335,7 +335,7 @@
       ("queries" (office-reader-cli--with-document file opts nil
                    (lambda (h) (office-reader-cli--op "list_queries" (list :handle h)))))
       ("formats"
-       (if file
+       (if (or file (plist-get opts :buffer))
            (office-reader-cli--with-document file opts nil
              (lambda (h) (office-reader-cli--op "list_formats" (list :handle h))))
          (office-reader-cli--op "list_formats" nil)))

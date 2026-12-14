@@ -794,23 +794,45 @@ Return non-nil on success; malformed XML is reported and kept."
                    (user-error "Fix the XML of %s first: %s" path office-reader-epub--source-error)))))
            office-reader-epub--sources))
 
+(defun office-reader-epub--unapplied-sources ()
+  "Return live chapter source buffers with unapplied edits as (PATH . BUF)."
+  (let (dirty)
+    (when office-reader-epub--sources
+      (maphash (lambda (path buf)
+                 (when (buffer-live-p buf)
+                   (with-current-buffer buf
+                     (when (and office-reader-epub--applied
+                                (not (equal (buffer-string) office-reader-epub--applied)))
+                       (push (cons path buf) dirty)))))
+               office-reader-epub--sources))
+    (nreverse dirty)))
+
 (defun office-reader-epub--refresh-sources ()
   "Reload source buffers from the book after a structural change."
   (maphash (lambda (path buf)
              (cond ((not (buffer-live-p buf)) (remhash path office-reader-epub--sources))
                    ((not (office-reader-epub--index-of-path path))
-                    (remhash path office-reader-epub--sources)
-                    (kill-buffer buf))
+                    (let ((dirty (with-current-buffer buf
+                                   (and office-reader-epub--applied
+                                        (not (equal (buffer-string) office-reader-epub--applied))))))
+                      (when (or (not dirty) noninteractive
+                                (yes-or-no-p (format "Discard unapplied source edits in removed chapter %s? " path)))
+                        (remhash path office-reader-epub--sources)
+                        (kill-buffer buf))))
                    (t (let ((xhtml (office-reader-epub-dyn-chapter-xhtml
                                     office-reader--doc (office-reader-epub--index-of-path path))))
                         (with-current-buffer buf
                           (let ((office-reader-epub--source-inhibit t)
-                                (pos (point)))
-                            (unless (equal xhtml (buffer-string))
+                                (pos (point))
+                                (dirty (and office-reader-epub--applied
+                                            (not (equal (buffer-string) office-reader-epub--applied)))))
+                            (when (and (not (equal xhtml (buffer-string)))
+                                       (or (not dirty) noninteractive
+                                           (yes-or-no-p (format "Overwrite unapplied source edits in %s? " path))))
                               (erase-buffer)
                               (insert xhtml)
-                              (goto-char (min pos (point-max))))
-                            (setq office-reader-epub--applied xhtml)))))))
+                              (goto-char (min pos (point-max)))
+                              (setq office-reader-epub--applied xhtml))))))))
            office-reader-epub--sources))
 
 (defun office-reader-epub-source-save ()
@@ -2018,10 +2040,20 @@ Printable keys in EDIT insert text, as typing in the preview should."
            (message "office-reader: could not restore the saved position: %s"
                     (error-message-string err))))))))
 
-(defun office-reader-epub--revert-buffer (_ignore-auto _noconfirm)
+(defun office-reader-epub--revert-buffer (_ignore-auto noconfirm)
   "Reload the book from disk."
-  (office-reader-epub--kill-sources)
-  (office-reader-epub--load))
+  (when (and (office-reader--confirm-revert noconfirm)
+             (or noconfirm noninteractive
+                 (not (office-reader-epub--unapplied-sources))
+                 (yes-or-no-p "Discard unapplied chapter source edits? ")))
+    (office-reader-epub--kill-sources)
+    (office-reader-epub--load)))
+
+(defun office-reader-epub--kill-buffer-query ()
+  "Confirm before killing an EPUB buffer with unapplied chapter source edits."
+  (or noninteractive
+      (not (office-reader-epub--unapplied-sources))
+      (yes-or-no-p "Book has unapplied chapter source edits; close and discard them? ")))
 
 (defun office-reader-epub--kill-sources ()
   "Kill the source buffers of the book."
@@ -2086,6 +2118,7 @@ command-map/epub.eld; `office-reader-epub-mode-map' and
   (setq-local truncate-lines nil)
   (visual-line-mode 1)
   (add-hook 'after-change-functions #'office-reader-epub--after-change nil t)
+  (add-hook 'kill-buffer-query-functions #'office-reader-epub--kill-buffer-query nil t)
   (add-hook 'kill-buffer-hook #'office-reader-epub--kill-buffer nil t)
   (add-hook 'window-configuration-change-hook #'office-reader-epub--fit-windows nil t)
   (add-hook 'window-size-change-functions #'office-reader-epub--fit-windows nil t)

@@ -1013,9 +1013,10 @@ ON-MOVE is called with each image point (X . Y), ON-DONE with the last one."
     (office-reader-photo--redisplay)
     (office-reader-photo--refresh-panes)))
 
-(defun office-reader-photo--revert-buffer (_ignore-auto _noconfirm)
+(defun office-reader-photo--revert-buffer (_ignore-auto noconfirm)
   "Reload the image from disk."
-  (office-reader-photo--load))
+  (when (office-reader--confirm-revert noconfirm)
+    (office-reader-photo--load)))
 
 (defun office-reader-photo--after-read-only ()
   "Follow the read-only switch: tools, overlays and panes."

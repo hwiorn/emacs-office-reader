@@ -301,13 +301,32 @@
 (ert-deftest orj-an-error-in-callback-is-reported-not-swallowed ()
   (orj-test--clean
     (let* ((err-got nil)
+           (job-got nil)
            (job (office-reader-jobs-run
                  "cb-fail"
                  (lambda (job) (office-reader-jobs-succeed job 'ok))
                  :callback (lambda (_res) (error "callback boom"))
-                 :errback (lambda (msg) (setq err-got msg)))))
+                 :errback (lambda (msg j) (setq err-got msg job-got j)))))
       (should (eq (office-reader-job-state job) 'failed))
-      (should (equal err-got "callback boom")))))
+      (should (equal err-got "callback boom"))
+      (should (eq job-got job)))))
+
+(ert-deftest orj-cancelling-a-queued-job-does-not-start-next-while-first-runs ()
+  (orj-test--clean
+    (let* ((started nil)
+           (j1 (office-reader-jobs-run "j1" (lambda (_j) (push 'j1 started)) :key "k"))
+           (j2 (office-reader-jobs-run "j2" (lambda (_j) (push 'j2 started)) :key "k"))
+           (j3 (office-reader-jobs-run "j3" (lambda (_j) (push 'j3 started)) :key "k")))
+      (should (eq (office-reader-job-state j1) 'running))
+      (should (eq (office-reader-job-state j2) 'queued))
+      (should (eq (office-reader-job-state j3) 'queued))
+      (office-reader-jobs-cancel j2)
+      (should (eq (office-reader-job-state j2) 'cancelled))
+      (should (eq (office-reader-job-state j3) 'queued))
+      (should (equal started '(j1)))
+      (office-reader-jobs-succeed j1)
+      (should (eq (office-reader-job-state j3) 'running))
+      (should (equal started '(j3 j1))))))
 
 (ert-deftest orj-github-token-is-never-forwarded-to-child-emacs ()
   (let ((office-reader-github-token "ghp_secret_test_token_123"))

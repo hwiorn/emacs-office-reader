@@ -297,10 +297,10 @@ STRUCTURAL non-nil means any slide may have changed, else only the current one."
 (cl-defmethod office-reader-backend-modified-p ((_ (eql deck)) doc)
   (office-reader-deck-dyn-modified-p doc))
 (cl-defmethod office-reader-backend-save ((_ (eql deck)) doc file _save-format)
-  (let ((visited (or buffer-file-name file)))
-    (when (office-reader-deck--legacy-file-p visited)
+  (let ((target (if (file-name-extension file) file (or buffer-file-name file))))
+    (when (office-reader-deck--legacy-file-p target)
       (user-error "office-reader: cannot write %s; save as .pptx with C-x C-w"
-                  (file-name-nondirectory visited))))
+                  (file-name-nondirectory target))))
   (office-reader-deck-dyn-save doc (expand-file-name file))
   (office-reader-deck--refresh-modeline))
 (cl-defmethod office-reader-backend-async-save-p ((_ (eql deck)) file)
@@ -638,9 +638,10 @@ available; decorations with a note show it on hover."
   (office-reader-deck--redisplay)
   (office-reader-deck--refresh-panes t))
 
-(defun office-reader-deck--revert-buffer (_ignore-auto _noconfirm)
+(defun office-reader-deck--revert-buffer (_ignore-auto noconfirm)
   "Reload the presentation from disk."
-  (office-reader-deck--load))
+  (when (office-reader--confirm-revert noconfirm)
+    (office-reader-deck--load)))
 
 (defun office-reader-deck-revert ()
   "Reload the presentation from disk, discarding unsaved edits after confirmation."

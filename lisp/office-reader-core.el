@@ -1624,6 +1624,7 @@ the same reason."
          (exists (file-exists-p file))
          (modes (and exists (file-modes file)))
          (safety nil)
+         (safety-ready nil)
          (done nil))
     (unwind-protect
         (progn
@@ -1635,7 +1636,8 @@ the same reason."
                     (file-error
                      (user-error "office-reader: cannot save in %s: the folder does not allow new files"
                                  (abbreviate-file-name (file-name-directory file))))))
-            (copy-file file safety t t t t))
+            (copy-file file safety t t t t)
+            (setq safety-ready t))
           (let ((backup-by-copying t))
             (backup-buffer))
           (office-reader-backend-save office-reader-format office-reader--doc file
@@ -1648,9 +1650,9 @@ the same reason."
             (with-demoted-errors "office-reader: keeping file permissions: %S"
               (set-file-modes file modes))))
       (when (and safety (file-exists-p safety))
-        (unless done
-          (copy-file safety file t t t t))
-        (delete-file safety))))
+        (when (and (not done) safety-ready)
+          (ignore-errors (copy-file safety file t t t t)))
+        (ignore-errors (delete-file safety)))))
   (set-visited-file-modtime)
   (set-buffer-modified-p nil)
   t)
@@ -1666,9 +1668,10 @@ the same reason."
   "Record that the save of DOC to FILE ended: refresh BUFFER, if it still shows it."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer
-      (when (and buffer-file-name (equal (file-truename buffer-file-name) file))
-        (set-visited-file-modtime))
-      (set-buffer-modified-p (office-reader-backend-modified-p format doc)))))
+      (when (eq office-reader--doc doc)
+        (when (and buffer-file-name (equal (file-truename buffer-file-name) file))
+          (set-visited-file-modtime))
+        (set-buffer-modified-p (office-reader-backend-modified-p format doc))))))
 
 (defun office-reader--start-save (job buffer doc format file save-format &optional visit-file)
   "Start JOB, the save of DOC (shown by BUFFER) to FILE.
@@ -1686,8 +1689,9 @@ here."
          (funcall (cdr started))
          (when (and visit-file (buffer-live-p buffer))
            (with-current-buffer buffer
-             (let ((change-major-mode-with-file-name nil))
-               (set-visited-file-name visit-file t t))))
+             (when (eq office-reader--doc doc)
+               (let ((change-major-mode-with-file-name nil))
+                 (set-visited-file-name visit-file t t)))))
          (office-reader--saved buffer file doc format))))
      (t
       (with-current-buffer buffer
@@ -2088,9 +2092,17 @@ Backends return it only where the engine provides it."
       (setq office-reader--view-mode 'text)
       (office-reader-text-render))))
 
-(defun office-reader--revert-buffer (_ignore-auto _noconfirm)
+(defun office-reader--confirm-revert (noconfirm)
+  "Return non-nil when reverting the current buffer is allowed."
+  (or noconfirm
+      (not (buffer-modified-p))
+      (yes-or-no-p (format "Revert buffer from file %s? "
+                           (or buffer-file-name (buffer-name))))))
+
+(defun office-reader--revert-buffer (_ignore-auto noconfirm)
   "Reload the document from disk."
-  (office-reader--load-document))
+  (when (office-reader--confirm-revert noconfirm)
+    (office-reader--load-document)))
 
 (define-derived-mode office-reader-mode special-mode "Office"
   "Parent mode of the office-reader format modes.

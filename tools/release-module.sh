@@ -76,7 +76,9 @@ case $ext in
 esac
 
 case $resolved in
-  *emacs_module_init*:[0-9]*|*emacs_module_init*\(*:[0-9]*\)*) ;;
+  *\?\?:0*|*:0\ *|*:0)
+    fail "symbols do not resolve emacs_module_init to a real source line: $resolved" ;;
+  *emacs_module_init*:[1-9][0-9]*|*emacs_module_init*\(*:[1-9][0-9]*\)*) ;;
   *) fail "symbols do not resolve emacs_module_init to a source line: $resolved" ;;
 esac
 echo "release-module: $module ($ids); symbols $out resolve 0x$addr to $resolved"

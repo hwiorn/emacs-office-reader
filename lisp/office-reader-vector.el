@@ -545,9 +545,10 @@ In edit mode a right click on an object selects it first."
     (user-error "No further redo information"))
   (office-reader-vector--sync))
 
-(defun office-reader-vector--revert-buffer (_ignore-auto _noconfirm)
+(defun office-reader-vector--revert-buffer (_ignore-auto noconfirm)
   "Reload the drawing from disk."
-  (office-reader-vector--load))
+  (when (office-reader--confirm-revert noconfirm)
+    (office-reader-vector--load)))
 
 (defun office-reader-vector--load ()
   "Open the visited file and draw it."

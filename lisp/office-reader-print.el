@@ -136,26 +136,35 @@ range is cut from the whole PDF once it is written."
                             office-reader-format))))
     (if (string-blank-p (or pages ""))
         (office-reader-formats-save-async id file options (lambda (_files) (funcall callback)) errback)
-      (let ((whole (make-temp-file "office-reader-print-whole-" nil ".pdf")))
-        (office-reader-formats-save-async
-         id whole options
-         (lambda (_files)
-           (unwind-protect
-               (condition-case err
-                   (progn
-                     (office-reader-formats-call-with-pdf
-                      whole
-                      (lambda (doc)
-                        (office-reader-formats-pdf-extract
-                         whole file
-                         (office-reader-formats-parse-pages
-                          pages (office-reader-pdf-dyn-page-count doc)))))
-                     (funcall callback))
-                 (error (funcall errback (error-message-string err))))
-             (delete-file whole)))
-         (lambda (message)
-           (delete-file whole)
-           (funcall errback message)))))))
+      (let* ((whole (make-temp-file "office-reader-print-whole-" nil ".pdf"))
+             (job (office-reader-formats-save-async
+                   id whole options
+                   (lambda (_files)
+                     (unwind-protect
+                         (condition-case err
+                             (progn
+                               (office-reader-formats-call-with-pdf
+                                whole
+                                (lambda (doc)
+                                  (office-reader-formats-pdf-extract
+                                   whole file
+                                   (office-reader-formats-parse-pages
+                                    pages (office-reader-pdf-dyn-page-count doc)))))
+                               (funcall callback))
+                           (error (funcall errback (error-message-string err))))
+                       (when (file-exists-p whole) (delete-file whole))))
+                   (lambda (message)
+                     (when (file-exists-p whole) (delete-file whole))
+                     (funcall errback message)))))
+        (when (office-reader-job-p job)
+          (let ((prev-cleanup (office-reader-job-cleanup-fn job)))
+            (setf (office-reader-job-cleanup-fn job)
+                  (lambda ()
+                    (when prev-cleanup (funcall prev-cleanup))
+                    (when (and (eq (office-reader-job-state job) 'cancelled)
+                               (file-exists-p whole))
+                      (ignore-errors (delete-file whole)))))))
+        job))))
 
 (defun office-reader-print--read-options ()
   "Ask for the options of the format's PDF writer when a prefix argument asks."
@@ -180,24 +189,36 @@ range is cut from the whole PDF once it is written."
 
 (defun office-reader-print--in-background (pdf pages copies options)
   "Make PDF in the background, then hand it to the printer; delete it afterwards."
-  (let ((name (buffer-name)))
+  (let ((name (buffer-name))
+        (job nil))
     (condition-case err
-        (office-reader-print--pdf-async
-         pdf pages options
-         (lambda ()
-           (condition-case err
-               (office-reader-print-send-async
-                pdf copies
-                (lambda ()
-                  (delete-file pdf)
-                  (message "Sent %s to %s" name (office-reader-print--target-name)))
-                (lambda (message)
-                  (delete-file pdf)
-                  (display-warning 'office-reader (format "Print failed: %s" message))))
-             (error (delete-file pdf)
-                    (signal (car err) (cdr err)))))
-         (lambda (_message) (delete-file pdf)))
-      (error (delete-file pdf)
+        (progn
+          (setq job
+                (office-reader-print--pdf-async
+                 pdf pages options
+                 (lambda ()
+                   (condition-case err
+                       (office-reader-print-send-async
+                        pdf copies
+                        (lambda ()
+                          (when (file-exists-p pdf) (delete-file pdf))
+                          (message "Sent %s to %s" name (office-reader-print--target-name)))
+                        (lambda (message)
+                          (when (file-exists-p pdf) (delete-file pdf))
+                          (display-warning 'office-reader (format "Print failed: %s" message))))
+                     (error (when (file-exists-p pdf) (delete-file pdf))
+                            (signal (car err) (cdr err)))))
+                 (lambda (_message) (when (file-exists-p pdf) (delete-file pdf)))))
+          (when (office-reader-job-p job)
+            (let ((prev-cleanup (office-reader-job-cleanup-fn job)))
+              (setf (office-reader-job-cleanup-fn job)
+                    (lambda ()
+                      (when prev-cleanup (funcall prev-cleanup))
+                      (when (and (eq (office-reader-job-state job) 'cancelled)
+                                 (file-exists-p pdf))
+                        (ignore-errors (delete-file pdf)))))))
+          job)
+      (error (when (file-exists-p pdf) (delete-file pdf))
              (signal (car err) (cdr err))))))
 
 (defun office-reader-print-in-background (&optional pages copies options)

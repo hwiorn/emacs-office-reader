@@ -175,14 +175,17 @@
 
 ;;;; Fit and zoom
 
-(defun office-reader-djvu--apply-fit ()
-  "Scale the current page to the remembered fit."
+(defun office-reader-djvu--apply-fit (&optional win)
+  "Scale the current page to the remembered fit in WIN."
   (when office-reader-djvu--fit
-    (office-reader--set-scale-value (office-reader--compute-fit-scale office-reader-djvu--fit))))
+    (let ((buf (current-buffer)))
+      (with-selected-window (or win (selected-window))
+        (with-current-buffer buf
+          (office-reader--set-scale-value (office-reader--compute-fit-scale office-reader-djvu--fit)))))))
 
 (defun office-reader-djvu--display (win)
   "Draw the current page in WIN at the remembered fit."
-  (office-reader-djvu--apply-fit)
+  (office-reader-djvu--apply-fit win)
   (office-reader--display-page-image win))
 
 (defun office-reader-djvu--show ()
@@ -384,16 +387,17 @@ BACKWARD goes to the last one before it."
     (office-reader-djvu--show)))
 
 (defun office-reader-djvu--selected-text ()
-  "Text of the selected words, or nil."
+  "Text of the selected words on the current page, or nil."
   (pcase office-reader-djvu--selection
     (`(,page ,first ,last)
-     (let ((words (office-reader-djvu--words page)) (out "") (line nil))
-       (cl-loop for i from first to last
-                for w = (aref words i)
-                do (setq out (concat out (cond ((null line) "") ((eql line (plist-get w :line)) " ") (t "\n"))
-                                     (plist-get w :text))
-                         line (plist-get w :line)))
-       out))))
+     (when (eql page (office-reader-current-page))
+       (let ((words (office-reader-djvu--words page)) (out "") (line nil))
+         (cl-loop for i from first to last
+                  for w = (aref words i)
+                  do (setq out (concat out (cond ((null line) "") ((eql line (plist-get w :line)) " ") (t "\n"))
+                                       (plist-get w :text))
+                           line (plist-get w :line)))
+         out)))))
 
 (defun office-reader-djvu-mouse-select (event)
   "Select the words from where EVENT pressed to where the mouse is released."

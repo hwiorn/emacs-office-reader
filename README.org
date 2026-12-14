@@ -530,9 +530,11 @@ What each format fills:
 current buffer writes (Word: DOCX, DOCM, DOTX, ODT, RTF; Excel: XLSX, XLSM,
 XLTX, CSV, TSV; PowerPoint: PPTX, PPSX, POTX; HWP and HWPX; PDF; EPUB 2 or 3)
 with a one-line description, asks that format's options and the file name
-(the default extension is added).  Formats the engines cannot write (DOC,
-XLS, PPT, ODP, ODS, PDF/A-1b, PDF/UA, PDF/X, EPUB 2 to 3 conversion) are not
-offered; docs/save-formats.md gives the audit and the reason for each.
+(the default extension is added).  Formats the engines cannot write in place
+(DOC, XLS, PPT, PDF/A-1b, PDF/UA, PDF/X, EPUB 2 to 3 conversion) are not
+offered; ODP and ODS are exported as copies via =office-reader-export=
+(using =rust/odf-writer=); docs/save-formats.md gives the audit and the reason
+for each.
 
 =M-x office-reader-export= writes copies and leaves the buffer on its own
 file: PDF (page range; slides, notes or handouts; sheets; PDF/A-2b and 3b,
@@ -698,12 +700,12 @@ are unchanged.
 
 | Gesture                          | Paged (HWP, PDF, Word, DjVu)  | Comic                          | EPUB                       | Spreadsheet                  | Slides                          | Image / Photo / Vector    |
 |----------------------------------+-------------------------------+--------------------------------+----------------------------+------------------------------+---------------------------------+---------------------------|
-| Tap / click, left third          | previous page                 | previous (next in manga)       | previous page (next in RTL)| select cell (as before)      | previous slide                  | previous image            |
-| Tap / click, right third         | next page                     | next (previous in manga)       | next page (previous in RTL)| select cell                  | next slide (in a show: advance) | next image                |
-| Tap / click, middle              | toggle tool strip and mode line | same                         | same                       | select cell                  | same (in a show: advance)       | same                      |
+| Tap / click, left third          | previous page                 | previous (next in manga)       | previous page (next in RTL)| select cell (as before)      | previous slide                  | previous image (image mode) |
+| Tap / click, right third         | next page                     | next (previous in manga)       | next page (previous in RTL)| select cell                  | next slide (in a show: advance) | next image (image mode)   |
+| Tap / click, middle              | toggle tool strip and mode line | same                         | same                       | select cell                  | same (in a show: advance)       | same (image mode)         |
 | Tap on a link or form field      | follows it                    | -                              | follows the link           | -                            | -                               | -                         |
-| Double tap / double click        | page / width fit              | page / width fit               | reset text size            | edit cell (as before)        | edit shape text (as before)     | page / width fit          |
-| Swipe left / right, two-finger scroll sideways | turn page       | turn (manga reversed)          | turn page                  | pan (wheel), drag selects    | change slide                    | next / previous image     |
+| Double tap / double click        | page / width fit              | page / width fit               | reset text size            | edit cell (as before)        | edit shape text (as before)     | page / width fit (vector: reset zoom) |
+| Swipe left / right, two-finger scroll sideways | turn page       | turn (manga reversed)          | turn page                  | pan (wheel), drag selects    | change slide                    | next / previous image (image mode) |
 | Swipe up / down                  | scroll, turn at the edge      | scroll (webtoon: continuous)   | scroll                     | pan                          | change slide                    | scroll                    |
 | Pinch (touchpad, two fingers)    | zoom around the centre        | zoom, leaves the fit           | text size                  | column scale                 | slide zoom                      | zoom                      |
 | Two-finger drag                  | pan                           | pan                            | scroll                     | pan                          | -                               | pan                       |

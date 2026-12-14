@@ -16,7 +16,7 @@ jobs:
       - uses: purcell/setup-emacs@master
         with:
           version: '30.1'
-      - run: make test-command-map
+      - run: make test-command-map test-elisp
 
   common:
     name: office-common and odf-writer
