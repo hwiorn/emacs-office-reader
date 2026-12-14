@@ -28,15 +28,34 @@ to INPUT-FILE and write OUTPUT-FILE headlessly.  Return parsed result plist."
                json-ops)))
     (office-reader--parse-json res)))
 
+(defun office-reader-audio-process--unique-out (file output-dir ext used)
+  "Pick a non-clobbering output path for FILE inside OUTPUT-DIR with EXT."
+  (let* ((base (file-name-base file))
+         (src-ext (file-name-extension file))
+         (first (expand-file-name (concat base "." ext) output-dir))
+         (cand (if (or (member first used) (file-exists-p first))
+                   (expand-file-name
+                    (if src-ext (format "%s.%s.%s" base src-ext ext) (format "%s-1.%s" base ext))
+                    output-dir)
+                 first))
+         (n 1))
+    (while (or (member cand used) (file-exists-p cand))
+      (setq cand (expand-file-name
+                  (format "%s-%d.%s" (file-name-base cand) n ext)
+                  output-dir)
+            n (1+ n)))
+    cand))
+
 ;;;###autoload
 (defun office-reader-audio-process-directory (input-dir output-dir extension ops)
   "Batch-process all audio files in INPUT-DIR into OUTPUT-DIR with EXTENSION using OPS."
   (make-directory output-dir t)
-  (let (results)
+  (let ((ext (string-remove-prefix "." extension))
+        (used nil)
+        (results nil))
     (dolist (file (directory-files input-dir t "\\.\\(?:wav\\|flac\\|aiff?\\|mp3\\|ogg\\|m4a\\)\\'" t))
-      (let ((out (expand-file-name
-                  (concat (file-name-base file) "." (string-remove-prefix "." extension))
-                  output-dir)))
+      (let ((out (office-reader-audio-process--unique-out file output-dir ext used)))
+        (push out used)
         (push (office-reader-audio-process-file file out ops) results)))
     (nreverse results)))
 

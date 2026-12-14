@@ -150,30 +150,38 @@ nil follows Excel, where Enter moves to the next cell."
   (pcase (downcase (or (file-name-extension file) ""))
     ("csv" "csv")
     ("xlsx" "xlsx")))
+(defun office-reader-grid--sheet-text (doc idx)
+  "Plain text of sheet IDX of DOC across its full used range, chunked below the viewport cap."
+  (let* ((sheets (vconcat (office-reader-grid-dyn-sheets doc)))
+         (name (aref (aref sheets idx) 0))
+         (used (office-reader-grid-dyn-dims doc idx)))
+    (if (not used)
+        name
+      (let* ((r0 (aref used 0))
+             (c0 (aref used 1))
+             (r1 (aref used 2))
+             (ncols (1+ (- (aref used 3) c0)))
+             (step (max 1 (floor 50000 (max 1 ncols))))
+             (chunks nil))
+        (cl-loop for r from r0 to r1 by step
+                 for nrows = (min step (1+ (- r1 r)))
+                 for vp = (office-reader-grid-dyn-viewport doc idx r c0 nrows ncols)
+                 for rows = (aref vp 4)
+                 do (push (mapconcat
+                           (lambda (row)
+                             (mapconcat (lambda (cell)
+                                          (format "%s" (or (and (arrayp cell) (aref cell 0)) "")))
+                                        row "\t"))
+                           rows "\n")
+                          chunks))
+        (concat name "\n" (mapconcat #'identity (nreverse chunks) "\n"))))))
+
 (cl-defmethod office-reader-backend-text ((_ (eql grid)) doc)
   "Plain text of every sheet of DOC across its full used range."
   (let ((sheets (vconcat (office-reader-grid-dyn-sheets doc))))
-    (mapconcat
-     (lambda (idx)
-       (let* ((name (aref (aref sheets idx) 0))
-              (used (office-reader-grid-dyn-dims doc idx)))
-         (if (not used)
-             name
-           (let* ((r0 (aref used 0))
-                  (c0 (aref used 1))
-                  (nrows (1+ (- (aref used 2) r0)))
-                  (ncols (1+ (- (aref used 3) c0)))
-                  (vp (office-reader-grid-dyn-viewport doc idx r0 c0 nrows ncols))
-                  (rows (aref vp 4)))
-             (concat name "\n"
-                     (mapconcat
-                      (lambda (row)
-                        (mapconcat (lambda (cell)
-                                     (format "%s" (or (and (arrayp cell) (aref cell 0)) "")))
-                                   row "\t"))
-                      rows "\n"))))))
-     (number-sequence 0 (1- (length sheets)))
-     "\n\n")))
+    (mapconcat (lambda (idx) (office-reader-grid--sheet-text doc idx))
+               (number-sequence 0 (1- (length sheets)))
+               "\n\n")))
 
 (cl-defmethod office-reader-backend-info ((_ (eql grid)) doc)
   (mapconcat (lambda (s) (format "%s (%s)" (aref s 0) (aref s 1)))
@@ -1620,18 +1628,23 @@ the data region like Ctrl+arrow."
   (let ((file (expand-file-name (read-file-name "Export to: "))))
     (office-reader-grid--in-grid
       (let* ((doc (office-reader-grid--doc))
-             (id (office-reader-grid-dyn-save-async doc file (symbol-name format))))
-        (if (not id)
-            (let ((was-modified (buffer-modified-p)))
-              (office-reader-grid-dyn-save doc file format)
-              (set-buffer-modified-p was-modified))
-          (unwind-protect
-              (let (info state)
-                (while (eq (setq state (car (setq info (office-reader-grid-dyn-job-status id)))) 'running)
-                  (sleep-for 0.01))
-                (when (eq state 'failed)
-                  (error "%s" (or (nth 3 info) "Export failed"))))
-            (ignore-errors (office-reader-grid-dyn-job-forget id))))))))
+             (ext (symbol-name format))
+             (same-dir (file-name-directory (or buffer-file-name file)))
+             (stage (make-temp-file (expand-file-name ".office-reader-export-" same-dir) nil (concat "." ext)))
+             (id (office-reader-grid-dyn-save-async doc stage ext)))
+        (unwind-protect
+            (if (not id)
+                (error "office-reader: cannot export copy as %s" ext)
+              (unwind-protect
+                  (let (info state)
+                    (while (eq (setq state (car (setq info (office-reader-grid-dyn-job-status id)))) 'running)
+                      (sleep-for 0.01))
+                    (when (eq state 'failed)
+                      (error "%s" (or (nth 3 info) "Export failed"))))
+                (ignore-errors (office-reader-grid-dyn-job-forget id)))
+              (copy-file stage file t t t t))
+          (when (file-exists-p stage)
+            (ignore-errors (delete-file stage))))))))
 
 ;;;; Mouse
 
@@ -2360,9 +2373,12 @@ The drag starts inside the selection; the selection follows its cells."
 
 (defun office-reader-grid--revert (_ignore-auto noconfirm)
   "Reload the workbook from disk."
-  (when (office-reader--confirm-revert noconfirm)
+  (when (and (office-reader--confirm-revert noconfirm)
+             (or noconfirm (not office-reader-grid--edit)
+                 (yes-or-no-p "Discard uncommitted cell edit and revert? ")))
     (when office-reader-grid--edit
       (office-reader-grid--end-edit))
+    (cl-incf office-reader--save-gen)
     (office-reader-grid--load)))
 
 (defun office-reader-grid--sync-read-only ()

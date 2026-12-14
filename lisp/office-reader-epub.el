@@ -1046,6 +1046,10 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
 (defun office-reader-epub--structural (step)
   "Run the book's structural STEP (`undo' or `redo'); show the book as it is now."
   (office-reader-epub--require-editing)
+  (when (and (not noninteractive)
+             (office-reader-epub--unapplied-sources)
+             (not (yes-or-no-p (format "Book has unapplied chapter source edits; %s anyway? " step))))
+    (user-error "Cancelled"))
   (let ((label (condition-case err
                    (if (eq step 'undo)
                        (office-reader-epub-dyn-undo office-reader--doc)
@@ -2043,7 +2047,7 @@ Printable keys in EDIT insert text, as typing in the preview should."
 (defun office-reader-epub--revert-buffer (_ignore-auto noconfirm)
   "Reload the book from disk."
   (when (and (office-reader--confirm-revert noconfirm)
-             (or noconfirm noninteractive
+             (or noninteractive
                  (not (office-reader-epub--unapplied-sources))
                  (yes-or-no-p "Discard unapplied chapter source edits? ")))
     (office-reader-epub--kill-sources)

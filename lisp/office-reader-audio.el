@@ -656,6 +656,17 @@
     (office-reader-audio--refresh-panes)
     res))
 
+(defun office-reader-audio--parse-timestamp (str)
+  "Parse seconds from STR in `SS.s', `MM:SS.s', or `HH:MM:SS.s' form."
+  (let ((parts (split-string (string-trim str) ":")))
+    (pcase (length parts)
+      (1 (float (string-to-number (car parts))))
+      (2 (+ (* 60.0 (string-to-number (nth 0 parts)))
+            (string-to-number (nth 1 parts))))
+      (_ (+ (* 3600.0 (string-to-number (nth 0 parts)))
+            (* 60.0 (string-to-number (nth 1 parts)))
+            (string-to-number (nth 2 parts)))))))
+
 (defun office-reader-audio-org-open (link)
   "Open Org `audio:' LINK of the form PATH[::START[-END]]."
   (let* ((parts (split-string link "::"))
@@ -664,8 +675,8 @@
     (office-reader-audio-open file)
     (when span
       (let* ((bounds (split-string span "-"))
-             (a (string-to-number (car bounds)))
-             (b (when (cadr bounds) (string-to-number (cadr bounds)))))
+             (a (office-reader-audio--parse-timestamp (car bounds)))
+             (b (when (cadr bounds) (office-reader-audio--parse-timestamp (cadr bounds)))))
         (setq office-reader-audio--sel-in a
               office-reader-audio--sel-out b)
         (office-reader-audio-seek a)
@@ -836,8 +847,7 @@
               office-reader-context-target-function (lambda () 'timeline)
               buffer-read-only t)
   (add-hook 'kill-buffer-hook #'office-reader-audio--cleanup nil t)
-  (when (fboundp 'office-reader-commands-setup-buffer)
-    (office-reader-commands-setup-buffer 'audio))
+  (office-reader--install-keymap)
   (when (and buffer-file-name (not office-reader-audio--skip-auto-open))
     (office-reader-require-module 'audio)
     (setq office-reader-audio--source-file (expand-file-name buffer-file-name)

@@ -253,11 +253,13 @@ Formats whose backend has no text answer with the text of each page."
            "</svg>")))))
 
 (defun office-reader-preview--grid-text (opened _file page)
-  "Tab separated first rows of sheet PAGE of the spreadsheet OPENED."
-  (let ((vp (office-reader-grid-dyn-viewport (cdr opened) page 0 0 30 10)))
-    (mapconcat (lambda (row)
-                 (mapconcat (lambda (cell) (office-reader-preview--cell cell)) row "\t"))
-               (aref vp 4) "\n")))
+  "Tab separated text of sheet PAGE of the spreadsheet OPENED."
+  (if (fboundp 'office-reader-grid--sheet-text)
+      (office-reader-grid--sheet-text (cdr opened) page)
+    (let ((vp (office-reader-grid-dyn-viewport (cdr opened) page 0 0 30 10)))
+      (mapconcat (lambda (row)
+                   (mapconcat (lambda (cell) (office-reader-preview--cell cell)) row "\t"))
+                 (aref vp 4) "\n"))))
 
 (declare-function office-reader-epub-dyn-cover "office-reader-epub-dyn")
 (declare-function office-reader-epub-dyn-resource "office-reader-epub-dyn")

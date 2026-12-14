@@ -350,14 +350,13 @@ the engine can first save the unsaved state to a scratch copy for the child."
   (office-reader-jobs-run-emacs
    job (office-reader-formats--child-form entry source file options)))
 
-(defun office-reader-formats--snapshot-then (job buffer entry file options)
+(defun office-reader-formats--snapshot-then (job buffer doc entry file options)
   "Save BUFFER's unsaved state to a scratch copy on a worker, then run the child.
 The scratch copy keeps the document's own file name inside a private folder."
   (let* ((dir (make-temp-file "office-reader-snapshot-" t))
          (copy (expand-file-name (file-name-nondirectory (buffer-local-value 'buffer-file-name buffer))
                                  dir))
-         (format (buffer-local-value 'office-reader-format buffer))
-         (doc (buffer-local-value 'office-reader--doc buffer)))
+         (format (buffer-local-value 'office-reader-format buffer)))
     (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
     (let ((started (office-reader-backend-snapshot-async format doc copy)))
       (unless started
@@ -366,10 +365,9 @@ The scratch copy keeps the document's own file name inside a private folder."
        job format (car started) nil
        (lambda (job) (office-reader-formats--run-child job entry (cdr started) file options))))))
 
-(defun office-reader-formats--native-then (job buffer file)
-  "Save BUFFER's document to FILE on a worker and leave the buffer visiting it."
+(defun office-reader-formats--native-then (job buffer doc gen file)
+  "Save BUFFER's DOC to FILE on a worker and leave the buffer visiting it."
   (let* ((format (buffer-local-value 'office-reader-format buffer))
-         (doc (buffer-local-value 'office-reader--doc buffer))
          (real-file (file-truename file))
          (started (office-reader-backend-save-async
                    format doc real-file (office-reader-backend-save-format format file))))
@@ -381,10 +379,11 @@ The scratch copy keeps the document's own file name inside a private folder."
        (funcall (cdr started))
        (when (buffer-live-p buffer)
          (with-current-buffer buffer
-           (when (eq office-reader--doc doc)
+           (when (and (eq office-reader--doc doc)
+                      (eql office-reader--save-gen gen))
              (let ((change-major-mode-with-file-name nil))
                (set-visited-file-name file t t))
-             (office-reader--saved buffer real-file doc format))))))))
+             (office-reader--saved buffer real-file doc format gen))))))))
 
 (defun office-reader-formats-save-async (id file &optional options callback errback)
   "Write the current document as registry entry ID to FILE without blocking Emacs.
@@ -401,6 +400,7 @@ scratch copy of the unsaved state."
          (file (office-reader-formats--with-extension entry (expand-file-name file)))
          (real-file (file-truename file))
          (source-file buffer-file-name)
+         (doc office-reader--doc)
          (plan (office-reader-formats--async-plan entry file options))
          (buffer (current-buffer)))
     (if (null plan)
@@ -409,16 +409,17 @@ scratch copy of the unsaved state."
           nil)
       (office-reader--require-doc)
       (office-reader-save-format-check entry file options)
-      (office-reader-jobs-run
-       (format "%s: %s" (office-reader-save-format-name entry) (file-name-nondirectory file))
-       (lambda (job)
-         (pcase plan
-           ('native (office-reader-formats--native-then job buffer file))
-           ('file (office-reader-formats--run-child job entry source-file file options))
-           ('snapshot (office-reader-formats--snapshot-then job buffer entry file options))))
-       :key real-file :buffer buffer :file file
-       :callback (lambda (result) (when callback (funcall callback (if (eq plan 'native) (list file) result))))
-       :errback (lambda (message _job) (when errback (funcall errback message)))))))
+      (let ((gen (if (eq plan 'native) (cl-incf office-reader--save-gen) office-reader--save-gen)))
+        (office-reader-jobs-run
+         (format "%s: %s" (office-reader-save-format-name entry) (file-name-nondirectory file))
+         (lambda (job)
+           (pcase plan
+             ('native (office-reader-formats--native-then job buffer doc gen file))
+             ('file (office-reader-formats--run-child job entry source-file file options))
+             ('snapshot (office-reader-formats--snapshot-then job buffer doc entry file options))))
+         :key real-file :buffer buffer :file file
+         :callback (lambda (result) (when callback (funcall callback (if (eq plan 'native) (list file) result))))
+         :errback (lambda (message _job) (when errback (funcall errback message))))))))
 
 ;;;; Prompts
 
@@ -500,10 +501,13 @@ scratch copy of the unsaved state."
                                (file-name-directory default) default nil
                                (file-name-nondirectory default)))
          (file (office-reader-formats--with-extension entry (expand-file-name file))))
-    (when (and (file-exists-p file)
-               (not (eq (office-reader-save-format-output entry) 'numbered))
-               (not (y-or-n-p (format "%s exists; replace it? " (abbreviate-file-name file)))))
-      (user-error "Not replaced"))
+    (let ((existing (if (eq (office-reader-save-format-output entry) 'numbered)
+                        (let ((first (office-reader-formats--numbered file 1)))
+                          (and (file-exists-p first) first))
+                      (and (file-exists-p file) file))))
+      (when (and existing
+                 (not (y-or-n-p (format "%s exists; replace it? " (abbreviate-file-name existing)))))
+        (user-error "Not replaced")))
     file))
 
 (defun office-reader-formats--report (entry files)
@@ -1384,14 +1388,18 @@ The engine cannot open ODP, so the buffer stays on its own file."
 
 ;;;; Audio (SoundCraft)
 
+(defvar office-reader-formats--force-copy nil
+  "When non-nil, audio writers always save as a copy without mutating the session.")
+
 (defun office-reader-formats--audio-write (copy &optional fixed-format)
   "Return a writer calling `office-reader-audio-dyn-save' (COPY non-nil keeps buffer file)."
   (lambda (file options)
     (office-reader-require-module 'audio)
-    (let ((json-opts (if options (apply #'office-reader-formats--params options) "{}")))
+    (let ((as-copy (or copy office-reader-formats--force-copy))
+          (json-opts (if options (apply #'office-reader-formats--params options) "{}")))
       (office-reader-audio-dyn-save
-       office-reader--doc (expand-file-name file) fixed-format json-opts copy))
-    (unless copy (office-reader-audio--sync))
+       office-reader--doc (expand-file-name file) fixed-format json-opts as-copy)
+      (unless as-copy (office-reader-audio--sync)))
     (list file)))
 
 (office-reader-register-save-format

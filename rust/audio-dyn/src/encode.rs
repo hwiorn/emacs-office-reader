@@ -203,7 +203,14 @@ pub fn save_or_export(
                 "flac" => EncodeFormat::Flac,
                 _ => EncodeFormat::Wav,
             };
-            let bit_depth = match opts.get("bitDepth").and_then(|v| v.as_u64()).unwrap_or(24) {
+            let default_depth = if matches!(file_format, EncodeFormat::Wav)
+                && is_float32_wav(path)
+            {
+                32
+            } else {
+                24
+            };
+            let bit_depth = match opts.get("bitDepth").and_then(|v| v.as_u64()).unwrap_or(default_depth) {
                 16 => BitDepth::Int16,
                 32 => BitDepth::Float32,
                 _ => BitDepth::Int24,
@@ -491,4 +498,26 @@ fn encode_via_ffmpeg(
         return Err(format!("ffmpeg .{ext} encode failed: {last_err}"));
     }
     std::fs::read(&tmp_out.0).map_err(|e| format!("failed to read ffmpeg output: {e}"))
+}
+
+fn is_float32_wav(path: &Path) -> bool {
+    let Ok(bytes) = std::fs::read(path) else {
+        return false;
+    };
+    if bytes.len() < 36 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+        return false;
+    }
+    let mut pos = 12;
+    while pos + 8 <= bytes.len() {
+        let id = &bytes[pos..pos + 4];
+        let size = u32::from_le_bytes(bytes[pos + 4..pos + 8].try_into().unwrap_or([0; 4])) as usize;
+        pos += 8;
+        if id == b"fmt " && pos + 16 <= bytes.len() {
+            let fmt_tag = u16::from_le_bytes([bytes[pos], bytes[pos + 1]]);
+            let bits = u16::from_le_bytes([bytes[pos + 14], bytes[pos + 15]]);
+            return fmt_tag == 3 && bits == 32;
+        }
+        pos = pos.saturating_add(size + (size & 1));
+    }
+    false
 }

@@ -390,7 +390,12 @@ shares its buffer; closing the handle leaves that buffer alone."
 (defun office-reader-api-attach (&optional buffer)
   "Register BUFFER (default: the current one), an open document, and return its handle plist."
   (office-reader-api--guard
-    (office-reader-api--summary (office-reader-api--resolve (or buffer (current-buffer))))))
+    (let* ((buf (or buffer (current-buffer)))
+           (existing (and (bufferp buf) (office-reader-api--handle-for-buffer buf)))
+           (h (office-reader-api--resolve buf)))
+      (when (and existing (office-reader-api--handle-owned h))
+        (cl-incf (office-reader-api--handle-refs h)))
+      (office-reader-api--summary h))))
 
 (defun office-reader-api-handles ()
   "The handle plists of every open document."
@@ -1067,8 +1072,9 @@ or slide takes FILE as a base name and adds -N.  Returns (:files [...] :format I
              (entry (office-reader-api--entry-for '(export save) file format))
              (file (office-reader-formats--with-extension entry file)))
         (office-reader-api--guard-target h file)
-        (list :files (vconcat (office-reader-save-format-write entry file (office-reader-api--params options)))
-              :format (symbol-name (office-reader-save-format-id entry)))))))
+        (let ((office-reader-formats--force-copy t))
+          (list :files (vconcat (office-reader-save-format-write entry file (office-reader-api--params options)))
+                :format (symbol-name (office-reader-save-format-id entry))))))))
 
 (defun office-reader-api--option-json (opt)
   "Registry option plist OPT as a JSON-friendly plist."

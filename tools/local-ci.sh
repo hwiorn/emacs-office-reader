@@ -81,7 +81,7 @@ FROM ubuntu:latest
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git make jq binutils \
-      pkg-config libfontconfig1-dev libfreetype6-dev \
+      pkg-config libfontconfig1-dev libfreetype6-dev libasound2-dev \
       fonts-noto-cjk fonts-noto-core \
       emacs-nox hunspell-en-us wamerican \
       build-essential \

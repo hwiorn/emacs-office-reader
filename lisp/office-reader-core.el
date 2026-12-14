@@ -1670,16 +1670,20 @@ the same reason."
        (not office-reader-synchronous)
        (office-reader-backend-async-save-p office-reader-format buffer-file-name)))
 
-(defun office-reader--saved (buffer file doc format)
+(defvar-local office-reader--save-gen 0
+  "Monotonic generation counter incremented on each Save As or revert.")
+
+(defun office-reader--saved (buffer file doc format &optional gen)
   "Record that the save of DOC to FILE ended: refresh BUFFER, if it still shows it."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer
-      (when (eq office-reader--doc doc)
+      (when (and (eq office-reader--doc doc)
+                 (or (null gen) (eql office-reader--save-gen gen)))
         (when (and buffer-file-name (equal (file-truename buffer-file-name) file))
           (set-visited-file-modtime))
         (set-buffer-modified-p (office-reader-backend-modified-p format doc))))))
 
-(defun office-reader--start-save (job buffer doc format file save-format &optional visit-file)
+(defun office-reader--start-save (job buffer doc format file save-format &optional visit-file gen)
   "Start JOB, the save of DOC (shown by BUFFER) to FILE.
 The engine snapshots the document here, on the main thread; a worker encodes
 and replaces the file, leaving the original in place when it fails or is
@@ -1695,10 +1699,11 @@ here."
          (funcall (cdr started))
          (when (and visit-file (buffer-live-p buffer))
            (with-current-buffer buffer
-             (when (eq office-reader--doc doc)
+             (when (and (eq office-reader--doc doc)
+                        (or (null gen) (eql office-reader--save-gen gen)))
                (let ((change-major-mode-with-file-name nil))
                  (set-visited-file-name visit-file t t)))))
-         (office-reader--saved buffer file doc format))))
+         (office-reader--saved buffer file doc format gen))))
      (t
       (with-current-buffer buffer
         (if visit-file
@@ -1725,6 +1730,7 @@ TARGET-FILE only after the background write succeeds."
   (let* ((buffer (current-buffer))
          (doc office-reader--doc)
          (format office-reader-format)
+         (gen (if target-file (cl-incf office-reader--save-gen) office-reader--save-gen))
          (dest (or target-file buffer-file-name))
          (file (file-truename dest))
          (save-format (office-reader-backend-save-format format dest)))
@@ -1733,7 +1739,7 @@ TARGET-FILE only after the background write succeeds."
         (backup-buffer)))
     (office-reader-jobs-run
      (format "Save %s" (file-name-nondirectory file))
-     (lambda (job) (office-reader--start-save job buffer doc format file save-format target-file))
+     (lambda (job) (office-reader--start-save job buffer doc format file save-format target-file gen))
      :key file :buffer buffer :file file)
     t))
 
@@ -2108,6 +2114,7 @@ Backends return it only where the engine provides it."
 (defun office-reader--revert-buffer (_ignore-auto noconfirm)
   "Reload the document from disk."
   (when (office-reader--confirm-revert noconfirm)
+    (cl-incf office-reader--save-gen)
     (office-reader--load-document)))
 
 (define-derived-mode office-reader-mode special-mode "Office"

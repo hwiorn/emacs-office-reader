@@ -28,9 +28,12 @@ pub fn read_samples(engine: &Engine, track_index: usize, start: u64, len: usize)
         .get(track_index)
         .ok_or_else(|| format!("audio track index {track_index} out of range"))?;
 
-    let clip = track
-        .clips()
-        .first()
+    let start_i64 = i64::try_from(start).unwrap_or(i64::MAX);
+    let clips = track.clips();
+    let clip = clips
+        .iter()
+        .find(|c| start_i64 >= c.start && start_i64 < c.start.saturating_add(c.length))
+        .or_else(|| clips.first())
         .ok_or_else(|| format!("audio track {track_index} has no clips"))?;
     let ClipContent::Audio { source, offset } = &clip.content else {
         return Err("track clip is not audio".to_string());
@@ -42,9 +45,8 @@ pub fn read_samples(engine: &Engine, track_index: usize, start: u64, len: usize)
 
     let ch_count = audio.buffer.channels.len();
     let total = audio.frames();
-    let start_usize = usize::try_from(start)
-        .map_err(|_| format!("start_sample {start} out of usize range"))?;
-    let src_start = start_usize
+    let local_start = start_i64.saturating_sub(clip.start).max(0) as usize;
+    let src_start = local_start
         .checked_add((*offset).max(0) as usize)
         .ok_or_else(|| "sample offset overflow".to_string())?;
     let actual_len = len.min(total.saturating_sub(src_start));
@@ -117,13 +119,18 @@ pub fn write_samples(
         .map(|(idx, _)| idx)
         .ok_or_else(|| format!("audio track index {track_index} out of range"))?;
 
-    let (source_id, clip_offset) = {
-        let clip = next.tracks[audio_track_pos]
-            .clips()
-            .first()
+    let start_i64 = i64::try_from(start).unwrap_or(i64::MAX);
+    let (clip_idx, clip_pos, source_id, clip_offset) = {
+        let clips = next.tracks[audio_track_pos].clips();
+        let idx = clips
+            .iter()
+            .position(|c| start_i64 >= c.start && start_i64 < c.start.saturating_add(c.length))
+            .unwrap_or(0);
+        let clip = clips
+            .get(idx)
             .ok_or_else(|| format!("audio track {track_index} has no clips"))?;
         match &clip.content {
-            ClipContent::Audio { source, offset } => (*source, (*offset).max(0) as usize),
+            ClipContent::Audio { source, offset } => (idx, clip.start, *source, (*offset).max(0) as usize),
             _ => return Err("track clip is not audio".to_string()),
         }
     };
@@ -133,9 +140,8 @@ pub fn write_samples(
         .get(source_id)
         .ok_or_else(|| "audio source data not loaded".to_string())?;
     let total_frames = old_audio.frames();
-    let start_usize = usize::try_from(start)
-        .map_err(|_| format!("start_sample {start} out of usize range"))?;
-    let dst_start = start_usize
+    let local_start = start_i64.saturating_sub(clip_pos).max(0) as usize;
+    let dst_start = local_start
         .checked_add(clip_offset)
         .ok_or_else(|| "write-samples offset overflow".to_string())?;
     let end_frame = dst_start.saturating_add(write_len).min(total_frames);
@@ -182,8 +188,8 @@ pub fn write_samples(
         }
         next.pool.insert(new_id, Arc::new(SourceAudio::new(new_buf)));
         if let Some(pl) = next.tracks[audio_track_pos].playlist_mut() {
-            if let Some(clip) = pl.clips.first_mut() {
-                if let ClipContent::Audio { source, .. } = &mut clip.content {
+            if let Some(clip) = pl.clips.iter_mut().nth(clip_idx) {
+                if let ClipContent::Audio { ref mut source, .. } = clip.content {
                     *source = new_id;
                 }
             }
