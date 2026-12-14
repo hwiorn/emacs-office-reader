@@ -385,22 +385,28 @@ Return the job."
               (office-reader-jobs--in-buffer job commit job))
             (setf (office-reader-job-result job) result)
             (setq committed t)
-            (office-reader-jobs--finish job 'done)
-            (office-reader-jobs--announce
-             job (format "%s finished (%.1fs)" (office-reader-job-name job)
-                         (office-reader-jobs--elapsed job))))
+            (office-reader-jobs--finish job 'done))
         (error (office-reader-jobs-fail job (error-message-string err))))
-      (when (and committed (office-reader-job-callback job))
-        (condition-case err
-            (office-reader-jobs--in-buffer job (office-reader-job-callback job) result)
-          (error
-           (let ((msg (error-message-string err)))
-             (setf (office-reader-job-state job) 'failed
-                   (office-reader-job-error job) msg)
-             (office-reader-jobs--announce
-              job (format "%s failed: %s" (office-reader-job-name job) msg) t)
-             (when (office-reader-job-errback job)
-               (office-reader-jobs--in-buffer job (office-reader-job-errback job) msg job)))))))))
+      (when committed
+        (if (office-reader-job-callback job)
+            (condition-case err
+                (progn
+                  (office-reader-jobs--in-buffer job (office-reader-job-callback job) result)
+                  (office-reader-jobs--announce
+                   job (format "%s finished (%.1fs)" (office-reader-job-name job)
+                               (office-reader-jobs--elapsed job))))
+              (error
+               (let ((msg (error-message-string err)))
+                 (setf (office-reader-job-state job) 'failed
+                       (office-reader-job-error job) msg)
+                 (office-reader-jobs--changed)
+                 (office-reader-jobs--announce
+                  job (format "%s failed: %s" (office-reader-job-name job) msg) t)
+                 (when (office-reader-job-errback job)
+                   (office-reader-jobs--in-buffer job (office-reader-job-errback job) msg job)))))
+          (office-reader-jobs--announce
+           job (format "%s finished (%.1fs)" (office-reader-job-name job)
+                       (office-reader-jobs--elapsed job))))))))
 
 (defun office-reader-jobs-fail (job message)
   "End JOB as failed with MESSAGE and call its errback."

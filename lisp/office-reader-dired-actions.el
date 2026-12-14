@@ -438,11 +438,8 @@ prefix argument), in a .txt file beside each.  Return the buffer or the files."
     (when page
       (cond
        ((and (eq office-reader-format 'grid)
-             (fboundp 'office-reader-grid-dyn-sheets)
-             (fboundp 'office-reader-grid--select-sheet))
-        (let ((sheets (office-reader-grid-dyn-sheets office-reader--doc)))
-          (when (and (>= page 0) (< page (length sheets)))
-            (office-reader-grid--select-sheet (aref (aref sheets page) 0)))))
+             (fboundp 'office-reader-grid-activate-sheet))
+        (office-reader-grid-activate-sheet page))
        ((derived-mode-p 'office-reader-mode)
         (office-reader-goto-page (1+ page)))))))
 

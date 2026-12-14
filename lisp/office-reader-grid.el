@@ -152,29 +152,28 @@ nil follows Excel, where Enter moves to the next cell."
     ("xlsx" "xlsx")))
 (cl-defmethod office-reader-backend-text ((_ (eql grid)) doc)
   "Plain text of every sheet of DOC across its full used range."
-  (mapconcat
-   (lambda (sheet)
-     (let* ((name (aref sheet 0))
-            (used (office-reader-grid-dyn-used-range doc name))
-            (max-r (if used (aref used 2) -1))
-            (max-c (if used (aref used 3) -1)))
-       (if (or (< max-r 0) (< max-c 0))
-           name
-         (let* ((raw (office-reader-grid-dyn-viewport doc name 0 0 (1+ max-r) (1+ max-c)))
-                (data (json-parse-string raw :object-type 'plist :array-type 'array :null-object nil))
-                (by-row (make-hash-table :test 'eql)))
-           (cl-loop for cell across (or (plist-get data :cells) [])
-                    do (push (cons (plist-get cell :c) (or (plist-get cell :display) ""))
-                             (gethash (plist-get cell :r) by-row)))
-           (concat name "\n"
-                   (mapconcat
-                    (lambda (r)
-                      (let ((cols (sort (gethash r by-row) (lambda (a b) (< (car a) (car b))))))
-                        (mapconcat #'cdr cols "\t")))
-                    (sort (hash-table-keys by-row) #'<)
-                    "\n"))))))
-   (append (office-reader-grid-dyn-sheets doc) nil)
-   "\n\n"))
+  (let ((sheets (vconcat (office-reader-grid-dyn-sheets doc))))
+    (mapconcat
+     (lambda (idx)
+       (let* ((name (aref (aref sheets idx) 0))
+              (used (office-reader-grid-dyn-dims doc idx)))
+         (if (not used)
+             name
+           (let* ((r0 (aref used 0))
+                  (c0 (aref used 1))
+                  (nrows (1+ (- (aref used 2) r0)))
+                  (ncols (1+ (- (aref used 3) c0)))
+                  (vp (office-reader-grid-dyn-viewport doc idx r0 c0 nrows ncols))
+                  (rows (aref vp 4)))
+             (concat name "\n"
+                     (mapconcat
+                      (lambda (row)
+                        (mapconcat (lambda (cell)
+                                     (format "%s" (or (and (arrayp cell) (aref cell 0)) "")))
+                                   row "\t"))
+                      rows "\n"))))))
+     (number-sequence 0 (1- (length sheets)))
+     "\n\n")))
 
 (cl-defmethod office-reader-backend-info ((_ (eql grid)) doc)
   (mapconcat (lambda (s) (format "%s (%s)" (aref s 0) (aref s 1)))
@@ -1627,11 +1626,11 @@ the data region like Ctrl+arrow."
               (office-reader-grid-dyn-save doc file format)
               (set-buffer-modified-p was-modified))
           (unwind-protect
-              (let ((status nil))
-                (while (eq (setq status (office-reader-grid-dyn-job-status id)) 'running)
+              (let (info state)
+                (while (eq (setq state (car (setq info (office-reader-grid-dyn-job-status id)))) 'running)
                   (sleep-for 0.01))
-                (when (eq status 'failed)
-                  (error "%s" (or (office-reader-grid-dyn-job-error id) "Export failed"))))
+                (when (eq state 'failed)
+                  (error "%s" (or (nth 3 info) "Export failed"))))
             (ignore-errors (office-reader-grid-dyn-job-forget id))))))))
 
 ;;;; Mouse
@@ -2359,11 +2358,12 @@ The drag starts inside the selection; the selection follows its cells."
     (office-reader--install-keymap)
     (office-reader-grid-redraw)))
 
-(defun office-reader-grid--revert (_ignore-auto _noconfirm)
+(defun office-reader-grid--revert (_ignore-auto noconfirm)
   "Reload the workbook from disk."
-  (when office-reader-grid--edit
-    (office-reader-grid--end-edit))
-  (office-reader-grid--load))
+  (when (office-reader--confirm-revert noconfirm)
+    (when office-reader-grid--edit
+      (office-reader-grid--end-edit))
+    (office-reader-grid--load)))
 
 (defun office-reader-grid--sync-read-only ()
   "After `read-only-mode': keymaps, edits and display follow the state."

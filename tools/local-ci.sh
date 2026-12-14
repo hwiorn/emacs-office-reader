@@ -227,11 +227,14 @@ make_isolated_tree() {
 
 run_elisp_env() {
   local dir=$1 req=$2
+  local empty_mods="$dir/empty-modules"
+  mkdir -p "$empty_mods"
   local env_args=("OFFICE_READER_REQUIRE_MODULES=$req")
   if [ "$STRICT_ENV" -eq 1 ]; then
     env_args+=("OFFICE_READER_REQUIRE_SCRIPT_FONTS=1" "OFFICE_READER_REQUIRE_DICTIONARIES=1")
   fi
-  (cd "$dir" && env "${env_args[@]}" make test-elisp)
+  (cd "$dir" && env "${env_args[@]}" make test-elisp \
+    "BATCH=\$(EMACS) --batch -Q -L lisp -L test --eval '(setq office-reader-module-directory \"$empty_mods\")'")
 }
 
 # 1. Command map tests

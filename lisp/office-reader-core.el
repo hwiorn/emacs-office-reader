@@ -1650,9 +1650,15 @@ the same reason."
             (with-demoted-errors "office-reader: keeping file permissions: %S"
               (set-file-modes file modes))))
       (when (and safety (file-exists-p safety))
-        (when (and (not done) safety-ready)
-          (ignore-errors (copy-file safety file t t t t)))
-        (ignore-errors (delete-file safety)))))
+        (if (and (not done) safety-ready)
+            (condition-case restore-err
+                (progn
+                  (copy-file safety file t t t t)
+                  (ignore-errors (delete-file safety)))
+              (error
+               (message "office-reader: could not restore %s (%s); original safety copy kept at %s"
+                        file (error-message-string restore-err) safety)))
+          (ignore-errors (delete-file safety))))))
   (set-visited-file-modtime)
   (set-buffer-modified-p nil)
   t)

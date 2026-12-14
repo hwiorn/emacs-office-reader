@@ -1005,7 +1005,9 @@ those of `office-reader-jobs-run'.  Return the job."
                            name
                            (lambda (job) (office-reader-jobs-run-emacs job form))
                            :buffer buffer :file file keys))))
-          (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
+          (if (memq (office-reader-job-state job) '(queued running))
+              (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
+            (ignore-errors (delete-directory dir t)))
           job)
       (error
        (ignore-errors (delete-directory dir t))
