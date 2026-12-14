@@ -475,7 +475,7 @@ Emacs keeps handling process output, timers and input meanwhile."
     (while (and (memq (office-reader-job-state job) '(queued running))
                 (or (null deadline) (< (float-time) deadline)))
       (let ((proc (office-reader-job-process job)))
-        (accept-process-output (and (processp proc) proc) 0.02))))
+        (accept-process-output (and (processp proc) (process-live-p proc) proc) 0.02))))
   (office-reader-job-state job))
 
 ;;;; Module jobs

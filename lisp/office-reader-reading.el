@@ -46,14 +46,15 @@
 (declare-function office-reader--compute-fit-scale "office-reader-core")
 (declare-function office-reader-set-scale "office-reader-core")
 (declare-function office-reader-goto-page "office-reader-core")
-(declare-function office-reader-next-page "office-reader-core")
-(declare-function office-reader-previous-page "office-reader-core")
+(declare-function office-reader-page-next "office-reader-core")
+(declare-function office-reader-page-previous "office-reader-core")
 (declare-function office-reader-backend-outline "office-reader-core")
-(declare-function office-reader-backend-page-text "office-reader-core")
 (declare-function office-reader-backend-text "office-reader-core")
+(declare-function office-reader-pdf-dyn-page-text "office-reader-pdf")
 (declare-function office-reader-epub-columns "office-reader-epub-layout")
 (declare-function office-reader-epub-next-chapter "office-reader-epub")
 (declare-function office-reader-epub-previous-chapter "office-reader-epub")
+(defvar office-reader-epub--columns)
 
 ;;;; Customization
 
@@ -97,6 +98,9 @@
 
 (defvar-local office-reader--reflow-saved-view nil
   "Saved `office-reader--view-mode' before entering reflow mode.")
+
+(defvar-local office-reader--reflow-saved-display-fn nil
+  "Saved `office-reader-display-function' before entering reflow mode.")
 
 (defvar-local office-reader--zen-saved nil
   "Saved UI state plist before entering `office-reader-zen-mode'.")
@@ -245,7 +249,10 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
          (b64 (base64-encode-string png-bytes t))
          (svg (format "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"%d %d %d %d\"><image x=\"0\" y=\"0\" width=\"%d\" height=\"%d\" href=\"data:image/png;base64,%s\"/></svg>"
                       cw ch x0 y0 cw ch w h b64)))
-    (create-image svg 'svg t :scale (/ 1.0 backing))))
+    (create-image svg 'svg t
+                  :scale (/ 1.0 backing)
+                  :office-reader-trim-origin (cons (/ (float x0) backing)
+                                                   (/ (float y0) backing)))))
 
 (defun office-reader-reading--maybe-trim-image (img page scale rotation invert backing)
   "Return IMG cropped to its content margins when `office-reader-auto-trim-mode' is on."
@@ -283,7 +290,9 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
     (office-reader-reading--maybe-trim-image img page scale rotation invert backing)))
 
 (defun office-reader-reading--display (win)
-  "Display multi-pane (1..4 columns) and/or continuous vertical scroll in WIN."
+  "Display multi-pane (1..max columns) and/or continuous vertical scroll in WIN.
+Renders onto WIN's dedicated overlay so multiple windows on the same buffer
+remain completely independent."
   (let* ((count (office-reader-page-count))
          (cols (max 1 (min (max 1 office-reader-max-columns)
                            (or office-reader--columns 1))))
@@ -296,22 +305,21 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
          (backing (office-reader--backing-scale win))
          (gap (propertize " " 'display `(space :width (,office-reader-pane-gap))))
          (vgap (propertize "\n" 'line-height office-reader-pane-gap))
-         (inhibit-read-only t))
-    (office-reader--clear-window-overlays)
-    (with-silent-modifications
-      (erase-buffer)
-      (let ((p start) (r 0))
-        (while (and (< r rows) (< p count))
-          (let ((c 0))
-            (while (and (< c cols) (< p count))
-              (when (> c 0) (insert gap))
-              (let ((img (office-reader-reading--page-image p scale rot office-reader--dark-p backing)))
-                (insert (propertize " " 'display img 'office-reader-page p)))
-              (setq p (1+ p) c (1+ c))))
-          (when (and (< (1+ r) rows) (< p count))
-            (insert vgap))
-          (setq r (1+ r))))
-      (goto-char (point-min)))
+         (parts nil)
+         (p start) (r 0))
+    (while (and (< r rows) (< p count))
+      (let ((c 0))
+        (while (and (< c cols) (< p count))
+          (when (> c 0) (push gap parts))
+          (let ((img (office-reader-reading--page-image p scale rot office-reader--dark-p backing)))
+            (push (propertize " " 'display img 'office-reader-page p) parts))
+          (setq p (1+ p) c (1+ c))))
+      (when (and (< (1+ r) rows) (< p count))
+        (push vgap parts))
+      (setq r (1+ r)))
+    (let ((ov (office-reader--window-overlay win)))
+      (overlay-put ov 'display (apply #'concat (nreverse parts)))
+      (overlay-put ov 'before-string nil))
     (force-mode-line-update)))
 
 (defun office-reader-reading--sync-display-fn ()
@@ -349,7 +357,10 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
   "Cycle pane layout between 1 and `office-reader-max-columns'."
   (interactive)
   (let* ((limit (max 1 office-reader-max-columns))
-         (cur (or office-reader--columns 1))
+         (raw-cur (if (eq office-reader-format 'epub)
+                      (and (boundp 'office-reader-epub--columns) office-reader-epub--columns)
+                    office-reader--columns))
+         (cur (if (integerp raw-cur) raw-cur 1))
          (next (1+ (mod cur limit))))
     (office-reader-set-columns next)))
 
@@ -402,17 +413,23 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
       (push (mapconcat #'identity (nreverse buf) " ") paras))
     (mapconcat #'identity (nreverse paras) "\n\n")))
 
+(defun office-reader-reading--page-text (format doc page)
+  "Extract text for 0-based PAGE of DOC in FORMAT."
+  (cond
+   ((and (eq format 'pdf) (fboundp 'office-reader-pdf-dyn-page-text))
+    (or (ignore-errors (office-reader-pdf-dyn-page-text doc page)) ""))
+   (t
+    (let* ((all (or (ignore-errors (office-reader-backend-text format doc)) ""))
+           (parts (split-string all "\f")))
+      (or (nth page parts) all)))))
+
 (defun office-reader-reflow--render ()
   "Render the current page as reflowed EPUB-style text."
   (office-reader--require-doc)
   (office-reader--clear-window-overlays)
   (let* ((page (office-reader-current-page))
          (count (office-reader-page-count))
-         (raw (or (ignore-errors
-                    (office-reader-backend-page-text office-reader-format office-reader--doc page))
-                  (ignore-errors
-                    (office-reader-backend-text office-reader-format office-reader--doc))
-                  ""))
+         (raw (office-reader-reading--page-text office-reader-format office-reader--doc page))
          (body (office-reader-reflow--format-text raw))
          (inhibit-read-only t))
     (with-silent-modifications
@@ -438,13 +455,17 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
   (office-reader--require-doc)
   (if office-reader-pdf-reflow-mode
       (progn
-        (setq office-reader--reflow-saved-view office-reader--view-mode
-              office-reader--view-mode 'reflow
+        (unless (eq office-reader--view-mode 'reflow)
+          (setq office-reader--reflow-saved-view office-reader--view-mode
+                office-reader--reflow-saved-display-fn office-reader-display-function))
+        (setq office-reader--view-mode 'reflow
               office-reader-display-function nil)
         (office-reader-reflow--render)
         (message "Reflow mode: on (page %d/%d)" (1+ (office-reader-current-page))
                  (office-reader-page-count)))
-    (setq office-reader--view-mode (or office-reader--reflow-saved-view 'image))
+    (setq office-reader--view-mode (or office-reader--reflow-saved-view 'image)
+          office-reader-display-function office-reader--reflow-saved-display-fn
+          office-reader--reflow-saved-display-fn nil)
     (set-window-margins (selected-window) 0 0)
     (visual-line-mode -1)
     (office-reader-reading--sync-display-fn)
@@ -454,18 +475,26 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
 ;;;; Unified Chapter / Section / Slide Navigation
 
 (defun office-reader-reading--outline-pages ()
-  "Return sorted unique 0-based page numbers from the document's outline."
+  "Return sorted unique 0-based page numbers from the document's outline.
+Supports both flat `(LEVEL TITLE PAGE)' entries (PDF/HWP/DOCX/DjVu) and
+nested plists `(:title ... :page N :children ...)'."
   (let ((entries (ignore-errors
                    (office-reader-backend-outline office-reader-format office-reader--doc)))
         (pages nil))
     (cl-labels ((walk (items)
                   (dolist (item items)
-                    (let ((p (cond ((plist-member item :page) (plist-get item :page))
-                                   ((and (consp item) (integerp (cdr item))) (cdr item)))))
+                    (let ((p (cond
+                              ((and (consp item) (integerp (car item)) (integerp (nth 2 item)))
+                               (nth 2 item))
+                              ((and (listp item) (plist-member item :page))
+                               (plist-get item :page))
+                              ((and (consp item) (integerp (cdr item)))
+                               (cdr item)))))
                       (when (and (integerp p) (>= p 0))
                         (push p pages)))
-                    (when-let* ((kids (and (listp item) (plist-get item :children))))
-                      (walk kids)))))
+                    (when (and (listp item) (not (integerp (car item))))
+                      (when-let* ((kids (plist-get item :children)))
+                        (walk kids))))))
       (walk entries))
     (sort (delete-dups pages) #'<)))
 
@@ -478,7 +507,7 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
    ((eq office-reader-format 'epub)
     (office-reader-epub-next-chapter))
    ((eq office-reader-format 'deck)
-    (office-reader-next-page 1))
+    (office-reader-page-next 1))
    (t
     (let* ((cur (office-reader-current-page))
            (pages (office-reader-reading--outline-pages))
@@ -489,7 +518,7 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
             (message "Chapter: page %d / %d" (1+ next) (office-reader-page-count)))
         (if pages
             (user-error "Already at the last chapter")
-          (office-reader-next-page 1)))))))
+          (office-reader-page-next 1)))))))
 
 ;;;###autoload
 (defun office-reader-previous-chapter ()
@@ -500,7 +529,7 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
    ((eq office-reader-format 'epub)
     (office-reader-epub-previous-chapter))
    ((eq office-reader-format 'deck)
-    (office-reader-previous-page 1))
+    (office-reader-page-previous 1))
    (t
     (let* ((cur (office-reader-current-page))
            (pages (office-reader-reading--outline-pages))
@@ -511,7 +540,7 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
             (message "Chapter: page %d / %d" (1+ prev) (office-reader-page-count)))
         (if pages
             (user-error "Already at the first chapter")
-          (office-reader-previous-page 1)))))))
+          (office-reader-page-previous 1)))))))
 
 ;;;; Distraction-Free Zen Mode (+ writeroom-mode integration)
 
@@ -522,10 +551,11 @@ Hides the header-line tool strip and mode line, and refits the page."
   :lighter " Zen"
   (if office-reader-zen-mode
       (progn
-        (setq office-reader--zen-saved
-              (list :tool-strip office-reader-tool-strip
-                    :mode-line mode-line-format
-                    :header-line header-line-format))
+        (unless office-reader--zen-saved
+          (setq office-reader--zen-saved
+                (list :tool-strip office-reader-tool-strip
+                      :mode-line mode-line-format
+                      :header-line header-line-format)))
         (setq-local office-reader-tool-strip nil)
         (setq-local header-line-format nil)
         (setq-local mode-line-format nil)

@@ -679,8 +679,7 @@ Buffer-local window change hooks pass the window, global ones the frame."
         (when office-reader--fit-mode
           (let ((new-scale (office-reader--compute-fit-scale office-reader--fit-mode win)))
             (when (> (abs (- new-scale (office-reader-current-scale win))) 0.01)
-              (set-window-parameter win 'office-reader-scale new-scale)
-              (setq office-reader--scale new-scale))))
+              (office-reader--set-scale-value new-scale win))))
         (office-reader--display-image win)))))
 
 ;;;; Text view
@@ -752,10 +751,11 @@ Buffer-local window change hooks pass the window, global ones the frame."
   (interactive "nGo to page: ")
   (office-reader--require-doc)
   (let ((target (office-reader--set-page (1- page))))
-    (if (eq office-reader--view-mode 'image)
-        (progn (set-window-vscroll nil 0 t)
-               (office-reader--display-image))
-      (office-reader--text-goto-page target))
+    (pcase office-reader--view-mode
+      ('image (set-window-vscroll nil 0 t)
+              (office-reader--display-image))
+      ('reflow (office-reader-reflow--render))
+      (_ (office-reader--text-goto-page target)))
     (message "Page %d / %d" (1+ target) office-reader--page-count)
     target))
 
@@ -780,36 +780,42 @@ Buffer-local window change hooks pass the window, global ones the frame."
   (office-reader-goto-page (max 1 office-reader--page-count)))
 
 (defun office-reader-scroll-down (&optional pixels)
-  "Scroll down PIXELS; at the bottom go to the next page."
+  "Scroll down PIXELS; at the bottom go to the next page (or next pane row)."
   (interactive)
-  (if (eq office-reader--view-mode 'text)
+  (if (memq office-reader--view-mode '(text reflow))
       (scroll-up-line)
-    (let ((cur (window-vscroll nil t)))
+    (let ((cur (window-vscroll nil t))
+          (step (if (office-reader-reading--active-p)
+                    (max 1 (or office-reader--columns 1))
+                  1)))
       (when (and (= (set-window-vscroll nil (+ cur (or pixels office-reader-vscroll-step)) t) cur)
-                 (< (1+ (office-reader-current-page)) office-reader--page-count))
-        (office-reader-page-next 1)))))
+                 (< (+ (office-reader-current-page) step) office-reader--page-count))
+        (office-reader-page-next step)))))
 
 (defun office-reader-scroll-up (&optional pixels)
-  "Scroll up PIXELS; at the top go to the previous page."
+  "Scroll up PIXELS; at the top go to the previous page (or previous pane row)."
   (interactive)
-  (if (eq office-reader--view-mode 'text)
+  (if (memq office-reader--view-mode '(text reflow))
       (scroll-down-line)
-    (let ((cur (window-vscroll nil t)))
+    (let ((cur (window-vscroll nil t))
+          (step (if (office-reader-reading--active-p)
+                    (max 1 (or office-reader--columns 1))
+                  1)))
       (if (and (= cur 0) (> (office-reader-current-page) 0))
-          (office-reader-page-previous 1)
+          (office-reader-page-previous step)
         (set-window-vscroll nil (max 0 (- cur (or pixels office-reader-vscroll-step))) t)))))
 
 (defun office-reader-scroll-right ()
   "Scroll right."
   (interactive)
-  (if (eq office-reader--view-mode 'text)
+  (if (memq office-reader--view-mode '(text reflow))
       (scroll-left office-reader-hscroll-step)
     (set-window-hscroll nil (+ (window-hscroll) office-reader-hscroll-step))))
 
 (defun office-reader-scroll-left ()
   "Scroll left."
   (interactive)
-  (if (eq office-reader--view-mode 'text)
+  (if (memq office-reader--view-mode '(text reflow))
       (scroll-right office-reader-hscroll-step)
     (set-window-hscroll nil (max 0 (- (window-hscroll) office-reader-hscroll-step)))))
 
@@ -1867,13 +1873,19 @@ replacing an existing file."
 (defun office-reader--event-page-coords (event)
   "Page coordinates (X . Y) of mouse EVENT on the page image, or nil."
   (let* ((posn (event-start event))
-         (xy (posn-object-x-y posn)))
-    (when (and xy (posn-image posn))
-      (let ((scale (office-reader-current-scale (posn-window posn))))
-        (cons (/ (car xy) scale) (/ (cdr xy) scale))))))
+         (xy (posn-object-x-y posn))
+         (img (posn-image posn)))
+    (when (and xy img)
+      (let* ((scale (office-reader-current-scale (posn-window posn)))
+             (origin (and (consp img) (plist-get (cdr img) :office-reader-trim-origin)))
+             (ox (if origin (car origin) 0.0))
+             (oy (if origin (cdr origin) 0.0)))
+        (cons (/ (+ (car xy) ox) scale) (/ (+ (cdr xy) oy) scale))))))
 
 (defun office-reader--hit (event extend)
   "Move the caret to the page point of EVENT; EXTEND the selection."
+  (when (office-reader-reading--active-p)
+    (user-error "Switch to 1-pane single-page view to edit directly on the page"))
   (when-let* ((xy (office-reader--event-page-coords event)))
     (office-reader--apply-result
      (office-reader-backend-hit-test office-reader-format office-reader--doc

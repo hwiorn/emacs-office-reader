@@ -84,6 +84,11 @@
       (office-reader-pdf-reflow-mode 1)
       (should (eq office-reader--view-mode 'reflow))
       (should (string-match-p "Page 1 / 4 (Reflow)" (buffer-string)))
+      (let ((p1-text (buffer-string)))
+        (office-reader-page-next 1)
+        (should (= (office-reader-current-page) 1))
+        (should (string-match-p "Page 2 / 4 (Reflow)" (buffer-string)))
+        (should-not (equal p1-text (buffer-string))))
       (office-reader-pdf-reflow-mode -1)
       (should-not (eq office-reader--view-mode 'reflow)))))
 
@@ -91,16 +96,24 @@
   (orv-require 'pdf)
   (let ((file (expand-file-name "pdf/four-pages.pdf" orrd--fixtures)))
     (orv-visiting file
+      ;; Real (level title page) outline format
       (cl-letf (((symbol-function 'office-reader-backend-outline)
                  (lambda (_fmt _doc)
-                   '((:title "Ch1" :page 0) (:title "Ch2" :page 2)))))
+                   '((1 "Ch1" 0) (1 "Ch2" 2)))))
         (should (= (office-reader-current-page) 0))
         (office-reader-next-chapter)
         (should (= (office-reader-current-page) 2))
         (should-error (office-reader-next-chapter) :type 'user-error)
         (office-reader-previous-chapter)
         (should (= (office-reader-current-page) 0))
-        (should-error (office-reader-previous-chapter) :type 'user-error)))))
+        (should-error (office-reader-previous-chapter) :type 'user-error))
+      ;; Empty outline falls back cleanly to office-reader-page-next / -previous
+      (cl-letf (((symbol-function 'office-reader-backend-outline)
+                 (lambda (_fmt _doc) nil)))
+        (office-reader-next-chapter)
+        (should (= (office-reader-current-page) 1))
+        (office-reader-previous-chapter)
+        (should (= (office-reader-current-page) 0))))))
 
 (ert-deftest orrd-zen-mode-hides-and-restores-chrome ()
   (orv-require 'pdf)
