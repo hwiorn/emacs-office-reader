@@ -443,6 +443,25 @@ A job that cannot be cancelled reports so."
        (user-error "%s cannot be cancelled" (office-reader-job-name job))))
     (_ (user-error "%s has already ended" (office-reader-job-name job)))))
 
+(defvar office-reader-jobs--current nil
+  "Job currently executing its `start-fn' on the main thread, if any.")
+
+(defun office-reader-jobs-drain-key (key &optional timeout)
+  "Wait for every queued or running job sharing KEY (other than current) to finish."
+  (when key
+    (let ((limit (+ (float-time) (or timeout 60)))
+          job)
+      (while (setq job (cl-find-if
+                        (lambda (j)
+                          (and (not (eq j office-reader-jobs--current))
+                               (equal (office-reader-job-key j) key)
+                               (memq (office-reader-job-state j) '(queued running))))
+                        office-reader-jobs--all))
+        (let ((rem (- limit (float-time))))
+          (when (<= rem 0)
+            (user-error "office-reader: timed out waiting for background job on %s" key))
+          (office-reader-jobs-wait job rem))))))
+
 (defun office-reader-jobs-wait (job &optional timeout)
   "Wait until JOB ends, up to TIMEOUT seconds; return its state.
 Emacs keeps handling process output, timers and input meanwhile."

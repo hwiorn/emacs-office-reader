@@ -312,6 +312,8 @@ Return the list of files written.  Run in the document's buffer."
 An entry that visits leaves the buffer visiting FILE.  Return the files written."
   (let* ((entry (office-reader-save-format-get id))
          (file (office-reader-formats--with-extension entry (expand-file-name file)))
+         (_ (when (fboundp 'office-reader-jobs-drain-key)
+              (office-reader-jobs-drain-key (file-truename file))))
          (files (office-reader-save-format-write entry file options)))
     (when (office-reader-save-format-visits entry)
       (office-reader-formats--rebind file))

@@ -1621,6 +1621,8 @@ is first copied aside, beside it, and copied back if the engine fails, so a
 refused or failed save never loses it.  Backups copy rather than rename for
 the same reason."
   (let* ((file (file-truename buffer-file-name))
+         (_ (when (fboundp 'office-reader-jobs-drain-key)
+              (office-reader-jobs-drain-key file)))
          (exists (file-exists-p file))
          (modes (and exists (file-modes file)))
          (safety nil)
@@ -1709,17 +1711,18 @@ here."
                    (set-visited-file-name visit-file t t)))
                (office-reader--saved buffer file doc format gen)))))))
      (t
-      (with-current-buffer buffer
-        (if visit-file
-            (let ((change-major-mode-with-file-name nil)
-                  (previous buffer-file-name)
-                  (saved nil))
-              (set-visited-file-name visit-file t t)
-              (unwind-protect
-                  (progn (office-reader--write-contents-sync) (setq saved t))
-                (unless saved
-                  (set-visited-file-name previous t t))))
-          (office-reader--write-contents-sync)))
+      (let ((office-reader-jobs--current job))
+        (with-current-buffer buffer
+          (if visit-file
+              (let ((change-major-mode-with-file-name nil)
+                    (previous buffer-file-name)
+                    (saved nil))
+                (set-visited-file-name visit-file t t)
+                (unwind-protect
+                    (progn (office-reader--write-contents-sync) (setq saved t))
+                  (unless saved
+                    (set-visited-file-name previous t t))))
+            (office-reader--write-contents-sync))))
       (office-reader-jobs-succeed job)))))
 
 (defun office-reader--write-contents-async (&optional target-file)
