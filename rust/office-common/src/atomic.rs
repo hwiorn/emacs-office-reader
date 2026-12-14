@@ -55,7 +55,7 @@ fn write_then_rename(path: &Path, temp: &Path, bytes: &[u8], ctx: Option<&JobCtx
     file.sync_all().map_err(|e| format!("{shown}: cannot flush: {e}"))?;
     drop(file);
     if let Ok(meta) = fs::metadata(path) {
-        fs::set_permissions(temp, meta.permissions()).map_err(|e| format!("{shown}: cannot keep the file permissions: {e}"))?;
+        let _ = fs::set_permissions(temp, meta.permissions());
     }
     if let Some(ctx) = ctx {
         ctx.check()?;

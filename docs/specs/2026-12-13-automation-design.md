@@ -60,7 +60,7 @@ all other functions take the handle (string id, or the plist). `-close`,
 `-structure`, `-render`, `-search`, `-commands`, `-execute`, `-undo`, `-redo`,
 `-history`, `-save`, `-save-as`, `-export`, `-formats`, `-print-pdf`,
 `-annotations`, `-annotate`, `-query`, `-queries`, `-org-export`,
-`-org-template`, `-modules`.
+`-org-template`, `-document-formats`.
 
 ### Format descriptor
 

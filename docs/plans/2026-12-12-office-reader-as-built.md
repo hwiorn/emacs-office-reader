@@ -181,7 +181,8 @@ dired, image): 41 API tests with the comic test.
 
 Limits: comic books (merged before this was finished) work through the generic
 path (info, render, commands, save formats; no text, search or outline because
-the format has none); photo and vector are not in this tree.  A new format
+the format has none); photo and vector use the default API descriptor (with
+API test coverage).  A new format
 registers with `office-reader-api-register-format` (unit, render, text range
 rules) and `office-reader-api-define-query`; nothing else changes.  EPUB cannot
 render images and has no engine commands.  `render` of a grid sheet goes
@@ -225,8 +226,8 @@ another test loading the comic mode.
   touchscreen, GTK or Android.
 - Prebuilt modules: macOS aarch64 and Linux x86_64 only.
 - `epubcheck` integration was verified with a stand-in script (not installed).
-- HWP, PDF and EPUB saves stay synchronous: their engines cannot hand over a
-  snapshot (66 ms and 321 ms for large files).
+- HWP, PDF, EPUB, Comic, Photo and Vector saves stay synchronous: their engines
+  cannot hand over a snapshot (66 ms and 321 ms for large HWP/EPUB files).
 - Read-only containers: CBR/CBA, MOBI/AZW3/FB2 (Save As EPUB), CDR/CMX/EMF/WMF;
   DWG and KFX are refused.  AZW4 and KFX/Topaz detection were checked on
   synthetic files only (no free real samples).

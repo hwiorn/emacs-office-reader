@@ -68,6 +68,13 @@ from the default and prints readably are set in the child before its work."
   :type '(repeat regexp)
   :group 'office-reader-jobs)
 
+(defcustom office-reader-jobs-excluded-variables
+  '("-\\(token\\|secret\\|password\\|api-key\\)\\'" "\\`office-reader-github-token\\'")
+  "Regexps of variable names never forwarded to a child Emacs command line.
+Credentials and secrets must not appear in `--eval' arguments visible to `ps'."
+  :type '(repeat regexp)
+  :group 'office-reader-jobs)
+
 (cl-defstruct (office-reader-job (:constructor office-reader-job--make)
                                  (:copier nil))
   "One background job."
@@ -368,19 +375,30 @@ Return the job."
 (defun office-reader-jobs-succeed (job &optional result)
   "End JOB successfully with RESULT and call its callback."
   (when (eq (office-reader-job-state job) 'running)
-    (let ((commit (office-reader-job-commit-fn job)))
+    (let ((commit (office-reader-job-commit-fn job))
+          (committed nil))
       (condition-case err
           (progn
             (when commit
               (office-reader-jobs--in-buffer job commit job))
             (setf (office-reader-job-result job) result)
+            (setq committed t)
             (office-reader-jobs--finish job 'done)
             (office-reader-jobs--announce
              job (format "%s finished (%.1fs)" (office-reader-job-name job)
-                         (office-reader-jobs--elapsed job)))
-            (when (office-reader-job-callback job)
-              (office-reader-jobs--in-buffer job (office-reader-job-callback job) result)))
-        (error (office-reader-jobs-fail job (error-message-string err)))))))
+                         (office-reader-jobs--elapsed job))))
+        (error (office-reader-jobs-fail job (error-message-string err))))
+      (when (and committed (office-reader-job-callback job))
+        (condition-case err
+            (office-reader-jobs--in-buffer job (office-reader-job-callback job) result)
+          (error
+           (let ((msg (error-message-string err)))
+             (setf (office-reader-job-state job) 'failed
+                   (office-reader-job-error job) msg)
+             (office-reader-jobs--announce
+              job (format "%s failed: %s" (office-reader-job-name job) msg) t)
+             (when (office-reader-job-errback job)
+               (office-reader-jobs--in-buffer job (office-reader-job-errback job) msg)))))))))
 
 (defun office-reader-jobs-fail (job message)
   "End JOB as failed with MESSAGE and call its errback."
@@ -562,7 +580,9 @@ dropped and THEN starts the next phase (which ends the job or attaches again)."
        (when (and (boundp symbol)
                   (custom-variable-p symbol)
                   (cl-some (lambda (regexp) (string-match-p regexp (symbol-name symbol)))
-                           office-reader-jobs-child-variables))
+                           office-reader-jobs-child-variables)
+                  (not (cl-some (lambda (regexp) (string-match-p regexp (symbol-name symbol)))
+                                office-reader-jobs-excluded-variables)))
          (let ((value (default-value symbol))
                (standard (get symbol 'standard-value)))
            (when (and standard
@@ -596,17 +616,22 @@ the job with the child's message.  Cancelling kills the child."
                                           `(setq office-reader-module-directory
                                                  ,(bound-and-true-p office-reader-module-directory)))
                                 "--eval" (prin1-to-string script))))
-         (process (make-process
-                   :name "office-reader-job"
-                   :buffer output
-                   :command command
-                   :noquery t
-                   :connection-type 'pipe
-                   :stderr errors
-                   :sentinel
-                   (lambda (process _event)
-                     (unless (process-live-p process)
-                       (office-reader-jobs--process-ended job process output errors))))))
+         (process (condition-case err
+                      (make-process
+                       :name "office-reader-job"
+                       :buffer output
+                       :command command
+                       :noquery t
+                       :connection-type 'pipe
+                       :stderr errors
+                       :sentinel
+                       (lambda (process _event)
+                         (unless (process-live-p process)
+                           (office-reader-jobs--process-ended job process output errors))))
+                    (error
+                     (when (buffer-live-p output) (kill-buffer output))
+                     (when (buffer-live-p errors) (kill-buffer errors))
+                     (signal (car err) (cdr err))))))
     (setf (office-reader-job-cancel-fn job)
           (lambda (job)
             (setf (office-reader-job-error job) 'cancelled)
@@ -620,12 +645,15 @@ ERRORS is the buffer of the child's standard error.  A sentinel can run twice
 for one process (an exit and a kill); the second call finds the buffers gone
 and does nothing."
   (when (buffer-live-p output)
-    (let ((text (with-current-buffer output (buffer-string))))
+    (let ((text (with-current-buffer output (buffer-string)))
+          (err-text (if (buffer-live-p errors)
+                        (string-trim (with-current-buffer errors (buffer-string)))
+                      "")))
       (kill-buffer output)
       (when (buffer-live-p errors) (kill-buffer errors))
-      (office-reader-jobs--settle-process job process text))))
+      (office-reader-jobs--settle-process job process text err-text))))
 
-(defun office-reader-jobs--settle-process (job process text)
+(defun office-reader-jobs--settle-process (job process text &optional err-text)
   "End JOB from the TEXT its child PROCESS printed."
   (if (eq (office-reader-job-error job) 'cancelled)
       (progn
@@ -636,8 +664,11 @@ and does nothing."
         (`(ok ,value) (office-reader-jobs-succeed job value))
         (`(error ,message) (office-reader-jobs-fail job message))
         (_ (office-reader-jobs-fail
-            job (format "the background Emacs ended with status %s"
-                        (process-exit-status process))))))))
+            job (if (and (stringp err-text) (not (string-empty-p err-text)))
+                    (format "the background Emacs ended with status %s: %s"
+                            (process-exit-status process) err-text)
+                  (format "the background Emacs ended with status %s"
+                          (process-exit-status process)))))))))
 
 ;;;; Guards
 

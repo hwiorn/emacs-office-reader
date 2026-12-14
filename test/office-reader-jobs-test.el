@@ -298,5 +298,24 @@
             (should (> ticks 5)))
         (cancel-timer timer)))))
 
+(ert-deftest orj-an-error-in-callback-is-reported-not-swallowed ()
+  (orj-test--clean
+    (let* ((err-got nil)
+           (job (office-reader-jobs-run
+                 "cb-fail"
+                 (lambda (job) (office-reader-jobs-succeed job 'ok))
+                 :callback (lambda (_res) (error "callback boom"))
+                 :errback (lambda (msg) (setq err-got msg)))))
+      (should (eq (office-reader-job-state job) 'failed))
+      (should (equal err-got "callback boom")))))
+
+(ert-deftest orj-github-token-is-never-forwarded-to-child-emacs ()
+  (let ((office-reader-github-token "ghp_secret_test_token_123"))
+    (let ((forms (office-reader-jobs--variable-forms)))
+      (should-not (cl-some (lambda (form)
+                             (or (eq (cadr form) 'office-reader-github-token)
+                                 (string-match-p "ghp_secret_test_token_123" (prin1-to-string form))))
+                           forms)))))
+
 (provide 'office-reader-jobs-test)
 ;;; office-reader-jobs-test.el ends here

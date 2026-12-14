@@ -110,13 +110,18 @@ changes nothing (not even a file) and DESTRUCTIVE one that can overwrite or chan
                              (plist-get prop :type))
                      :argument (substring (symbol-name key) 1))))))))
 
+(defun office-reader-ops--strip-nulls (args)
+  "Return a copy of plist ARGS with JSON `:null' values replaced by nil."
+  (cl-loop for (k v) on args by #'cddr
+           append (list k (if (eq v :null) nil v))))
+
 (defun office-reader-ops-call (name args)
   "Run operation NAME with ARGS (a plist as parsed from a JSON object); return its result."
   (let ((spec (cdr (assoc name office-reader-ops--table))))
     (unless spec
       (office-reader-api--signal 'invalid-params (format "Unknown operation %s" name)))
     (office-reader-ops--validate name (plist-get spec :schema) args)
-    (funcall (plist-get spec :handler) args)))
+    (funcall (plist-get spec :handler) (office-reader-ops--strip-nulls args))))
 
 ;;;; JSON
 
@@ -473,7 +478,7 @@ Failures there signal `office-reader-api-error' here."
                        lisp-dir name payload))
          (answer (decode-coding-string (base64-decode-string (office-reader-ops--remote-eval form)) 'utf-8))
          (parsed (json-parse-string answer :object-type 'plist :array-type 'array :null-object nil :false-object :false)))
-    (if (plist-get parsed :ok)
+    (if (eq (plist-get parsed :ok) t)
         (plist-get parsed :result)
       (let ((err (plist-get parsed :error)))
         (signal 'office-reader-api-error

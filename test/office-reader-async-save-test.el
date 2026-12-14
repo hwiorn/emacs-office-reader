@@ -335,6 +335,24 @@
       (should-not (buffer-modified-p)))
     (should (equal (oras--cell other "A1") "moved"))))
 
+(ert-deftest oras-failed-save-as-keeps-the-original-visited-file ()
+  (oras--require-module 'grid)
+  (let* ((file (oras--large-workbook))
+         (ro-dir (make-temp-file "oras-ro-" t))
+         (other (expand-file-name "denied.xlsx" ro-dir)))
+    (set-file-modes ro-dir #o500)
+    (unwind-protect
+        (oras--visiting file
+          (oras--edit "A1" "moved")
+          (let ((noninteractive nil))
+            (office-reader-write-file other))
+          (when-let* ((job (oras--save-job)))
+            (should (eq (office-reader-jobs-wait job 60) 'failed)))
+          (should (equal buffer-file-name file))
+          (should (buffer-modified-p)))
+      (set-file-modes ro-dir #o700)
+      (delete-directory ro-dir t))))
+
 (provide 'office-reader-async-save-test)
 ;;; office-reader-async-save-test.el ends here
 

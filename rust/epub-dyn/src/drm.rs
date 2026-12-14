@@ -46,7 +46,10 @@ fn rights_scheme(src: &str) -> &'static str {
 
 /// The scheme of the first encrypted resource that is not font obfuscation.
 fn encryption_scheme(src: &str) -> Option<String> {
-    let doc = Document::parse(src).ok()?;
+    let doc = match Document::parse(src) {
+        Ok(doc) => doc,
+        Err(_) => return Some("malformed encryption.xml".to_string()),
+    };
     let algorithm = doc
         .elements()
         .into_iter()

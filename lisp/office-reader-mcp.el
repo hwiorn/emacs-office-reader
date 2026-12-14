@@ -113,10 +113,11 @@
 (defun office-reader-mcp--call-tool (params)
   "Handle tools/call with PARAMS."
   (let* ((name (plist-get params :name))
-         (arguments (plist-get params :arguments)))
+         (raw-args (plist-get params :arguments))
+         (arguments (if (eq raw-args :null) nil raw-args)))
     (unless (stringp name)
       (office-reader-mcp--protocol-error -32602 "tools/call needs a tool name"))
-    (unless (cl-find name (office-reader-ops-list) :key (lambda (tool) (plist-get tool :name)) :test #'equal)
+    (unless (assoc name office-reader-ops--table)
       (office-reader-mcp--protocol-error -32602 (format "Unknown tool: %s" name)))
     (unless (or (null arguments) (office-reader-api--plist-p arguments))
       (office-reader-mcp--protocol-error -32602 "arguments must be an object"))
@@ -213,18 +214,23 @@
     (if (and (office-reader-api--plist-p message) (plist-member message :id)
              (or (plist-member message :result) (plist-member message :error)))
         nil
-      (office-reader-mcp--error (and (office-reader-api--plist-p message) (plist-get message :id))
+      (office-reader-mcp--error (let ((raw (and (office-reader-api--plist-p message) (plist-get message :id))))
+                                  (if (eq raw :null) nil raw))
                                 -32600 "Invalid request")))
    ((not (plist-member message :id))
-    (office-reader-mcp--handle-notification (plist-get message :method) (plist-get message :params))
+    (let ((params (plist-get message :params)))
+      (office-reader-mcp--handle-notification (plist-get message :method)
+                                              (if (eq params :null) nil params)))
     nil)
    (t
-    (let ((id (plist-get message :id)))
+    (let* ((raw-id (plist-get message :id))
+           (id (if (eq raw-id :null) nil raw-id))
+           (raw-params (plist-get message :params))
+           (params (if (eq raw-params :null) nil raw-params)))
       (if (gethash id office-reader-mcp--cancelled)
           (progn (remhash id office-reader-mcp--cancelled) nil)
         (condition-case err
-            (office-reader-mcp--result id (office-reader-mcp--dispatch (plist-get message :method)
-                                                                       (plist-get message :params)))
+            (office-reader-mcp--result id (office-reader-mcp--dispatch (plist-get message :method) params))
           (office-reader-mcp-protocol
            (office-reader-mcp--error id (cadr err) (nth 2 err)))
           (error
@@ -236,7 +242,7 @@
   (unless (string-blank-p line)
     (let ((parsed (condition-case nil
                       (json-parse-string line :object-type 'plist :array-type 'array
-                                         :null-object nil :false-object :false)
+                                         :null-object :null :false-object :false)
                     (error 'parse-error))))
       (cond
        ((eq parsed 'parse-error)

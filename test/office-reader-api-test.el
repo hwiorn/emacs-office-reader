@@ -707,5 +707,16 @@ choosing another fixture."
       (should (equal (plist-get (office-reader-api-query h 'shout :text "hi") :shout) "HI"))
       (should (member "shout" (mapcar (lambda (q) (plist-get q :kind)) (append (office-reader-api-queries h) nil)))))))
 
+(ert-deftest ora-remote-call-propagates-error-response ()
+  (require 'office-reader-ops)
+  (cl-letf (((symbol-function 'office-reader-ops--remote-eval)
+             (lambda (_form)
+               (base64-encode-string
+                "{\"ok\":false,\"error\":{\"code\":\"read-only\",\"message\":\"Document is read-only\"}}"
+                t))))
+    (should (eq 'read-only
+                (ora--error-code
+                 (lambda () (office-reader-ops-call-remote "save" (list :handle "h1"))))))))
+
 (provide 'office-reader-api-test)
 ;;; office-reader-api-test.el ends here

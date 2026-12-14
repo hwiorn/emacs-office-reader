@@ -187,7 +187,7 @@
                                    (pcase type
                                      ('int (if (string-match-p "\\`-?[0-9]+\\'" value) (string-to-number value)
                                              (office-reader-cli--usage-error "%s needs a whole number" name)))
-                                     ('number (if (string-match-p "\\`[0-9.]+\\'" value) (string-to-number value)
+                                     ('number (if (string-match-p "\\`-?[0-9]+\\(?:\\.[0-9]+\\)?\\'" value) (string-to-number value)
                                                 (office-reader-cli--usage-error "%s needs a number" name)))
                                      ('json (office-reader-cli--read-json-arg value))
                                      (_ value)))))))))

@@ -470,11 +470,13 @@ In edit mode a right click on an object selects it first."
 (defun office-reader-vector-select-at (point)
   "Select the object under document POINT (X . Y) with the selection tool."
   (let ((tool office-reader-vector--tool))
-    (office-reader-vector-select-tool "selection")
-    (office-reader-vector-pointer 'down point nil)
-    (office-reader-vector-pointer 'up point nil)
-    (unless (equal tool "selection")
-      (office-reader-vector-select-tool tool))
+    (unwind-protect
+        (progn
+          (office-reader-vector-select-tool "selection")
+          (office-reader-vector-pointer 'down point nil)
+          (office-reader-vector-pointer 'up point nil))
+      (unless (equal tool "selection")
+        (office-reader-vector-select-tool tool)))
     (office-reader-vector--sync)))
 
 ;;;; Tools

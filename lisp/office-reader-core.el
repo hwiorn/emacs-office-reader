@@ -1670,11 +1670,13 @@ the same reason."
         (set-visited-file-modtime))
       (set-buffer-modified-p (office-reader-backend-modified-p format doc)))))
 
-(defun office-reader--start-save (job buffer doc format file save-format)
+(defun office-reader--start-save (job buffer doc format file save-format &optional visit-file)
   "Start JOB, the save of DOC (shown by BUFFER) to FILE.
 The engine snapshots the document here, on the main thread; a worker encodes
 and replaces the file, leaving the original in place when it fails or is
-cancelled.  A format that cannot save from a snapshot saves right here."
+cancelled.  When VISIT-FILE is non-nil, update BUFFER's visited file name only
+after the save succeeds.  A format that cannot save from a snapshot saves right
+here."
   (let ((started (office-reader-backend-save-async format doc file save-format)))
     (cond
      (started
@@ -1682,30 +1684,46 @@ cancelled.  A format that cannot save from a snapshot saves right here."
        job format (car started)
        (lambda (_job)
          (funcall (cdr started))
+         (when (and visit-file (buffer-live-p buffer))
+           (with-current-buffer buffer
+             (let ((change-major-mode-with-file-name nil))
+               (set-visited-file-name visit-file t t))))
          (office-reader--saved buffer file doc format))))
      (t
       (with-current-buffer buffer
-        (office-reader--write-contents-sync))
+        (if visit-file
+            (let ((change-major-mode-with-file-name nil)
+                  (previous buffer-file-name)
+                  (saved nil))
+              (set-visited-file-name visit-file t t)
+              (unwind-protect
+                  (progn (office-reader--write-contents-sync) (setq saved t))
+                (unless saved
+                  (set-visited-file-name previous t t))))
+          (office-reader--write-contents-sync)))
       (office-reader-jobs-succeed job)))))
 
-(defun office-reader--write-contents-async ()
+(defun office-reader--write-contents-async (&optional target-file)
   "Save the current buffer's document in the background (see `office-reader-async-save').
 The buffer is backed up as a normal save does, then a job writes the file
 beside it and renames it over the original, so a failed or cancelled save
 keeps the original.  The buffer stays modified until the job ends, and stays
 modified after it when the document was edited meanwhile: the file then holds
 the document as it was when the save started.  A second save of the same file
-waits for the first."
+waits for the first.  When TARGET-FILE is non-nil (Save As), the buffer visits
+TARGET-FILE only after the background write succeeds."
   (let* ((buffer (current-buffer))
          (doc office-reader--doc)
          (format office-reader-format)
-         (file (file-truename buffer-file-name))
-         (save-format (office-reader-backend-save-format format buffer-file-name)))
-    (let ((backup-by-copying t))
-      (backup-buffer))
+         (dest (or target-file buffer-file-name))
+         (file (file-truename dest))
+         (save-format (office-reader-backend-save-format format dest)))
+    (unless target-file
+      (let ((backup-by-copying t))
+        (backup-buffer)))
     (office-reader-jobs-run
      (format "Save %s" (file-name-nondirectory file))
-     (lambda (job) (office-reader--start-save job buffer doc format file save-format))
+     (lambda (job) (office-reader--start-save job buffer doc format file save-format target-file))
      :key file :buffer buffer :file file)
     t))
 
@@ -1737,14 +1755,20 @@ In an interactive session the write is a background job (see
                                      (and buffer-file-name
                                           (file-name-nondirectory buffer-file-name)))))
   (office-reader--require-doc)
-  (let ((change-major-mode-with-file-name nil)
-        (previous buffer-file-name)
-        (saved nil))
-    (set-visited-file-name (expand-file-name file) t t)
-    (unwind-protect
-        (progn (office-reader-save) (setq saved t))
-      (unless saved
-        (set-visited-file-name previous t t)))))
+  (let* ((target (expand-file-name file))
+         (change-major-mode-with-file-name nil))
+    (if (and office-reader-async-save
+             (not noninteractive)
+             (not office-reader-synchronous)
+             (office-reader-backend-async-save-p office-reader-format target))
+        (office-reader--write-contents-async target)
+      (let ((previous buffer-file-name)
+            (saved nil))
+        (set-visited-file-name target t t)
+        (unwind-protect
+            (progn (office-reader-save) (setq saved t))
+          (unless saved
+            (set-visited-file-name previous t t)))))))
 
 ;;;; Mouse
 

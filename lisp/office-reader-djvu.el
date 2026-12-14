@@ -170,7 +170,8 @@
 (cl-defmethod office-reader-backend-modified-p ((_ (eql djvu)) _doc) nil)
 
 (cl-defmethod office-reader-backend-save ((_ (eql djvu)) _doc _file _save-format)
-  (user-error "DjVu documents are view only; export the pages as PNG with \\[office-reader-export]"))
+  (user-error "%s" (substitute-command-keys
+                    "DjVu documents are view only; export the pages as PNG with \\[office-reader-export]")))
 
 ;;;; Fit and zoom
 

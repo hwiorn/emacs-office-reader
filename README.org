@@ -17,6 +17,7 @@ document engine:
 | PSD, PSB, PCRAFT, ORA, TIFF, PNG, JPEG and other images | =office-reader-photo-mode= | [[https://github.com/storytold/photocraft][photocraft]] | =office-reader-photo-dyn= | layers, selections, brush, crop, adjustments, filters |
 | CBZ, CBT, CB7, CBR, CBA      | =office-reader-comic-mode= | own code on the zip, tar, sevenz-rust2, rars and unarc-rs crates | =office-reader-comic-dyn= | pages (reorder, insert, replace, cover, rotate, crop), ComicInfo; CBZ, CBT and CB7 save in place |
 | DjVu (view only)             | =office-reader-djvu-mode=  | [[https://crates.io/crates/djvu-rs][djvu-rs]] 1.0.0-rc.2                            | =office-reader-djvu-dyn= | none: paging, zoom, rotation, OCR text search and copy, outline, thumbnails; export pages as PNG |
+| Vector drawings              | =office-reader-vector-mode= | =vectorcraft=                                 | =office-reader-vector-dyn= | vectorcraft/SVG/AI/EPS/DXF editing, pointer tools, layers/properties panes, PDF/PNG/JPEG/WebP export |
 
 XLS, XLSB, ODS, PPT, PPS and DOC open read-only (save as the modern format
 with =C-x C-w=).
@@ -431,8 +432,6 @@ no LibreOffice).  Every extension an engine really writes is a target
 | EPUB | =epub= =epub3= =epub2= |
 | HWP | =hwpx= =hwp= =hwp-pdf= =hwp-html= =hwp-txt= |
 
-(ODS and ODP are not targets yet.)
-
 #+begin_src elisp
 (with-eval-after-load 'ox (require 'office-reader-org-export))
 ;; C-c C-e O d  DOCX   p PDF   s PPTX   x XLSX   e EPUB   h HWPX   w HWP
@@ -697,7 +696,7 @@ magnifier) always wins; the gestures only fill keys nothing else uses, and
 they never act in edit mode (except pinch and long press).  Keyboard and Evil
 are unchanged.
 
-| Gesture                          | Paged (HWP, PDF, Word)        | Comic                          | EPUB                       | Spreadsheet                  | Slides                          | Image mode                |
+| Gesture                          | Paged (HWP, PDF, Word, DjVu)  | Comic                          | EPUB                       | Spreadsheet                  | Slides                          | Image / Photo / Vector    |
 |----------------------------------+-------------------------------+--------------------------------+----------------------------+------------------------------+---------------------------------+---------------------------|
 | Tap / click, left third          | previous page                 | previous (next in manga)       | previous page (next in RTL)| select cell (as before)      | previous slide                  | previous image            |
 | Tap / click, right third         | next page                     | next (previous in manga)       | next page (previous in RTL)| select cell                  | next slide (in a show: advance) | next image                |

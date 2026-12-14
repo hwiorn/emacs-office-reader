@@ -432,5 +432,15 @@
             (should (string-match-p "한글" (plist-get (car (plist-get found :matches)) :text)))))
       (delete-directory (file-name-directory file) t))))
 
+(ert-deftest orm-explicit-null-optional-argument-is-accepted ()
+  (orv-require 'word)
+  (let ((file (orv-copy 'word)))
+    (unwind-protect
+        (orm--with-server
+          (let ((result (orm--call server "open_document" (list :file file :password :null))))
+            (should-not (plist-get result :isError))
+            (should (stringp (plist-get (plist-get result :structuredContent) :handle)))))
+      (delete-directory (file-name-directory file) t))))
+
 (provide 'office-reader-mcp-test)
 ;;; office-reader-mcp-test.el ends here
