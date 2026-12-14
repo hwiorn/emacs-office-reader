@@ -557,29 +557,42 @@ swipe or a long press, which are done."
            (start last)
            (moved nil)
            ev)
-      (setq office-reader-gesture--held nil)
-      (track-mouse
-        (while (progn (setq ev (read-event)) (mouse-movement-p ev))
-          (when-let* ((xy (posn-x-y (event-start ev))))
-            (unless (or moved (< (max (abs (- (car xy) (car start))) (abs (- (cdr xy) (cdr start))))
-                                 office-reader-gesture-tap-max-move))
-              (setq moved t))
-            (when moved
-              (office-reader-gesture--motion swipe window (- (car xy) (car last)) (- (cdr xy) (cdr last))))
-            (setq last xy))))
-      (when-let* ((xy (and (mouse-event-p ev) (posn-x-y (event-end ev)))))
-        (when moved
-          (office-reader-gesture--motion swipe window (- (car xy) (car last)) (- (cdr xy) (cdr last)))))
-      (cond (office-reader-gesture--held t)
-            ((not moved) 'tap)
-            ((and (bound-and-true-p office-reader-koreader-gestures)
-                  (fboundp 'office-reader-koreader-dispatch-edge-swipe)
-                  start last
-                  (office-reader-koreader-dispatch-edge-swipe
-                   (car start) (cdr start) (car last) (cdr last)
-                   (window-body-width window t) (window-body-height window t)))
-             t)
-            (t (office-reader-gesture--maybe-turn swipe window) t)))))
+      (let* ((w (max 1.0 (window-body-width window t)))
+             (h (max 1.0 (window-body-height window t)))
+             (efrac (or (bound-and-true-p office-reader-edge-margin-fraction) 0.12))
+             (edge-start-p
+              (and (bound-and-true-p office-reader-koreader-gestures)
+                   start
+                   (or (<= (car start) (* w efrac))
+                       (>= (car start) (- w (* w efrac)))
+                       (<= (cdr start) (* h efrac))
+                       (>= (cdr start) (- h (* h efrac)))))))
+        (setq office-reader-gesture--held nil)
+        (track-mouse
+          (while (progn (setq ev (read-event)) (mouse-movement-p ev))
+            (when-let* ((xy (posn-x-y (event-start ev))))
+              (unless (or moved (< (max (abs (- (car xy) (car start))) (abs (- (cdr xy) (cdr start))))
+                                   office-reader-gesture-tap-max-move))
+                (setq moved t))
+              (when (and moved (not edge-start-p))
+                (office-reader-gesture--motion swipe window (- (car xy) (car last)) (- (cdr xy) (cdr last))))
+              (setq last xy))))
+        (when-let* ((xy (and (mouse-event-p ev) (posn-x-y (event-end ev)))))
+          (unless (or moved (< (max (abs (- (car xy) (car start))) (abs (- (cdr xy) (cdr start))))
+                               office-reader-gesture-tap-max-move))
+            (setq moved t))
+          (when (and moved (not edge-start-p))
+            (office-reader-gesture--motion swipe window (- (car xy) (car last)) (- (cdr xy) (cdr last))))
+          (setq last xy))
+        (cond (office-reader-gesture--held t)
+              ((not moved) 'tap)
+              ((and (bound-and-true-p office-reader-koreader-gestures)
+                    (fboundp 'office-reader-koreader-dispatch-edge-swipe)
+                    start last
+                    (office-reader-koreader-dispatch-edge-swipe
+                     (car start) (cdr start) (car last) (cdr last) w h))
+               t)
+              (t (office-reader-gesture--maybe-turn swipe window) t))))))
 
 ;;;; Long press
 

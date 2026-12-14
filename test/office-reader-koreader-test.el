@@ -127,5 +127,28 @@
     (should (equal seen-rect '(10 20 110 220)))
     (should (equal hook-rect '(10 20 110 220)))))
 
+(ert-deftest orkr-fast-edge-swipe-fires-without-pan-or-tap-misclassification ()
+  (require 'office-reader-gesture)
+  (let* ((win (selected-window))
+         (fired nil)
+         (panned nil)
+         (office-reader-koreader-gestures t)
+         (office-reader-edge-swipe-actions
+          `((left-edge-up . ,(lambda (ctx) (setq fired (plist-get ctx :edge))))))
+         (down (list 'down-mouse-1 (list win 1 '(10 . 250) 0)))
+         (up (list 'drag-mouse-1 (list win 1 '(10 . 250) 0) (list win 1 '(10 . 120) 0))))
+    (cl-letf (((symbol-function 'office-reader-gesture--touch-p) (lambda () t))
+              ((symbol-function 'office-reader-gesture--active-p) (lambda (&optional _) t))
+              ((symbol-function 'office-reader-gesture--format) (lambda () 'pdf))
+              ((symbol-function 'office-reader-gesture-text-view-p) (lambda (_) nil))
+              ((symbol-function 'window-body-width) (lambda (&rest _) 1000))
+              ((symbol-function 'window-body-height) (lambda (&rest _) 800))
+              ((symbol-function 'read-event) (lambda (&rest _) up))
+              ((symbol-function 'office-reader-gesture--motion)
+               (lambda (&rest _) (setq panned t))))
+      (should (eq (office-reader-gesture-press down) t))
+      (should (eq fired 'left-edge-up))
+      (should-not panned))))
+
 (provide 'office-reader-koreader-test)
 ;;; office-reader-koreader-test.el ends here
