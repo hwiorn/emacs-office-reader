@@ -301,6 +301,7 @@ Return the list of files written.  Run in the document's buffer."
 
 (defun office-reader-formats--rebind (file)
   "Make the buffer visit FILE, which the engine just wrote, unmodified."
+  (cl-incf office-reader--save-gen)
   (let ((change-major-mode-with-file-name nil))
     (set-visited-file-name file t t))
   (set-visited-file-modtime)
@@ -417,6 +418,9 @@ scratch copy of the unsaved state."
         (office-reader-jobs-run
          (format "%s: %s" (office-reader-save-format-name entry) (file-name-nondirectory file))
          (lambda (job)
+           (unless (and (buffer-live-p buffer)
+                        (eq (buffer-local-value 'office-reader--doc buffer) doc))
+             (error "office-reader: document changed or closed before job started"))
            (pcase plan
              ('native (office-reader-formats--native-then job buffer doc format gen file))
              ('file (office-reader-formats--run-child job entry source-file file options))

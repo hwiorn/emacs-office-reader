@@ -1784,6 +1784,7 @@ In an interactive session the write is a background job (see
         (office-reader--write-contents-async target)
       (let ((previous buffer-file-name)
             (saved nil))
+        (cl-incf office-reader--save-gen)
         (set-visited-file-name target t t)
         (unwind-protect
             (progn (office-reader-save) (setq saved t))

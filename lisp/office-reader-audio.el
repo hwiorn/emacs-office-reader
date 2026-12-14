@@ -851,8 +851,8 @@
   (let* ((maps (office-reader-commands-setup-buffer 'audio))
          (view (make-composed-keymap (list office-reader-audio-mode-map (car maps))))
          (edit (make-composed-keymap (list office-reader-audio-mode-map (cdr maps)))))
-    (setq-local office-reader--view-keymap view
-                office-reader--edit-keymap edit))
+    (setq-local office-reader--view-map view
+                office-reader--edit-map edit))
   (office-reader--install-keymap)
   (when (and buffer-file-name (not office-reader-audio--skip-auto-open))
     (office-reader-require-module 'audio)

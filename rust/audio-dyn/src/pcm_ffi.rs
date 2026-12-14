@@ -46,10 +46,15 @@ pub fn read_samples(engine: &Engine, track_index: usize, start: u64, len: usize)
     let total = audio.frames();
     let local_start = start_i64.saturating_sub(clip.start).max(0) as usize;
     let clip_rem = clip.length.saturating_sub(start_i64.saturating_sub(clip.start)).max(0) as usize;
+    if len > clip_rem {
+        return Err(format!(
+            "selection length {len} crosses clip boundary ({clip_rem} samples remaining)"
+        ));
+    }
     let src_start = local_start
         .checked_add((*offset).max(0) as usize)
         .ok_or_else(|| "sample offset overflow".to_string())?;
-    let actual_len = len.min(clip_rem).min(total.saturating_sub(src_start));
+    let actual_len = len.min(total.saturating_sub(src_start));
 
     let mut channels = Vec::with_capacity(ch_count);
     for ch in &audio.buffer.channels {
