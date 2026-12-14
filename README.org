@@ -25,6 +25,11 @@ Legacy binary formats (=XLS=, =XLSB=, =ODS=, =PPT=, =PPS=, =DOC=, =MOBI=,
 =AZW3=, =FB2=, =AZW4=, =CBR=, =CBA=) open read-only and convert cleanly via
 Save As (=C-x C-w=).
 
+* Live Demo
+
+#+ATTR_HTML: :alt emacs-office-reader live GUI Emacs demo :width 100%
+[[file:assets/demo.gif]]
+
 * Highlights
 
 - *Safe by default*: every file opens *read-only*; =C-x C-q= toggles editing

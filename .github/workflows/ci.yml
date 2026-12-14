@@ -61,12 +61,7 @@ jobs:
           # sometimes fail to sign or answer 403; only Ubuntu's archive is needed.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* /etc/apt/sources.list.d/azure-cli.*
           sudo apt-get update
-          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev libasound2-dev fonts-noto-cjk fonts-noto-core hunspell-en-us wamerican
-      - name: Emacs (Linux)
-        if: runner.os == 'Linux'
-        uses: purcell/setup-emacs@master
-        with:
-          version: '30.1'
+          sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev libasound2-dev fonts-noto-cjk fonts-noto-core emacs hunspell-en-us wamerican
       # rust/<format>-dyn/rust-toolchain.toml pins a module's Rust release (vector needs the
       # 1.100 of its engine); the Makefile and tools/release-module.sh build with that pin.
       - uses: dtolnay/rust-toolchain@master
