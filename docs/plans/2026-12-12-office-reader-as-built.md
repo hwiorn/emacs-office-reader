@@ -234,3 +234,22 @@ another test loading the comic mode.
 - The CSV import wizard reads a hex string such as `1e5…` as a number and
   fails with "JSON does not allow Inf or NaN".
 - Kobo device position sync is deferred.
+
+## Review record (v0.2.0, non-audio)
+
+- **Round 1 (`ffeede6`, parallel 3-lens GStack)**: CEO APPROVED (6 non-blocking),
+  EM REQUEST CHANGES (3 blocking), RM REQUEST CHANGES (3 blocking).
+- **Fixes (`4e4ddbe`)**: remote ops `:false` error propagation, async job
+  callback error reporting, MCP `:null` argument parsing and handler
+  normalisation, `office-reader-jobs-excluded-variables` denylist for
+  `office-reader-github-token`, deferred `set-visited-file-name` in async
+  `office-reader-write-file` (plus sync-fallback target fix), release workflow
+  gating on `command-map` + `office-common` + `odf-writer` + per-module
+  `cargo test`, `atomic.rs` demoted `chmod` error, `drm.rs` fail-closed
+  `encryption.xml`, and README/spec/as-built drift fixes.
+- **Verification**: `make test-command-map` 57/57, modified ERT suites 191/191
+  (0 failed, 0 skipped), `office-common` 52/52, `epub-dyn` DRM 10/10,
+  Ubuntu Docker `make ci-linux` PASSED.
+- **Round 2 (`4e4ddbe`, direct 3-lens GStack)**: CEO APPROVED, EM APPROVED,
+  RM APPROVED — **Overall: APPROVED**.  (Deferred 2 non-blocking items in
+  `lisp/office-reader-formats.el` until the concurrent audio session finishes.)
