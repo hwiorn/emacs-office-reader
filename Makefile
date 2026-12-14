@@ -30,7 +30,7 @@ COMMAND_MAP_TESTS = test/office-reader-command-map-test.el \
 	test/office-reader-import-catalog-test.el
 ELISP_TESTS = $(filter-out $(COMMAND_MAP_TESTS),$(wildcard test/*-test.el))
 
-.PHONY: test test-command-map test-elisp test-rust modules command-map-docs clean
+.PHONY: test test-command-map test-elisp test-rust modules command-map-docs clean ci ci-fast ci-linux
 
 test: test-command-map test-elisp test-rust
 
@@ -63,3 +63,13 @@ command-map-docs:
 
 clean:
 	rm -f lisp/office-reader-*-dyn.so lisp/office-reader-*-dyn.dylib lisp/*.elc
+
+# Local CI targets (GitHub Actions CI only runs on v* tags).
+ci:
+	tools/local-ci.sh
+
+ci-fast:
+	tools/local-ci.sh --skip-build --skip-rust-tests --skip-symbols
+
+ci-linux:
+	tools/local-ci.sh --linux --lisp-only

@@ -546,12 +546,15 @@ choosing another fixture."
            (all (expand-file-name "all.pdf" dir))
            (one (expand-file-name "one.pdf" dir)))
       (office-reader-api-print-pdf h all)
-      (office-reader-api-print-pdf h one :pages "1")
-      (should (< (file-attribute-size (file-attributes one)) (file-attribute-size (file-attributes all))))))
-  (ora--with (epub)
-    (should (eq 'unsupported (ora--error-code
-                              (lambda () (office-reader-api-print-pdf
-                                          h (expand-file-name "x.pdf" temporary-file-directory))))))))
+      (should (> (file-attribute-size (file-attributes all)) 0))
+      (when (office-reader-module-path 'pdf)
+        (office-reader-api-print-pdf h one :pages "1")
+        (should (< (file-attribute-size (file-attributes one)) (file-attribute-size (file-attributes all)))))))
+  (when (office-reader-module-path 'epub)
+    (ora--with (epub)
+      (should (eq 'unsupported (ora--error-code
+                                (lambda () (office-reader-api-print-pdf
+                                            h (expand-file-name "x.pdf" temporary-file-directory)))))))))
 
 ;;;; Passwords
 

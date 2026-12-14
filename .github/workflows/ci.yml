@@ -1,8 +1,13 @@
 name: CI
 
+# Run on GitHub only when a release tag is pushed (or manually dispatched) to
+# avoid exhausting runner minutes across 10 Rust modules x 2 OSes.
+# For day-to-day verification, run `make ci` or `tools/local-ci.sh` locally.
 on:
   push:
-  pull_request:
+    tags:
+      - 'v*'
+  workflow_dispatch:
 
 jobs:
   lisp:

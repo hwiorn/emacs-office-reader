@@ -430,7 +430,11 @@
     (dolist (id rows)
       (message "ROW %s" id)
       (let ((new-buffers nil))
-        (cl-letf (((symbol-function 'call-process) (lambda (&rest _) 0)))
+        (cl-letf (((symbol-function 'call-process) (lambda (&rest _) 0))
+                  ;; The print row must not need a printer program on the host.
+                  ((symbol-function 'office-reader-print-send) #'ignore)
+                  ((symbol-function 'office-reader-print-send-async)
+                   (lambda (_file _copies callback _errback) (funcall callback))))
           (orh-test--visiting (orh-test--copy "blank2010.hwp")
             (office-reader-toggle-read-only)
             (let ((before (buffer-list)))

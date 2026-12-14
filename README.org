@@ -904,6 +904,20 @@ assistant works on your own session.
   =office-reader-backend-*= methods specialised on the format symbol, and a
   call to =office-reader-register-format=.
 
+** Local CI
+
+GitHub Actions CI (=.github/workflows/ci.yml=) runs only when a =v*= tag is
+pushed (or via manual =workflow_dispatch=).  For day-to-day verification, run
+the same pipeline locally with =tools/local-ci.sh= or the =Makefile= targets:
+
+#+begin_src sh
+make ci                                    # full local CI (build, Rust, ERT, split symbols)
+make ci-fast                               # reuse built modules in lisp/, run command-map + ERT
+make ci-linux                              # Ubuntu emacs-nox Lisp + command-map CI in Docker
+tools/local-ci.sh --per-module             # isolate one module at a time (mirrors CI matrix)
+tools/local-ci.sh --linux --format hwp     # build and test a single Linux module in Docker
+#+end_src
+
 * License
 
 GPL-3.0-or-later; see [[file:LICENSE][LICENSE]] and [[file:ATTRIBUTION][ATTRIBUTION]] for the engines.
