@@ -57,6 +57,11 @@
 
 ;;;; Customization
 
+(defcustom office-reader-max-columns 6
+  "Maximum number of side-by-side panes allowed in multi-pane layout."
+  :type 'natnum
+  :group 'office-reader)
+
 (defcustom office-reader-continuous-rows 4
   "Number of page rows rendered at once in `office-reader-continuous-mode'."
   :type 'natnum
@@ -85,7 +90,7 @@
 ;;;; Buffer-local state
 
 (defvar-local office-reader--columns 1
-  "Number of pages shown side by side (1 through 6).")
+  "Number of pages shown side by side (1 up to `office-reader-max-columns').")
 
 (defvar-local office-reader--trim-cache nil
   "Hash table mapping (page scale rotation invert) to trimmed bbox [x0 y0 x1 y1].")
@@ -280,7 +285,8 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
 (defun office-reader-reading--display (win)
   "Display multi-pane (1..4 columns) and/or continuous vertical scroll in WIN."
   (let* ((count (office-reader-page-count))
-         (cols (max 1 (min 6 (or office-reader--columns 1))))
+         (cols (max 1 (min (max 1 office-reader-max-columns)
+                           (or office-reader--columns 1))))
          (rows (if (bound-and-true-p office-reader-continuous-mode)
                    (max 1 office-reader-continuous-rows)
                  1))
@@ -321,26 +327,30 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
 
 ;;;###autoload
 (defun office-reader-set-columns (columns)
-  "Show COLUMNS pages side by side (1 through 6) in the current document."
+  "Show COLUMNS pages side by side (1..`office-reader-max-columns')."
   (interactive
-   (list (string-to-number
-          (completing-read "Pane columns (1-6): " '("1" "2" "3" "4" "5" "6") nil t nil nil
-                           (number-to-string (or office-reader--columns 1))))))
+   (let* ((limit (max 1 office-reader-max-columns))
+          (choices (mapcar #'number-to-string (number-sequence 1 limit))))
+     (list (string-to-number
+            (completing-read (format "Pane columns (1-%d): " limit) choices nil t nil nil
+                             (number-to-string (or office-reader--columns 1)))))))
   (office-reader--require-doc)
-  (unless (memq columns '(1 2 3 4 5 6))
-    (user-error "Columns must be 1 through 6"))
-  (if (eq office-reader-format 'epub)
-      (office-reader-epub-columns columns)
-    (setq office-reader--columns columns)
-    (office-reader-reading--sync-display-fn)
-    (message "Layout: %d-pane" columns)))
+  (let ((limit (max 1 office-reader-max-columns)))
+    (unless (and (integerp columns) (>= columns 1) (<= columns limit))
+      (user-error "Columns must be an integer between 1 and %d (`office-reader-max-columns')" limit))
+    (if (eq office-reader-format 'epub)
+        (office-reader-epub-columns columns)
+      (setq office-reader--columns columns)
+      (office-reader-reading--sync-display-fn)
+      (message "Layout: %d-pane" columns))))
 
 ;;;###autoload
 (defun office-reader-cycle-columns ()
-  "Cycle pane layout between 1 and 6 columns."
+  "Cycle pane layout between 1 and `office-reader-max-columns'."
   (interactive)
-  (let* ((cur (or office-reader--columns 1))
-         (next (1+ (mod cur 6))))
+  (let* ((limit (max 1 office-reader-max-columns))
+         (cur (or office-reader--columns 1))
+         (next (1+ (mod cur limit))))
     (office-reader-set-columns next)))
 
 ;;;###autoload

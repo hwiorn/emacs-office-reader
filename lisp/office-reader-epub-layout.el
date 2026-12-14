@@ -59,8 +59,10 @@
 (defvar office-reader-epub--fitting nil
   "Non-nil while the windows of a book are being fitted, so that it does not recurse.")
 
-(defconst office-reader-epub-max-auto-columns 6
-  "Most columns the `auto' setting uses.")
+(defcustom office-reader-epub-max-auto-columns 6
+  "Most columns the `auto' setting uses (and upper limit unless `office-reader-max-columns' is larger)."
+  :type 'natnum
+  :group 'office-reader)
 
 (declare-function office-reader-epub--remember-settings "office-reader-epub-reading")
 
@@ -174,14 +176,23 @@
     (office-reader-epub--render)
     (office-reader-epub--goto-location location)))
 
+(defun office-reader-epub--max-columns ()
+  "Maximum allowed column count for EPUB views."
+  (max 1 (or (and (boundp 'office-reader-max-columns) office-reader-max-columns)
+             office-reader-epub-max-auto-columns)))
+
 (defun office-reader-epub-columns (columns)
-  "Show the book in COLUMNS columns: 1 through 6 or `auto' (as many as fit)."
+  "Show the book in COLUMNS columns: 1..max or `auto' (as many as fit)."
   (interactive
-   (let ((choice (completing-read "Columns: " '("1" "2" "3" "4" "5" "6" "auto") nil t nil nil "1")))
+   (let* ((limit (office-reader-epub--max-columns))
+          (choices (append (mapcar #'number-to-string (number-sequence 1 limit)) '("auto")))
+          (choice (completing-read (format "Columns (1-%d or auto): " limit) choices nil t nil nil "1")))
      (list (if (equal choice "auto") 'auto (string-to-number choice)))))
   (office-reader--require-doc)
-  (unless (memq columns '(1 2 3 4 5 6 auto))
-    (user-error "Columns are 1 through 6 or auto"))
+  (let ((limit (office-reader-epub--max-columns)))
+    (unless (or (eq columns 'auto)
+                (and (integerp columns) (>= columns 1) (<= columns limit)))
+      (user-error "Columns are 1 through %d or auto" limit)))
   (setq office-reader-epub--columns columns
         office-reader-epub--columns-pending t)
   (office-reader-epub--fit-windows)
