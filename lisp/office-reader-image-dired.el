@@ -147,7 +147,10 @@ page is rendered once per document version and size."
 
 (defun office-reader-image-dired--step-file (delta)
   "Show the file DELTA thumbnails on in image-dired's order."
-  (image-dired-display-next delta))
+  (let ((in-display (equal (buffer-name) image-dired-display-image-buffer)))
+    (image-dired-display-next delta)
+    (when (and in-display (get-buffer image-dired-display-image-buffer))
+      (set-buffer (get-buffer image-dired-display-image-buffer)))))
 
 ;;;; Advice
 
@@ -203,9 +206,12 @@ itself and steps through the files in image-dired's order."
                         (office-reader-image-dired--display-file source page)
                       file)
                     args)
-        ;; Emacs 30 kills and recreates the display buffer while showing the
-        ;; file, so set the buffer it left up again.
+        ;; Emacs 29/30 may kill and recreate the display buffer while showing
+        ;; the file (and Emacs 29 may set `buffer-file-name' to the cache PNG),
+        ;; so set the buffer it left up again.
         (with-current-buffer (get-buffer-create image-dired-display-image-buffer)
+          (when (office-reader-image-dired-document-p source)
+            (setq buffer-file-name nil))
           (funcall remember)
           (office-reader-image-dired-view-mode 1))))))
 

@@ -72,9 +72,12 @@
   (let ((pages (office-reader-image-dired-view--pages)))
     (unless (<= 1 page pages)
       (user-error "Page %d is outside 1-%d" page pages))
-    (let ((office-reader-image-dired--requested-page (1- page)))
+    (let ((office-reader-image-dired--requested-page (1- page))
+          (in-display (equal (buffer-name) image-dired-display-image-buffer)))
       (save-current-buffer
-        (image-dired-display-image office-reader-image-dired--source)))))
+        (image-dired-display-image office-reader-image-dired--source))
+      (when (and in-display (get-buffer image-dired-display-image-buffer))
+        (set-buffer (get-buffer image-dired-display-image-buffer))))))
 
 (defun office-reader-image-dired-view--shift (delta)
   "Show the page DELTA pages on; a `user-error' past the first or last page."
