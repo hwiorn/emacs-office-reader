@@ -372,8 +372,9 @@ The scratch copy keeps the document's own file name inside a private folder."
 (defun office-reader-formats--native-then (job buffer doc format gen file)
   "Save BUFFER's DOC to FILE on a worker and leave the buffer visiting it."
   (unless (and (buffer-live-p buffer)
-               (eq (buffer-local-value 'office-reader--doc buffer) doc))
-    (error "office-reader: document changed or closed before save started"))
+               (eq (buffer-local-value 'office-reader--doc buffer) doc)
+               (eql (buffer-local-value 'office-reader--save-gen buffer) gen))
+    (error "office-reader: save superseded by a newer Save As or revert"))
   (let* ((real-file (file-truename file))
          (started (office-reader-backend-save-async
                    format doc real-file (office-reader-backend-save-format format file))))

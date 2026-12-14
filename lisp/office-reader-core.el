@@ -1693,8 +1693,13 @@ cancelled.  When VISIT-FILE is non-nil, update BUFFER's visited file name only
 after the save succeeds.  A format that cannot save from a snapshot saves right
 here."
   (unless (and (buffer-live-p buffer)
-               (eq (buffer-local-value 'office-reader--doc buffer) doc))
-    (error "office-reader: document changed or closed before save started"))
+               (eq (buffer-local-value 'office-reader--doc buffer) doc)
+               (or (null gen)
+                   (eql (buffer-local-value 'office-reader--save-gen buffer) gen))
+               (or visit-file
+                   (let ((cur (buffer-local-value 'buffer-file-name buffer)))
+                     (and cur (equal (file-truename cur) file)))))
+    (error "office-reader: save superseded by a newer Save As or revert"))
   (let ((started (office-reader-backend-save-async format doc file save-format)))
     (cond
      (started
