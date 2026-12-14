@@ -3,925 +3,105 @@
 #+ATTR_HTML: :alt emacs-office-reader banner :width 100%
 [[file:assets/banner.png]]
 
-View and edit office documents inside Emacs with high-fidelity rendering.
-Each format is a major mode backed by a Rust dynamic module that embeds a
-document engine:
+View and edit office documents, e-books, comics, design files, and audio inside
+Emacs with high-fidelity rendering.  Each format is a major mode backed by a
+native Rust dynamic module:
 
-| Format                       | Mode                       | Engine                                         | Module                   | Editing                                                    |
-|------------------------------+----------------------------+------------------------------------------------+--------------------------+------------------------------------------------------------|
-| HWP / HWPX                   | =office-reader-hwp-mode=   | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2                                    | =office-reader-hwp-dyn=  | on the page; saves HWP or HWPX                             |
-| PDF                          | =office-reader-pdf-mode=   | [[https://github.com/hwiorn/pdfcraft/tree/office-reader][pdfcraft]] (fork with Korean text editing patches) | =office-reader-pdf-dyn=  | text (incl. existing Korean), annotations, forms, pages    |
-| EPUB 2/3, KEPUB              | =office-reader-epub-mode=  | [[https://crates.io/crates/rbook][rbook]] + own CFI/archive code                  | =office-reader-epub-dyn= | XHTML source with live preview; metadata, chapters, assets |
-| MOBI, PRC, AZW, AZW3 (KF8), FB2, FB2.zip | =office-reader-epub-mode= | [[https://crates.io/crates/boko][boko]] (Kindle) and an own FB2 converter, then the EPUB code | =office-reader-epub-dyn= | read-only; Save As EPUB gives a book that edits |
-| AZW4 (Kindle Print Replica)  | =office-reader-azw4-mode=  | the PDF inside, shown by the PDF code           | =office-reader-pdf-dyn=  | read-only; Save As PDF writes the PDF out                  |
-| XLSX, XLSM, CSV, TSV         | =office-reader-grid-mode=  | [[https://github.com/storytold/gridcraft][gridcraft]]                                      | =office-reader-grid-dyn= | spreadsheet: cells, formulas, rows/columns, formats        |
-| PPTX                         | =office-reader-deck-mode=  | [[https://github.com/storytold/deckcraft][deckcraft]]                                      | =office-reader-deck-dyn= | shapes with the mouse, slide text, notes, slide order      |
-| DOCX                         | =office-reader-word-mode=  | [[https://github.com/storytold/wordcraft][wordcraft]]                                      | =office-reader-word-dyn= | on the page; tables, columns, formatting                   |
-| PSD, PSB, PCRAFT, ORA, TIFF, PNG, JPEG and other images | =office-reader-photo-mode= | [[https://github.com/storytold/photocraft][photocraft]] | =office-reader-photo-dyn= | layers, selections, brush, crop, adjustments, filters |
-| CBZ, CBT, CB7, CBR, CBA      | =office-reader-comic-mode= | own code on the zip, tar, sevenz-rust2, rars and unarc-rs crates | =office-reader-comic-dyn= | pages (reorder, insert, replace, cover, rotate, crop), ComicInfo; CBZ, CBT and CB7 save in place |
-| DjVu (view only)             | =office-reader-djvu-mode=  | [[https://crates.io/crates/djvu-rs][djvu-rs]] 1.0.0-rc.2                            | =office-reader-djvu-dyn= | none: paging, zoom, rotation, OCR text search and copy, outline, thumbnails; export pages as PNG |
-| Vector drawings              | =office-reader-vector-mode= | =vectorcraft=                                 | =office-reader-vector-dyn= | vectorcraft/SVG/AI/EPS/DXF editing, pointer tools, layers/properties panes, PDF/PNG/JPEG/WebP export |
+| Format                                    | Mode                         | Engine                                                    | Module                     | Editing                                                         |
+|-------------------------------------------+------------------------------+-----------------------------------------------------------+----------------------------+-----------------------------------------------------------------|
+| HWP / HWPX / HML                          | =office-reader-hwp-mode=     | [[https://github.com/edwardkim/rhwp][rhwp]] 0.9.2         | =office-reader-hwp-dyn=    | on the page; saves HWP or HWPX                                  |
+| PDF, AZW4                                 | =office-reader-pdf-mode=     | [[https://github.com/hwiorn/pdfcraft/tree/office-reader][pdfcraft]] (Korean edit fork) | =office-reader-pdf-dyn=    | text (incl. existing Korean), annotations, forms, pages         |
+| EPUB 2/3, KEPUB, MOBI, AZW3, FB2          | =office-reader-epub-mode=    | [[https://crates.io/crates/rbook][rbook]] + [[https://crates.io/crates/boko][boko]] | =office-reader-epub-dyn=   | XHTML source + live preview (Kindle/FB2 Save As EPUB)           |
+| XLSX, XLSM, XLS, XLSB, ODS, CSV, TSV      | =office-reader-grid-mode=    | [[https://github.com/storytold/gridcraft][gridcraft]]     | =office-reader-grid-dyn=   | spreadsheet: cells, formulas, rows/columns, formats             |
+| PPTX, PPT, PPSX, PPS                      | =office-reader-deck-mode=    | [[https://github.com/storytold/deckcraft][deckcraft]]     | =office-reader-deck-dyn=   | shapes with mouse, slide text, notes, slide order, slideshow    |
+| DOCX, DOC                                 | =office-reader-word-mode=    | [[https://github.com/storytold/wordcraft][wordcraft]]     | =office-reader-word-dyn=   | on the page; tables, columns, formatting                        |
+| PSD, PSB, PCRAFT, ORA, TIFF, PNG, JPEG…   | =office-reader-photo-mode=   | [[https://github.com/storytold/photocraft][photocraft]]   | =office-reader-photo-dyn=  | layers, selections, brush, crop, adjustments, filters           |
+| CBZ, CBT, CB7, CBR, CBA                   | =office-reader-comic-mode=   | zip / tar / 7z / rar / ace                                | =office-reader-comic-dyn=  | page reorder, insert, replace, cover, rotate, crop, ComicInfo   |
+| DjVu                                      | =office-reader-djvu-mode=    | [[https://crates.io/crates/djvu-rs][djvu-rs]] 1.0.0-rc.2  | =office-reader-djvu-dyn=   | view-only: paging, zoom, OCR text search/copy, PNG export       |
+| VCRAFT, SVG, AI, EPS, DXF                 | =office-reader-vector-mode=  | [[https://github.com/storytold/vectorcraft][vectorcraft]] | =office-reader-vector-dyn= | vector editing, pointer tools, layers/properties, PDF/PNG export |
+| SCRAFT, WAV, MP3, FLAC, OGG, M4A          | =office-reader-audio-mode=   | [[https://github.com/storytold/soundcraft][soundcraft]]   | =office-reader-audio-dyn=  | multi-track timeline, clips, DSP/plugins, waveform, playback    |
 
-XLS, XLSB, ODS, PPT, PPS and DOC open read-only (save as the modern format
-with =C-x C-w=).
+Legacy binary formats (=XLS=, =XLSB=, =ODS=, =PPT=, =PPS=, =DOC=, =MOBI=,
+=AZW3=, =FB2=, =AZW4=, =CBR=, =CBA=) open read-only and convert cleanly via
+Save As (=C-x C-w=).
 
-Every file opens *read-only*.  =C-x C-q= switches to edit mode (=[RO]= /
-=[EDIT]= in the mode line) and =C-x C-s= saves back to the original format;
-a save the engine refuses never touches the original file.  Undo and redo
-(=C-/=, =C-?=, =s-z=, =s-Z=, Evil =u= / =C-r=) go to the engine, with
-Office-style undo steps and an undo history list in the Edit menu
-(=C-c C-/=; =C-c /= in HWP).  EPUB editing undoes in the XHTML source buffer.
+* Highlights
 
-This package supersedes [[https://github.com/hwiorn/emacs-hwp-reader][emacs-hwp-reader]]; its =hwp-reader-*= commands and
-variables remain as obsolete aliases.
+- *Safe by default*: every file opens *read-only*; =C-x C-q= toggles editing
+  (=[RO]= / =[EDIT]=), =C-x C-s= saves in place, and =C-x C-w= saves under a
+  new name with overwrite confirmation.  Undo/redo (=C-/=, =C-?=, =s-z=, =s-Z=,
+  Evil =u= / =C-r=) delegates directly to each engine.
+- *Non-blocking saves & exports*: heavy saves, exports, printing, Org merges,
+  and CSV imports run in background worker threads or child Emacs processes
+  without freezing the UI.
+- *Rich UI & input*: generated menus, header-line tool strip, right-click
+  context menus, ribbon transient (=C-c .= / =?=), command palette (=C-c C-SPC=),
+  macOS/CUA/Hancom key layers, Evil mode (407 bindings across all 11 formats),
+  touch/gestures, and Embark actions.
+- *Deep Emacs integration*: Dired live preview & batch actions, =image-dired=
+  document thumbnails, Consult/Embark/Dirvish previews, Org export & template
+  merge, sidecar/native annotations, plus Elisp API, CLI, and MCP server.
 
 * Requirements
 
-- GNU Emacs 29.1+ with dynamic module support (=module-file-suffix= non-nil);
-  a GUI frame for page images (terminal Emacs gets the text view, the
-  spreadsheet grid and EPUB)
-- For building modules: Rust 1.95+ (=cargo=); on Linux, fontconfig and
-  freetype development packages (=libfontconfig1-dev libfreetype6-dev=)
+- Emacs 28+ built with dynamic module support (=module-load=), PNG/SVG display
+  (Emacs 30+ recommended)
+- Prebuilt modules are published for macOS (arm64) and Linux (x86_64); building
+  from source requires a Rust toolchain (see =rust/*-dyn/rust-toolchain.toml=)
 
 * Installation
 
-#+begin_src elisp
-(add-to-list 'load-path "/path/to/emacs-office-reader/lisp")
-(require 'office-reader)
-;; Optional: remember the reading position (with save-place-mode)
-(office-reader-saveplace-mode 1)
-#+end_src
-
-With a package manager, keep the =command-map/= directory next to =lisp/=
-(keys and menus are generated from it), e.g. straight.el:
-
-#+begin_src elisp
-(straight-use-package
- '(office-reader :host github :repo "hwiorn/emacs-office-reader"
-                 :files ("lisp/*.el" "command-map")))
-#+end_src
-
-Opening a file loads its mode and that format's module.  Modules are loaded
-lazily, one per format, from (in order) =office-reader-module-directory=
-(default =~/.emacs.d/office-reader/=), the =lisp/= directory, or the Cargo
-build output.
-
-** Prebuilt modules
-
-=M-x office-reader-download-module RET pdf= downloads
-=office-reader-pdf-dyn-<os>-<arch>.<ext>= from the GitHub release named by
-=office-reader-release= (default ="latest"=).  Prebuilt platforms:
-=macos-aarch64= (=.dylib=) and =linux-x86_64= (=.so=).  The download is
-checked against the release's =SHA256SUMS= and refused when it differs.
-Other platforms build from source.
-
-The libraries are stripped.  Their debug symbols are separate release
-assets (=office-reader-<format>-dyn-<os>-<arch>-symbols.tar.gz=, a =.dSYM=
-bundle on macOS, a =.debug= file on Linux), never downloaded with the
-module.  When a module crashes Emacs, =M-x office-reader-download-symbols=
-puts them in the =symbols/= folder of the module directory; then
-=atos -o symbols/office-reader-pdf-dyn.dylib.dSYM/Contents/Resources/DWARF/*
--l LOAD-ADDRESS ADDRESS= (macOS, addresses from the crash report) or
-=addr2line -f -e symbols/office-reader-pdf-dyn.so.debug OFFSET= (Linux)
-names the function and source line.  Library and symbols carry the same
-UUID / build id, which the release build checks.
-
-** Building from source
-
-#+begin_src sh
-make module-pdf          # build rust/pdf-dyn, copy to lisp/office-reader-pdf-dyn.<ext>
-make modules             # every rust/*-dyn
-CARGO_FLAGS=--no-default-features make module-hwp   # HWP: SVG rendering without Skia
-make test                # command map, Lisp (ERT) and Rust tests
-#+end_src
-
-=M-x office-reader-build-module= runs the same from Emacs.  Each
-=rust/<fmt>-dyn= is a standalone Cargo project (engines need different
-=[patch.crates-io]= sets); =rust/office-common= holds the shared helpers
-(panic containment, PNG, offsets, JSON, the session pattern).
-
-The spreadsheet and presentation engines' own test cases run against the
-adapters too: =tools/port-upstream-tests.py= copies the applicable gridcraft
-and deckcraft tests into =rust/grid-dyn/tests/upstream/= and
-=rust/deck-dyn/src/upstream/=, and
-[[file:docs/plans/2026-12-12-upstream-test-port-grid-deck.md][the inventory]]
-(=tools/upstream-inventory.py=) records what was ported and why the rest was not.
-
-* Using it
-
-Keys, menus, the header-line tool strip, right-click menus, the ribbon
-(transient, =C-c .=, =?= in view mode), the command palette (=C-c C-SPC=,
-every engine command by name), Embark actions and Evil keys are all generated
-from the command maps in =command-map/=.  The full tables, one per format,
-are in [[file:docs/command-map/][docs/command-map/]] ([[file:docs/command-map/hwp.org][hwp]], [[file:docs/command-map/word.org][word]], [[file:docs/command-map/pdf.org][pdf]], [[file:docs/command-map/epub.org][epub]], [[file:docs/command-map/grid.org][grid]], [[file:docs/command-map/deck.org][deck]]).
-
-Key layers: plain Emacs keys always work; macOS Office keys sit on Cmd
-(=s-c=, =s-v=, =s-b=, …); Office keys that do not clash with Emacs (=F2=,
-=F4=, =F5=, =S-F3=, =Tab=, …) are bound as they are.  Options:
-
-- =office-reader-cua-keys=: Windows Office Ctrl keys; Ctrl+X/Ctrl+C cut and
-  copy only while there is a selection, so the =C-x= / =C-c= prefixes keep
-  working (set with =setopt= or Customize)
-- =office-reader-hancom-keys=: Hancom Office keys for HWP (=M-l= character
-  shape, =M-t= paragraph shape, …)
-- =office-reader-label-language= (='ko= / ='en=), =office-reader-tool-strip=
-
-** Paged documents (HWP, DOCX, PDF)
-
-| Mode | Keys                                              | Action                                                   |
-|------+---------------------------------------------------+----------------------------------------------------------|
-| view | =n= =p= =SPC= =DEL= =<= =>= =G=                   | pages                                                    |
-| view | =j= =k= =h= =l=                                   | scroll                                                   |
-| view | === =-= =0= =W= =H= =r= =R=                       | zoom, fit, rotate                                        |
-| view | =t= =d= =P=                                       | text view, dark pages, presentation                      |
-| view | =o= =T= =s= =M-n= =M-p= =i= =g= =q=               | outline, thumbnails, search, info, reload, quit          |
-| edit | typing, =RET=, =DEL=, =C-d=                       | insert on the page (Korean IME preedit drawn in place)   |
-| edit | =C-f= =C-b= =C-n= =C-p= =C-a= =C-e=, arrows, =S-=arrows | caret and selection on the engine layout (columns, tables) |
-| edit | =<tab>= / =S-<tab>=                               | next / previous table cell                               |
-| edit | mouse click / drag / double / triple click        | caret, selection, word, paragraph                        |
-| both | right click, =S-<f10>=, =<menu>=                  | context menu for the object under the mouse              |
-| both | =C-x C-q=                                         | switch between reading and editing                       |
-
-The view keys are the same in all three formats (a test checks them
-against the keymaps).  Differences: in DOCX and PDF =SPC= / =DEL= scroll
-the page before turning it; in PDF =T= opens the page organizer and =d=
-inverts the page colours.  Every command of every format, with its menu
-path, keys per layer and right-click targets, is listed in
-[[file:docs/command-map/][docs/command-map/]] (one Org file per format).
-
-PDF has no caret: the mouse selects glyphs, a drag draws comments and
-fields, a click on a form field fills it.  Editing a line of existing text
-in any script (Korean, Japanese, Chinese, Arabic, Hebrew, Thai, Devanagari,
-Cyrillic, ...) writes characters the line's font lacks with an installed
-font that has them all, picked per script and style (Noto first, then the
-fonts macOS ships), or chosen with =M-x office-reader-pdf-script-font=;
-only the glyphs used are embedded.
-
-*** Properties pane (HWP, DOCX, PDF)
-
-=C-c C-e= (View > Show > Properties Pane) opens a right side window for the
-object at the caret or selection and follows it when the selection moves.
-Press =RET= or =e= on a row to change it; the change goes through an engine
-command, so it is one undo step.
-
-- HWP: Character (font per language, size, bold, italic, underline,
-  strikethrough, colour, shading, width ratio, letter spacing), Paragraph
-  (alignment, indents, line spacing, spacing before and after,
-  numbering/bullet, keep and page-break flags), Cell and Table (size,
-  margins, vertical alignment, background, borders), Object (size, rotation,
-  wrap, position, description), Page (paper, orientation, margins, columns)
-  and Document (summary information, read-only: the engine has no writer).
-  Character fields apply to the selected text.
-- PDF: the object under the last click (annotation, added text or image,
-  form field or link), then Page (size, rotation, label) and Document
-  (title, author, subject, keywords, creator, producer, language).
-- The mode line shows the language of the text at the caret (HWP: the
-  script's language; PDF: the document /Lang; EPUB: =xml:lang= of the
-  element, else =dc:language=; Word: the character language); click it to
-  change it.
-
-** Spreadsheets
-
-A grid with column letters, row numbers, sheet tabs (tab line), a formula
-bar and Sum/Average/Count in the mode line.  Typing replaces the active
-cell, =F2= edits it, =RET= / =TAB= commit and move, =ESC= cancels, =M-RET=
-breaks the line, =F4= cycles reference styles.  The mouse selects cells,
-rows and columns, resizes columns by the header border and drags the fill
-handle.  Charts are drawn as SVG.
-
-** Presentations
-
-The current slide fills the window; =C-c C-l= (Evil =z d=) switches to the
-deck layout
-(thumbnails, slide, notes; =office-reader-deck-initial-view= picks the
-first view).  In edit mode the mouse selects, moves and resizes shapes and
-places the caret; =Tab= cycles shapes, arrows nudge them; thumbnails
-reorder by dragging or =M-up= / =M-down=.  =F5= / =S-F5= start the slide
-show with PowerPoint keys (=SPC=, =N=, =P=, number + =RET=, =B=, =W=,
-=Esc=).
-
-** Images and layered documents
-
-=office-reader-photo-mode= opens PSD, PSB, PCRAFT, ORA, XCF, KRA, PDN and
-layered TIFF files (XCF, KRA and PDN read-only).  Plain PNG, JPEG, WebP, GIF,
-BMP and flat TIFF files keep opening in Emacs's =image-mode=; =M-x
-office-reader-photo-open= opens one in photo mode (also from an =image-mode=
-buffer, which it replaces), and =office-reader-photo-takeover-extensions=
-(for example =("png" "jpg")=) makes those extensions always open there.
-
-The window shows the part of the picture in view, rendered by the engine at
-the zoom you chose, so zooming and panning work on gigapixel files.
-=+= / =-= / =1= zoom (=C-wheel= about the pointer), =0= fits the window, =W= the
-width, =h= =j= =k= =l= and the wheel pan, =r= / =R= rotate the view by quarter
-turns and =C-c C-b= shows the picture on a dark desk.  =C-c C-l= opens the layers pane (thumbnails,
-visibility, opacity, blend mode, reorder, rename, add, delete, select), =C-c
-C-e= the properties pane, and the histogram pane appears with =M-x
-office-reader-photo-show-layout=.
-
-In edit mode (=C-x C-q=) the tool keys (=m= marquee, =e= ellipse, =l= lasso,
-=w= wand, =c= crop, =b= brush, =E= eraser, =g= bucket, =i= eyedropper, =v=
-move, =z= zoom, =h= pan) pick what the mouse does: selections, a crop box that
-=RET= applies, the brush and eraser send the stroke as a point list, the bucket
-fills, the eyedropper sets the colour, and move shifts the active layer.
-Image adjustments (Levels, Curves, Brightness/Contrast, Hue/Saturation and
-the rest) and the 124 filters open the engine's own parameter form with live
-preview; every other engine command (1056 in all) is available through =M-x
-office-reader-photo-run-command= (=C-c C-a=).  Undo and redo go to the engine's history.
-Saving writes the opened format; =office-reader-save-as= and
-=office-reader-export= write PSD, PSB, PCRAFT, ORA, TIFF (layered or flat),
-PNG, JPEG, WebP, GIF, BMP, TGA, ICO, QOI, PNM, EXR, HDR and PDF
-(docs/save-formats.md).
-
-Programs can correct a picture without a buffer:
-=(office-reader-photo-process-image BYTES EXT OPS)= applies =rotate=,
-=crop=, =levels=, =curves=, =brightness-contrast=, =sharpen= and =auto-levels=
-through the engine and returns the bytes in the same format; see
-lisp/office-reader-photo-process.el.  The keys are Photoshop's on the
-=:mac=, =:cua= and =:office= layers (=s-l= Levels, =s-m= Curves, =s-u= Hue/Saturation,
-=s-d= Deselect); the module is large (about 70 MB) because it links the whole
-engine.
-
-** Vector drawings
-
-=.vectorcraft=, =.ai=, =.eps=, =.cdr=, =.cmx=, =.dxf=, =.emf= and =.wmf= open in
-=office-reader-vector-mode= (engine: [[https://github.com/storytold/vectorcraft][vectorcraft]]).  The artboard is rendered at the window's size;
-=+= / =-= / =0= / =1= (=ui.zoom-*=, =s-+= / =s--= / =s-0= / =s-1= on macOS) zoom, arrows and the wheel pan,
-the mouse drags the view while the buffer is read-only.  =C-x C-q= edits: the mouse then drives the engine's
-tools (selection, direct selection, pen, shapes, brush, transform ...; 112 in all, =M-x office-reader-vector-tool=
-lists them, 48 have a command and a menu entry, and Illustrator's single-letter keys such as =V=, =A=, =P=, =M=, =L=,
-=H=, =Z= choose the common ones).
-=M-x office-reader-vector-layers= and =office-reader-vector-properties= show the layer tree and the selected
-object in a side window.  Undo, redo, Save, Save As (VectorCraft, SVG, SVGZ, AI, EPS, DXF) and Export (PDF, PNG,
-JPEG, WebP, EMF, WMF) go through the engine; Print makes a PDF.  Illustrator's default shortcuts are on the macOS
-(=s-=) and CUA (=C-=) layers, see [[file:docs/command-map/vector.org][docs/command-map/vector.org]].
-
-SVG keeps Emacs's own image mode.  =M-x office-reader-vector-open-svg= edits one SVG file here;
-=(setopt office-reader-vector-svg-in-vector-mode t)= makes every =.svg= open in this mode.
-
-Limits: DWG is refused (the engine converts it in a helper process of its own binary, which Emacs is not);
-CDR, CMX, EMF and WMF are read-only formats (Save As offers others); the type tool does not receive keyboard
-input, so text objects are edited through engine commands only; 1,041 of the engine's 1,143 commands have no
-menu, key or palette row yet (=docs/command-map/vector.org= lists each with its reason).  The module is about
-118 MiB stripped because the engine carries a JavaScript interpreter, 3D, CAD, tracing and PDF/EPS/AI writers;
-it builds only with Rust 1.100 (pinned in =rust/vector-dyn/rust-toolchain.toml=).
-
-** EPUB
-
-Reflowable books render with shr, paginated or continuous; fixed-layout
-books show page images.  TOC, footnote popups, the last position (EPUB CFI)
-and bookmarks are kept; =office-reader-epub-read-aloud= reads with =say=
-(macOS) or =spd-say=.  Editing opens the chapter XHTML in nXML with a live
-preview; text typed in the preview is written to the source.  Saving
-rewrites only changed archive entries.
-
-=C-c C-e= opens the properties pane: Document (Dublin Core metadata and the
-cover image), Chapter (title, file, spine linear flag and properties) and
-Element (tag, id, class, style and language of the XHTML element at point in
-the preview or in the chapter source; a change edits the start tag in the
-source).  All changes undo with =office-reader-epub-undo=.
-
-The reader has Foliate's feature set and shortcuts.  Navigation: =n= / =p= /
-=SPC= / =S-SPC= / =<next>= / =<prior>= turn pages, =h= / =l= go left and right,
-=j= / =k= scroll, =M-<left>= / =M-<right>= walk the location history, =M-g l=
-goes to a location number and =M-g %= to a percentage.  Panels in a side window:
-=<f9>= toggles the sidebar, =C-t= the contents, =C-M-a= the annotations (RET
-jumps, =d= deletes, =e= edits the note), =C-M-d= the bookmarks (=C-d= toggles
-one for the page); =/= or =C-f= searches the whole book into a results list with
-the words around each match, =<f3>= / =M-s n= and =S-<f3>= / =M-s p= step
-through the matches.  The selection offers copy (=C-c C-w w=), copy with citation
-(=C-c C-w c=: quote, author, title, chapter, location), highlight, underline
-(=u=), squiggly (=s=), strikethrough (=x=) in the colours of
-=office-reader-annotation-colors=, notes, dictionary, search, print and read
-aloud from here; =C-c C-w e= exports the annotations to Markdown or Org.  View:
-=c= switches paginated and scrolled, =office-reader-epub-columns= sets 1, 2 or
-auto columns, =office-reader-epub-max-width= the text width,
-=office-reader-epub-toggle-justify= and =office-reader-epub-toggle-hyphenation=
-justify and hyphenate (soft hyphens), =+= / =-= / =0= the size,
-=office-reader-epub-theme-colors= custom colours, =<f11>= full screen, =<f5>=
-reloads, =C-l= shows the location (chapter, page, location, share read, time
-left at =office-reader-epub-reading-speed=) and =M-,= opens the settings menu.
-=C-c C-o= or a double click opens a picture in a viewer with zoom.  Every
-setting is kept per book.  Page-turn animation does not apply to text drawn in
-an Emacs buffer.
-
-Kobo KEPUB books (=.kepub.epub=, or a bare =.kepub=) open like any EPUB.
-The =koboSpan= sentence wrappers stay in the file, including on save, so a
-Kobo device keeps its reading position and highlights; reading, search,
-text export, footnotes and annotations ignore them.
-
-DRM-protected books are refused, never decrypted: a book with Adobe ADEPT or
-Kobo =rights.xml=, Apple FairPlay =sinf.xml=, a Readium LCP =license.lcpl=,
-or resources encrypted by anything but font obfuscation fails to open with
-"DRM-protected (scheme); office-reader does not remove DRM".  Only DRM-free
-books can be read.
-
-*** Kindle and FictionBook books
-
-=.mobi=, =.prc=, =.azw=, =.azw3= (=.kf8=), =.fb2= and =.fb2.zip= open in the EPUB
-mode: the file is converted to an EPUB in memory (Kindle books by the pure-Rust
-[[https://crates.io/crates/boko][boko]] crate, GPL-3.0-or-later, pinned at 0.6.0; FictionBook by an own converter),
-so reading, search, the table of contents, footnote popups, the saved position, bookmarks
-and annotations work as for any EPUB.  The converted book is *read-only*: editing, saving in
-place and saving under another extension are refused with a hint; =C-x C-w= (Save As) to a
-name ending in =.epub= writes an EPUB 3 package and the buffer continues as that editable
-book.  Dired's convert action offers the same.
-
-What the conversion fixes: the numbered table of contents of a Mobipocket book, a flat list in
-which the numerals of every part sit side by side (243 top-level entries for one book), becomes
-a tree under the part titles; contents entries and links to anchors the KF8 conversion lost
-point at their chapter; Mobipocket's HTML is repaired into XHTML.  FictionBook sections become
-chapters (titled sub-sections are nested contents entries), the notes body becomes
-popup footnotes, =binary= elements become images and the cover, and poems, epigraphs,
-citations, tables, styles, sub/superscripts and links are kept.
-
-Kindle books that cannot be read are refused by name and never decrypted: a Mobipocket book
-with an encryption field (=DRM-protected (Mobipocket encryption); office-reader does not
-remove DRM=), a DRMION wrapper or a Topaz (=.tpz=, =.azw1=) book, which is always protected; KFX
-(=.kfx=, =.kpf=, =.azw8=, or KFX in a =.azw=) says =KFX is not supported; convert it to EPUB or
-AZW3 first=.  A =.azw= file is recognised by its header, whatever it holds.
-
-=.azw4= (Kindle Print Replica) is a PDF inside the Kindle container: it opens in the PDF
-mode (read-only), and Save As PDF writes the PDF out.  An encrypted one is refused.
-
-** Comic books
-
-CBZ (zip), CBT (tar), CB7 (7-Zip), CBR (RAR 2 to 5) and CBA (ACE) open in
-=office-reader-comic-mode=, whatever the case of the extension.  Pages are
-sorted naturally (=page2= before =page10=); hidden and =__MACOSX= entries are
-ignored; JPEG, PNG, WebP, GIF, BMP and JPEG XL pages decode.  The last page
-read, the layout, the fit and the image adjustment come back when the comic
-is reopened (turn on =office-reader-saveplace-mode=).
-
-| Keys                                   | Action                                                                          |
-|----------------------------------------+---------------------------------------------------------------------------------|
-| =n= =p= =SPC= =DEL= =<= =>= =G=        | next, previous, scroll then turn, first, last page, go to page                  |
-| =<left>= =<right>=                     | turn towards the left or right edge (reversed in a manga)                       |
-| =<up>= =<down>=, wheel                 | scroll; a second wheel tick at the page edge turns the page                     |
-| =C-<left>= =C-<right>=                 | previous, next comic in the folder (natural order); =o= picks one               |
-| at the first or last page              | "Cover!" or "Last page!", the same key again opens the neighbouring comic        |
-| =d=                                    | double page; a page flagged DoublePage, or wider than tall, stands alone        |
-| =j=                                    | manga (right to left); starts on when ComicInfo says =YesAndRightToLeft=        |
-| =C-S-<left>= =C-S-<right>=             | move the double-page pairing by one page                                        |
-| =v=                                    | continuous vertical scroll (webtoon)                                            |
-| =a=, =w=, =H=                          | cycle the fit (width, height, page, original), fit width, fit page              |
-| =+= =-= =0=, =C-wheel=                 | zoom (10 % a wheel step), original size                                         |
-| =l= =r=                                | rotate left, right                                                              |
-| =I=, =e=, =E=                          | dark pages, brightness / contrast / gamma form, reset them                      |
-| =z=, =]= =[=, =*= =_=, =/=             | magnifier (follows the mouse), lens size, magnification, reset                  |
-| =C-SPC=, =b=                           | auto-scroll forward, backward (again to stop)                                   |
-| =s=                                    | thumbnails; click or =RET= shows a page, in edit mode drag or =M-<up>= / =M-<down>= reorder |
-| =C-m=, =M=, =C-x r b=                  | bookmark this page, list this comic's bookmarks, any Emacs bookmark             |
-| =i=                                    | ComicInfo and archive description                                               |
-| =f=, =h=, =C=, =q=                     | full screen, tool strip, options, quit                                          |
-| edit: =M-<up>= =M-<down>=              | move the page                                                                   |
-| edit: =C-c C-d= =C-c C-i= =C-c C-r= =C-c C-f= | delete, insert images, replace image, set as cover                       |
-| edit: =C-c C-e=, =C-c C-j=, =C-c C-w=  | ComicInfo form, manga flag, double-page flag of the page                        |
-| edit: =C-c C-t r= =l= =d= =c=          | rotate the page's pixels clockwise, counter-clockwise, 180 degrees; crop         |
-| edit: =C-/= =C-?= =C-c C-/=            | undo, redo, undo history                                                        |
-
-Evil motion state: =j= =k= =h= =l= scroll, =J= =K= page, =gg= =G= first and last,
-=g p= go to page, =] c= =[ c= neighbouring comics, =z d= double page, =z m= manga,
-=z v= webtoon, =z a= fit, =z z= magnifier, =z s= thumbnails, =m= and ='=
-bookmarks.  The key table of every command is in docs/command-map/comic.org.
-
-Editing is on the page: =C-x C-q=, then the edit keys above.  Every edit is
-one undo step.  CBZ, CBT and CB7 save in place with =C-x C-s= (the archive is
-written beside the original and renamed over it, so a failed write keeps the original).
-CBR and CBA cannot be written, so =C-x C-s= says so and =C-x C-w= (Save As)
-offers CBZ, CB7 and CBT; the edits made so far go into the copy.  Export
-writes the original page images, numbered, for a page range.
-
-** DjVu
-
-=.djvu= and =.djv= files open in =office-reader-djvu-mode=, a view-only page
-viewer (nothing edits or saves DjVu; =C-x C-q= says so).  Pages are rendered by
-djvu-rs (JB2 text masks, IW44 backgrounds) with Lanczos resampling and cached
-per zoom.  The fit (width by default) follows every page; the last page read
-returns with =office-reader-saveplace-mode=.
-
-| Keys                                   | Action                                                                          |
-|----------------------------------------+---------------------------------------------------------------------------------|
-| =n= =p= =SPC= =DEL= =<= =>= =G=        | next, previous, scroll then turn, first, last page, go to page                  |
-| =a=, =w=, =H=                          | cycle the fit (width, height, page, original), fit width, fit page              |
-| =+= =-= =0=, =C-wheel=                 | zoom, original size                                                             |
-| =l= =r=, =I=                           | rotate left, right; dark pages                                                  |
-| =s=, =o=                               | thumbnails (click or =RET= shows a page), outline                               |
-| =C-s= =C-r=, =M-n= =M-p=, =S=          | find in the text layer (all matches highlighted), next, previous, list matches  |
-| mouse drag, =M-w=                      | select words on the page, copy them (without a selection: the page text)        |
-| =t=, =C-c C-w=                         | image/text view, copy the page text                                             |
-| =C-m=, =M=, =C-x r b=                  | bookmark this page, list this document's bookmarks, any Emacs bookmark          |
-| =i=, =f=, =h=, =C=, =q=                | document info, full screen, tool strip, options, quit                           |
-
-Search, text view and copy need an OCR text layer; a scan without one still
-pages, zooms and exports.  The outline comes from the file's NAVM bookmarks
-(a link to =#N= or to a page's name; other targets are left out).  Export
-(=M-x office-reader-export=, File menu) writes the pages as =BASE-N.png= at a chosen DPI
-(150 by default; a DjVu scan is usually 300 to 600 dpi) for a page range, or the
-text layer as a text file.  The key table of every command is in
-docs/command-map/djvu.org.  Tested with a 28-page 500 dpi scan with OCR text
-and a three-page colour document (test/fixtures/djvu).
-
-** Org export
-
-Org documents export to office files through the same engines (no pandoc,
-no LibreOffice).  Every extension an engine really writes is a target
-([[file:docs/specs/2026-12-12-org-export-design.md][design, element mapping, keywords and the ox-odt mapping]]):
-
-| Engine | Targets (ids for =office-reader-org-export-to-file=, =#+EXPORT_FORMAT:=, =tools/org2office=) |
-|-
-| Word | =docx= =docm= =dotx= =dotm= =odt= =ott= =fodt= =rtf= =html= =md= =txt= =tex= =xml= =wordml2003= =pdf= =png= (a file per page) |
-| Deck | =pptx= =ppsx= =potx= =odp= =slides-pdf= =notes-pdf= =handouts-pdf= =slides-png= =slides-jpg= =slides-gif= =outline-md= =outline-rtf= =outline-txt= |
-| Grid | =xlsx= =xlsm= =xltx= =xltm= =ods= =csv= =tsv= (a file per table) =xlsx-json= =xlsx-html= =xlsx-pdf= |
-| EPUB | =epub= =epub3= =epub2= |
-| HWP | =hwpx= =hwp= =hwp-pdf= =hwp-html= =hwp-txt= |
-
-#+begin_src elisp
-(with-eval-after-load 'ox (require 'office-reader-org-export))
-;; C-c C-e O d  DOCX   p PDF   s PPTX   x XLSX   e EPUB   h HWPX   w HWP
-;; (the capital letter exports and opens the file)
-;; C-c C-e O m  any other target, with completion (M: and open)
-#+end_src
-
-Headings, emphasis, lists, tables (spans, widths, alignment, captions),
-pictures, footnotes, links, code, quotes and LaTeX equations carry over;
-=#+TOC:=, =#+PAGEBREAK:= and the templates steer the result.  Level-one
-headings are slides, Org tables are sheets (with =#+TBLFM:= translated to
-formulas), top-level headings are EPUB chapters.
-
-Fine-grained control follows ox-odt and ox-latex.  A keyword, an attribute
-or a headline property that no engine can honour is an error naming it,
-never a silent loss; another target's keyword is ignored, so one file exports
-to several formats.
-
-| Control | Keywords, attributes, properties |
-|-
-| Page (Word, HWP) | =#+PAGE_SIZE:= =#+PAGE_MARGINS:= =#+PAGE_ORIENTATION:= =#+FONT:= =#+FONT_SIZE:= (fallbacks) or =#+DOCX_PAGE_SIZE:= =#+DOCX_MARGINS:= =#+DOCX_ORIENTATION:= =#+DOCX_FONT:= =#+DOCX_FONT_SIZE:= (=HWP_= likewise) |
-| Word | =#+DOCX_LANGUAGE:= =#+DOCX_HEADER:= =#+DOCX_FOOTER:= (={page}=, ={pages}=) =#+DOCX_STYLE:= =#+DOCX_COLUMNS:= =#+DOCX_LINE_SPACING:= =#+DOCX_TOC_LEVELS:=; headline =:DOCX_SECTION:= =:DOCX_PAGE_BREAK_BEFORE:= =:DOCX_STYLE:= |
-| PDF (every .pdf target) | =#+PDF_A:= =#+PDF_VERSION:= =#+PDF_PASSWORD:= =#+PDF_OWNER_PASSWORD:= =#+PDF_PERMISSIONS:= =#+PDF_CIPHER:= |
-| PPTX | =#+PPTX_THEME:= =#+PPTX_SIZE:= =#+PPTX_SLIDE_LEVEL:= =#+PPTX_LAYOUT:= =#+PPTX_TRANSITION:= =#+PPTX_BACKGROUND:= =#+PPTX_FOOTER:= =#+PPTX_SLIDE_NUMBERS:=; headline =:PPTX_LAYOUT:= =:PPTX_BACKGROUND:= =:PPTX_TRANSITION:= =:PPTX_NOTES:= =:PPTX_HIDDEN:= |
-| XLSX | =#+XLSX_FREEZE:= =#+XLSX_COLUMN_WIDTHS:= =#+XLSX_NUMBER_FORMATS:= =#+XLSX_SHEET_NAMES:=; headline =:XLSX_SHEET:= and the same per headline; =#+ATTR_XLSX:= =:chart :freeze :colwidths :number-format :sheet :formula :font :size :color :bold :background :align :valign :wrap= |
-| EPUB | =#+EPUB_VERSION:= =#+EPUB_COVER:= =#+EPUB_LANGUAGE:= |
-| Elements | =#+ATTR_DOCX:= =#+ATTR_PPTX:= =#+ATTR_EPUB:= =#+ATTR_HWP:= with =:style :width :height :align :font :size :color :bold :background :border :valign :colwidths :widths :span :caption-position :anchor :notes= where the target can honour them |
-| ox-odt | =#+ODT_STYLES_FILE:= (a .docx .dotx .ott .odt template) =#+ODT_PREFERRED_OUTPUT_FORMAT:= =#+ODT_DOCUMENT_PROPERTIES:= =#+ODT_ENDNOTE_REGEXP:=, =#+ATTR_ODT:= (=:style :p-style :width :height :scale :rel-width :widths :list-table :caption-position :category :page-break=), =#+begin_header= =#+begin_footer=; ODF-only keys are errors or warnings as the design document lists |
-
-From a shell, like orgmk, rebuilding only what is stale:
-
-#+begin_src sh
-emacs --batch -l office-reader-org-export report.org -f office-reader-org-export-batch docx slides-pdf
-tools/org2office -r docs/            # formats from each file's #+EXPORT_FORMAT:
-make -f tools/org2office.mk report.docx slides.pptx
-#+end_src
-
-** Org templates (documents from templates)
-
-The other direction of Org export: a template document holds
-={{placeholders}}=, the Org buffer holds the data, and the engines fill the
-template, once or once per record (mail merge).  Templates: DOCX, DOTX, ODT,
-OTT (Word), PPTX, POTX, XLSX, XLTX, HWPX, HWP; outputs by extension, PDF
-included ([[file:docs/specs/2026-12-12-org-template-design.md][design, syntax and per-format reach]]).
-
-#+begin_src org
-,#+TEMPLATE: letter.docx
-,#+TEMPLATE_OUTPUT: out/letters.docx
-,#+MERGE_SOURCE: clients
-,#+MERGE_OUTPUT: out/{{name}}-{{@index}}.docx
-,#+MERGE_COMBINE: t
-,#+VAR: sender Ada
-,#+NAME: clients
-| name | city |
-|------+------|
-| Ann  | Oslo |
-#+end_src
-
-A template line reads =Dear {{name}} of {{city}}, from {{sender}}=;
-=\{{x}}= stays literal.  Values come from keywords (=#+TITLE:= ...),
-=#+VAR:=, properties, named tables and lists, =#+RESULTS:= of Babel blocks and
-headlines bound with =:TEMPLATE_FIELD: name= (=name.title=, =name.body=,
-=name.prop=, =name.children=).  ={{#items}}...{{/items}}= repeats a
-paragraph block, an inline run, a table row, a slide, a sheet row;
-={{#if x}}...{{else}}...{{/if}}= and ={{#unless x}}= choose;
-={{img:logo}}= places a picture from an Org file link; a formatted
-subtree (={{summary}}=) lands in Word as formatted content, as plain text
-elsewhere.  Unknown placeholders are listed together before any file is
-written (=#+TEMPLATE_MISSING: leave= or =empty= relaxes that).
-
-#+begin_src elisp
-(require 'office-reader-org-template)
-;; M-x office-reader-org-template-generate   (C-u: choose template and source)
-;; M-x office-reader-org-template-report     which Org source fills each placeholder
-(add-hook 'org-mode-hook #'office-reader-org-template-auto-mode)  ; regenerate on save
-#+end_src
-
-#+begin_src sh
-emacs --batch -l office-reader-org-template report.org -f office-reader-org-template-batch   # [--force] [--dry-run] [--babel]
-tools/org2office-merge -r docs/        # only stale outputs; -n lists placeholders and sources, -b runs Babel
-make -f tools/org2office-merge.mk letters.merged
-#+end_src
-
-What each format fills:
-
-| Format      | Scalars                                  | Formatted Org | Picture | Condition       | Repeat                       |
-|-------------+------------------------------------------+---------------+---------+-----------------+------------------------------|
-| DOCX, ODT   | body, headers, footers, notes, controls, MERGEFIELD | pasted, formatted | yes | paragraphs, inline, rows | paragraphs, inline, rows |
-| PPTX        | frames, tables, notes (run format kept)  | plain text    | yes (frame) | slide, inline | slide, table row, inline |
-| XLSX        | cells (numbers stay numbers)             | plain text    | yes     | row             | row (format copied), sheet per record |
-| HWPX, HWP   | text (replace all)                       | plain text    | no      | no              | no                           |
-
-** Saving, exporting and printing
-
-=M-x office-reader-save-as= lists every document format the engine of the
-current buffer writes (Word: DOCX, DOCM, DOTX, ODT, RTF; Excel: XLSX, XLSM,
-XLTX, CSV, TSV; PowerPoint: PPTX, PPSX, POTX; HWP and HWPX; PDF; EPUB 2 or 3)
-with a one-line description, asks that format's options and the file name
-(the default extension is added).  Formats the engines cannot write in place
-(DOC, XLS, PPT, PDF/A-1b, PDF/UA, PDF/X, EPUB 2 to 3 conversion) are not
-offered; ODP and ODS are exported as copies via =office-reader-export=
-(using =rust/odf-writer=); docs/save-formats.md gives the audit and the reason
-for each.
-
-=M-x office-reader-export= writes copies and leaves the buffer on its own
-file: PDF (page range; slides, notes or handouts; sheets; PDF/A-2b and 3b,
-optimised with a chosen PDF version, encrypted, flattened, some pages),
-PNG, JPEG or TIFF per page or slide with DPI or scale, an animated GIF of a
-deck, text, HTML, Markdown and PDF converted to Word or PowerPoint.
-Option labels and names follow the language environment
-(=office-reader-formats-language=).  Programs call =office-reader-formats-save=
-with a registry id from =office-reader-save-formats=.
-
-In a grid, =M-x office-reader-grid-import-text= is the Text Import Wizard for
-CSV, TSV and other delimited text.  It detects the encoding (BOM, UTF-8,
-UTF-16, CP949 or EUC-KR for Korean, Windows-1252) and the delimiter (tab,
-comma, semicolon, pipe, space) and previews the first rows; keys change the
-encoding (=e=), delimiter (=d=, any string), consecutive delimiters (=c=),
-text qualifier (=Q=), header (=h=), skipped rows (=s=), the format of each
-column (=f=: General, Text, Date with its order, Number with its decimal
-separator, Skip) and the target (=t=: a new workbook, or the current sheet at
-a cell as one undo step); =RET= imports.  Saving as CSV or TSV
-(=office-reader-save-as=) writes the active sheet or every sheet
-(=book-Sheet.csv=) with the delimiter, encoding (UTF-8 with or without BOM,
-UTF-16, CP949, EUC-KR, Latin-1 and more), line ends and quoting you choose;
-formulas are saved as their values.
-
-=M-x office-reader-print= prints any format: the engine makes the PDF (with
-unsaved edits), a page range keeps only those pages, and the PDF goes to the
-printer through =lpr-command=, =lpr-switches= and =printer-name= (copies use
-=-n= for lp and =-#= for lpr).  An EPUB's text goes through =lpr-region=.  A
-prefix argument also asks the PDF options (which sheets, which slide layout).
-=M-x office-reader-print-preview= opens the same PDF.
-
-** Saving and exporting without freezing Emacs
-
-Saving, Save As, exporting, printing and importing run as background jobs
-when you use them from a live Emacs, so you can keep reading and editing.
-
-- =C-x C-s= and =write-file= on Word, Excel, CSV and PowerPoint documents
-  return at once.  The engine takes a snapshot, a worker thread encodes it
-  and writes a temporary file beside the original, then renames it, so a
-  failed or cancelled save keeps the old file.  The buffer is marked saved
-  only when the job succeeds, and stays modified if you edited meanwhile (the
-  file has the text as it was when you pressed save).  A second save of the
-  same file waits for the first.  HWP, PDF and EPUB keep saving as before.
-- =office-reader-save-as=, =office-reader-export=, =office-reader-print=,
-  =office-reader-print-preview=, the text import wizard (=RET=), Org export
-  (=office-reader-org-export-to-file=, the Org export menu), Org template
-  generation (also after a save with =office-reader-org-template-auto-mode=)
-  and the dired commands (convert, page images, print, Org export, template
-  merge) start a job.  Work the engine does inside its session runs in a child
-  =emacs --batch= that reads the document from disk, or from a scratch copy of
-  your unsaved state, and inherits the =office-reader-*=, =org-export-*= and
-  printer settings you customized (=office-reader-jobs-child-variables=).
-- The mode line of the buffer shows the job (spinner, name, percentage).
-  =M-x office-reader-jobs-list= lists the jobs with their progress and elapsed
-  time (=c= cancels, =RET= visits the document); =M-x office-reader-jobs-cancel=
-  cancels the job of the current buffer.  Emacs asks before it is killed, or a
-  buffer is killed, while a job runs.  =office-reader-jobs-notify= chooses
-  the finish message (echo area, desktop notification, failures only).
-- =office-reader-async-save= (default =t=) turns the background saving off.
-  Batch Emacs, calls from Lisp (=office-reader-formats-save=, =office-reader-save=
-  outside =save-buffer=, =office-reader-dired-convert= and the others), the
-  command line tool and the automation API are always synchronous; bind
-  =office-reader-synchronous= to =t= to make =save-buffer= wait too.
-
-docs/specs/2026-12-13-async-jobs-design.md has the measurements and the
-limits.
-
-** Dired, image-dired, previews and images
-
-Everything here goes through the format registry, so a format that registers
-itself (comics, layered images, ...) appears without a change
-([[file:docs/specs/2026-12-13-dired-integration-design.md][design]]).
-
-*Preview API* (=office-reader-preview.el=), usable from any code, no buffer
-needed:
-
 #+begin_src emacs-lisp
-(office-reader-preview-file FILE &optional PAGE WIDTH HEIGHT)
-;; => an image spec, or a text string on a terminal / when it cannot be
-;;    read; cached by file name, mtime, page and size.  PAGE is 0-based.
-(office-reader-preview-buffer FILE &optional PAGE)   ; fills *Office Reader Preview*
-(office-reader-preview-display FILE &optional PAGE ACTION) ; display-buffer, side window by default
-(office-reader-preview-render FILE &optional PAGE MAX-PX) ; => (TYPE . BYTES)
-(office-reader-preview-register FORMAT :render FN :text FN :pages FN) ; per-format hook
+;; Elpaca / use-package
+(use-package office-reader
+  :ensure (:host github :repo "hwiorn/emacs-office-reader"
+           :files ("lisp/*.el" "command-map"))
+  :custom
+  (office-reader-label-language 'ko)
+  (office-reader-async-save t))
 #+end_src
 
-Documents with pages use the backend's page renderer; a spreadsheet previews
-as an SVG of its first rows (one page per sheet), an EPUB as its cover (or a
-title tile).  Integrations load only when the package is present: dired
-(below), dirvish (a =office-reader= preview dispatcher), consult
-(=office-reader-preview-consult-state= as a =:state=, and
-=M-x office-reader-preview-find-file=) and embark (=P= in the file map).
+Download prebuilt stripped modules from GitHub Releases on demand with
+=M-x office-reader-download-module= (or build locally with =make modules= /
+=make module-<fmt>=).  Debug symbols (=.dSYM= / =.debug=) are split into
+separate =-symbols.tar.gz= assets and fetched only when needed via
+=M-x office-reader-download-symbols=.
 
-*Dired*: =(add-hook 'dired-mode-hook #'office-reader-dired-mode)= (or
-=office-reader-dired-auto=).  Keys under =;= or =C-c o= (both unbound in dired,
-dired-x and image-dired; Evil users keep =;= for repeat-find and use =C-c o=):
-=v= preview side window that follows point (=n= / =p= pages), =i= info
-(format, size, pages, title, author), =c= metadata columns, =l= office lock
-files (=~$name=, =.~lock.name#=) shown/hidden, =s= convert marked files (the
-target is asked per format from the save-format registry), =e= export every
-page as an image, =P= print, =m= merge marked PDFs, =x= extract pages,
-=o= / =t= Org export or template merge of marked =.org= files, =T= extract text,
-=/= search text across the marked documents (RET jumps to the page), =a= open
-with their annotation sidecars listed, =O= open (=C-u= external), =?= transient
-menu.  The dired context menu has the same actions.  Annotation sidecars are
-dimmed and the document is marked with =✎=.
+* Documentation
 
-*image-dired*: thumbnails of every registered format (first page; the cover
-of an EPUB or comic; an SVG tile where a module is missing or the file is
-unreadable) are written through the module with the document's mtime, so
-changed documents are thumbnailed again.  The documents are added to
-image-dired's regexp only; Emacs does not treat them as images elsewhere.
-=RET= / =SPC= in the thumbnail buffer show the page image, =o= opens the
-document.
+Detailed guides live in =docs/=:
 
-The display buffer knows the document it shows
-(=office-reader-image-dired--source=), so =C-c C-i c m d i e= (copy, move,
-delete, info, edit), =o= (open) and =dired-jump= act on the original document
-and never on the cached page image; =C-c C-i n p= and the swipes go to the
-next / previous thumbnail in image-dired's order.  Pages of a document, in the
-display buffer: =]= / =[= (or =C-<next>= / =C-<prior>=) next / previous page,
-=<next>= / =<prior>= scroll and turn the page at the edge, =M-<= / =M->= first /
-last page, =g= go to a page; the header and mode line say "page k/n".  =n= =p=
-=SPC= =DEL= stay image-dired's next / previous file, so they are not used for
-pages.  Pages are rendered when shown and cached by file, mtime, page and
-size (=office-reader-image-dired-display-size=).  In the thumbnail buffer,
-under =;= or =C-c o= (free in image-dired): =O= open (=C-u= external), =E=
-open externally, =v= preview, =i= info, =s= convert, =e= export pages, =P=
-print, =T= extract text, =o= Org export, =t= template merge, =?= transient menu,
-on the thumbnail at point or on the marked thumbnails (image-dired's marks are
-dired's; the commands are those of the dired integration, run in the
-thumbnails' dired buffer).  The same actions are in the context menu of
-a document thumbnail (right click: the thumbnail is selected first, as image-dired
-does; long press).  The header line adds the page count, title and author of the
-document at point (cached by mtime).  Gestures: a tap selects (image-dired's
-own binding), a double click or tap opens a document in office-reader (an image
-in the display buffer, as before), a swipe or sideways wheel moves to the next /
-previous thumbnail, a pinch scales the thumbnails (=office-reader-image-dired-thumbs-scale-limits=)
-and lines them up again.  In the display buffer a swipe or a tap in the left or
-right third turns the page (past the last page it goes to the next file), a pinch zooms and a
-double tap toggles the fit.
+- *Format Guide* (paged docs, spreadsheets, decks, photo, vector, EPUB/Kindle/FB2,
+  comics, DjVu): [[file:docs/formats.org][docs/formats.org]]
+- *Integrations & Workflows* (Org export/templates, saving/exporting/printing,
+  async jobs, Dired & =image-dired=, touch/gestures, annotations, Evil):
+  [[file:docs/integrations.org][docs/integrations.org]]
+- *Automation* (Elisp API, =tools/office-reader= CLI, MCP server):
+  [[file:docs/automation.org][docs/automation.org]]
+- *Command Maps* (full keybinding & menu tables per format):
+  [[file:docs/command-map/][docs/command-map/]]
+  ([[file:docs/command-map/hwp.org][hwp]], [[file:docs/command-map/word.org][word]],
+  [[file:docs/command-map/pdf.org][pdf]], [[file:docs/command-map/epub.org][epub]],
+  [[file:docs/command-map/grid.org][grid]], [[file:docs/command-map/deck.org][deck]],
+  [[file:docs/command-map/comic.org][comic]], [[file:docs/command-map/djvu.org][djvu]],
+  [[file:docs/command-map/photo.org][photo]], [[file:docs/command-map/vector.org][vector]],
+  [[file:docs/command-map/audio.org][audio]])
+- *Save & Export Formats*: [[file:docs/save-formats.md][docs/save-formats.md]]
 
-*Images*: =office-reader-image-mode= (=office-reader-image-auto= for every
-image) adds =C-c C-i n p= next / previous image of the folder (dired order),
-=s= slideshow, =f= fit, =r l= rotate, =h v= flip, =+ - 0= zoom, =i= EXIF and
-file info, =c m d= copy / move / delete (dired buffers are refreshed), =e=
-photo editor, =b= dark background.  Rotate and flip rewrite the file through
-=office-reader-photo-process-image= when it is defined.
-
-*Round trips*: =C-x C-j= (=dired-jump=) lands on the file from a document,
-=C-M-<next>= / =C-M-<prior>= open the next / previous document of the folder, and
-dired buffers are reverted after a save or conversion.
-
-** Touch, click and gestures
-
-Every viewer answers taps, clicks, swipes, pinches and long presses
-([[file:docs/specs/2026-12-13-gesture-design.md][design]]).  A command a format
-binds itself (PDF text selection and links, cell drag and the fill handle in
-a spreadsheet, shape drag on a slide, thumbnail reordering, the comic
-magnifier) always wins; the gestures only fill keys nothing else uses, and
-they never act in edit mode (except pinch and long press).  Keyboard and Evil
-are unchanged.
-
-| Gesture                          | Paged (HWP, PDF, Word, DjVu)  | Comic                          | EPUB                       | Spreadsheet                  | Slides                          | Image / Photo / Vector    |
-|----------------------------------+-------------------------------+--------------------------------+----------------------------+------------------------------+---------------------------------+---------------------------|
-| Tap / click, left third          | previous page                 | previous (next in manga)       | previous page (next in RTL)| select cell (as before)      | previous slide                  | previous image (image mode) |
-| Tap / click, right third         | next page                     | next (previous in manga)       | next page (previous in RTL)| select cell                  | next slide (in a show: advance) | next image (image mode)   |
-| Tap / click, middle              | toggle tool strip and mode line | same                         | same                       | select cell                  | same (in a show: advance)       | same (image mode)         |
-| Tap on a link or form field      | follows it                    | -                              | follows the link           | -                            | -                               | -                         |
-| Double tap / double click        | page / width fit              | page / width fit               | reset text size            | edit cell (as before)        | edit shape text (as before)     | page / width fit (vector: reset zoom) |
-| Swipe left / right, two-finger scroll sideways | turn page       | turn (manga reversed)          | turn page                  | pan (wheel), drag selects    | change slide                    | next / previous image (image mode) |
-| Swipe up / down                  | scroll, turn at the edge      | scroll (webtoon: continuous)   | scroll                     | pan                          | change slide                    | scroll                    |
-| Pinch (touchpad, two fingers)    | zoom around the centre        | zoom, leaves the fit           | text size                  | column scale                 | slide zoom                      | zoom                      |
-| Two-finger drag                  | pan                           | pan                            | scroll                     | pan                          | -                               | pan                       |
-| Long press                       | context menu (as mouse-3)     | same                           | same                       | same                         | same                            | -                         |
-| Ctrl + wheel                     | zoom (kept)                   | zoom                           | -                          | -                            | zoom                            | -                         |
-
-Tuning: =office-reader-gesture-zones= (what each third does),
-=office-reader-gesture-zone-width=, =office-reader-gesture-format-settings=
-(per format: =:zones= =:tap= =:swipe= =:pinch= =:double-tap=),
-=office-reader-gesture-swipe-threshold=, =office-reader-gesture-wheel-threshold=,
-=office-reader-gesture-fit-cycle=, =office-reader-gesture-touch-select= (a touch
-drag selects PDF text like the mouse), and =office-reader-gesture-enabled=.
-Smooth pinch zoom uses the image's =:scale= until the pinch stops, then
-renders once.  Pinch needs Emacs 29 (touchpad, NS/GTK/X) or 30 (touch
-screens, Android).
-
-** Highlights and annotations
-
-Two kinds ([[file:docs/specs/2026-12-12-annotations-design.md][design]]):
-
-- *Native*, written into the document and visible in other programs:
-  =M-x office-reader-annotate-native-highlight= / =-native-note= (PDF
-  highlight and sticky note, DOCX/PPTX highlight and comment, XLSX cell
-  fill and note, HWP memo).  Edit mode, undoable, saved with the file.
-- *External*, kept in a sidecar file beside the document
-  (=report.pdf.annotations.org=, or =.tsv= / =.el=), never touching the
-  document: =C-c a h= highlights the selection (=C-u= asks the colour),
-  =C-c a n= adds a note, =C-c a l= lists them (=RET= jumps, =d= deletes),
-  =C-c a ]= / =C-c a [= move between them, =C-c a o= loads a sidecar someone
-  shared, =C-c a x= exports to org, TSV or Lisp.  Sharing the sidecar
-  shares the annotations: every position is a location string such as
-  =page=3;rect=72,100.5,200,14= with the quoted text, so it re-anchors when
-  the document changes.  Org files from org-noter (=:NOTER_PAGE:=) and org
-  files listed in =office-reader-annotation-org-files= are shown too.
-  Sidecars are parsed, never evaluated.
-
-** Touch screens and mouse-only machines
-
-=M-x office-reader-touch-mode= (a global minor mode, never switched on by
-itself) makes every workflow completable with a finger or a mouse and no
-keyboard ([[file:docs/specs/2026-12-13-touch-design.md][design]]).  When Emacs receives its first touch event, or runs on
-Android, the next document or Dired buffer offers it once (=office-reader-touch-suggest=
-nil stops the offer).  While it is on:
-
-- The header line (the tab line in a spreadsheet) gets large controls in
-  front of the tool strip, which is shown even when =office-reader-tool-strip= is
-  nil: menu bar, command palette, previous / next, zoom, fit, rotate, view
-  mode, contents / bookmarks, find, mark, edit / read, undo / redo, save,
-  save as, print, close and the context menu.  A format shows the controls it
-  has command map rows for.  Controls that do not fit a narrow window, and the format's tool strip
-  buttons, sit behind a final "≫" control.
-- A long press (=touchscreen-hold=) selects the word under the finger (or
-  extends the selection to it) and opens the format's context menu, the one
-  mouse-3 opens; in a slide show it opens the show controls, in Dired the
-  file's menu.
-- The page and zoom fields of the mode line open pickers.
-- Prompts show the on-screen keyboard where the system has one and list their
-  completions, which a tap chooses (Save As, the command palette).
-- While a spreadsheet cell is edited the tab line leads with OK, move and
-  Cancel buttons.
-- Parameter forms get larger buttons, - and + next to numbers and radio
-  buttons for choices.
-- =office-reader-gesture-zone-width= grows to =office-reader-touch-zone-width= (0.4).
-
-=office-reader-touch-mouse-covered-p= and the command map tests hold every row
-of every format to a menu, context menu, tool strip, touch control or named
-pointer gesture.
-
-** Evil
-
-With Evil loaded, view mode is motion state (=j= =k= scroll, =J= =K= pages,
-=gg= =G=, =/=); edit mode drives the engine caret with =h= =j= =k= =l=,
-=w= =b=, =0= =$=, ={= =}=, operators =d= =c= =y=, =u= / =C-r=; visual
-block selects table cells and spreadsheet ranges.
-
-* Automation: Lisp API, command line, MCP server
-
-Everything the reader does is also available without a window, for scripts
-and AI assistants ([[file:docs/specs/2026-12-13-automation-design.md][design]]).  Three layers, each on top of the one before:
-the Lisp API (=office-reader-api=), the command line (=tools/office-reader=)
-and an MCP server (=tools/office-reader mcp=).  Documents open /read-only/;
-changes need an explicit edit mode and stay in memory until saved, and files
-are written only where you ask.
-
-** Elisp API
-
-#+begin_src elisp
-(require 'office-reader-api)
-(let ((h (plist-get (office-reader-api-open "report.docx" :edit t) :handle)))
-  (office-reader-api-text h :page 1)                       ; => (:text "..." ...)
-  (office-reader-api-search h "budget")
-  (office-reader-api-execute h "text.insert" '(:text "Draft. "))
-  (office-reader-api-render h :page 1 :output "page1.png")
-  (office-reader-api-save h)
-  (office-reader-api-export h "report.pdf")
-  (office-reader-api-close h))
-#+end_src
-
-=office-reader-api-open= returns a handle plist (its =:handle= is the id the
-other functions take; a document buffer works too).  It runs in
-=emacs --batch= and on documents you have open (=office-reader-api-attach=).
-Functions: =-open -close -handles -attach -edit -info -text -structure
--render -search -commands -execute -undo -redo -history -save -save-as
--export -formats -print-pdf -annotations -annotate -query -queries
--org-export -org-template -document-formats=.  Results are plists with
-vectors for arrays, so =json-serialize= (=:null-object nil :false-object
-:false=) works on them.  Failures signal =office-reader-api-error= with data
-=(CODE MESSAGE . PLIST)=; =office-reader-api-error-plist= turns it into a
-plist.  Codes: =invalid-params no-such-handle unsupported read-only
-password-required file-not-found engine module-missing failed=.
-
-=office-reader-api-commands= lists the engine commands of a format (hundreds
-each) with labels, menu, whether they edit, and parameter schemas parsed from
-the engine catalog; =office-reader-api-execute= runs one with a plist, alist or
-JSON object.  =office-reader-api-query= asks a format-specific question:
-=cells= / =set-cells= / =sheets= for workbooks, =slides= / =sections= for decks,
-=paragraphs= for Word and HWP, =metadata= / =toc= / =chapter-source= for EPUB,
-=form-fields= / =page-text= for PDF (=office-reader-api-queries= lists them).
-
-New formats plug in by registering: =office-reader-api-register-format= says
-what a format's pages are (page, slide, sheet, chapter) and whether it renders;
-=office-reader-api-define-query= adds its queries; a =cl-defmethod= on
-=office-reader-api--text=, =--structure=, =--search= or =--render= (dispatching
-on the format symbol) replaces an operation the backend generics do not
-cover.  Formats whose file is present (comic, photo, vector) call these from
-their own library.
-
-** Command line
-
-#+begin_src sh
-tools/office-reader info report.docx
-tools/office-reader text report.docx --page 2
-tools/office-reader render slides.pptx --page 3 --scale 1.5 --output slide3.png
-tools/office-reader commands budget.xlsx --query "fill color"
-tools/office-reader exec report.docx text.insert --params '{"text":"Draft. "}' --edit --save
-tools/office-reader convert report.docx report.pdf
-tools/office-reader query budget.xlsx cells --args '{"range":"A1:C10"}' --json
-tools/office-reader org-export notes.org docx --output notes.docx
-tools/office-reader --help        # every subcommand; SUBCOMMAND --help for one
-#+end_src
-
-Subcommands: =info text structure render commands exec convert print search
-annotate query queries formats document-formats org-export org-template merge
-mcp=.  =--json= prints JSON; failures print a message on stderr and exit 1
-(usage errors exit 2).  =exec= keeps its change only with =--save= (write the
-document back) or =--output FILE=.  The tool runs =emacs --batch -Q=
-(=OFFICE_READER_EMACS= picks the program, =OFFICE_READER_MODULE_DIR= the engine
-modules).  With =--server [NAME]= the work happens in a running Emacs
-through =emacsclient=, so it acts on the documents you have open there
-(=--buffer NAME= picks an open document buffer instead of a file).
-
-** MCP server
-
-=tools/office-reader mcp= speaks the Model Context Protocol (JSON-RPC 2.0 over
-stdio; protocol versions 2025-06-18, 2025-03-26, 2024-11-05).  Add it to
-Claude Code:
-
-#+begin_src sh
-claude mcp add office-reader -- /path/to/emacs-office-reader/tools/office-reader mcp
-#+end_src
-
-or to Claude Desktop (=claude_desktop_config.json=) and other MCP clients:
-
-#+begin_src json
-{
-  "mcpServers": {
-    "office-reader": {
-      "command": "/path/to/emacs-office-reader/tools/office-reader",
-      "args": ["mcp"],
-      "env": { "OFFICE_READER_EMACS": "emacs" }
-    }
-  }
-}
-#+end_src
-
-Tools: =open_document close_document list_documents set_edit_mode
-document_info get_text get_structure render search list_commands
-execute_command undo redo history save save_as export list_formats
-list_document_formats print_pdf annotations annotate list_queries query
-org_export org_template attach_buffer=.  The command catalogs hold hundreds
-of commands per format, so there is no tool for each: =list_commands= filters
-(by words, menu, edit or view) and returns each command's parameter schema,
-and =execute_command= runs one.  =render= returns the page as an image content
-item (base64 PNG).  Each open document is also a resource,
-=office-reader://document/ID/text= and =.../structure=.  A failing call returns
-a result with =isError= and a structured error code.  With =tools/office-reader
-mcp --server= every call is forwarded to a running Emacs (=emacsclient=), so the
-assistant works on your own session.
-
-* Development
-
-- Spec: [[file:docs/specs/2026-12-11-office-reader-design.md][docs/specs/2026-12-11-office-reader-design.md]]
-- Plan: [[file:docs/plans/2026-12-12-office-reader-implementation.md][docs/plans/2026-12-12-office-reader-implementation.md]]
-- Command map conventions: [[file:command-map/CONVENTIONS.md][command-map/CONVENTIONS.md]]
-- A new format adds =rust/<fmt>-dyn= (picked up by =make modules=, CI and
-  releases automatically), =lisp/office-reader-<fmt>.el= with
-  =office-reader-backend-*= methods specialised on the format symbol, and a
-  call to =office-reader-register-format=.
-
-** Local CI
-
-GitHub Actions CI (=.github/workflows/ci.yml=) runs only when a =v*= tag is
-pushed (or via manual =workflow_dispatch=).  For day-to-day verification, run
-the same pipeline locally with =tools/local-ci.sh= or the =Makefile= targets:
+* Development & Local CI
 
 #+begin_src sh
 make ci                                    # full local CI (build, Rust, ERT, split symbols)
 make ci-fast                               # reuse built modules in lisp/, run command-map + ERT
-make ci-linux                              # Ubuntu emacs-nox Lisp + command-map CI in Docker
+make ci-linux                              # Ubuntu Lisp + command-map CI in Docker
 tools/local-ci.sh --per-module             # isolate one module at a time (mirrors CI matrix)
-tools/local-ci.sh --linux --format hwp     # build and test a single Linux module in Docker
+tools/record-demo.sh                       # capture live GUI Emacs demo to assets/demo.gif
 #+end_src
+
+- Design spec: [[file:docs/specs/2026-12-11-office-reader-design.md][docs/specs/2026-12-11-office-reader-design.md]]
+- As-built record: [[file:docs/plans/2026-12-12-office-reader-as-built.md][docs/plans/2026-12-12-office-reader-as-built.md]]
+- Command map conventions: [[file:command-map/CONVENTIONS.md][command-map/CONVENTIONS.md]]
 
 * License
 
-GPL-3.0-or-later; see [[file:LICENSE][LICENSE]] and [[file:ATTRIBUTION][ATTRIBUTION]] for the engines.
+GPL-3.0-or-later; see [[file:LICENSE][LICENSE]] and [[file:ATTRIBUTION][ATTRIBUTION]] for the embedded engines.

@@ -1,0 +1,300 @@
+#+TITLE: emacs-office-reader — Format Guide
+
+Detailed usage, keybindings, and editing notes for each document format.
+Back to [[file:../README.org][README.org]].
+
+* Paged documents (HWP, DOCX, PDF)
+
+| Mode | Keys                                              | Action                                                   |
+|------+---------------------------------------------------+----------------------------------------------------------|
+| view | =n= =p= =SPC= =DEL= =<= =>= =G=                   | pages                                                    |
+| view | =j= =k= =h= =l=                                   | scroll                                                   |
+| view | === =-= =0= =W= =H= =r= =R=                       | zoom, fit, rotate                                        |
+| view | =t= =d= =P=                                       | text view, dark pages, presentation                      |
+| view | =o= =T= =s= =M-n= =M-p= =i= =g= =q=               | outline, thumbnails, search, info, reload, quit          |
+| edit | typing, =RET=, =DEL=, =C-d=                       | insert on the page (Korean IME preedit drawn in place)   |
+| edit | =C-f= =C-b= =C-n= =C-p= =C-a= =C-e=, arrows, =S-=arrows | caret and selection on the engine layout (columns, tables) |
+| edit | =<tab>= / =S-<tab>=                               | next / previous table cell                               |
+| edit | mouse click / drag / double / triple click        | caret, selection, word, paragraph                        |
+| both | right click, =S-<f10>=, =<menu>=                  | context menu for the object under the mouse              |
+| both | =C-x C-q=                                         | switch between reading and editing                       |
+
+The view keys are the same in all three formats (a test checks them
+against the keymaps).  Differences: in DOCX and PDF =SPC= / =DEL= scroll
+the page before turning it; in PDF =T= opens the page organizer and =d=
+inverts the page colours.  Every command of every format, with its menu
+path, keys per layer and right-click targets, is listed in
+[[file:docs/command-map/][docs/command-map/]] (one Org file per format).
+
+PDF has no caret: the mouse selects glyphs, a drag draws comments and
+fields, a click on a form field fills it.  Editing a line of existing text
+in any script (Korean, Japanese, Chinese, Arabic, Hebrew, Thai, Devanagari,
+Cyrillic, ...) writes characters the line's font lacks with an installed
+font that has them all, picked per script and style (Noto first, then the
+fonts macOS ships), or chosen with =M-x office-reader-pdf-script-font=;
+only the glyphs used are embedded.
+
+** Properties pane (HWP, DOCX, PDF)
+
+=C-c C-e= (View > Show > Properties Pane) opens a right side window for the
+object at the caret or selection and follows it when the selection moves.
+Press =RET= or =e= on a row to change it; the change goes through an engine
+command, so it is one undo step.
+
+- HWP: Character (font per language, size, bold, italic, underline,
+  strikethrough, colour, shading, width ratio, letter spacing), Paragraph
+  (alignment, indents, line spacing, spacing before and after,
+  numbering/bullet, keep and page-break flags), Cell and Table (size,
+  margins, vertical alignment, background, borders), Object (size, rotation,
+  wrap, position, description), Page (paper, orientation, margins, columns)
+  and Document (summary information, read-only: the engine has no writer).
+  Character fields apply to the selected text.
+- PDF: the object under the last click (annotation, added text or image,
+  form field or link), then Page (size, rotation, label) and Document
+  (title, author, subject, keywords, creator, producer, language).
+- The mode line shows the language of the text at the caret (HWP: the
+  script's language; PDF: the document /Lang; EPUB: =xml:lang= of the
+  element, else =dc:language=; Word: the character language); click it to
+  change it.
+
+* Spreadsheets
+
+A grid with column letters, row numbers, sheet tabs (tab line), a formula
+bar and Sum/Average/Count in the mode line.  Typing replaces the active
+cell, =F2= edits it, =RET= / =TAB= commit and move, =ESC= cancels, =M-RET=
+breaks the line, =F4= cycles reference styles.  The mouse selects cells,
+rows and columns, resizes columns by the header border and drags the fill
+handle.  Charts are drawn as SVG.
+
+* Presentations
+
+The current slide fills the window; =C-c C-l= (Evil =z d=) switches to the
+deck layout
+(thumbnails, slide, notes; =office-reader-deck-initial-view= picks the
+first view).  In edit mode the mouse selects, moves and resizes shapes and
+places the caret; =Tab= cycles shapes, arrows nudge them; thumbnails
+reorder by dragging or =M-up= / =M-down=.  =F5= / =S-F5= start the slide
+show with PowerPoint keys (=SPC=, =N=, =P=, number + =RET=, =B=, =W=,
+=Esc=).
+
+* Images and layered documents
+
+=office-reader-photo-mode= opens PSD, PSB, PCRAFT, ORA, XCF, KRA, PDN and
+layered TIFF files (XCF, KRA and PDN read-only).  Plain PNG, JPEG, WebP, GIF,
+BMP and flat TIFF files keep opening in Emacs's =image-mode=; =M-x
+office-reader-photo-open= opens one in photo mode (also from an =image-mode=
+buffer, which it replaces), and =office-reader-photo-takeover-extensions=
+(for example =("png" "jpg")=) makes those extensions always open there.
+
+The window shows the part of the picture in view, rendered by the engine at
+the zoom you chose, so zooming and panning work on gigapixel files.
+=+= / =-= / =1= zoom (=C-wheel= about the pointer), =0= fits the window, =W= the
+width, =h= =j= =k= =l= and the wheel pan, =r= / =R= rotate the view by quarter
+turns and =C-c C-b= shows the picture on a dark desk.  =C-c C-l= opens the layers pane (thumbnails,
+visibility, opacity, blend mode, reorder, rename, add, delete, select), =C-c
+C-e= the properties pane, and the histogram pane appears with =M-x
+office-reader-photo-show-layout=.
+
+In edit mode (=C-x C-q=) the tool keys (=m= marquee, =e= ellipse, =l= lasso,
+=w= wand, =c= crop, =b= brush, =E= eraser, =g= bucket, =i= eyedropper, =v=
+move, =z= zoom, =h= pan) pick what the mouse does: selections, a crop box that
+=RET= applies, the brush and eraser send the stroke as a point list, the bucket
+fills, the eyedropper sets the colour, and move shifts the active layer.
+Image adjustments (Levels, Curves, Brightness/Contrast, Hue/Saturation and
+the rest) and the 124 filters open the engine's own parameter form with live
+preview; every other engine command (1056 in all) is available through =M-x
+office-reader-photo-run-command= (=C-c C-a=).  Undo and redo go to the engine's history.
+Saving writes the opened format; =office-reader-save-as= and
+=office-reader-export= write PSD, PSB, PCRAFT, ORA, TIFF (layered or flat),
+PNG, JPEG, WebP, GIF, BMP, TGA, ICO, QOI, PNM, EXR, HDR and PDF
+(docs/save-formats.md).
+
+Programs can correct a picture without a buffer:
+=(office-reader-photo-process-image BYTES EXT OPS)= applies =rotate=,
+=crop=, =levels=, =curves=, =brightness-contrast=, =sharpen= and =auto-levels=
+through the engine and returns the bytes in the same format; see
+lisp/office-reader-photo-process.el.  The keys are Photoshop's on the
+=:mac=, =:cua= and =:office= layers (=s-l= Levels, =s-m= Curves, =s-u= Hue/Saturation,
+=s-d= Deselect); the module is large (about 70 MB) because it links the whole
+engine.
+
+* Vector drawings
+
+=.vectorcraft=, =.ai=, =.eps=, =.cdr=, =.cmx=, =.dxf=, =.emf= and =.wmf= open in
+=office-reader-vector-mode= (engine: [[https://github.com/storytold/vectorcraft][vectorcraft]]).  The artboard is rendered at the window's size;
+=+= / =-= / =0= / =1= (=ui.zoom-*=, =s-+= / =s--= / =s-0= / =s-1= on macOS) zoom, arrows and the wheel pan,
+the mouse drags the view while the buffer is read-only.  =C-x C-q= edits: the mouse then drives the engine's
+tools (selection, direct selection, pen, shapes, brush, transform ...; 112 in all, =M-x office-reader-vector-tool=
+lists them, 48 have a command and a menu entry, and Illustrator's single-letter keys such as =V=, =A=, =P=, =M=, =L=,
+=H=, =Z= choose the common ones).
+=M-x office-reader-vector-layers= and =office-reader-vector-properties= show the layer tree and the selected
+object in a side window.  Undo, redo, Save, Save As (VectorCraft, SVG, SVGZ, AI, EPS, DXF) and Export (PDF, PNG,
+JPEG, WebP, EMF, WMF) go through the engine; Print makes a PDF.  Illustrator's default shortcuts are on the macOS
+(=s-=) and CUA (=C-=) layers, see [[file:docs/command-map/vector.org][docs/command-map/vector.org]].
+
+SVG keeps Emacs's own image mode.  =M-x office-reader-vector-open-svg= edits one SVG file here;
+=(setopt office-reader-vector-svg-in-vector-mode t)= makes every =.svg= open in this mode.
+
+Limits: DWG is refused (the engine converts it in a helper process of its own binary, which Emacs is not);
+CDR, CMX, EMF and WMF are read-only formats (Save As offers others); the type tool does not receive keyboard
+input, so text objects are edited through engine commands only; 1,041 of the engine's 1,143 commands have no
+menu, key or palette row yet (=docs/command-map/vector.org= lists each with its reason).  The module is about
+118 MiB stripped because the engine carries a JavaScript interpreter, 3D, CAD, tracing and PDF/EPS/AI writers;
+it builds only with Rust 1.100 (pinned in =rust/vector-dyn/rust-toolchain.toml=).
+
+* EPUB
+
+Reflowable books render with shr, paginated or continuous; fixed-layout
+books show page images.  TOC, footnote popups, the last position (EPUB CFI)
+and bookmarks are kept; =office-reader-epub-read-aloud= reads with =say=
+(macOS) or =spd-say=.  Editing opens the chapter XHTML in nXML with a live
+preview; text typed in the preview is written to the source.  Saving
+rewrites only changed archive entries.
+
+=C-c C-e= opens the properties pane: Document (Dublin Core metadata and the
+cover image), Chapter (title, file, spine linear flag and properties) and
+Element (tag, id, class, style and language of the XHTML element at point in
+the preview or in the chapter source; a change edits the start tag in the
+source).  All changes undo with =office-reader-epub-undo=.
+
+The reader has Foliate's feature set and shortcuts.  Navigation: =n= / =p= /
+=SPC= / =S-SPC= / =<next>= / =<prior>= turn pages, =h= / =l= go left and right,
+=j= / =k= scroll, =M-<left>= / =M-<right>= walk the location history, =M-g l=
+goes to a location number and =M-g %= to a percentage.  Panels in a side window:
+=<f9>= toggles the sidebar, =C-t= the contents, =C-M-a= the annotations (RET
+jumps, =d= deletes, =e= edits the note), =C-M-d= the bookmarks (=C-d= toggles
+one for the page); =/= or =C-f= searches the whole book into a results list with
+the words around each match, =<f3>= / =M-s n= and =S-<f3>= / =M-s p= step
+through the matches.  The selection offers copy (=C-c C-w w=), copy with citation
+(=C-c C-w c=: quote, author, title, chapter, location), highlight, underline
+(=u=), squiggly (=s=), strikethrough (=x=) in the colours of
+=office-reader-annotation-colors=, notes, dictionary, search, print and read
+aloud from here; =C-c C-w e= exports the annotations to Markdown or Org.  View:
+=c= switches paginated and scrolled, =office-reader-epub-columns= sets 1, 2 or
+auto columns, =office-reader-epub-max-width= the text width,
+=office-reader-epub-toggle-justify= and =office-reader-epub-toggle-hyphenation=
+justify and hyphenate (soft hyphens), =+= / =-= / =0= the size,
+=office-reader-epub-theme-colors= custom colours, =<f11>= full screen, =<f5>=
+reloads, =C-l= shows the location (chapter, page, location, share read, time
+left at =office-reader-epub-reading-speed=) and =M-,= opens the settings menu.
+=C-c C-o= or a double click opens a picture in a viewer with zoom.  Every
+setting is kept per book.  Page-turn animation does not apply to text drawn in
+an Emacs buffer.
+
+Kobo KEPUB books (=.kepub.epub=, or a bare =.kepub=) open like any EPUB.
+The =koboSpan= sentence wrappers stay in the file, including on save, so a
+Kobo device keeps its reading position and highlights; reading, search,
+text export, footnotes and annotations ignore them.
+
+DRM-protected books are refused, never decrypted: a book with Adobe ADEPT or
+Kobo =rights.xml=, Apple FairPlay =sinf.xml=, a Readium LCP =license.lcpl=,
+or resources encrypted by anything but font obfuscation fails to open with
+"DRM-protected (scheme); office-reader does not remove DRM".  Only DRM-free
+books can be read.
+
+** Kindle and FictionBook books
+
+=.mobi=, =.prc=, =.azw=, =.azw3= (=.kf8=), =.fb2= and =.fb2.zip= open in the EPUB
+mode: the file is converted to an EPUB in memory (Kindle books by the pure-Rust
+[[https://crates.io/crates/boko][boko]] crate, GPL-3.0-or-later, pinned at 0.6.0; FictionBook by an own converter),
+so reading, search, the table of contents, footnote popups, the saved position, bookmarks
+and annotations work as for any EPUB.  The converted book is *read-only*: editing, saving in
+place and saving under another extension are refused with a hint; =C-x C-w= (Save As) to a
+name ending in =.epub= writes an EPUB 3 package and the buffer continues as that editable
+book.  Dired's convert action offers the same.
+
+What the conversion fixes: the numbered table of contents of a Mobipocket book, a flat list in
+which the numerals of every part sit side by side (243 top-level entries for one book), becomes
+a tree under the part titles; contents entries and links to anchors the KF8 conversion lost
+point at their chapter; Mobipocket's HTML is repaired into XHTML.  FictionBook sections become
+chapters (titled sub-sections are nested contents entries), the notes body becomes
+popup footnotes, =binary= elements become images and the cover, and poems, epigraphs,
+citations, tables, styles, sub/superscripts and links are kept.
+
+Kindle books that cannot be read are refused by name and never decrypted: a Mobipocket book
+with an encryption field (=DRM-protected (Mobipocket encryption); office-reader does not
+remove DRM=), a DRMION wrapper or a Topaz (=.tpz=, =.azw1=) book, which is always protected; KFX
+(=.kfx=, =.kpf=, =.azw8=, or KFX in a =.azw=) says =KFX is not supported; convert it to EPUB or
+AZW3 first=.  A =.azw= file is recognised by its header, whatever it holds.
+
+=.azw4= (Kindle Print Replica) is a PDF inside the Kindle container: it opens in the PDF
+mode (read-only), and Save As PDF writes the PDF out.  An encrypted one is refused.
+
+* Comic books
+
+CBZ (zip), CBT (tar), CB7 (7-Zip), CBR (RAR 2 to 5) and CBA (ACE) open in
+=office-reader-comic-mode=, whatever the case of the extension.  Pages are
+sorted naturally (=page2= before =page10=); hidden and =__MACOSX= entries are
+ignored; JPEG, PNG, WebP, GIF, BMP and JPEG XL pages decode.  The last page
+read, the layout, the fit and the image adjustment come back when the comic
+is reopened (turn on =office-reader-saveplace-mode=).
+
+| Keys                                   | Action                                                                          |
+|----------------------------------------+---------------------------------------------------------------------------------|
+| =n= =p= =SPC= =DEL= =<= =>= =G=        | next, previous, scroll then turn, first, last page, go to page                  |
+| =<left>= =<right>=                     | turn towards the left or right edge (reversed in a manga)                       |
+| =<up>= =<down>=, wheel                 | scroll; a second wheel tick at the page edge turns the page                     |
+| =C-<left>= =C-<right>=                 | previous, next comic in the folder (natural order); =o= picks one               |
+| at the first or last page              | "Cover!" or "Last page!", the same key again opens the neighbouring comic        |
+| =d=                                    | double page; a page flagged DoublePage, or wider than tall, stands alone        |
+| =j=                                    | manga (right to left); starts on when ComicInfo says =YesAndRightToLeft=        |
+| =C-S-<left>= =C-S-<right>=             | move the double-page pairing by one page                                        |
+| =v=                                    | continuous vertical scroll (webtoon)                                            |
+| =a=, =w=, =H=                          | cycle the fit (width, height, page, original), fit width, fit page              |
+| =+= =-= =0=, =C-wheel=                 | zoom (10 % a wheel step), original size                                         |
+| =l= =r=                                | rotate left, right                                                              |
+| =I=, =e=, =E=                          | dark pages, brightness / contrast / gamma form, reset them                      |
+| =z=, =]= =[=, =*= =_=, =/=             | magnifier (follows the mouse), lens size, magnification, reset                  |
+| =C-SPC=, =b=                           | auto-scroll forward, backward (again to stop)                                   |
+| =s=                                    | thumbnails; click or =RET= shows a page, in edit mode drag or =M-<up>= / =M-<down>= reorder |
+| =C-m=, =M=, =C-x r b=                  | bookmark this page, list this comic's bookmarks, any Emacs bookmark             |
+| =i=                                    | ComicInfo and archive description                                               |
+| =f=, =h=, =C=, =q=                     | full screen, tool strip, options, quit                                          |
+| edit: =M-<up>= =M-<down>=              | move the page                                                                   |
+| edit: =C-c C-d= =C-c C-i= =C-c C-r= =C-c C-f= | delete, insert images, replace image, set as cover                       |
+| edit: =C-c C-e=, =C-c C-j=, =C-c C-w=  | ComicInfo form, manga flag, double-page flag of the page                        |
+| edit: =C-c C-t r= =l= =d= =c=          | rotate the page's pixels clockwise, counter-clockwise, 180 degrees; crop         |
+| edit: =C-/= =C-?= =C-c C-/=            | undo, redo, undo history                                                        |
+
+Evil motion state: =j= =k= =h= =l= scroll, =J= =K= page, =gg= =G= first and last,
+=g p= go to page, =] c= =[ c= neighbouring comics, =z d= double page, =z m= manga,
+=z v= webtoon, =z a= fit, =z z= magnifier, =z s= thumbnails, =m= and ='=
+bookmarks.  The key table of every command is in docs/command-map/comic.org.
+
+Editing is on the page: =C-x C-q=, then the edit keys above.  Every edit is
+one undo step.  CBZ, CBT and CB7 save in place with =C-x C-s= (the archive is
+written beside the original and renamed over it, so a failed write keeps the original).
+CBR and CBA cannot be written, so =C-x C-s= says so and =C-x C-w= (Save As)
+offers CBZ, CB7 and CBT; the edits made so far go into the copy.  Export
+writes the original page images, numbered, for a page range.
+
+* DjVu
+
+=.djvu= and =.djv= files open in =office-reader-djvu-mode=, a view-only page
+viewer (nothing edits or saves DjVu; =C-x C-q= says so).  Pages are rendered by
+djvu-rs (JB2 text masks, IW44 backgrounds) with Lanczos resampling and cached
+per zoom.  The fit (width by default) follows every page; the last page read
+returns with =office-reader-saveplace-mode=.
+
+| Keys                                   | Action                                                                          |
+|----------------------------------------+---------------------------------------------------------------------------------|
+| =n= =p= =SPC= =DEL= =<= =>= =G=        | next, previous, scroll then turn, first, last page, go to page                  |
+| =a=, =w=, =H=                          | cycle the fit (width, height, page, original), fit width, fit page              |
+| =+= =-= =0=, =C-wheel=                 | zoom, original size                                                             |
+| =l= =r=, =I=                           | rotate left, right; dark pages                                                  |
+| =s=, =o=                               | thumbnails (click or =RET= shows a page), outline                               |
+| =C-s= =C-r=, =M-n= =M-p=, =S=          | find in the text layer (all matches highlighted), next, previous, list matches  |
+| mouse drag, =M-w=                      | select words on the page, copy them (without a selection: the page text)        |
+| =t=, =C-c C-w=                         | image/text view, copy the page text                                             |
+| =C-m=, =M=, =C-x r b=                  | bookmark this page, list this document's bookmarks, any Emacs bookmark          |
+| =i=, =f=, =h=, =C=, =q=                | document info, full screen, tool strip, options, quit                           |
+
+Search, text view and copy need an OCR text layer; a scan without one still
+pages, zooms and exports.  The outline comes from the file's NAVM bookmarks
+(a link to =#N= or to a page's name; other targets are left out).  Export
+(=M-x office-reader-export=, File menu) writes the pages as =BASE-N.png= at a chosen DPI
+(150 by default; a DjVu scan is usually 300 to 600 dpi) for a page range, or the
+text layer as a text file.  The key table of every command is in
+docs/command-map/djvu.org.  Tested with a 28-page 500 dpi scan with OCR text
+and a three-page colour document (test/fixtures/djvu).
+

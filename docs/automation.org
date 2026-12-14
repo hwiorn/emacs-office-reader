@@ -1,0 +1,117 @@
+#+TITLE: emacs-office-reader — Automation (Elisp API, CLI, MCP)
+
+Back to [[file:../README.org][README.org]].
+
+
+Everything the reader does is also available without a window, for scripts
+and AI assistants ([[file:docs/specs/2026-12-13-automation-design.md][design]]).  Three layers, each on top of the one before:
+the Lisp API (=office-reader-api=), the command line (=tools/office-reader=)
+and an MCP server (=tools/office-reader mcp=).  Documents open /read-only/;
+changes need an explicit edit mode and stay in memory until saved, and files
+are written only where you ask.
+
+** Elisp API
+
+#+begin_src elisp
+(require 'office-reader-api)
+(let ((h (plist-get (office-reader-api-open "report.docx" :edit t) :handle)))
+  (office-reader-api-text h :page 1)                       ; => (:text "..." ...)
+  (office-reader-api-search h "budget")
+  (office-reader-api-execute h "text.insert" '(:text "Draft. "))
+  (office-reader-api-render h :page 1 :output "page1.png")
+  (office-reader-api-save h)
+  (office-reader-api-export h "report.pdf")
+  (office-reader-api-close h))
+#+end_src
+
+=office-reader-api-open= returns a handle plist (its =:handle= is the id the
+other functions take; a document buffer works too).  It runs in
+=emacs --batch= and on documents you have open (=office-reader-api-attach=).
+Functions: =-open -close -handles -attach -edit -info -text -structure
+-render -search -commands -execute -undo -redo -history -save -save-as
+-export -formats -print-pdf -annotations -annotate -query -queries
+-org-export -org-template -document-formats=.  Results are plists with
+vectors for arrays, so =json-serialize= (=:null-object nil :false-object
+:false=) works on them.  Failures signal =office-reader-api-error= with data
+=(CODE MESSAGE . PLIST)=; =office-reader-api-error-plist= turns it into a
+plist.  Codes: =invalid-params no-such-handle unsupported read-only
+password-required file-not-found engine module-missing failed=.
+
+=office-reader-api-commands= lists the engine commands of a format (hundreds
+each) with labels, menu, whether they edit, and parameter schemas parsed from
+the engine catalog; =office-reader-api-execute= runs one with a plist, alist or
+JSON object.  =office-reader-api-query= asks a format-specific question:
+=cells= / =set-cells= / =sheets= for workbooks, =slides= / =sections= for decks,
+=paragraphs= for Word and HWP, =metadata= / =toc= / =chapter-source= for EPUB,
+=form-fields= / =page-text= for PDF (=office-reader-api-queries= lists them).
+
+New formats plug in by registering: =office-reader-api-register-format= says
+what a format's pages are (page, slide, sheet, chapter) and whether it renders;
+=office-reader-api-define-query= adds its queries; a =cl-defmethod= on
+=office-reader-api--text=, =--structure=, =--search= or =--render= (dispatching
+on the format symbol) replaces an operation the backend generics do not
+cover.  Formats whose file is present (comic, photo, vector) call these from
+their own library.
+
+** Command line
+
+#+begin_src sh
+tools/office-reader info report.docx
+tools/office-reader text report.docx --page 2
+tools/office-reader render slides.pptx --page 3 --scale 1.5 --output slide3.png
+tools/office-reader commands budget.xlsx --query "fill color"
+tools/office-reader exec report.docx text.insert --params '{"text":"Draft. "}' --edit --save
+tools/office-reader convert report.docx report.pdf
+tools/office-reader query budget.xlsx cells --args '{"range":"A1:C10"}' --json
+tools/office-reader org-export notes.org docx --output notes.docx
+tools/office-reader --help        # every subcommand; SUBCOMMAND --help for one
+#+end_src
+
+Subcommands: =info text structure render commands exec convert print search
+annotate query queries formats document-formats org-export org-template merge
+mcp=.  =--json= prints JSON; failures print a message on stderr and exit 1
+(usage errors exit 2).  =exec= keeps its change only with =--save= (write the
+document back) or =--output FILE=.  The tool runs =emacs --batch -Q=
+(=OFFICE_READER_EMACS= picks the program, =OFFICE_READER_MODULE_DIR= the engine
+modules).  With =--server [NAME]= the work happens in a running Emacs
+through =emacsclient=, so it acts on the documents you have open there
+(=--buffer NAME= picks an open document buffer instead of a file).
+
+** MCP server
+
+=tools/office-reader mcp= speaks the Model Context Protocol (JSON-RPC 2.0 over
+stdio; protocol versions 2025-06-18, 2025-03-26, 2024-11-05).  Add it to
+Claude Code:
+
+#+begin_src sh
+claude mcp add office-reader -- /path/to/emacs-office-reader/tools/office-reader mcp
+#+end_src
+
+or to Claude Desktop (=claude_desktop_config.json=) and other MCP clients:
+
+#+begin_src json
+{
+  "mcpServers": {
+    "office-reader": {
+      "command": "/path/to/emacs-office-reader/tools/office-reader",
+      "args": ["mcp"],
+      "env": { "OFFICE_READER_EMACS": "emacs" }
+    }
+  }
+}
+#+end_src
+
+Tools: =open_document close_document list_documents set_edit_mode
+document_info get_text get_structure render search list_commands
+execute_command undo redo history save save_as export list_formats
+list_document_formats print_pdf annotations annotate list_queries query
+org_export org_template attach_buffer=.  The command catalogs hold hundreds
+of commands per format, so there is no tool for each: =list_commands= filters
+(by words, menu, edit or view) and returns each command's parameter schema,
+and =execute_command= runs one.  =render= returns the page as an image content
+item (base64 PNG).  Each open document is also a resource,
+=office-reader://document/ID/text= and =.../structure=.  A failing call returns
+a result with =isError= and a structured error code.  With =tools/office-reader
+mcp --server= every call is forwarded to a running Emacs (=emacsclient=), so the
+assistant works on your own session.
+
