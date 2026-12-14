@@ -34,6 +34,7 @@
 (require 'outline)
 (require 'bookmark)
 (require 'office-reader-reading)
+(require 'office-reader-koreader)
 (require 'autorevert)
 (require 'office-reader)
 (require 'office-reader-jobs)
@@ -1341,6 +1342,8 @@ every file it opens."
     (when map
       (unless (commandp (lookup-key map [remap write-file]))
         (define-key map [remap write-file] #'office-reader-write-file))
+      (unless (commandp (lookup-key map (kbd "C-S-<down-mouse-1>")))
+        (define-key map (kbd "C-S-<down-mouse-1>") #'office-reader-region-select))
       (office-reader-gesture-install-map map (not buffer-read-only))
       (use-local-map map))))
 
@@ -1899,11 +1902,16 @@ replacing an existing file."
   (office-reader--require-editing)
   (setq office-reader--mark-active nil)
   (office-reader--hit event nil)
-  (track-mouse
-    (let (ev)
-      (while (progn (setq ev (read-event))
-                    (mouse-movement-p ev))
-        (office-reader--hit ev t)))))
+  (let ((dragged nil)
+        (last-ev event))
+    (track-mouse
+      (let (ev)
+        (while (progn (setq ev (read-event))
+                      (mouse-movement-p ev))
+          (setq dragged t last-ev ev)
+          (office-reader--hit ev t))))
+    (when (and dragged (bound-and-true-p office-reader-selection-popup))
+      (office-reader-selection-action-menu nil last-ev))))
 
 (defun office-reader-mouse-extend-selection (event)
   "Extend the selection to where EVENT clicked."
