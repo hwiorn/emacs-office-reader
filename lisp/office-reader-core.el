@@ -1704,7 +1704,10 @@ here."
          (when (buffer-live-p buffer)
            (with-current-buffer buffer
              (when (and (eq office-reader--doc doc)
-                        (or (null gen) (eql office-reader--save-gen gen)))
+                        (or (null gen) (eql office-reader--save-gen gen))
+                        (or visit-file
+                            (and buffer-file-name
+                                 (equal (file-truename buffer-file-name) file))))
                (funcall (cdr started))
                (when visit-file
                  (let ((change-major-mode-with-file-name nil))

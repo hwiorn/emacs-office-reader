@@ -447,8 +447,12 @@ A job that cannot be cancelled reports so."
   "Job currently executing its `start-fn' on the main thread, if any.")
 
 (defun office-reader-jobs-drain-key (key &optional timeout)
-  "Wait for every queued or running job sharing KEY (other than current) to finish."
-  (when key
+  "Wait for every queued or running job sharing KEY to finish.
+When the current job already owns KEY, return immediately instead of waiting
+for jobs queued behind it."
+  (when (and key
+             (not (and office-reader-jobs--current
+                       (equal (office-reader-job-key office-reader-jobs--current) key))))
     (let ((limit (+ (float-time) (or timeout 60)))
           job)
       (while (setq job (cl-find-if
