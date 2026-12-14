@@ -220,12 +220,18 @@
 
 (cl-defmethod office-reader-backend-save-format ((_ (eql comic)) _file) nil)
 
-(cl-defmethod office-reader-backend-save ((_ (eql comic)) doc _file _save-format)
-  (unless (office-reader-comic--info-get :writable)
-    (user-error "%s archives cannot be written in place; Save As (C-x C-w) a .cbz, .cb7 or .cbt copy"
-                (upcase (or (office-reader-comic--info-get :kind) "this"))))
-  (office-reader-comic-dyn-save doc)
-  (office-reader-comic--refresh-info))
+(cl-defmethod office-reader-backend-save ((_ (eql comic)) doc file _save-format)
+  (let* ((dest (file-truename (expand-file-name file)))
+         (orig (and (or office-reader--save-source-file buffer-file-name)
+                    (file-truename (or office-reader--save-source-file buffer-file-name))))
+         (same-file (and orig (equal dest orig))))
+    (if (not same-file)
+        (office-reader-comic-dyn-save-as doc (expand-file-name file))
+      (unless (office-reader-comic--info-get :writable)
+        (user-error "%s archives cannot be written in place; Save As (C-x C-w) a .cbz, .cb7 or .cbt copy"
+                    (upcase (or (office-reader-comic--info-get :kind) "this"))))
+      (office-reader-comic-dyn-save doc))
+    (office-reader-comic--refresh-info)))
 
 (defun office-reader-comic--undo-labels ()
   "Labels of the edits that can be undone, newest first."

@@ -839,5 +839,23 @@ BODY runs with `ext' bound to it."
     (with-temp-file (expand-file-name "empty.cbz" dir) (insert "not an archive"))
     (should-error (office-reader-comic-dyn-open (expand-file-name "empty.cbz" dir) nil))))
 
+(ert-deftest orc-write-file-saves-to-new-path-without-clobbering-original ()
+  (orc--with "cbz"
+    (let* ((orig file)
+           (orig-count (office-reader-comic-page-count))
+           (target (expand-file-name "saved-as.cbz" (file-name-directory orig))))
+      (read-only-mode -1)
+      (cl-letf (((symbol-function 'y-or-n-p) (lambda (&rest _) t))
+                ((symbol-function 'yes-or-no-p) (lambda (&rest _) t)))
+        (office-reader-comic-delete-page))
+      (should (= (1- orig-count) (office-reader-comic-page-count)))
+      (office-reader-write-file target)
+      (should (equal (file-truename target) (file-truename buffer-file-name)))
+      (should (file-exists-p target))
+      (let ((orig-doc (office-reader-comic-dyn-open orig nil))
+            (new-doc (office-reader-comic-dyn-open target nil)))
+        (should (= orig-count (length (orc--names orig-doc))))
+        (should (= (1- orig-count) (length (orc--names new-doc))))))))
+
 (provide 'office-reader-comic-test)
 ;;; office-reader-comic-test.el ends here

@@ -679,5 +679,16 @@
     (should-error (office-reader-photo-process-image "not an image" "png" nil) :type 'user-error)
     (should-error (office-reader-photo-process-image (string-to-multibyte "é") "png" nil) :type 'user-error)))
 
+(ert-deftest orph-write-file-saves-read-only-source-to-new-path ()
+  (let* ((orig (orph-test--copy "sample.psd"))
+         (target (expand-file-name "saved-as.psd" (file-name-directory orig))))
+    (orph-test--visiting orig
+      (cl-letf (((symbol-function 'office-reader-photo-dyn-source-read-only-p)
+                 (lambda (_doc) t)))
+        (should-error (office-reader-save) :type 'user-error)
+        (office-reader-write-file target)
+        (should (equal (file-truename target) (file-truename buffer-file-name)))
+        (should (file-exists-p target))))))
+
 (provide 'office-reader-photo-test)
 ;;; office-reader-photo-test.el ends here

@@ -239,10 +239,12 @@ Unlike `office-reader-execute' this does not refresh the buffer."
 (cl-defmethod office-reader-backend-modified-p ((_ (eql photo)) doc)
   (office-reader-photo-dyn-modified-p doc))
 (cl-defmethod office-reader-backend-save ((_ (eql photo)) doc file save-format)
-  (when (and (office-reader-photo-dyn-source-read-only-p doc)
-             (equal (file-truename file) (file-truename (or buffer-file-name ""))))
-    (user-error "office-reader: %s is read-only in this format; save with C-x C-w as .psd or .pcraft"
-                (file-name-nondirectory file)))
+  (let ((source (or office-reader--save-source-file buffer-file-name "")))
+    (when (and (office-reader-photo-dyn-source-read-only-p doc)
+               (not (string-empty-p source))
+               (equal (file-truename file) (file-truename source)))
+      (user-error "office-reader: %s is read-only in this format; save with C-x C-w as .psd or .pcraft"
+                  (file-name-nondirectory file))))
   (let ((warnings (office-reader-photo--json
                    (office-reader-photo-dyn-save doc (expand-file-name file) save-format "{}" nil))))
     (when warnings

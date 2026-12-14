@@ -1724,6 +1724,7 @@ here."
           (if visit-file
               (let ((change-major-mode-with-file-name nil)
                     (previous buffer-file-name)
+                    (office-reader--save-source-file buffer-file-name)
                     (saved nil))
                 (set-visited-file-name visit-file t t)
                 (unwind-protect
@@ -1780,6 +1781,9 @@ In an interactive session the write is a background job (see
       (unless saved
         (set-buffer-modified-p was-modified)))))
 
+(defvar office-reader--save-source-file nil
+  "Original visited file path during `office-reader-write-file' (Save As).")
+
 (defun office-reader-write-file (file)
   "Save the document to FILE and visit it."
   (interactive (list (read-file-name "Save as: " nil nil nil
@@ -1794,6 +1798,7 @@ In an interactive session the write is a background job (see
              (office-reader-backend-async-save-p office-reader-format target))
         (office-reader--write-contents-async target)
       (let ((previous buffer-file-name)
+            (office-reader--save-source-file buffer-file-name)
             (saved nil))
         (cl-incf office-reader--save-gen)
         (set-visited-file-name target t t)
@@ -2121,11 +2126,15 @@ Backends return it only where the engine provides it."
       (office-reader-text-render))))
 
 (defun office-reader--confirm-revert (noconfirm)
-  "Return non-nil when reverting the current buffer is allowed."
-  (or noconfirm
-      (not (buffer-modified-p))
-      (yes-or-no-p (format "Revert buffer from file %s? "
-                           (or buffer-file-name (buffer-name))))))
+  "Return non-nil when reverting the current buffer is allowed.
+Before returning non-nil, drain any in-flight background save on this file."
+  (when (or noconfirm
+            (not (buffer-modified-p))
+            (yes-or-no-p (format "Revert buffer from file %s? "
+                                 (or buffer-file-name (buffer-name)))))
+    (when (and buffer-file-name (fboundp 'office-reader-jobs-drain-key))
+      (office-reader-jobs-drain-key (file-truename buffer-file-name)))
+    t))
 
 (defun office-reader--revert-buffer (_ignore-auto noconfirm)
   "Reload the document from disk."

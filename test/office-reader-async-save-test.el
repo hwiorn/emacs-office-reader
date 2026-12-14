@@ -810,3 +810,16 @@ whose cdr is filled in when the job succeeds)."
           (should-not (office-reader-jobs-buffer-jobs))
           (should (string-match-p "APIMARK"
                                   (office-reader-word-dyn-text (office-reader-word-dyn-open file)))))))))
+
+(ert-deftest oras-revert-drains-in-flight-async-save-before-reloading ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (file (expand-file-name "sample.docx" dir))
+         (drained nil))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) file)
+    (oras--without-display
+      (oras--visiting file
+        (cl-letf (((symbol-function 'office-reader-jobs-drain-key)
+                   (lambda (key &optional _timeout) (push key drained))))
+          (should (office-reader--confirm-revert t))
+          (should (equal drained (list (file-truename file)))))))))
