@@ -417,7 +417,14 @@ scratch copy of the unsaved state."
           nil)
       (office-reader--require-doc)
       (office-reader-save-format-check entry file options)
-      (let ((gen (if (eq plan 'native) (cl-incf office-reader--save-gen) office-reader--save-gen)))
+      (let* ((gen (if (eq plan 'native) (cl-incf office-reader--save-gen) office-reader--save-gen))
+             (cleanup (when (eq plan 'native)
+                        (setq office-reader--pending-save-as file)
+                        (lambda ()
+                          (when (buffer-live-p buffer)
+                            (with-current-buffer buffer
+                              (when (eql office-reader--save-gen gen)
+                                (setq office-reader--pending-save-as nil))))))))
         (office-reader-jobs-run
          (format "%s: %s" (office-reader-save-format-name entry) (file-name-nondirectory file))
          (lambda (job)
@@ -428,7 +435,7 @@ scratch copy of the unsaved state."
              ('native (office-reader-formats--native-then job buffer doc format gen file))
              ('file (office-reader-formats--run-child job entry source-file file options))
              ('snapshot (office-reader-formats--snapshot-then job buffer doc format source-file entry file options))))
-         :key real-file :buffer buffer :file file
+         :key real-file :buffer buffer :file file :cleanup cleanup
          :callback (lambda (result) (when callback (funcall callback (if (eq plan 'native) (list file) result))))
          :errback (lambda (message _job) (when errback (funcall errback message))))))))
 

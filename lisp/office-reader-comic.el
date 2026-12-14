@@ -179,10 +179,14 @@
   (let ((pages (aref (office-reader-comic--ensure-views) view)))
     (if (office-reader-comic-rtl-p) (reverse pages) pages)))
 
+(defvar-local office-reader-comic--doc-file nil
+  "Absolute path of the archive currently owned by `office-reader--doc'.")
+
 (cl-defmethod office-reader-backend-open ((_ (eql comic)) file password)
   (setq office-reader-comic--views nil
         office-reader-comic--info nil
-        office-reader-comic--redo-depth 0)
+        office-reader-comic--redo-depth 0
+        office-reader-comic--doc-file (expand-file-name file))
   (condition-case err
       (let ((doc (office-reader-comic-dyn-open (expand-file-name file) password)))
         (when (zerop (office-reader-comic-dyn-page-count doc))
@@ -222,11 +226,15 @@
 
 (cl-defmethod office-reader-backend-save ((_ (eql comic)) doc file _save-format)
   (let* ((dest (file-truename (expand-file-name file)))
-         (orig (and (or office-reader--save-source-file buffer-file-name)
-                    (file-truename (or office-reader--save-source-file buffer-file-name))))
+         (source (or office-reader--save-source-file
+                     office-reader-comic--doc-file
+                     buffer-file-name))
+         (orig (and source (file-truename source)))
          (same-file (and orig (equal dest orig))))
     (if (not same-file)
-        (office-reader-comic-dyn-save-as doc (expand-file-name file))
+        (progn
+          (office-reader-comic-dyn-save-as doc (expand-file-name file))
+          (setq office-reader-comic--doc-file (expand-file-name file)))
       (unless (office-reader-comic--info-get :writable)
         (user-error "%s archives cannot be written in place; Save As (C-x C-w) a .cbz, .cb7 or .cbt copy"
                     (upcase (or (office-reader-comic--info-get :kind) "this"))))

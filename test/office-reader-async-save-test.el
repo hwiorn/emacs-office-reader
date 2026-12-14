@@ -823,3 +823,45 @@ whose cdr is filled in when the job succeeds)."
                    (lambda (key &optional _timeout) (push key drained))))
           (should (office-reader--confirm-revert t))
           (should (equal drained (list (file-truename file)))))))))
+
+(ert-deftest oras-save-during-in-flight-async-save-as-writes-to-new-target ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (orig (expand-file-name "orig.docx" dir))
+         (target (expand-file-name "target.docx" dir))
+         (noninteractive nil))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) orig)
+    (oras--without-display
+      (oras--visiting orig
+        (office-reader-insert-text "FIRSTEDIT ")
+        (office-reader-write-file target)
+        ;; Immediately edit again and save while async Save As is still in flight.
+        (office-reader-insert-text "SECONDEDIT ")
+        (office-reader-save)
+        (oras--wait-idle)
+        (should (equal (file-truename target) (file-truename buffer-file-name)))
+        (should-not office-reader--pending-save-as)
+        (let ((orig-text (office-reader-word-dyn-text (office-reader-word-dyn-open orig)))
+              (new-text (office-reader-word-dyn-text (office-reader-word-dyn-open target))))
+          (should-not (string-match-p "FIRSTEDIT" orig-text))
+          (should-not (string-match-p "SECONDEDIT" orig-text))
+          (should (string-match-p "FIRSTEDIT" new-text))
+          (should (string-match-p "SECONDEDIT" new-text)))))))
+
+(ert-deftest oras-interactive-write-file-refuses-overwrite-when-declined ()
+  (oras--require-module 'word)
+  (let* ((dir (make-temp-file "oras" t))
+         (orig (expand-file-name "orig.docx" dir))
+         (existing (expand-file-name "existing.docx" dir)))
+    (copy-file (expand-file-name "word/sample.docx" oras--fixtures) orig)
+    (with-temp-file existing (insert "SENTINEL-EXISTING"))
+    (oras--without-display
+      (oras--visiting orig
+        (office-reader-insert-text "UNSAVED ")
+        (cl-letf (((symbol-function 'y-or-n-p) (lambda (&rest _) nil)))
+          (should-error (office-reader-write-file existing t) :type 'user-error))
+        (should (equal (file-truename orig) (file-truename buffer-file-name)))
+        (should (buffer-modified-p))
+        (with-temp-buffer
+          (insert-file-contents existing)
+          (should (equal (buffer-string) "SENTINEL-EXISTING")))))))

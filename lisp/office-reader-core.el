@@ -1311,6 +1311,8 @@ every file it opens."
   "Use the edit or view keymap according to `buffer-read-only'."
   (let ((map (if buffer-read-only office-reader--view-map office-reader--edit-map)))
     (when map
+      (unless (commandp (lookup-key map [remap write-file]))
+        (define-key map [remap write-file] #'office-reader-write-file))
       (office-reader-gesture-install-map map (not buffer-read-only))
       (use-local-map map))))
 
@@ -1620,6 +1622,8 @@ restored afterwards; hard links to the old file are not kept.  The original
 is first copied aside, beside it, and copied back if the engine fails, so a
 refused or failed save never loses it.  Backups copy rather than rename for
 the same reason."
+  (when (and office-reader--pending-save-as (fboundp 'office-reader-jobs-drain-key))
+    (office-reader-jobs-drain-key (file-truename office-reader--pending-save-as)))
   (let* ((file (file-truename buffer-file-name))
          (_ (when (fboundp 'office-reader-jobs-drain-key)
               (office-reader-jobs-drain-key file)))
@@ -1674,6 +1678,9 @@ the same reason."
 
 (defvar-local office-reader--save-gen 0
   "Monotonic generation counter incremented on each Save As or revert.")
+
+(defvar-local office-reader--pending-save-as nil
+  "Target file path of an in-flight async Save As, or nil.")
 
 (defun office-reader--saved (buffer file doc format &optional gen)
   "Record that the save of DOC to FILE ended: refresh BUFFER, if it still shows it."
@@ -1747,16 +1754,23 @@ TARGET-FILE only after the background write succeeds."
          (doc office-reader--doc)
          (format office-reader-format)
          (gen (if target-file (cl-incf office-reader--save-gen) office-reader--save-gen))
-         (dest (or target-file buffer-file-name))
+         (dest (or target-file office-reader--pending-save-as buffer-file-name))
          (file (file-truename dest))
-         (save-format (office-reader-backend-save-format format dest)))
-    (unless target-file
+         (save-format (office-reader-backend-save-format format dest))
+         (cleanup (when target-file
+                    (setq office-reader--pending-save-as target-file)
+                    (lambda ()
+                      (when (buffer-live-p buffer)
+                        (with-current-buffer buffer
+                          (when (eql office-reader--save-gen gen)
+                            (setq office-reader--pending-save-as nil))))))))
+    (unless (or target-file office-reader--pending-save-as)
       (let ((backup-by-copying t))
         (backup-buffer)))
     (office-reader-jobs-run
      (format "Save %s" (file-name-nondirectory file))
      (lambda (job) (office-reader--start-save job buffer doc format file save-format target-file gen))
-     :key file :buffer buffer :file file)
+     :key file :buffer buffer :file file :cleanup cleanup)
     t))
 
 (defun office-reader--write-contents ()
@@ -1784,14 +1798,22 @@ In an interactive session the write is a background job (see
 (defvar office-reader--save-source-file nil
   "Original visited file path during `office-reader-write-file' (Save As).")
 
-(defun office-reader-write-file (file)
-  "Save the document to FILE and visit it."
+(defun office-reader-write-file (file &optional confirm)
+  "Save the document to FILE and visit it.
+When CONFIRM is non-nil (always true when called interactively), ask before
+replacing an existing file."
   (interactive (list (read-file-name "Save as: " nil nil nil
                                      (and buffer-file-name
-                                          (file-name-nondirectory buffer-file-name)))))
+                                          (file-name-nondirectory buffer-file-name)))
+                     t))
   (office-reader--require-doc)
   (let* ((target (expand-file-name file))
          (change-major-mode-with-file-name nil))
+    (when (and confirm
+               (file-exists-p target)
+               (not (y-or-n-p (format "%s exists; replace it? "
+                                      (abbreviate-file-name target)))))
+      (user-error "Not replaced"))
     (if (and office-reader-async-save
              (not noninteractive)
              (not office-reader-synchronous)
@@ -2132,6 +2154,8 @@ Before returning non-nil, drain any in-flight background save on this file."
             (not (buffer-modified-p))
             (yes-or-no-p (format "Revert buffer from file %s? "
                                  (or buffer-file-name (buffer-name)))))
+    (when (and office-reader--pending-save-as (fboundp 'office-reader-jobs-drain-key))
+      (office-reader-jobs-drain-key (file-truename office-reader--pending-save-as)))
     (when (and buffer-file-name (fboundp 'office-reader-jobs-drain-key))
       (office-reader-jobs-drain-key (file-truename buffer-file-name)))
     t))
