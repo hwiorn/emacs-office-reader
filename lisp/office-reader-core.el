@@ -33,6 +33,7 @@
 (require 'imenu)
 (require 'outline)
 (require 'bookmark)
+(require 'office-reader-reading)
 (require 'autorevert)
 (require 'office-reader)
 (require 'office-reader-jobs)
@@ -401,6 +402,9 @@ another document (or this buffer's earlier visit) never lends its page."
           (set-window-parameter win 'office-reader-overlay nil)))
       (delete-overlay ov))))
 
+(defvar-local office-reader--fit-mode nil
+  "Active automatic fit mode (`fit-width', `fit-height', `fit-page') or nil.")
+
 (defun office-reader--compute-fit-scale (fit &optional window)
   "Zoom scale for FIT (`fit-width', `fit-height', `fit-page' or a number)."
   (if (numberp fit)
@@ -412,7 +416,9 @@ another document (or this buffer's earlier visit) never lends its page."
            (page-w (if turned (cdr size) (car size)))
            (page-h (if turned (car size) (cdr size)))
            (edges (window-inside-pixel-edges win))
-           (win-w (max 100 (- (nth 2 edges) (nth 0 edges) 16)))
+           (cols (max 1 (or (bound-and-true-p office-reader--columns) 1)))
+           (gap (if (> cols 1) (* (1- cols) (or (bound-and-true-p office-reader-pane-gap) 12)) 0))
+           (win-w (max 100 (/ (- (nth 2 edges) (nth 0 edges) 16 gap) (float cols))))
            (win-h (max 100 (- (nth 3 edges) (nth 1 edges) 16))))
       (pcase fit
         ('fit-height (/ (float win-h) (max 1.0 page-h)))
@@ -640,10 +646,12 @@ continuous scroll, sets it; the function draws the buffer's current view.")
 (defun office-reader--display-page-image (win)
   "Show the current page in the live window WIN as one overlay image."
   (let* ((page (office-reader-current-page win))
-         (img (office-reader--image-spec page (office-reader-current-scale win)
-                                         (office-reader-current-rotation win)
-                                         office-reader--dark-p
-                                         (office-reader--backing-scale win)))
+         (scale (office-reader-current-scale win))
+         (rot (office-reader-current-rotation win))
+         (backing (office-reader--backing-scale win))
+         (img (office-reader-reading--maybe-trim-image
+               (office-reader--image-spec page scale rot office-reader--dark-p backing)
+               page scale rot office-reader--dark-p backing))
          (ov (office-reader--window-overlay win)))
     (overlay-put ov 'display img)
     (office-reader--center-overlay ov img win)
@@ -651,11 +659,13 @@ continuous scroll, sets it; the function draws the buffer's current view.")
 
 (defun office-reader--redisplay ()
   "Redraw the buffer in every window showing it."
-  (if (eq office-reader--view-mode 'text)
-      (office-reader-text-render)
-    (let ((wins (get-buffer-window-list (current-buffer) nil t)))
-      (dolist (win (or wins (list (selected-window))))
-        (office-reader--display-image win)))))
+  (pcase office-reader--view-mode
+    ('text (office-reader-text-render))
+    ('reflow (office-reader-reflow--render))
+    (_
+     (let ((wins (get-buffer-window-list (current-buffer) nil t)))
+       (dolist (win (or wins (list (selected-window))))
+         (office-reader--display-image win))))))
 
 (defun office-reader--window-change (frame-or-window)
   "Redisplay office-reader buffers shown in FRAME-OR-WINDOW.
@@ -666,6 +676,11 @@ Buffer-local window change hooks pass the window, global ones the frame."
     (with-current-buffer (window-buffer win)
       (when (and (derived-mode-p 'office-reader-mode) office-reader--doc
                  (eq office-reader--view-mode 'image))
+        (when office-reader--fit-mode
+          (let ((new-scale (office-reader--compute-fit-scale office-reader--fit-mode win)))
+            (when (> (abs (- new-scale (office-reader-current-scale win))) 0.01)
+              (set-window-parameter win 'office-reader-scale new-scale)
+              (setq office-reader--scale new-scale))))
         (office-reader--display-image win)))))
 
 ;;;; Text view
@@ -808,31 +823,37 @@ Buffer-local window change hooks pass the window, global ones the frame."
 (defun office-reader-zoom-in-quick ()
   "Zoom in."
   (interactive)
+  (setq office-reader--fit-mode nil)
   (office-reader-set-scale (* (office-reader-current-scale) office-reader-enlarge-factor)))
 
 (defun office-reader-zoom-out-quick ()
   "Zoom out."
   (interactive)
+  (setq office-reader--fit-mode nil)
   (office-reader-set-scale (* (office-reader-current-scale) office-reader-shrink-factor)))
 
 (defun office-reader-zoom-reset ()
   "Zoom to 100%."
   (interactive)
+  (setq office-reader--fit-mode nil)
   (office-reader-set-scale 1.0))
 
 (defun office-reader-fit-width ()
   "Fit the page to the window width."
   (interactive)
+  (setq office-reader--fit-mode 'fit-width)
   (office-reader-set-scale (office-reader--compute-fit-scale 'fit-width)))
 
 (defun office-reader-fit-height ()
   "Fit the page to the window height."
   (interactive)
+  (setq office-reader--fit-mode 'fit-height)
   (office-reader-set-scale (office-reader--compute-fit-scale 'fit-height)))
 
 (defun office-reader-fit-page ()
   "Fit the whole page in the window."
   (interactive)
+  (setq office-reader--fit-mode 'fit-page)
   (office-reader-set-scale (office-reader--compute-fit-scale 'fit-page)))
 
 (defun office-reader-set-rotation (degrees)
