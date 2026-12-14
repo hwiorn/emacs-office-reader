@@ -19,8 +19,8 @@
       (office-reader-set-columns 2)
       (should (= office-reader--columns 2))
       (should (eq office-reader-display-function #'office-reader-reading--display))
-      (office-reader-set-columns 4)
-      (should (= office-reader--columns 4))
+      (office-reader-set-columns 6)
+      (should (= office-reader--columns 6))
       (office-reader-cycle-columns)
       (should (= office-reader--columns 1))
       (should-not office-reader-display-function)
@@ -111,12 +111,12 @@
         (should (equal mode-line-format orig-ml))
         (should (equal header-line-format orig-hl))))))
 
-(ert-deftest orrd-epub-supports-3-and-4-columns ()
+(ert-deftest orrd-epub-supports-3-to-6-columns ()
   (orv-require 'epub)
   (let ((file (expand-file-name "epub/epub2.epub" orrd--fixtures)))
     (orv-visiting file
       (should (= 3 (office-reader-epub-columns 3)))
-      (should (= 4 (office-reader-epub-columns 4)))
+      (should (= 6 (office-reader-epub-columns 6)))
       (should (= 1 (office-reader-epub-columns 1))))))
 
 (provide 'office-reader-reading-test)

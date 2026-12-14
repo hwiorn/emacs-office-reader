@@ -59,7 +59,7 @@
 (defvar office-reader-epub--fitting nil
   "Non-nil while the windows of a book are being fitted, so that it does not recurse.")
 
-(defconst office-reader-epub-max-auto-columns 4
+(defconst office-reader-epub-max-auto-columns 6
   "Most columns the `auto' setting uses.")
 
 (declare-function office-reader-epub--remember-settings "office-reader-epub-reading")
@@ -115,9 +115,16 @@
       (dolist (window windows)
         (set-window-margins window 0 0))
       (while (< (length windows) wanted)
-        (let ((new (split-window (car (last windows)) nil 'right)))
-          (set-window-buffer new (current-buffer))
-          (setq windows (office-reader-epub--book-windows))))
+        (let* ((widest (car (sort (copy-sequence windows)
+                                  (lambda (a b) (> (window-total-width a) (window-total-width b))))))
+               (new (condition-case nil (split-window widest nil 'right) (error nil))))
+          (if new
+              (progn
+                (set-window-buffer new (current-buffer))
+                (setq windows (office-reader-epub--book-windows))
+                (when (> (length windows) 1)
+                  (balance-windows (window-parent (car windows)))))
+            (setq wanted (length windows)))))
       (while (> (length windows) wanted)
         (delete-window (car (last windows)))
         (setq windows (office-reader-epub--book-windows)))
@@ -168,13 +175,13 @@
     (office-reader-epub--goto-location location)))
 
 (defun office-reader-epub-columns (columns)
-  "Show the book in COLUMNS columns: 1, 2, 3, 4 or `auto' (as many as fit)."
+  "Show the book in COLUMNS columns: 1 through 6 or `auto' (as many as fit)."
   (interactive
-   (let ((choice (completing-read "Columns: " '("1" "2" "3" "4" "auto") nil t nil nil "1")))
+   (let ((choice (completing-read "Columns: " '("1" "2" "3" "4" "5" "6" "auto") nil t nil nil "1")))
      (list (if (equal choice "auto") 'auto (string-to-number choice)))))
   (office-reader--require-doc)
-  (unless (memq columns '(1 2 3 4 auto))
-    (user-error "Columns are 1, 2, 3, 4 or auto"))
+  (unless (memq columns '(1 2 3 4 5 6 auto))
+    (user-error "Columns are 1 through 6 or auto"))
   (setq office-reader-epub--columns columns
         office-reader-epub--columns-pending t)
   (office-reader-epub--fit-windows)

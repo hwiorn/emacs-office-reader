@@ -85,7 +85,7 @@
 ;;;; Buffer-local state
 
 (defvar-local office-reader--columns 1
-  "Number of pages shown side by side (1, 2, 3, or 4).")
+  "Number of pages shown side by side (1 through 6).")
 
 (defvar-local office-reader--trim-cache nil
   "Hash table mapping (page scale rotation invert) to trimmed bbox [x0 y0 x1 y1].")
@@ -280,7 +280,7 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
 (defun office-reader-reading--display (win)
   "Display multi-pane (1..4 columns) and/or continuous vertical scroll in WIN."
   (let* ((count (office-reader-page-count))
-         (cols (max 1 (min 4 (or office-reader--columns 1))))
+         (cols (max 1 (min 6 (or office-reader--columns 1))))
          (rows (if (bound-and-true-p office-reader-continuous-mode)
                    (max 1 office-reader-continuous-rows)
                  1))
@@ -321,14 +321,14 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
 
 ;;;###autoload
 (defun office-reader-set-columns (columns)
-  "Show COLUMNS pages side by side (1, 2, 3, or 4) in the current document."
+  "Show COLUMNS pages side by side (1 through 6) in the current document."
   (interactive
    (list (string-to-number
-          (completing-read "Pane columns (1-4): " '("1" "2" "3" "4") nil t nil nil
+          (completing-read "Pane columns (1-6): " '("1" "2" "3" "4" "5" "6") nil t nil nil
                            (number-to-string (or office-reader--columns 1))))))
   (office-reader--require-doc)
-  (unless (memq columns '(1 2 3 4))
-    (user-error "Columns must be 1, 2, 3, or 4"))
+  (unless (memq columns '(1 2 3 4 5 6))
+    (user-error "Columns must be 1 through 6"))
   (if (eq office-reader-format 'epub)
       (office-reader-epub-columns columns)
     (setq office-reader--columns columns)
@@ -337,10 +337,10 @@ within TOLERANCE (default `office-reader-trim-tolerance')."
 
 ;;;###autoload
 (defun office-reader-cycle-columns ()
-  "Cycle pane layout between 1, 2, 3, and 4 columns."
+  "Cycle pane layout between 1 and 6 columns."
   (interactive)
   (let* ((cur (or office-reader--columns 1))
-         (next (1+ (mod cur 4))))
+         (next (1+ (mod cur 6))))
     (office-reader-set-columns next)))
 
 ;;;###autoload
