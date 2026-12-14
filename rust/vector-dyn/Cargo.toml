@@ -26,9 +26,10 @@ craft-cdr = { git = "https://github.com/storytold/craft-libs", rev = "2fc8cf16f4
 [workspace]
 
 [profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 16
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+debug = 0
 strip = true
 
 # The entries of vectorcraft's [patch.crates-io] this build uses: patches apply only at the

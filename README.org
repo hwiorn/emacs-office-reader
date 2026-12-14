@@ -1,5 +1,8 @@
 #+TITLE: emacs-office-reader
 
+#+ATTR_HTML: :alt emacs-office-reader banner :width 100%
+[[file:assets/banner.png]]
+
 View and edit office documents inside Emacs with high-fidelity rendering.
 Each format is a major mode backed by a Rust dynamic module that embeds a
 document engine:

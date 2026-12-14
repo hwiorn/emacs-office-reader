@@ -26,9 +26,9 @@ quick-xml = "0.42"
 [workspace]
 
 [profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 16
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
 debug = 0
 strip = true
 
