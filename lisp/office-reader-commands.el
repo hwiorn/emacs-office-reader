@@ -479,6 +479,24 @@ strip or show it although `office-reader-tool-strip' is nil.")
           (funcall office-reader-commands-strip-filter strip)
         strip))))
 
+;;;###autoload
+(defun office-reader-toggle-tool-strip (&optional global)
+  "Toggle the header-line tool strip in the current buffer.
+With prefix argument GLOBAL, toggle `office-reader-tool-strip' globally."
+  (interactive "P")
+  (if global
+      (let ((new (not (default-value 'office-reader-tool-strip))))
+        (setq-default office-reader-tool-strip new)
+        (dolist (buf (buffer-list))
+          (with-current-buffer buf
+            (when office-reader-format
+              (kill-local-variable 'office-reader-tool-strip)
+              (force-mode-line-update))))
+        (message "Tool strip (global): %s" (if new "shown" "hidden")))
+    (setq-local office-reader-tool-strip (not office-reader-tool-strip))
+    (force-mode-line-update)
+    (message "Tool strip: %s" (if office-reader-tool-strip "shown" "hidden"))))
+
 (defun office-reader-commands--tool-strip-text ()
   "The tool strip buttons of the current buffer, or nil when the strip is off."
   (when office-reader-tool-strip

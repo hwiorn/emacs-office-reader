@@ -18,12 +18,19 @@ trap 'rm -rf "$WORK"' EXIT
 
 cat > "$WORK/demo.el" <<'ELISP'
 (defvar demo-root (getenv "DEMO_ROOT"))
+(defvar demo-samples (or (getenv "DEMO_SAMPLES")
+                         "/Users/gglee/.omnia/profiles/agy/orn/.gemini/antigravity-cli/brain/b1756e9a-dea1-49a1-9d1d-57d289070239/scratch/demo-samples"))
 (defvar demo-dir (getenv "DEMO_WORK"))
 (defvar demo-idx 0)
+(defun demo-pick (sample-name fallback-rel)
+  (let ((cand (and demo-samples (expand-file-name sample-name demo-samples))))
+    (if (and cand (file-exists-p cand))
+        cand
+      (expand-file-name fallback-rel demo-root))))
 (setq inhibit-startup-screen t
       use-dialog-box nil
       default-directory (file-name-as-directory demo-root)
-      office-reader-label-language 'ko
+      office-reader-label-language 'en
       office-reader-root-directory demo-root
       office-reader-module-directory (expand-file-name "lisp" demo-root))
 (tool-bar-mode -1)
@@ -54,33 +61,67 @@ cat > "$WORK/demo.el" <<'ELISP'
       (progn
         (redisplay t)
         (sit-for 0.8)
-        ;; 1. HWPX view + edit toggle
-        (find-file (expand-file-name "test/fixtures/hwp/sample.hwpx" demo-root))
-        (demo-snap "HWPX (rhwp) — Read-only View" 1.0)
+        ;; 1. HWPX real Korean official document + edit mode toggle
+        (find-file (expand-file-name "test/fixtures/hwp/upstream/field-multipara-clickhere.hwpx" demo-root))
+        (delete-other-windows)
+        (when (fboundp 'office-reader-fit-width) (ignore-errors (office-reader-fit-width)))
+        (demo-snap "HWPX (rhwp) — Korean Official Document [RO]" 1.0)
         (read-only-mode -1)
         (demo-snap "HWPX (rhwp) — Live Edit Mode [EDIT]" 0.9)
-        ;; 2. PDF Korean + forms
-        (find-file (expand-file-name "test/fixtures/pdf/korean-hwp-form.pdf" demo-root))
-        (demo-snap "PDF (pdfcraft) — Korean Rendering & Forms" 1.0)
-        ;; 3. Word DOCX
-        (find-file (expand-file-name "test/fixtures/word/sample.docx" demo-root))
-        (demo-snap "DOCX (wordcraft) — High-Fidelity Page Layout" 1.0)
-        ;; 4. Excel XLSX spreadsheet UI
-        (find-file (expand-file-name "test/fixtures/grid/rich.xlsx" demo-root))
-        (demo-snap "XLSX (gridcraft) — Native Spreadsheet UI" 1.0)
-        ;; 5. PowerPoint PPTX single view -> deck layout
+        ;; 2. PDF — Attention Is All You Need (fit width)
+        (find-file (demo-pick "attention-is-all-you-need.pdf" "test/fixtures/pdf/korean-hwp-form.pdf"))
+        (delete-other-windows)
+        (when (fboundp 'office-reader-fit-width) (ignore-errors (office-reader-fit-width)))
+        (demo-snap "PDF (pdfcraft) — Attention Is All You Need" 1.0)
+        ;; 3. Word DOCX — Elsevier SoftwareX Academic Paper Template (fit width)
+        (find-file (demo-pick "elsevier-paper.docx" "test/fixtures/word/sample.docx"))
+        (delete-other-windows)
+        (when (fboundp 'office-reader-fit-width) (ignore-errors (office-reader-fit-width)))
+        (demo-snap "DOCX (wordcraft) — Elsevier Academic Paper" 1.2)
+        ;; 4. Excel XLSX — Microsoft Financial Sample Workbook
+        (find-file (demo-pick "microsoft-financial.xlsx" "test/fixtures/grid/rich.xlsx"))
+        (delete-other-windows)
+        (goto-char (point-min))
+        (demo-snap "XLSX (gridcraft) — Microsoft Financial Sample" 1.0)
+        ;; 5. PowerPoint PPTX single view -> deck layout (slide 3 diagram)
         (find-file (expand-file-name "test/fixtures/deck/rich.pptx" demo-root))
+        (delete-other-windows)
         (demo-snap "PPTX (deckcraft) — Full-Window Slide" 1.0)
         (when (fboundp 'office-reader-deck-toggle-layout)
           (office-reader-deck-toggle-layout)
+          (when (fboundp 'office-reader-goto-page) (ignore-errors (office-reader-goto-page 3)))
           (demo-snap "PPTX (deckcraft) — Deck Layout (Thumbnails + Slide + Notes)" 1.0))
-        ;; 6. EPUB Korean
+        ;; 6. EPUB — Alice's Adventures in Wonderland (Chapter 1 text)
+        (find-file (demo-pick "alice-in-wonderland.epub" "test/fixtures/epub/epub3-ko.epub"))
         (delete-other-windows)
-        (find-file (expand-file-name "test/fixtures/epub/epub3-ko.epub" demo-root))
-        (demo-snap "EPUB (rbook) — Korean E-Book Reader" 1.0)
-        ;; 7. Comic CBZ
-        (find-file (expand-file-name "test/fixtures/comic/sample.cbz" demo-root))
-        (demo-snap "Comic (CBZ) — Spread & Manga Reader" 1.0)
+        (when (fboundp 'office-reader-epub-next-chapter)
+          (ignore-errors (office-reader-epub-next-chapter))
+          (ignore-errors (office-reader-epub-next-chapter)))
+        (demo-snap "EPUB (rbook) — Alice's Adventures in Wonderland" 1.0)
+        ;; 7. Comic CBZ — Winsor McCay's Little Nemo (1905)
+        (find-file (demo-pick "little-nemo-real.cbz" "test/fixtures/comic/sample.cbz"))
+        (delete-other-windows)
+        (when (fboundp 'office-reader-comic-toggle-double-page)
+          (ignore-errors (office-reader-comic-toggle-double-page)))
+        (demo-snap "Comic (CBZ) — Little Nemo in Slumberland (Spread)" 1.0)
+        ;; 8. DjVu — In Flanders Fields (1921, poem page 7, fit width)
+        (find-file (expand-file-name "test/fixtures/djvu/in-flanders-fields-1921.djvu" demo-root))
+        (delete-other-windows)
+        (when (fboundp 'office-reader-goto-page) (ignore-errors (office-reader-goto-page 7)))
+        (when (fboundp 'office-reader-fit-width) (ignore-errors (office-reader-fit-width)))
+        (demo-snap "DjVu (djvu-rs) — In Flanders Fields (1921)" 1.0)
+        ;; 9. Vector — Dusk Poster artwork
+        (find-file (expand-file-name "test/fixtures/vector/dusk-poster.vectorcraft" demo-root))
+        (delete-other-windows)
+        (demo-snap "Vector (vectorcraft) — Poster Artwork & Layers" 1.0)
+        ;; 10. Audio — J.S. Bach Cello Suite No. 1 Prelude (Waveform + Spectrogram)
+        (find-file (demo-pick "bach-cello-suite-1.ogg" "test/fixtures/audio/sample.scraft"))
+        (unless (derived-mode-p 'office-reader-audio-mode)
+          (office-reader-audio-mode))
+        (delete-other-windows)
+        (when (fboundp 'office-reader-audio-toggle-layer)
+          (ignore-errors (office-reader-audio-toggle-layer "spectrogram")))
+        (demo-snap "Audio (soundcraft) — J.S. Bach Cello Suite No. 1" 1.2)
         (with-temp-file (expand-file-name "all.done" demo-dir) (insert "ok\n"))
         (kill-emacs 0))
     (error

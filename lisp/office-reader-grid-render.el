@@ -314,7 +314,11 @@ A number that does not fit shows as #### as in Excel."
       (setq face (plist-put face :underline (if (memq (aref style 2) '(double double-accounting))
                                                 '(:style double-line) t))))
     (when (aref style 3) (setq face (plist-put face :strike-through t)))
-    (when (aref style 4) (setq face (plist-put face :foreground (aref style 4))))
+    (when (aref style 4)
+      (unless (and (not (aref style 5))
+                   (eq (frame-parameter nil 'background-mode) 'dark)
+                   (equal (office-reader-grid--text-color-on (aref style 4)) "#ffffff"))
+        (setq face (plist-put face :foreground (aref style 4)))))
     (when (aref style 5)
       (setq face (plist-put face :background (aref style 5)))
       ;; A filled cell with automatic text colour gets black or white text by the
