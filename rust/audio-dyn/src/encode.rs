@@ -515,7 +515,23 @@ fn is_float32_wav(path: &Path) -> bool {
         if id == b"fmt " && pos + 16 <= bytes.len() {
             let fmt_tag = u16::from_le_bytes([bytes[pos], bytes[pos + 1]]);
             let bits = u16::from_le_bytes([bytes[pos + 14], bytes[pos + 15]]);
-            return fmt_tag == 3 && bits == 32;
+            if fmt_tag == 3 && bits == 32 {
+                return true;
+            }
+            // WAVE_FORMAT_EXTENSIBLE (0xFFFE) with KSDATAFORMAT_SUBTYPE_IEEE_FLOAT
+            const IEEE_FLOAT_GUID: [u8; 16] = [
+                0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
+                0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71,
+            ];
+            if fmt_tag == 0xFFFE
+                && bits == 32
+                && size >= 40
+                && pos + 40 <= bytes.len()
+                && bytes[pos + 24..pos + 40] == IEEE_FLOAT_GUID
+            {
+                return true;
+            }
+            return false;
         }
         pos = pos.saturating_add(size + (size & 1));
     }

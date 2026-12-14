@@ -2374,7 +2374,8 @@ The drag starts inside the selection; the selection follows its cells."
 (defun office-reader-grid--revert (_ignore-auto noconfirm)
   "Reload the workbook from disk."
   (when (and (office-reader--confirm-revert noconfirm)
-             (or noconfirm (not office-reader-grid--edit)
+             (or (not office-reader-grid--edit)
+                 noninteractive
                  (yes-or-no-p "Discard uncommitted cell edit and revert? ")))
     (when office-reader-grid--edit
       (office-reader-grid--end-edit))

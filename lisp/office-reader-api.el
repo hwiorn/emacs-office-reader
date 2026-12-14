@@ -390,9 +390,9 @@ shares its buffer; closing the handle leaves that buffer alone."
 (defun office-reader-api-attach (&optional buffer)
   "Register BUFFER (default: the current one), an open document, and return its handle plist."
   (office-reader-api--guard
-    (let* ((buf (or buffer (current-buffer)))
+    (let* ((buf (get-buffer (or buffer (current-buffer))))
            (existing (and (bufferp buf) (office-reader-api--handle-for-buffer buf)))
-           (h (office-reader-api--resolve buf)))
+           (h (office-reader-api--resolve (or buf buffer (current-buffer)))))
       (when (and existing (office-reader-api--handle-owned h))
         (cl-incf (office-reader-api--handle-refs h)))
       (office-reader-api--summary h))))

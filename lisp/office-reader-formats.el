@@ -350,13 +350,14 @@ the engine can first save the unsaved state to a scratch copy for the child."
   (office-reader-jobs-run-emacs
    job (office-reader-formats--child-form entry source file options)))
 
-(defun office-reader-formats--snapshot-then (job buffer doc entry file options)
+(defun office-reader-formats--snapshot-then (job buffer doc format source-file entry file options)
   "Save BUFFER's unsaved state to a scratch copy on a worker, then run the child.
 The scratch copy keeps the document's own file name inside a private folder."
+  (unless (and (buffer-live-p buffer)
+               (eq (buffer-local-value 'office-reader--doc buffer) doc))
+    (error "office-reader: document changed or closed before export started"))
   (let* ((dir (make-temp-file "office-reader-snapshot-" t))
-         (copy (expand-file-name (file-name-nondirectory (buffer-local-value 'buffer-file-name buffer))
-                                 dir))
-         (format (buffer-local-value 'office-reader-format buffer)))
+         (copy (expand-file-name (file-name-nondirectory source-file) dir)))
     (setf (office-reader-job-cleanup-fn job) (lambda () (delete-directory dir t)))
     (let ((started (office-reader-backend-snapshot-async format doc copy)))
       (unless started
@@ -365,10 +366,12 @@ The scratch copy keeps the document's own file name inside a private folder."
        job format (car started) nil
        (lambda (job) (office-reader-formats--run-child job entry (cdr started) file options))))))
 
-(defun office-reader-formats--native-then (job buffer doc gen file)
+(defun office-reader-formats--native-then (job buffer doc format gen file)
   "Save BUFFER's DOC to FILE on a worker and leave the buffer visiting it."
-  (let* ((format (buffer-local-value 'office-reader-format buffer))
-         (real-file (file-truename file))
+  (unless (and (buffer-live-p buffer)
+               (eq (buffer-local-value 'office-reader--doc buffer) doc))
+    (error "office-reader: document changed or closed before save started"))
+  (let* ((real-file (file-truename file))
          (started (office-reader-backend-save-async
                    format doc real-file (office-reader-backend-save-format format file))))
     (unless started
@@ -376,11 +379,11 @@ The scratch copy keeps the document's own file name inside a private folder."
     (office-reader-jobs-attach
      job format (car started)
      (lambda (_job)
-       (funcall (cdr started))
        (when (buffer-live-p buffer)
          (with-current-buffer buffer
            (when (and (eq office-reader--doc doc)
                       (eql office-reader--save-gen gen))
+             (funcall (cdr started))
              (let ((change-major-mode-with-file-name nil))
                (set-visited-file-name file t t))
              (office-reader--saved buffer real-file doc format gen))))))))
@@ -401,6 +404,7 @@ scratch copy of the unsaved state."
          (real-file (file-truename file))
          (source-file buffer-file-name)
          (doc office-reader--doc)
+         (format office-reader-format)
          (plan (office-reader-formats--async-plan entry file options))
          (buffer (current-buffer)))
     (if (null plan)
@@ -414,9 +418,9 @@ scratch copy of the unsaved state."
          (format "%s: %s" (office-reader-save-format-name entry) (file-name-nondirectory file))
          (lambda (job)
            (pcase plan
-             ('native (office-reader-formats--native-then job buffer doc gen file))
+             ('native (office-reader-formats--native-then job buffer doc format gen file))
              ('file (office-reader-formats--run-child job entry source-file file options))
-             ('snapshot (office-reader-formats--snapshot-then job buffer doc entry file options))))
+             ('snapshot (office-reader-formats--snapshot-then job buffer doc format source-file entry file options))))
          :key real-file :buffer buffer :file file
          :callback (lambda (result) (when callback (funcall callback (if (eq plan 'native) (list file) result))))
          :errback (lambda (message _job) (when errback (funcall errback message))))))))
@@ -501,10 +505,17 @@ scratch copy of the unsaved state."
                                (file-name-directory default) default nil
                                (file-name-nondirectory default)))
          (file (office-reader-formats--with-extension entry (expand-file-name file))))
-    (let ((existing (if (eq (office-reader-save-format-output entry) 'numbered)
-                        (let ((first (office-reader-formats--numbered file 1)))
-                          (and (file-exists-p first) first))
-                      (and (file-exists-p file) file))))
+    (let ((existing
+           (if (eq (office-reader-save-format-output entry) 'numbered)
+               (let* ((dir (file-name-directory file))
+                      (base (file-name-sans-extension (file-name-nondirectory file)))
+                      (ext (file-name-extension file))
+                      (rx (format "\\`%s-[0-9]+%s\\'"
+                                  (regexp-quote base)
+                                  (if ext (concat "\\." (regexp-quote ext)) ""))))
+                 (and (file-directory-p dir)
+                      (car (directory-files dir t rx))))
+             (and (file-exists-p file) file))))
       (when (and existing
                  (not (y-or-n-p (format "%s exists; replace it? " (abbreviate-file-name existing)))))
         (user-error "Not replaced")))

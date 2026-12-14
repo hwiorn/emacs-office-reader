@@ -847,6 +847,12 @@
               office-reader-context-target-function (lambda () 'timeline)
               buffer-read-only t)
   (add-hook 'kill-buffer-hook #'office-reader-audio--cleanup nil t)
+  (require 'office-reader-commands)
+  (let* ((maps (office-reader-commands-setup-buffer 'audio))
+         (view (make-composed-keymap (list office-reader-audio-mode-map (car maps))))
+         (edit (make-composed-keymap (list office-reader-audio-mode-map (cdr maps)))))
+    (setq-local office-reader--view-keymap view
+                office-reader--edit-keymap edit))
   (office-reader--install-keymap)
   (when (and buffer-file-name (not office-reader-audio--skip-auto-open))
     (office-reader-require-module 'audio)

@@ -807,6 +807,9 @@ Return non-nil on success; malformed XML is reported and kept."
                office-reader-epub--sources))
     (nreverse dirty)))
 
+(defvar office-reader-epub--force-refresh nil
+  "When non-nil, `office-reader-epub--refresh-sources' overwrites without prompting.")
+
 (defun office-reader-epub--refresh-sources ()
   "Reload source buffers from the book after a structural change."
   (maphash (lambda (path buf)
@@ -815,8 +818,9 @@ Return non-nil on success; malformed XML is reported and kept."
                     (let ((dirty (with-current-buffer buf
                                    (and office-reader-epub--applied
                                         (not (equal (buffer-string) office-reader-epub--applied))))))
-                      (when (or (not dirty) noninteractive
-                                (yes-or-no-p (format "Discard unapplied source edits in removed chapter %s? " path)))
+                      (when (or (not dirty) office-reader-epub--force-refresh
+                                (and (not noninteractive)
+                                     (yes-or-no-p (format "Discard unapplied source edits in removed chapter %s? " path))))
                         (remhash path office-reader-epub--sources)
                         (kill-buffer buf))))
                    (t (let ((xhtml (office-reader-epub-dyn-chapter-xhtml
@@ -827,8 +831,9 @@ Return non-nil on success; malformed XML is reported and kept."
                                 (dirty (and office-reader-epub--applied
                                             (not (equal (buffer-string) office-reader-epub--applied)))))
                             (when (and (not (equal xhtml (buffer-string)))
-                                       (or (not dirty) noninteractive
-                                           (yes-or-no-p (format "Overwrite unapplied source edits in %s? " path))))
+                                       (or (not dirty) office-reader-epub--force-refresh
+                                           (and (not noninteractive)
+                                                (yes-or-no-p (format "Overwrite unapplied source edits in %s? " path)))))
                               (erase-buffer)
                               (insert xhtml)
                               (goto-char (min pos (point-max)))
@@ -1046,11 +1051,13 @@ Return non-nil when the piece structure changed and the chapter needs redrawing.
 (defun office-reader-epub--structural (step)
   "Run the book's structural STEP (`undo' or `redo'); show the book as it is now."
   (office-reader-epub--require-editing)
-  (when (and (not noninteractive)
-             (office-reader-epub--unapplied-sources)
-             (not (yes-or-no-p (format "Book has unapplied chapter source edits; %s anyway? " step))))
-    (user-error "Cancelled"))
-  (let ((label (condition-case err
+  (when (office-reader-epub--unapplied-sources)
+    (if noninteractive
+        (user-error "Book has unapplied chapter source edits; apply or discard them before %s" step)
+      (unless (yes-or-no-p (format "Book has unapplied chapter source edits; discard them and %s? " step))
+        (user-error "Cancelled"))))
+  (let ((office-reader-epub--force-refresh t)
+        (label (condition-case err
                    (if (eq step 'undo)
                        (office-reader-epub-dyn-undo office-reader--doc)
                      (office-reader-epub-dyn-redo office-reader--doc))

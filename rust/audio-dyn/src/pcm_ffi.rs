@@ -33,8 +33,7 @@ pub fn read_samples(engine: &Engine, track_index: usize, start: u64, len: usize)
     let clip = clips
         .iter()
         .find(|c| start_i64 >= c.start && start_i64 < c.start.saturating_add(c.length))
-        .or_else(|| clips.first())
-        .ok_or_else(|| format!("audio track {track_index} has no clips"))?;
+        .ok_or_else(|| format!("no audio clip at sample {start} on track {track_index}"))?;
     let ClipContent::Audio { source, offset } = &clip.content else {
         return Err("track clip is not audio".to_string());
     };
@@ -46,10 +45,11 @@ pub fn read_samples(engine: &Engine, track_index: usize, start: u64, len: usize)
     let ch_count = audio.buffer.channels.len();
     let total = audio.frames();
     let local_start = start_i64.saturating_sub(clip.start).max(0) as usize;
+    let clip_rem = clip.length.saturating_sub(start_i64.saturating_sub(clip.start)).max(0) as usize;
     let src_start = local_start
         .checked_add((*offset).max(0) as usize)
         .ok_or_else(|| "sample offset overflow".to_string())?;
-    let actual_len = len.min(total.saturating_sub(src_start));
+    let actual_len = len.min(clip_rem).min(total.saturating_sub(src_start));
 
     let mut channels = Vec::with_capacity(ch_count);
     for ch in &audio.buffer.channels {
@@ -120,20 +120,28 @@ pub fn write_samples(
         .ok_or_else(|| format!("audio track index {track_index} out of range"))?;
 
     let start_i64 = i64::try_from(start).unwrap_or(i64::MAX);
-    let (clip_idx, clip_pos, source_id, clip_offset) = {
+    let (clip_idx, clip_pos, clip_len, source_id, clip_offset) = {
         let clips = next.tracks[audio_track_pos].clips();
         let idx = clips
             .iter()
             .position(|c| start_i64 >= c.start && start_i64 < c.start.saturating_add(c.length))
-            .unwrap_or(0);
+            .ok_or_else(|| format!("no audio clip at sample {start} on track {track_index}"))?;
         let clip = clips
             .get(idx)
             .ok_or_else(|| format!("audio track {track_index} has no clips"))?;
         match &clip.content {
-            ClipContent::Audio { source, offset } => (idx, clip.start, *source, (*offset).max(0) as usize),
+            ClipContent::Audio { source, offset } => {
+                (idx, clip.start, clip.length, *source, (*offset).max(0) as usize)
+            }
             _ => return Err("track clip is not audio".to_string()),
         }
     };
+    let clip_rem = clip_len.saturating_sub(start_i64.saturating_sub(clip_pos)).max(0) as usize;
+    if write_len > clip_rem {
+        return Err(format!(
+            "selection length {write_len} crosses clip boundary ({clip_rem} samples remaining)"
+        ));
+    }
 
     let old_audio = next
         .pool
