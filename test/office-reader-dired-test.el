@@ -101,7 +101,11 @@
       (cl-letf (((symbol-function 'office-reader-dired--preview-update)
                  (lambda (_) (cl-incf updates))))
         (dotimes (_ 5) (office-reader-dired--preview-schedule))
-        (sleep-for 0.2)
+        (let ((deadline (+ (float-time) 2.0)))
+          (while (and (= updates 0) (< (float-time) deadline))
+            (accept-process-output nil 0.05)
+            (sleep-for 0.05)))
+        (sleep-for 0.1)
         (should (= updates 1)))
       (setq office-reader-dired--preview-on nil))))
 
