@@ -142,7 +142,9 @@ pub fn save(target: Kind, container: &mut Container, entries: &[OutEntry], path:
             Err(rm) => Err(format!("{e}; temporary file {} left behind: {rm}", tmp.display())),
         };
     }
+    #[cfg(unix)]
     File::open(&dir)
         .and_then(|d| d.sync_all())
-        .map_err(io_err("syncing the target directory"))
+        .map_err(io_err("syncing the target directory"))?;
+    Ok(())
 }
