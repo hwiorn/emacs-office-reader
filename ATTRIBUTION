@@ -49,6 +49,9 @@ Document engines
   that repository and revision (468b9d8e317755209020d5d3f2f1c8a76210c47f).  The DWG converter that
   craft-dwg runs in a child process is never started by this package: vector-dyn configures no worker,
   so a DWG is refused instead of converted and no external binary is needed or looked for.
+- weavon (Pandoc 3.14-compatible multi-format converter: importer, Org exporter, and document-to-Org across 56 input and 83 output formats)
+  https://github.com/weavon/weavon  -- MIT OR Apache-2.0; used by rust/weavon-dyn at the
+  revision pinned in its Cargo.toml (v0.3.1, features `all-formats` + `reader-pdf`).
 
 Emacs module support
 --------------------

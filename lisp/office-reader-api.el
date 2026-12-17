@@ -1546,6 +1546,28 @@ DRY-RUN (:report [...] :problems N)."
                         :current (vconcat (mapcar #'car (cl-remove-if-not (lambda (r) (eq (cdr r) 'current)) results))))))))
         (when created (with-current-buffer buffer (set-buffer-modified-p nil)) (kill-buffer buffer))))))
 
+;;;; Weavon importer
+
+(cl-defun office-reader-api-import (source &key from to output (standalone t))
+  "Import SOURCE file via Weavon into format TO (default \"org\") at OUTPUT.
+FROM overrides input format detection (nil lets Weavon auto-detect).
+STANDALONE non-nil emits standalone document metadata/templates.
+Returns (:source SRC :from FROM :to TO :output OUTPUT)."
+  (office-reader-api--guard
+    (require 'office-reader-weavon)
+    (let ((file (expand-file-name source)))
+      (unless (file-regular-p file)
+        (office-reader-api--signal 'file-not-found (format "No such file: %s" file) :file file))
+      (office-reader-import-file file :from from :to to :output output :standalone standalone))))
+
+(defun office-reader-api-weavon-formats ()
+  "Input (readers) and output (writers) formats supported by Weavon."
+  (office-reader-api--guard
+    (require 'office-reader-weavon)
+    (list :version (office-reader-weavon-version)
+          :readers (vconcat (office-reader-weavon-readers))
+          :writers (vconcat (office-reader-weavon-writers)))))
+
 ;;;; Modules and document formats
 
 (defun office-reader-api-document-formats ()

@@ -434,6 +434,29 @@ A failure returns {\"error\": {...}} instead of signalling."
                                     :babel (and (office-reader-ops--arg args :babel) t)))
   :destructive t)
 
+(office-reader-ops-define "import_document"
+    "Import any Weavon-supported document (Markdown, GFM, Obsidian, Notion, Confluence, HTML, LaTeX, RST, Typst, AsciiDoc, Djot, IPYNB, DOCX, ODT, PPTX, XLSX, EPUB, PDF...) to Org (.org) or another target format."
+  (list '("source" "string" "Input file path")
+        '("from" "string" "Input format name (omit to auto-detect)")
+        '("to" "string" "Output format name (default org, or inferred from output extension)")
+        '("output" "string" "Output file path (default beside source)")
+        '("standalone" "boolean" "Emit standalone headers/templates (default true)"))
+  '("source")
+  (lambda (args)
+    (let ((standalone (if (plist-member args :standalone)
+                          (not (eq (plist-get args :standalone) :false))
+                        t)))
+      (apply #'office-reader-api-import (office-reader-ops--arg args :source)
+             :standalone standalone
+             (office-reader-ops--kw args :from :to :output))))
+  :destructive t)
+
+(office-reader-ops-define "list_weavon_formats"
+    "List all input (readers) and output (writers) formats supported by the embedded Weavon converter."
+  nil nil
+  (lambda (_args) (office-reader-api-weavon-formats))
+  :read-only t)
+
 ;;;; Another Emacs
 
 (defcustom office-reader-ops-emacsclient "emacsclient"

@@ -50,7 +50,24 @@
     (xlsx-json "json" grid saveas) (xlsx-html "html" grid saveas) (xlsx-pdf "pdf" grid pdf)
     (epub "epub" epub save "3.0") (epub2 "epub" epub save "2.0") (epub3 "epub" epub save "3.0")
     (hwpx "hwpx" hwp save) (hwp "hwp" hwp save)
-    (hwp-pdf "pdf" hwp pdf) (hwp-html "html" hwp html) (hwp-txt "txt" hwp text))
+    (hwp-pdf "pdf" hwp pdf) (hwp-html "html" hwp html) (hwp-txt "txt" hwp text)
+    (gfm "md" weavon weavon "gfm")
+    (commonmark "md" weavon weavon "commonmark")
+    (llm-markdown "md" weavon weavon "llm-markdown")
+    (rst "rst" weavon weavon "rst")
+    (typst "typ" weavon weavon "typst")
+    (asciidoc "adoc" weavon weavon "asciidoc")
+    (djot "dj" weavon weavon "djot")
+    (docbook5 "xml" weavon weavon "docbook5")
+    (jats "xml" weavon weavon "jats")
+    (mediawiki "wiki" weavon weavon "mediawiki")
+    (jira "jira" weavon weavon "jira")
+    (ipynb "ipynb" weavon weavon "ipynb")
+    (revealjs "html" weavon weavon "revealjs")
+    (beamer "tex" weavon weavon "beamer")
+    (man "1" weavon weavon "man")
+    (texinfo "texi" weavon weavon "texinfo")
+    (pandoc-json "json" weavon weavon "json"))
   "Export targets: (ID EXTENSION ENGINE WRITER [ARGUMENT]).
 ID is what `office-reader-org-export-to-file' and #+EXPORT_FORMAT: name.  The
 ENGINE builds the document; the WRITER (see `office-reader-org-export--write')
@@ -62,7 +79,8 @@ md, rtf); their ids say which engine writes them.")
   "Export formats and their file name extensions.")
 
 (defconst office-reader-org-export-engines
-  '((word word "documents") (deck deck "slides") (grid grid "tables") (epub epub "books") (hwp hwp "documents"))
+  '((word word "documents") (deck deck "slides") (grid grid "tables")
+    (epub epub "books") (hwp hwp "documents") (weavon weavon "weavon"))
   "Engines of the targets: (ENGINE MODULE WHAT-IT-BUILDS).")
 
 (defvar office-reader-org-export--format nil

@@ -407,17 +407,30 @@ or open any single file with \\[office-reader-audio-open]."
   (file-name-as-directory
    (or office-reader-module-directory (locate-user-emacs-file "office-reader/"))))
 
+(defvar office-reader-auxiliary-modules '(weavon)
+  "Dynamic modules not tied to a single viewer major mode (e.g. `weavon').")
+
+(defun office-reader-all-module-names ()
+  "Return every module symbol that has its own dynamic library (`.so'/`.dylib'/`.dll')."
+  (append (cl-loop for (format . props) in office-reader-formats
+                   unless (plist-get props :backend)
+                   collect format)
+          (copy-sequence office-reader-auxiliary-modules)))
+
 (defun office-reader--module-candidates (format)
   "Files that may hold FORMAT's module, in search order."
-  (let ((name (office-reader-module-file-name format))
-        (build (expand-file-name (format "rust/%s-dyn/target/release/" format)
-                                 office-reader-root-directory))
-        (lib (concat (if (memq system-type '(windows-nt cygwin ms-dos)) "" "lib")
-                     (format "office_reader_%s_dyn" format)
-                     (office-reader--module-suffix))))
-    (list (expand-file-name name (office-reader--module-directory))
-          (expand-file-name name office-reader-lisp-directory)
-          (expand-file-name lib build))))
+  (let* ((suffix (office-reader--module-suffix))
+         (suffixes (if (equal suffix ".so") (list ".so") (list suffix ".so")))
+         (build (expand-file-name (format "rust/%s-dyn/target/release/" format)
+                                  office-reader-root-directory))
+         (lib-prefix (if (memq system-type '(windows-nt cygwin ms-dos)) "" "lib"))
+         (feature-name (symbol-name (office-reader-module-feature format))))
+    (cl-loop for ext in suffixes
+             for name = (concat feature-name ext)
+             for lib = (concat lib-prefix (format "office_reader_%s_dyn" format) ext)
+             append (list (expand-file-name name (office-reader--module-directory))
+                          (expand-file-name name office-reader-lisp-directory)
+                          (expand-file-name lib build)))))
 
 (defun office-reader-module-path (format)
   "Path of FORMAT's module file, or nil when none is installed."
@@ -445,10 +458,8 @@ or open any single file with \\[office-reader-audio-open]."
 ;;;; Download and build
 
 (defun office-reader--read-format ()
-  "Read the name of a registered format that has a module of its own."
-  (intern (completing-read "Format: " (cl-loop for (format . props) in office-reader-formats
-                                               unless (plist-get props :backend)
-                                               collect (symbol-name format))
+  "Read the name of a registered format or auxiliary module that has a dynamic library."
+  (intern (completing-read "Format: " (mapcar #'symbol-name (office-reader-all-module-names))
                            nil t)))
 
 (defun office-reader--release-url (asset)
@@ -585,6 +596,28 @@ and addr2line).  The module itself is unchanged.  Return the folder."
 (autoload 'office-reader-preview-display "office-reader-preview" "Show a file page in the preview window.")
 ;;;###autoload
 (autoload 'office-reader-grid-import-text "office-reader-grid-import" "Import a CSV/TSV file." t)
+;;;###autoload
+(autoload 'office-reader-export-to-org "office-reader-to-org" "Export the current document to Org mode via Weavon." t)
+;;;###autoload
+(autoload 'office-reader-import-file "office-reader-weavon" "Import any Weavon-supported file to Org or another format." t)
+;;;###autoload
+(autoload 'office-reader-import-to-org "office-reader-weavon" "Import a file directly to Org mode via Weavon." t)
+;;;###autoload
+(autoload 'office-reader-weavon-convert-buffer "office-reader-weavon" "Convert the current buffer to another format via Weavon." t)
+;;;###autoload
+(autoload 'office-reader-weavon-convert-string "office-reader-weavon" "Convert a string between formats via Weavon.")
+;;;###autoload
+(autoload 'office-reader-weavon-convert-file "office-reader-weavon" "Convert a file to text via Weavon.")
+;;;###autoload
+(autoload 'office-reader-weavon-convert-file-to-file "office-reader-weavon" "Convert a file to another file via Weavon.")
+;;;###autoload
+(autoload 'office-reader-weavon-convert-string-to-file "office-reader-weavon" "Convert a string to an output file via Weavon.")
+;;;###autoload
+(autoload 'office-reader-weavon-readers "office-reader-weavon" "List input formats supported by Weavon.")
+;;;###autoload
+(autoload 'office-reader-weavon-writers "office-reader-weavon" "List output formats supported by Weavon.")
+;;;###autoload
+(autoload 'office-reader-weavon-version "office-reader-weavon" "Return the embedded Weavon version.")
 
 (provide 'office-reader)
 

@@ -101,7 +101,13 @@
     ("queries" "FILE" "List the format-specific queries FILE answers." nil)
     ("formats" "[FILE]" "Formats a document can be saved or exported as (all without FILE)." nil)
     ("document-formats" "" "Document formats this installation opens, and whether their engines are installed." nil)
-    ("org-export" "ORG-FILE FORMAT" "Export an Org file to docx, odt, pdf, pptx, xlsx, epub, hwpx ..."
+    ("import" "FILE" "Import FILE via Weavon (Markdown, HTML, LaTeX, RST, Typst, AsciiDoc, IPYNB, DOCX, EPUB, PDF...) to Org or another format."
+     (("--from" :from string "Input format name (default: auto-detect)")
+      ("--to" :to string "Output format name (default: org, or inferred from --output)")
+      ("--output" :output string "Output file path (default beside FILE)")
+      ("--no-standalone" :no_standalone flag "Omit standalone document headers/template")))
+    ("weavon-formats" "" "List all Weavon input (readers) and output (writers) formats." nil)
+    ("org-export" "ORG-FILE FORMAT" "Export an Org file to docx, odt, pdf, pptx, xlsx, epub, hwpx, typst, rst, gfm ..."
      (("--output" :output string "File (folder for several files) to write; default beside the Org file")))
     ("org-template" "ORG-FILE" "Fill the document templates (#+TEMPLATE:) an Org file names."
      (("--force" :force flag "Regenerate up-to-date outputs")
@@ -340,6 +346,15 @@
              (lambda (h) (office-reader-cli--op "list_formats" (list :handle h))))
          (office-reader-cli--op "list_formats" nil)))
       ("document-formats" (office-reader-cli--op "list_document_formats" nil))
+      ("import"
+       (office-reader-cli--op "import_document"
+                              (append (list :source (office-reader-cli--abs file))
+                                      (office-reader-cli--pick opts '(:from :to))
+                                      (and (plist-get opts :output)
+                                           (list :output (office-reader-cli--abs (plist-get opts :output))))
+                                      (and (plist-get opts :no_standalone)
+                                           (list :standalone :false)))))
+      ("weavon-formats" (office-reader-cli--op "list_weavon_formats" nil))
       ("org-export"
        (unless (nth 1 positional) (office-reader-cli--usage-error "org-export needs ORG-FILE and FORMAT"))
        (office-reader-cli--op "org_export"
@@ -439,7 +454,7 @@
               (office-reader-mcp-serve)
               0)
              (t
-              (unless (or (member command '("formats" "document-formats")) (car positional)
+              (unless (or (member command '("formats" "document-formats" "weavon-formats")) (car positional)
                           (plist-get opts :buffer))
                 (office-reader-cli--usage-error "%s needs %s" command (nth 1 spec)))
               (office-reader-cli--print command (office-reader-cli--command-result command positional opts))

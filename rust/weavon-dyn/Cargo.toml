@@ -1,0 +1,28 @@
+[package]
+name = "office-reader-weavon-dyn"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Emacs dynamic module for multi-format document conversion via Weavon"
+publish = false
+
+[lib]
+name = "office_reader_weavon_dyn"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+office-common = { path = "../office-common" }
+emacs = { version = "0.23", features = ["emacs-28"] }
+weavon = { git = "https://github.com/weavon/weavon", rev = "abdccf0937199c16165c2214f3a10cecf21e2633", features = ["all-formats", "reader-pdf"] }
+weavon-data = { git = "https://github.com/weavon/weavon", rev = "abdccf0937199c16165c2214f3a10cecf21e2633" }
+weavon-templates = { git = "https://github.com/weavon/weavon", rev = "abdccf0937199c16165c2214f3a10cecf21e2633" }
+serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+debug = 0
+strip = true

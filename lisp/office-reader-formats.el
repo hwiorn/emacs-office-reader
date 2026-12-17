@@ -27,6 +27,7 @@
 (require 'json)
 (require 'office-reader-core)
 (require 'office-reader-jobs)
+(require 'office-reader-to-org)
 
 (declare-function office-reader-require-module "office-reader")
 (declare-function office-reader-hwp-dyn-execute "office-reader-hwp-dyn")
@@ -693,6 +694,13 @@ Edits made to the copy never reach the buffer's document."
  :options (office-reader-formats--text-options)
  :writer #'office-reader-formats--hwp-text)
 
+(office-reader-register-save-format
+ :id 'hwp-org :format 'hwp :extensions '("org")
+ :label '("Org 문서" . "Org mode")
+ :description '("제목·표·본문을 Org 문서로" . "headings, tables and text as Org")
+ :options (office-reader-formats--text-options)
+ :writer #'office-reader-to-org-write)
+
 ;;;; PDF
 
 (defun office-reader-formats--pdf-save (file options)
@@ -950,6 +958,13 @@ Printing, changes and copying limits apply when a permissions password is given.
                   :choices ((all . "all") (comments . "comments") (fields . "form fields"))))
  :writer #'office-reader-formats--pdf-data)
 
+(office-reader-register-save-format
+ :id 'pdf-org :format 'pdf :extensions '("org")
+ :label '("Org 문서" . "Org mode")
+ :description '("쪽별 텍스트와 메타데이터를 Org 문서로" . "pages and metadata as Org")
+ :options (append (list office-reader-formats--pages-option) (office-reader-formats--text-options))
+ :writer #'office-reader-to-org-write)
+
 ;;;; EPUB
 
 (defun office-reader-formats--epub-save (file _options)
@@ -988,6 +1003,13 @@ Printing, changes and copying limits apply when a permissions password is given.
  :description '("모든 장을 이어서" . "every chapter in reading order")
  :options (office-reader-formats--text-options)
  :writer #'office-reader-formats--epub-text)
+
+(office-reader-register-save-format
+ :id 'epub-org :format 'epub :extensions '("org")
+ :label '("Org 문서" . "Org mode")
+ :description '("장별 구조와 메타데이터를 Org 문서로" . "chapters and metadata as Org")
+ :options (office-reader-formats--text-options)
+ :writer #'office-reader-to-org-write)
 
 ;;;; Comic
 
@@ -1070,6 +1092,13 @@ Printing, changes and copying limits apply when a permissions password is given.
  :options (append (list office-reader-formats--pages-option) (office-reader-formats--text-options))
  :writer #'office-reader-formats--djvu-text)
 
+(office-reader-register-save-format
+ :id 'djvu-org :format 'djvu :extensions '("org")
+ :label '("Org 문서" . "Org mode")
+ :description '("쪽별 숨은 글자 층을 Org 문서로" . "pages from hidden text layer as Org")
+ :options (append (list office-reader-formats--pages-option) (office-reader-formats--text-options))
+ :writer #'office-reader-to-org-write)
+
 ;;;; Grid
 
 (defun office-reader-formats--grid-save-xlsx (file _options)
@@ -1131,6 +1160,13 @@ The engine reads ODS back as values only, so the buffer stays on its own file."
  :label '("OpenDocument 스프레드시트" . "OpenDocument spreadsheet")
  :description '("수식, 서식, 병합, 이름, 메모, 그림, 차트 포함. 사본으로 저장됩니다" . "keeps formulas, styles, merges, names, comments, pictures and charts; saved as a copy")
  :writer #'office-reader-formats--grid-save-ods)
+
+(office-reader-register-save-format
+ :id 'grid-org :format 'grid :extensions '("org")
+ :label '("Org 문서" . "Org mode")
+ :description '("시트별 Org 표로 변환" . "each sheet as a named Org table")
+ :options (office-reader-formats--text-options)
+ :writer #'office-reader-to-org-write)
 
 ;;;; Deck
 
@@ -1251,6 +1287,13 @@ The engine cannot open ODP, so the buffer stays on its own file."
             (:key :width :type integer :default 960 :label ("너비 (픽셀, 16-3840)" . "Width (pixels, 16-3840)")))
  :writer #'office-reader-formats--deck-gif)
 
+(office-reader-register-save-format
+ :id 'deck-org :format 'deck :extensions '("org")
+ :label '("Org 문서" . "Org mode")
+ :description '("슬라이드 제목·목록·발표자 노트를 Org 문서로" . "slides, bullets and speaker notes as Org")
+ :options (office-reader-formats--text-options)
+ :writer #'office-reader-to-org-write)
+
 ;;;; Word
 
 (defun office-reader-formats--word-save-docx (file _options)
@@ -1339,6 +1382,13 @@ The engine cannot open ODP, so the buffer stays on its own file."
  :options (list office-reader-formats--pages-option
                 '(:key :scale :type number :default 2.0 :label ("배율 (pt당 픽셀)" . "Scale (pixels per point)")))
  :writer #'office-reader-formats--word-png)
+
+(office-reader-register-save-format
+ :id 'word-org :format 'word :extensions '("org")
+ :label '("Org 문서" . "Org mode")
+ :description '("제목·표·목록·본문을 Org 문서로" . "headings, tables, lists and text as Org")
+ :options (office-reader-formats--text-options)
+ :writer #'office-reader-to-org-write)
 
 (defun office-reader-formats-export-hwp-html ()
   "Export a copy of the HWP document as HTML (asks for the file name)."

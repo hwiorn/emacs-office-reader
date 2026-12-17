@@ -77,6 +77,7 @@
 (declare-function office-reader-hwp-dyn-execute "office-reader-hwp-dyn")
 (declare-function office-reader-hwp-dyn-query "office-reader-hwp-dyn")
 (declare-function office-reader-hwp-dyn-save "office-reader-hwp-dyn")
+(declare-function office-reader-weavon-convert-string-to-file "office-reader-weavon")
 
 ;;;; Customization
 
@@ -957,6 +958,7 @@ the file is written."
                     ('grid (office-reader-org-export--to-xlsx file subtreep visible-only ext-plist))
                     ('epub (office-reader-org-export--to-epub file subtreep visible-only ext-plist))
                     ('hwp (office-reader-org-export--to-hwp format file subtreep visible-only ext-plist))
+                    ('weavon (office-reader-org-export--to-weavon format file subtreep visible-only ext-plist))
                     (engine (office-reader-org-export--error "no exporter for %s" engine)))))
         (when copy (kill-buffer copy)))
       (when (equal ext "pdf")
@@ -2208,6 +2210,22 @@ Return the pictures RUNS refer to."
           (office-reader-org-export--apply-hwp-font-controls doc)
           (office-reader-org-export--write-hwp doc file))
       (delete-file scratch))))
+
+;;;; Weavon export targets
+
+(defun office-reader-org-export--to-weavon (format file subtreep _visible-only _ext-plist)
+  "Write the current Org buffer (or subtree when SUBTREEP) to FILE via Weavon."
+  (require 'office-reader-weavon)
+  (let* ((target (office-reader-org-export--target format))
+         (writer (or (nth 4 target) (symbol-name format)))
+         (org-text (if subtreep
+                       (save-excursion
+                         (org-back-to-heading t)
+                         (let ((beg (point))
+                               (end (save-excursion (org-end-of-subtree t t) (point))))
+                           (buffer-substring-no-properties beg end)))
+                     (buffer-substring-no-properties (point-min) (point-max)))))
+    (list (office-reader-weavon-convert-string-to-file org-text file "org" writer t))))
 
 ;;;; Export dispatcher
 
