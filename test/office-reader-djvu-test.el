@@ -262,7 +262,7 @@
       (should (string-match-p "FLANDERS FIELDS" (with-temp-buffer (insert-file-contents file) (buffer-string)))))))
 
 (ert-deftest ord-export-formats-are-registered-for-djvu-only ()
-  (should (equal '(djvu-png djvu-text)
+  (should (equal '(djvu-png djvu-text djvu-org)
                  (mapcar #'office-reader-save-format-id (office-reader-save-formats-for 'djvu 'export)))))
 
 ;;;; Previews

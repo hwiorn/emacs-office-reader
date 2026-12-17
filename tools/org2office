@@ -26,7 +26,9 @@ emacs=${EMACS:-emacs}
 formats="docx docm dotx dotm odt ott fodt rtf html md txt tex xml wordml2003 pdf png
  pptx ppsx potx odp slides-pdf notes-pdf handouts-pdf slides-png slides-jpg slides-gif
  outline-md outline-rtf outline-txt xlsx xlsm xltx xltm ods csv tsv xlsx-json xlsx-html
- xlsx-pdf epub epub2 epub3 hwpx hwp hwp-pdf hwp-html hwp-txt"
+ xlsx-pdf epub epub2 epub3 hwpx hwp hwp-pdf hwp-html hwp-txt
+ gfm commonmark llm-markdown rst typst asciidoc djot docbook5 jats mediawiki jira
+ ipynb revealjs beamer man texinfo pandoc-json"
 recursive=0 force=0 dry=0 wanted="" paths=""
 
 usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -57,14 +59,21 @@ extension() {
     slides-png) echo png ;;
     slides-jpg) echo jpg ;;
     slides-gif) echo gif ;;
-    outline-md) echo md ;;
+    outline-md|gfm|commonmark|llm-markdown) echo md ;;
     outline-rtf) echo rtf ;;
     outline-txt) echo txt ;;
-    xlsx-json) echo json ;;
-    xlsx-html|hwp-html) echo html ;;
+    xlsx-json|pandoc-json) echo json ;;
+    xlsx-html|hwp-html|revealjs) echo html ;;
     hwp-txt) echo txt ;;
     epub2|epub3) echo epub ;;
-    wordml2003) echo xml ;;
+    wordml2003|docbook5|jats) echo xml ;;
+    typst) echo typ ;;
+    asciidoc) echo adoc ;;
+    djot) echo dj ;;
+    mediawiki) echo wiki ;;
+    beamer) echo tex ;;
+    man) echo 1 ;;
+    texinfo) echo texi ;;
     *) echo "$1" ;;
   esac
 }
